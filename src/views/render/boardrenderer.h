@@ -25,6 +25,7 @@
 
 #include <functional>
 #include <optional>
+#include <utility>
 
 class QPainter;
 
@@ -83,6 +84,26 @@ struct BoardRenderState {
  * 描画中に状態を変更せず、PieceImageProvider と BoardStaticLayer のみを使用する。
  */
 namespace BoardRenderer {
+
+/// 矢印の太さ・矢じり・順位の丸印の大きさ（描画とダーティ領域計算の単一正本）
+struct ArrowMetrics {
+    explicit ArrowMetrics(int squareSize)
+        : width(qMax(3, squareSize / 12))
+        , headSize(qMax(10, squareSize / 4))
+        , labelFontSize(qMax(10, squareSize / 4))
+        , circleRadius(static_cast<int>(labelFontSize * 0.8))
+    {
+    }
+    int width;
+    int headSize;
+    int labelFontSize;
+    int circleRadius;
+
+    int cullMargin() const { return qMax(headSize, circleRadius) + width + 2; }
+};
+
+/// 矢印の始点と終点のマス矩形を返す（駒打ちは駒台セル、盤上移動は盤面マス）
+std::pair<QRect, QRect> arrowEnds(const BoardGeometry& geometry, const BoardArrow& arrow);
 
 /// 盤・駒台・駒箱の型安全位置の矩形を返す
 QRect locationRect(const BoardGeometry& geometry, const BoardLocation& loc,

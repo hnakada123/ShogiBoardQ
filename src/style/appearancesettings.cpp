@@ -65,10 +65,14 @@ void migrateLegacy()
     }
 }
 
+QString rawPieceStyle()
+{
+    return SettingsStore::readVariant(QLatin1StringView(kPieceStyle), PieceStyleCatalog::standardId()).toString();
+}
+
 QString pieceStyle()
 {
-    const QString style =
-        SettingsStore::readVariant(QLatin1StringView(kPieceStyle), PieceStyleCatalog::standardId()).toString();
+    const QString style = rawPieceStyle();
     return PieceStyleCatalog::contains(style) ? style : PieceStyleCatalog::standardId();
 }
 

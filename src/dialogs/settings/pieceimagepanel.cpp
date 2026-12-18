@@ -8,6 +8,7 @@
 #include "pieceimageplacementview.h"
 #include "pieceimagesource.h"
 #include "piecesetgenerator.h"
+#include "sliderspinbox.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -23,8 +24,6 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSignalBlocker>
-#include <QSlider>
-#include <QSpinBox>
 #include <QUrl>
 #include <QVBoxLayout>
 
@@ -47,27 +46,6 @@ QLabel* wrappedLabel(const QString& text, QWidget* parent)
     label->setWordWrap(true);
     label->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
     return label;
-}
-
-/// スライダーと数値の欄の組（互いに合わせる）を1行にして form に足す
-void addPercentRow(QFormLayout* form, const QString& label, const QString& objectName, int minimum, int maximum,
-                   QWidget* parent, QSlider*& sliderOut, QSpinBox*& spinOut)
-{
-    auto* row = new QHBoxLayout;
-    sliderOut = new QSlider(Qt::Horizontal, parent);
-    sliderOut->setObjectName(objectName + QStringLiteral("Slider"));
-    sliderOut->setRange(minimum, maximum);
-    sliderOut->setAccessibleName(label);
-    spinOut = new QSpinBox(parent);
-    spinOut->setObjectName(objectName + QStringLiteral("Spin"));
-    spinOut->setRange(minimum, maximum);
-    spinOut->setSuffix(QStringLiteral(" %"));
-    spinOut->setAccessibleName(label);
-    row->addWidget(sliderOut, 1);
-    row->addWidget(spinOut);
-    form->addRow(label, row);
-    QObject::connect(sliderOut, &QSlider::valueChanged, spinOut, &QSpinBox::setValue);
-    QObject::connect(spinOut, &QSpinBox::valueChanged, sliderOut, &QSlider::setValue);
 }
 
 } // namespace
@@ -162,13 +140,16 @@ void PieceImagePanel::buildPlacementSection(QWidget* page)
     fitRow->addStretch();
     fitRow->addWidget(m_resetButton, 0, Qt::AlignBottom);
     form->addRow(tr("入れ方"), fitRow);
-    addPercentRow(form, tr("大きさ"), QStringLiteral("pieceImageScale"), ImageFace::kMinScalePercent,
-                  ImageFace::kMaxScalePercent, group, m_scaleSlider, m_scaleSpin);
+    const QString scaleLabel = tr("大きさ");
+    m_scale = new SliderSpinBox(QStringLiteral("pieceImageScale"), ImageFace::kMinScalePercent,
+                                ImageFace::kMaxScalePercent, QStringLiteral(" %"), group);
+    m_scale->setControlAccessibleName(scaleLabel);
+    form->addRow(scaleLabel, m_scale);
     layout->addLayout(form);
     page->layout()->addWidget(group);
 
     connect(m_coverRadio, &QRadioButton::toggled, this, &PieceImagePanel::onFitToggled);
-    connect(m_scaleSpin, &QSpinBox::valueChanged, this, &PieceImagePanel::onScaleChanged);
+    connect(m_scale, &SliderSpinBox::valueChanged, this, &PieceImagePanel::onScaleChanged);
     connect(m_resetButton, &QPushButton::clicked, this, &PieceImagePanel::resetPlacement);
     connect(m_view, &PieceImagePlacementView::dragStarted, this, &PieceImagePanel::onDragStarted);
     connect(m_view, &PieceImagePlacementView::dragMoved, this, &PieceImagePanel::onDragMoved);
@@ -190,8 +171,11 @@ void PieceImagePanel::buildLabelSection(QWidget* page)
         tr("駒の種類が分かるよう、駒の文字を小さく重ねます。文字と書体は「書体・文字」タブ、"
            "色は「駒面・木目・配色」タブの文字色を使います。"));
     form->addRow(tr("駒の文字"), m_labelCombo);
-    addPercentRow(form, tr("文字の大きさ"), QStringLiteral("pieceImageLabelSize"), ImageFace::kMinLabelSizePercent,
-                  ImageFace::kMaxLabelSizePercent, group, m_labelSizeSlider, m_labelSizeSpin);
+    const QString labelSizeText = tr("文字の大きさ");
+    m_labelSize = new SliderSpinBox(QStringLiteral("pieceImageLabelSize"), ImageFace::kMinLabelSizePercent,
+                                    ImageFace::kMaxLabelSizePercent, QStringLiteral(" %"), group);
+    m_labelSize->setControlAccessibleName(labelSizeText);
+    form->addRow(labelSizeText, m_labelSize);
     layout->addLayout(form);
 
     m_uprightCheck = new QCheckBox(tr("後手の駒でも画像を正立させる"), group);
@@ -202,7 +186,7 @@ void PieceImagePanel::buildLabelSection(QWidget* page)
     page->layout()->addWidget(group);
 
     connect(m_labelCombo, &QComboBox::currentIndexChanged, this, &PieceImagePanel::onLabelPlaceChanged);
-    connect(m_labelSizeSpin, &QSpinBox::valueChanged, this, &PieceImagePanel::onLabelSizeChanged);
+    connect(m_labelSize, &SliderSpinBox::valueChanged, this, &PieceImagePanel::onLabelSizeChanged);
     connect(m_uprightCheck, &QCheckBox::toggled, this, &PieceImagePanel::onUprightToggled);
 }
 
@@ -366,7 +350,7 @@ void PieceImagePanel::onZoomed(int steps)
     // 今の大きさの約 6 % ずつ変える（数値の欄が変わり、onScaleChanged に届く）
     const int current = currentFace().scalePercent;
     const int step = qMax(1, static_cast<int>(std::lround(current * 0.06)));
-    m_scaleSpin->setValue(current + step * steps);
+    m_scale->setValue(current + step * steps);
 }
 
 PieceSetRecipe::ImageFace& PieceImagePanel::currentFace()
@@ -390,30 +374,25 @@ void PieceImagePanel::syncControls()
     const ImageFace& face = currentFace();
     const bool adjustable = !face.source.isNull();
 
-    const QSignalBlocker bCover(m_coverRadio), bSurface(m_surfaceRadio), bScale(m_scaleSpin), bLabel(m_labelCombo);
-    const QSignalBlocker bLabelSize(m_labelSizeSpin), bUpright(m_uprightCheck);
+    const QSignalBlocker bCover(m_coverRadio), bSurface(m_surfaceRadio), bLabel(m_labelCombo), bUpright(m_uprightCheck);
     m_coverRadio->setChecked(face.fit == ImageFace::Fit::Cover);
     m_surfaceRadio->setChecked(face.fit == ImageFace::Fit::OnSurface);
-    m_scaleSpin->setValue(face.scalePercent);
-    m_scaleSlider->setValue(face.scalePercent);
+    m_scale->setValueSilently(face.scalePercent);
     for (int i = 0; i < static_cast<int>(std::size(kLabelPlaces)); ++i) {
         if (kLabelPlaces[i] == face.label) m_labelCombo->setCurrentIndex(i);
     }
-    m_labelSizeSpin->setValue(face.labelSizePercent);
-    m_labelSizeSlider->setValue(face.labelSizePercent);
+    m_labelSize->setValueSilently(face.labelSizePercent);
     m_uprightCheck->setChecked(face.uprightForGote);
 
     m_removeButton->setEnabled(face.hasImage());
     m_fixedNote->setVisible(face.isFixed());
     for (QWidget* widget : {static_cast<QWidget*>(m_coverRadio), static_cast<QWidget*>(m_surfaceRadio),
-                            static_cast<QWidget*>(m_scaleSlider), static_cast<QWidget*>(m_scaleSpin),
-                            static_cast<QWidget*>(m_resetButton), static_cast<QWidget*>(m_labelCombo),
-                            static_cast<QWidget*>(m_uprightCheck)}) {
+                            static_cast<QWidget*>(m_scale), static_cast<QWidget*>(m_resetButton),
+                            static_cast<QWidget*>(m_labelCombo), static_cast<QWidget*>(m_uprightCheck)}) {
         widget->setEnabled(adjustable);
     }
     const bool labelShown = adjustable && face.label != ImageFace::LabelPlace::None;
-    m_labelSizeSlider->setEnabled(labelShown);
-    m_labelSizeSpin->setEnabled(labelShown);
+    m_labelSize->setEnabled(labelShown);
 }
 
 void PieceImagePanel::updatePieceNames()

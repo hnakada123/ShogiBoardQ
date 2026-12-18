@@ -6,7 +6,7 @@
 #include "boardrenderer.h"
 
 #include <QLineF>
-#include <QPainter>
+#include <QRegion>
 #include <QVariantAnimation>
 #include <QtMath>
 
@@ -21,35 +21,6 @@ ShogiViewHighlighting::ShogiViewHighlighting(Host host, QObject* parent)
 // ─────────────────────────────────────────────────────────────────────────────
 // ハイライト
 // ─────────────────────────────────────────────────────────────────────────────
-
-
-namespace {
-
-/// 矢印の太さ・矢じり・順位の丸印の大きさ（マスの大きさで決まる。描くときと描き直す範囲で同じ値を使う）
-struct ArrowMetrics {
-    explicit ArrowMetrics(int squareSize)
-        : width(qMax(3, squareSize / 12))
-        , headSize(qMax(10, squareSize / 4))
-        , labelFontSize(qMax(10, squareSize / 4))
-        , circleRadius(static_cast<int>(labelFontSize * 0.8))
-    {
-    }
-    int width;
-    int headSize;
-    int labelFontSize;
-    int circleRadius;
-};
-
-/// 矢印の始点と終点のマス。駒打ちは駒台のセルを始点にし、盤上の移動と同じ矢印で描く
-std::pair<QRect, QRect> arrowEnds(const BoardGeometry& geometry, const ShogiViewHighlighting::Arrow& arrow)
-{
-    const QRect from = (arrow.fromFile == 0 || arrow.fromRank == 0)
-        ? geometry.standCell(arrow.dropPiece)
-        : geometry.square(arrow.fromFile, arrow.fromRank);
-    return {from, geometry.square(arrow.toFile, arrow.toRank)};
-}
-
-} // namespace
 
 void ShogiViewHighlighting::setHighlights(BoardHighlightLayer layer, const QList<BoardLocation>& locations)
 {
@@ -158,12 +129,12 @@ QRegion ShogiViewHighlighting::arrowsPaintRegion(const QList<ShogiViewHighlighti
     if (!m_host.hasBoard()) return {};
     const BoardGeometry& geometry = m_host.geometry();
     // 線・矢じり・順位の丸印は、始点と終点のマスの中心を結ぶ線分から、この幅の中に収まる
-    // （描く矢印と同じ太さ・矢じり・丸印の大きさに、アンチエイリアスの分を足す）
-    const ArrowMetrics metrics(geometry.squareSize());
-    const int margin = qMax(metrics.headSize, metrics.circleRadius) + metrics.width + 2;
+    // （BoardRenderer::ArrowMetrics / arrowEnds を単一正本として共用する）
+    const BoardRenderer::ArrowMetrics metrics(geometry.squareSize());
+    const int margin = metrics.cullMargin();
     QRegion region;
     for (const ShogiViewHighlighting::Arrow& arrow : arrows) {
-        const auto [fromRect, toRect] = arrowEnds(geometry, arrow);
+        const auto [fromRect, toRect] = BoardRenderer::arrowEnds(geometry, arrow);
         if (fromRect.isEmpty() || toRect.isEmpty()) continue;
         // 斜めの矢印を1つの矩形で囲むと、矢印の無い所まで広く含む。線分をマス1つ分ほどに区切り、
         // 区切りごとの矩形を合わせる
@@ -178,22 +149,4 @@ QRegion ShogiViewHighlighting::arrowsPaintRegion(const QList<ShogiViewHighlighti
         }
     }
     return region;
-}
-
-void ShogiViewHighlighting::drawHighlights(QPainter& painter, const QRegion& dirty)
-{
-    if (!m_host.hasBoard()) return;
-    QList<BoardHighlightOverlay> overlays;
-    overlays.reserve(kLayerCount);
-    for (std::size_t layer = 0; layer < m_layers.size(); ++layer) {
-        if (m_layers[layer].isEmpty()) continue;
-        overlays.append({static_cast<BoardHighlightLayer>(layer), m_layers[layer], m_hintGlow});
-    }
-    BoardRenderer::drawHighlights(painter, m_host.geometry(), overlays, dirty);
-}
-
-void ShogiViewHighlighting::drawArrows(QPainter& painter)
-{
-    if (m_arrows.isEmpty() || !m_host.hasBoard()) return;
-    BoardRenderer::drawArrows(painter, m_host.geometry(), m_arrows);
 }

@@ -24,6 +24,8 @@ void migrateLegacy();
 
 /// 駒画像の種類（PieceStyleCatalog の ID。未設定・未知の値は standard を返す。書き込み副作用なし）
 QString pieceStyle();
+/// 設定ファイル上の生値（削除直後の選択判定用。カタログ照合・フォールバックを行わない）
+QString rawPieceStyle();
 void setPieceStyle(const QString& style);
 
 /// 盤面の配色（不正な色は標準色に戻す）

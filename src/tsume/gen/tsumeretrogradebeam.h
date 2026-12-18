@@ -4,11 +4,14 @@
 /// @file tsumeretrogradebeam.h
 /// @brief 逆算生成の探索の状態（手数の層ごとのビーム・待ち行列・既出の記録・統計）と、候補の供給・保存と復元
 
+#include "retrogradefrontier.h"
+#include "retrogradevisitedset.h"
 #include "tsumediversityregistry.h"
 #include "tsumeedittypes.h"
 #include "tsumeexonsplicer.h"
 #include "tsumelinemetrics.h"
 #include "tsumemutationpatterns.h"
+#include "tsumeproblemline.h"
 #include "tsumeretrogradeportfolio.h"
 
 #include <QJsonObject>
@@ -19,26 +22,27 @@
 
 #include <cstdint>
 #include <deque>
-#include <map>
 #include <optional>
 #include <random>
 #include <unordered_map>
-#include <unordered_set>
 
 /**
  * @brief 逆算生成（TsumeRetrogradeGenerator）の探索の状態
  *
  * エンジンを使わない部分をまとめる:
- * - 手数の層ごとに有望な局面を持つビーム（フロンティア）と、評価待ち・余詰の修復待ち・厳密証明待ちの行列
- * - 既に調べた局面・採択した局面・類似作の判定キーの記録と、統計
+ * - 手数の層ごとに有望な局面を持つビーム（RetrogradeFrontier）と、評価待ち・余詰の修復待ち・厳密証明待ちの行列
+ * - 既に調べた局面（RetrogradeVisitedSet）・採択した局面・類似作の判定キーの記録と、統計
  * - 候補の供給（種局面・0手の詰み局面からの逆算・ビームの展開・1枚除去）
- * - 途中保存（チェックポイント）への書き出しと読み戻し
+ * - チェックポイント（TsumeRetrogradeBeamSerializer）との型安全なスナップショット入出力
  *
  * エンジンへの問い合わせと、その答えで何をするか（評価・初手余詰の検査・厳密証明）は生成器が決める。
  */
 class TsumeRetrogradeBeam
 {
 public:
+    static constexpr int kCvBinCount = 27;
+    static constexpr double kCvMaxBias = 45.0;
+
     /// 探索の条件（生成器の設定のうち、探索の状態が使うもの）
     struct Config {
         int targetMoves = 101;
@@ -54,26 +58,8 @@ public:
         bool enablePortfolioEconomics = true;    ///< 共分散ポートフォリオ＋リアルオプション＋空間ピグー混雑課金
     };
 
-    /// ビームの1局面
-    struct Node {
-        QString sfen;
-        QStringList pv;
-        int plies = 0;
-        int surplusCount = 0;
-        int attackPieces = 0;
-        int defendBoardPieces = 0;
-        int initialKingFile = 0;
-        int initialKingRank = 0;
-        int cvBin = -1;         ///< 集団変数ビン ID（0..26、未設定時は -1）
-        double sacrificeRatio = 0.0;
-        double pieceEfficiency = 0.0;
-        double baseScore = 0.0; ///< 展開回数 0 のときの基本スコア（展開時の再パース不要）
-        double score = 0.0;
-        int expansions = 0;
-        bool firstMoveUnique = false;
-        QString signature;
-        QString lineage; ///< 末尾8手系統キー（異系統エクソン・スプライス優先用）
-    };
+    /// ビームの1局面（RetrogradeFrontier::Node と同一型）
+    using Node = RetrogradeFrontier::Node;
 
     /// 余詰の修復待ち（余詰は初手にも、手順の途中にもある）
     struct RepairItem {
@@ -121,6 +107,23 @@ public:
         int batchesSinceProgress = 0;
     };
 
+    /// チェックポイントから復元する検証済みスナップショット（TsumeRetrogradeBeamSerializer が構築）
+    struct RestoredState {
+        std::uint64_t rngSeedUsed = 0;
+        qint64 rngDraws = 0;
+        std::mt19937_64 rng;
+        Stats stats;
+        std::optional<QJsonObject> portfolioState;
+        QList<Node> frontierNodes;
+        std::deque<RepairItem> repairQueue;
+        std::deque<PendingCertifyItem> pendingCertify;
+        std::deque<EvalItem> evalQueue;
+        QList<FoundPosition> foundPositions;
+        QList<QString> certifiedSeen;
+        QList<std::uint64_t> visitedHashes;
+        std::unordered_map<int, double> cvBias;
+    };
+
     /// 展開回数ペナルティの統一ポリシー（フロンティア保持スコア・親選択の両方で単一式を使用）
     struct ExpansionPenaltyPolicy {
         /// フロンティア順位付けおよび親選択で用いる統一展開ペナルティ
@@ -142,14 +145,18 @@ public:
     /// 乱数の列を種から始める（新しい生成）
     void seedRng(std::uint64_t seed);
     std::mt19937_64& rng() { return m_rng; }
+    const std::mt19937_64& rng() const { return m_rng; }
+    std::uint64_t rngSeedUsed() const { return m_rngSeedUsed; }
+    qint64 rngDraws() const { return m_rngDraws; }
     /// 乱数を使った回数を数える（途中保存から再開するとき、同じ種から別の列へ進めるために保存する）
     void countDraw() { ++m_rngDraws; }
 
     // --- 種・ドナー・除外 ---
     /// 種局面（"SFEN" または "SFEN moves ..."）を足す。手順つきならビームへ、局面だけなら評価待ちへ
     void addSeedLine(const QString& raw);
-    /// De Bruijn エクソン辞書へドナー作品（"SFEN moves ..."）を登録する
+    /// De Bruijn エクソン辞書へドナー作品（"SFEN moves ..." またはパース済み TsumeProblemLine）を登録する
     void addDonorLine(const QString& raw);
+    void addDonorLine(const TsumeProblemLine& line);
     /// 除外対象（"SFEN" または "SFEN moves ..."）を足す
     void addExcludeLine(const QString& raw);
     int exonCount() const { return m_exonIndex.exonCount(); }
@@ -182,7 +189,7 @@ public:
     void addToFrontier(const Node& node);
     /// 初手が一意だった場合の優先度で、この手数の層に入る見込みがあるか
     bool layerAccepts(const TsumeLineMetrics::Metrics& metrics) const;
-    int frontierNodeCount() const;
+    int frontierNodeCount() const { return m_frontier.totalNodeCount(); }
     /// 採択作・除外作の直前の親（2手進めた局面）がビームにあれば外す
     void removeParentOf(const QString& sfen, const QStringList& pv);
 
@@ -204,21 +211,25 @@ public:
     const QList<FoundPosition>& foundPositions() const { return m_foundPositions; }
 
     /// 初めて見る局面なら記録して true
-    bool markVisited(const QString& sfen);
+    bool markVisited(const QString& sfen) { return m_visited.markVisited(sfen); }
+
+    // --- シリアライザ・検査向けの読み取り参照と一括復元 ---
+    const RetrogradeFrontier& frontier() const { return m_frontier; }
+    const std::deque<RepairItem>& repairQueue() const { return m_repairQueue; }
+    const std::deque<EvalItem>& evalQueue() const { return m_evalQueue; }
+    const std::deque<PendingCertifyItem>& pendingCertifyQueue() const { return m_pendingCertify; }
+    const QSet<QString>& certifiedQueuedOrDone() const { return m_certifiedQueuedOrDone; }
+    const RetrogradeVisitedSet& visitedSet() const { return m_visited; }
+    const std::unordered_map<int, double>& cvBiasMap() const { return m_cvBias; }
+    const TsumeRetrogradePortfolio& portfolio() const { return m_portfolio; }
+    void restoreFromSnapshot(RestoredState&& state);
 
 private:
-    friend class TsumeRetrogradeBeamSerializer;
-
-    static constexpr int kCvBinCount = 27;
-    static constexpr double kCvMaxBias = 45.0;
-
     void expandFromRepairQueue();
     int cookFrequency(const TsumeEditBoard::Cook& cook) const;
-    Node* chooseParent(bool focusTop, int* chosenLayer);
     int enqueueSpliceCandidates(const Node& chosen, int chosenLayer);
-    void expandNode(Node& chosen, int chosenLayer);
+    void expandNode(const Node& chosen, int chosenLayer);
     void depositCvBias(int cvBin);
-    static std::uint64_t hashSfen(const QString& sfen);
 
     Config m_config;
     Stats m_stats;
@@ -227,13 +238,12 @@ private:
     std::uint64_t m_rngSeedUsed = 0;
     qint64 m_rngDraws = 0;
 
-    std::map<int, QList<Node>> m_frontier;
+    RetrogradeFrontier m_frontier;
     std::deque<RepairItem> m_repairQueue;
     std::deque<EvalItem> m_evalQueue;
     std::deque<PendingCertifyItem> m_pendingCertify;
 
-    std::unordered_set<std::uint64_t> m_visitedHashes;
-    std::deque<std::uint64_t> m_visitedOrder;
+    RetrogradeVisitedSet m_visited;
     TsumeDiversityRegistry m_diversity;
     QSet<QString> m_certifiedQueuedOrDone;
     QList<FoundPosition> m_foundPositions;

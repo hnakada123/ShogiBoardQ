@@ -57,11 +57,11 @@ public:
     /// 実行ファイルの場所（アプリと同じフォルダ。デバッグビルドだけ SHOGIBOARDQ_PEER_EXECUTABLE で差し替えられる）
     static QString executablePath();
 
-    bool isReady() const { return m_state == State::Ready; }
+    bool isReady() const { return std::holds_alternative<ReadyPhase>(m_phase); }
     /// 通信プロセスを動かしている（起動中・止めている途中を含む）
-    bool isRunning() const { return m_state != State::NotRunning; }
+    bool isRunning() const { return !std::holds_alternative<NotRunningPhase>(m_phase); }
     /// hello の応答の sandbox（権限の制限の結果。使えるようになる前は、何も掛かっていない値）
-    const PeerIpc::Sandbox& sandbox() const { return m_sandbox; }
+    const PeerIpc::Sandbox& sandbox() const;
 
     /// 起動して hello を送る。使えるようになれば ready、使えなければ failed。reach は通信プロセスに許す宛先の範囲
     /// （同じ LAN へ出るのは、ローカルのネットワークを使うときだけ）
@@ -106,15 +106,33 @@ private slots:
     void onReadyReadStderr();
     void onFinished(int exitCode, QProcess::ExitStatus status);
     void onErrorOccurred(QProcess::ProcessError error);
+    void onHelloTimeout();
     void onStopTimeout();
 
 private:
+    enum class StopStep { Graceful, Terminated, Killed };
+    struct NotRunningPhase {};
+    struct StartingPhase {
+        PeerConfinement::Reach reach = PeerConfinement::Reach::Internet;
+        quint64 helloRequestId = 0;
+    };
+    struct ReadyPhase {
+        PeerIpc::Sandbox sandbox;
+    };
+    struct StoppingPhase {
+        StopStep step = StopStep::Graceful;
+        bool failed = false;
+    };
+    using Phase = std::variant<NotRunningPhase, StartingPhase, ReadyPhase, StoppingPhase>;
+
     struct PendingRequest {
         PeerIpc::Method method = PeerIpc::Method::Hello;
         ReplyCallback onReply;
         ErrorCallback onError;
     };
 
+    bool isFailed() const;
+    void emitStartupFailure(Failure failure, const QString& detail);
     void drainStdout();
     quint64 send(const PeerIpc::Request& request, ReplyCallback onReply = {}, ErrorCallback onError = {});
     void handleMessage(const QByteArray& json);
@@ -123,20 +141,16 @@ private:
 
     QProcess* m_process = nullptr;
     std::unique_ptr<PeerConfinement> m_confinement;   ///< 起動のときに掛けた権限の制限（プロセスの終わりまで持つ）
-    PeerConfinement::Reach m_reach = PeerConfinement::Reach::Internet;   ///< 起動したときの宛先の範囲（hello の照合に使う）
-    QTimer* m_stopTimer = nullptr;
-    State m_state = State::NotRunning;
+    QTimer* m_helloTimer = nullptr;                   ///< 起動時 hello 応答タイムアウト専用
+    QTimer* m_stopTimer = nullptr;                    ///< 停止時 terminate→kill 段階タイムアウト専用
+    Phase m_phase = NotRunningPhase{};
     quint64 m_generation = 0;
     quint64 m_nextRequestId = 1;
-    quint64 m_helloRequestId = 0;
     QHash<quint64, PendingRequest> m_pending;   ///< 応答を待つ要求の番号とメソッド・コールバック
     QByteArray m_buffer;
     qsizetype m_bufferOffset = 0;
     bool m_drainScheduled = false;
     QByteArray m_stderr;                 ///< 標準エラーの先頭（64 KiB まで。保存しない）
-    PeerIpc::Sandbox m_sandbox;
-    bool m_failed = false;
-    bool m_terminateSent = false;
 };
 
 #endif // PEERPROCESS_H

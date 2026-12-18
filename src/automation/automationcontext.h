@@ -25,6 +25,7 @@ class PendingDocumentEditors;
 class AnalysisSession;
 class AutomationInteractionTracker;
 class AutomationSelectorRegistry;
+class DockRegistry;
 
 /**
  * @brief 自動化 API が参照するアプリの状態と部品（すべて非所有）
@@ -49,6 +50,7 @@ struct AutomationContext {
     std::function<std::optional<QJsonObject>()> csaStatus;
     AutomationInteractionTracker* interactions = nullptr;     ///< サーバー所有の遅延 UI 操作トラッカー
     AutomationSelectorRegistry* selectorRegistry = nullptr;   ///< サーバー所有のセレクタレジストリ
+    const DockRegistry* dockRegistry = nullptr;               ///< メインウィンドウのドック登録表（未設定時は findChildren へフォールバック）
 
     // メニューウィンドウ（widgets 層）の操作。automation 層からは直接触れないので関数で受け取る
     std::function<QStringList()> menuFavorites;

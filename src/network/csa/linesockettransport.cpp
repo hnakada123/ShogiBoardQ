@@ -14,6 +14,7 @@
 #include "csatypes.h"
 #include "linesockettransport.h"
 #include "logcategories.h"
+#include "securememory.h"
 
 #include <QMetaObject>
 #include <QScopedValueRollback>
@@ -32,26 +33,25 @@ LineSocketTransport::~LineSocketTransport()
     abortSilently();
 }
 
-QSslSocket* LineSocketTransport::ensureSocket() const
+QSslSocket* LineSocketTransport::ensureSocket()
 {
     if (m_socket) return m_socket;
-    auto* self = const_cast<LineSocketTransport*>(this);
-    m_socket = new QSslSocket(self);
+    m_socket = new QSslSocket(this);
     m_socket->setReadBufferSize(kMaxLineBytes + 1);
     m_socket->setPeerVerifyMode(QSslSocket::VerifyPeer);
     m_socket->setProtocol(QSsl::TlsV1_2OrLater);
 
     connect(m_socket, &QSslSocket::encrypted,
-            self, &LineSocketTransport::onSocketConnected);
+            this, &LineSocketTransport::onSocketConnected);
     connect(m_socket, &QTcpSocket::connected,
-            self, &LineSocketTransport::onSocketConnected);
+            this, &LineSocketTransport::onSocketConnected);
     connect(m_socket, &QTcpSocket::disconnected,
-            self, &LineSocketTransport::onSocketDisconnected);
+            this, &LineSocketTransport::onSocketDisconnected);
     connect(m_socket, &QTcpSocket::errorOccurred,
-            self, &LineSocketTransport::onSocketError);
+            this, &LineSocketTransport::onSocketError);
     // 受信行の配送は readyRead の外で行い、コールバック内から安全に切断できるようにする
     connect(m_socket, &QTcpSocket::readyRead,
-            self, &LineSocketTransport::onReadyRead, Qt::QueuedConnection);
+            this, &LineSocketTransport::onReadyRead, Qt::QueuedConnection);
     return m_socket;
 }
 
@@ -122,13 +122,7 @@ LineSocketTransport::WriteError LineSocketTransport::writeLine(const QString& li
     payload.append('\n');
     const qint64 written = m_socket->write(payload);
     // LOGIN パスワード等がヒープに残らないよう送信直後に消去する
-    if (!payload.isEmpty()) {
-        auto* bytes = reinterpret_cast<volatile char*>(payload.data());
-        for (qsizetype i = 0; i < payload.size(); ++i) {
-            bytes[i] = 0;
-        }
-    }
-    payload.clear();
+    SecureMemory::wipe(payload);
     if (written == -1) {
         qCWarning(lcNetwork) << "LineSocketTransport write failed:" << m_socket->errorString();
         return WriteError::SocketWriteFailed;
@@ -156,7 +150,11 @@ void LineSocketTransport::setConnectTimeoutMs(int timeoutMs)
 
 QSslConfiguration LineSocketTransport::sslConfiguration() const
 {
-    return ensureSocket()->sslConfiguration();
+    if (m_socket) return m_socket->sslConfiguration();
+    QSslConfiguration config = QSslConfiguration::defaultConfiguration();
+    config.setPeerVerifyMode(QSslSocket::VerifyPeer);
+    config.setProtocol(QSsl::TlsV1_2OrLater);
+    return config;
 }
 
 void LineSocketTransport::setSslConfiguration(const QSslConfiguration& config)

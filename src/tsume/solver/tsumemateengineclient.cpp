@@ -9,7 +9,6 @@
 #include "tsumelocalsolver.h"
 
 #include <QTimer>
-#include <QtConcurrentRun>
 
 #include <algorithm>
 #include <chrono>
@@ -24,16 +23,13 @@ constexpr char kProbeSfen[] = "8k/6G2/7G1/9/9/9/9/9/9 b R 1";
 TsumeMateEngineClient::TsumeMateEngineClient(QObject* parent)
     : QObject(parent)
 {
-    connect(&m_localWatcher, &QFutureWatcher<LocalQueryResult>::finished,
-            this, &TsumeMateEngineClient::onLocalQueryFinished);
+    m_localTask.connectFinished(this, &TsumeMateEngineClient::onLocalQueryFinished);
 }
 
 TsumeMateEngineClient::~TsumeMateEngineClient()
 {
     shutdown();
-    if (m_localWatcher.isRunning()) {
-        m_localWatcher.waitForFinished();
-    }
+    m_localTask.cancelAndWait();
 }
 
 bool TsumeMateEngineClient::canVerifyShortestMate(
@@ -56,7 +52,6 @@ bool TsumeMateEngineClient::canVerifyShortestMate(const QList<EngineOption>& opt
 
 void TsumeMateEngineClient::start(const Config& config)
 {
-    ++m_sessionGen;
     destroyOracle();
     cancelLocalQuery();
     m_config = config;
@@ -70,7 +65,6 @@ void TsumeMateEngineClient::start(const Config& config)
     m_lastQuerySfen.clear();
     m_lastQueryWasStrict = false;
     if (m_config.useBuiltinSolver) {
-        m_localCancel = makeCancelFlag();
         m_localSolver = std::make_shared<TsumeLocalSolver>();
         m_state = State::Starting;
         QTimer::singleShot(0, this, &TsumeMateEngineClient::onBuiltinReady);
@@ -81,7 +75,6 @@ void TsumeMateEngineClient::start(const Config& config)
 
 void TsumeMateEngineClient::shutdown()
 {
-    ++m_sessionGen;
     destroyOracle();
     cancelLocalQuery();
     m_state = State::Stopped;
@@ -93,8 +86,7 @@ void TsumeMateEngineClient::shutdown()
 
 void TsumeMateEngineClient::cancelLocalQuery()
 {
-    if (m_localCancel) m_localCancel->store(true, std::memory_order_relaxed);
-    m_localCancel.reset();
+    m_localTask.cancel();
     m_localSolver.reset();
 }
 
@@ -107,15 +99,11 @@ void TsumeMateEngineClient::onBuiltinReady()
 
 void TsumeMateEngineClient::onLocalQueryFinished()
 {
-    if (m_localQueryGen != m_sessionGen || m_state != State::Querying) {
-        if (!m_localWatcher.isRunning()) m_localWatcher.setFuture({});
-        return;
-    }
-    const LocalQueryResult result = m_localWatcher.result();
-    m_localWatcher.setFuture({});
+    const std::optional<LocalQueryResult> result = m_localTask.takeResult();
+    if (!result || m_state != State::Querying) return;
     m_state = State::Ready;
     m_unansweredTimeouts = 0;
-    emit answered(result.answer, result.elapsedMs);
+    emit answered(result->answer, result->elapsedMs);
 }
 
 void TsumeMateEngineClient::destroyOracle()
@@ -162,9 +150,7 @@ void TsumeMateEngineClient::launch(bool probeFirst)
 void TsumeMateEngineClient::recoverAfterTimeout(int restartCount)
 {
     if (m_config.useBuiltinSolver) {
-        ++m_sessionGen;
         cancelLocalQuery();
-        m_localCancel = makeCancelFlag();
         m_localSolver = std::make_shared<TsumeLocalSolver>();
         m_state = State::Starting;
         QTimer::singleShot(0, this, &TsumeMateEngineClient::onBuiltinReady);
@@ -213,28 +199,22 @@ TsumeMateEngineClient::AskResult TsumeMateEngineClient::ask(const QString& sfen,
 
     const int clampedLimit = std::max(1, limitMs);
     if (m_config.useBuiltinSolver) {
-        if (!m_localSolver || !m_localCancel) return AskResult::Unavailable;
+        if (!m_localSolver) return AskResult::Unavailable;
         m_lastQuerySfen = sfen;
         m_lastQueryWasStrict = strictInfinite;
         m_state = State::Querying;
-        m_localQueryGen = m_sessionGen;
         m_queryTimer.start();
         const std::shared_ptr<TsumeLocalSolver> solver = m_localSolver;
-        const CancelFlag cancel = m_localCancel;
-        m_localWatcher.setFuture(QtConcurrent::run(
+        m_localTask.start(
             TsumeComputeScheduler::shared()->taskPool(),
-            [solver, cancel, sfen, maxPlies, clampedLimit]() {
-            const auto t0 = std::chrono::steady_clock::now();
-            MateAnswer answer;
-            try {
-                answer = solver->queryMate(sfen, maxPlies, clampedLimit, *cancel);
-            } catch (...) {
-                answer = MateAnswer{};
-            }
-            const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
-                std::chrono::steady_clock::now() - t0).count();
-            return LocalQueryResult{answer, elapsed};
-        }));
+            [solver, sfen, maxPlies, clampedLimit](CancelFlag cancel) {
+                const auto t0 = std::chrono::steady_clock::now();
+                const MateAnswer answer = solver->queryMate(sfen, maxPlies, clampedLimit, *cancel);
+                const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+                    std::chrono::steady_clock::now() - t0).count();
+                return LocalQueryResult{answer, elapsed};
+            },
+            []() { return LocalQueryResult{}; });
         emit aboutToAsk();
         return AskResult::Sent;
     }

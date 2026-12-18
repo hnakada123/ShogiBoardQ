@@ -3,7 +3,7 @@
 
 #include "yaneuraoubinbookcodec.h"
 
-#include "boundedcache.h"
+#include "cachedontheflybooksource.h"
 #include "josekibookio.h"
 #include "logcategories.h"
 #include "packedsfen.h"
@@ -12,8 +12,6 @@
 #include <QByteArray>
 #include <QCoreApplication>
 #include <QFile>
-#include <QMutex>
-#include <QMutexLocker>
 #include <QScopeGuard>
 #include <QSet>
 
@@ -156,13 +154,18 @@ struct PackedSfenHash {
     }
 };
 
-class YbbOnTheFlyBookSource final : public JosekiBookSource
+struct YbbCachedEntry {
+    int ply = 1;
+    QList<JosekiMove> moves;
+};
+
+class YbbOnTheFlyBookSource final
+    : public CachedOnTheFlyBookSource<YaneuraouPacked::PackedSfen, YbbCachedEntry, PackedSfenHash>
 {
 public:
     YbbOnTheFlyBookSource(std::unique_ptr<QFile> file, const YbbHeader &header)
-        : m_file(std::move(file))
+        : CachedOnTheFlyBookSource(std::move(file))
         , m_header(header)
-        , m_cache(JosekiBookLimits::kOnTheFlyCacheCapacity)
     {
     }
 
@@ -222,10 +225,7 @@ public:
     }
 
 private:
-    struct CachedEntry {
-        int ply = 1;
-        QList<JosekiMove> moves;
-    };
+    using CachedEntry = YbbCachedEntry;
 
     CachedEntry lookupSfen(const QString &sfen) const
     {
@@ -242,13 +242,12 @@ private:
 
     CachedEntry lookupPacked(const YaneuraouPacked::PackedSfen &target) const
     {
-        if (m_header.recordCount == 0u || !m_file) return {};
+        if (m_header.recordCount == 0u) return {};
+        return lookupCached(target);
+    }
 
-        QMutexLocker locker(&m_mutex);
-        if (const CachedEntry *cached = m_cache.find(target)) {
-            return *cached;
-        }
-
+    CachedEntry loadEntryLocked(QFile &file, const YaneuraouPacked::PackedSfen &target) const override
+    {
         CachedEntry entry;
         std::uint64_t lo = 0;
         std::uint64_t hi = m_header.recordCount;
@@ -256,7 +255,7 @@ private:
         while (lo < hi) {
             const std::uint64_t mid = lo + (hi - lo) / 2u;
             const qint64 offset = static_cast<qint64>(kYbbHeaderSize + mid * kYbbIndexRecordSize);
-            if (!JosekiRegularFile::readExactAt(*m_file, offset,
+            if (!JosekiRegularFile::readExactAt(file, offset,
                                                 reinterpret_cast<char *>(rec.data()),
                                                 static_cast<qint64>(kYbbIndexRecordSize))) {
                 break;
@@ -278,7 +277,7 @@ private:
                     && rawMovesBytes <= m_header.movesAreaSize - movesOffset) {
                     QByteArray buf(static_cast<qsizetype>(movesBytes), Qt::Uninitialized);
                     const qint64 movesPos = static_cast<qint64>(m_header.movesBase + movesOffset);
-                    if (JosekiRegularFile::readExactAt(*m_file, movesPos, buf.data(), buf.size())) {
+                    if (JosekiRegularFile::readExactAt(file, movesPos, buf.data(), buf.size())) {
                         std::vector<DecodedYbbMove> decoded;
                         (void)decodeYbbMoveBlock(buf, moveCount, m_header.hasDepth, false, decoded);
                         entry.ply = (rawPly == 0u) ? 1 : static_cast<int>(rawPly);
@@ -299,15 +298,10 @@ private:
                 break;
             }
         }
-
-        m_cache.put(target, entry);
         return entry;
     }
 
-    mutable QMutex m_mutex;
-    mutable std::unique_ptr<QFile> m_file;
     YbbHeader m_header;
-    mutable BoundedCache<YaneuraouPacked::PackedSfen, CachedEntry, CacheEvictionPolicy::Lru, PackedSfenHash> m_cache;
 };
 
 struct EncodedYbbRecord {
@@ -502,7 +496,8 @@ bool loadYbbRecord(QFile &file, const uchar *mappedBase, const YbbHeader &header
     }
     if (moveList.isEmpty()) return true;
 
-    if (!builder.insertUniquePosition(sfenKey, rawPly == 0 ? 1 : static_cast<int>(rawPly), std::move(moveList))) {
+    if (!builder.addPosition(sfenKey, rawPly == 0 ? 1 : static_cast<int>(rawPly), std::move(moveList),
+                             JosekiBook::Builder::DuplicatePolicy::Reject)) {
         errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
             "バイナリ定跡ファイルに重複する局面が含まれています。\nファイル: %1")).arg(filePath);
         return false;

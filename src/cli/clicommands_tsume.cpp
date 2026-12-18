@@ -5,6 +5,8 @@
 
 #include "cliargs.h"
 #include "cliasyncjobloop.h"
+#include "clicontrolprotocol.h"
+#include "clieventstream.h"
 #include "clioutput.h"
 #include "clistopwatcher.h"
 #include "fieldspec.h"
@@ -39,9 +41,9 @@ class GenerateReporter : public QObject
 {
     Q_OBJECT
 public:
-    GenerateReporter(TsumeshogiGenerator* generator, CliAsyncJobLoop* job)
-        : m_generator(generator)
-        , m_job(job)
+    explicit GenerateReporter(CliAsyncJobLoop* job)
+        : m_stream(*job)
+        , m_progress(kProgressIntervalMs, /*emitInitial=*/false)
     {
         m_timer.start();
     }
@@ -55,39 +57,27 @@ public slots:
         obj[QStringLiteral("sfen")] = sfen;
         obj[QStringLiteral("pv")] = QJsonArray::fromStringList(pv);
         obj[QStringLiteral("elapsed_ms")] = static_cast<double>(m_timer.elapsed());
-        CliOutput::printEvent(QStringLiteral("position"), obj);
+        m_stream.emitEvent(QStringLiteral("position"), obj);
     }
     void onProgress(int generated, int found, qint64 elapsedMs)
     {
         m_generated = generated;
         m_found = std::max(m_found, found);
-        if (elapsedMs - m_lastProgressMs < kProgressIntervalMs) return;
-        m_lastProgressMs = elapsedMs;
-        CliOutput::printEvent(QStringLiteral("progress"), progressFields(elapsedMs));
+        m_progress.emitIfDue(elapsedMs, [this, elapsedMs]() { return progressFields(elapsedMs); });
     }
     void onVerificationStats(int rejected, int inconclusive)
     {
         m_rejected = rejected;
         m_inconclusive = inconclusive;
     }
-    void onStopRequested()
-    {
-        m_job->markStopped();
-        m_generator->stop();
-    }
     void onFinished()
     {
         // 生成器は失敗の後にも finished を出す。読み手には error を最後のイベントとして見せる
-        if (!m_job->failed()) {
-            QJsonObject obj = progressFields(m_timer.elapsed());
-            obj[QStringLiteral("stopped")] = m_job->stopped();
-            CliOutput::printEvent(QStringLiteral("finished"), obj);
-        }
-        m_job->quit();
+        m_stream.emitFinishedAndQuit(progressFields(m_timer.elapsed()), false);
     }
     void onError(const QString& message)
     {
-        m_job->failEvent(ErrorKind::EngineError, message);
+        m_stream.failEvent(ErrorKind::EngineError, message);
     }
 
 private:
@@ -102,14 +92,13 @@ private:
         return obj;
     }
 
-    TsumeshogiGenerator* m_generator;
-    CliAsyncJobLoop* m_job;
+    CliEventStream m_stream;
+    CliProgressThrottle m_progress;
     QElapsedTimer m_timer;
     int m_generated = 0;
     int m_found = 0;
     int m_rejected = 0;
     int m_inconclusive = 0;
-    qint64 m_lastProgressMs = 0;
 };
 
 /// 余詰検査の結果を JSON で書く中継役
@@ -161,7 +150,8 @@ public:
     GrowReporter(TsumeRetrogradeGenerator* generator, CliAsyncJobLoop* job,
                  TsumeCollectionWriter::Appender* appender)
         : m_generator(generator)
-        , m_job(job)
+        , m_stream(*job)
+        , m_progress(kProgressIntervalMs, /*emitInitial=*/true)
         , m_appender(appender)
     {
     }
@@ -171,14 +161,9 @@ public slots:
     {
         ++m_found;
         const auto prog = m_generator->progress();
-        if (m_appender && m_appender->isOpen()) {
-            QString ioErr;
-            if (!m_appender->append(sfen, pv, true, &ioErr)) {
-                m_job->failEvent(ErrorKind::FileError,
-                                 QStringLiteral("Failed to write output file: %1").arg(ioErr));
-                m_generator->stop();
-                return;
-            }
+        if (!m_stream.appendRecord(m_appender, sfen, pv, true)) {
+            m_generator->stop();
+            return;
         }
 
         QJsonObject obj;
@@ -193,14 +178,12 @@ public slots:
         obj[QStringLiteral("removed_pieces")] = removedPieces;
         obj[QStringLiteral("verify_queries")] = verifyQueries;
         obj[QStringLiteral("elapsed_ms")] = static_cast<double>(prog.elapsedMs);
-        CliOutput::printEvent(QStringLiteral("position"), obj);
+        m_stream.emitEvent(QStringLiteral("position"), obj);
     }
 
     void onProgress(const TsumeRetrogradeGenerator::Progress& prog)
     {
-        if (prog.elapsedMs - m_lastProgressMs < kProgressIntervalMs) return;
-        m_lastProgressMs = prog.elapsedMs;
-        CliOutput::printEvent(QStringLiteral("progress"), progressFields(prog));
+        m_progress.emitIfDue(prog.elapsedMs, [&prog]() { return progressFields(prog); });
     }
 
     void onCheckpointSaved(const QString& path)
@@ -211,57 +194,29 @@ public slots:
         obj[QStringLiteral("max_plies_reached")] = prog.maxPliesReached;
         obj[QStringLiteral("found")] = prog.found;
         obj[QStringLiteral("elapsed_ms")] = static_cast<double>(prog.elapsedMs);
-        CliOutput::printEvent(QStringLiteral("checkpoint"), obj);
-    }
-
-    void onStopRequested()
-    {
-        m_job->markStopped();
-        m_generator->stop();
+        m_stream.emitEvent(QStringLiteral("checkpoint"), obj);
     }
 
     void onImmuneEpitopeLearned(const QString& token)
     {
-        if (token.isEmpty()) return;
-        QJsonObject obj;
-        obj[QStringLiteral("token")] = token;
-        CliOutput::printEvent(QStringLiteral("epitope"), obj);
-    }
-
-    void onControlLine(const QString& line)
-    {
-        if (line.startsWith(QLatin1String("exclude "))) {
-            m_generator->addExcludeLine(line.mid(8).trimmed());
-        } else if (line.startsWith(QLatin1String("seed "))) {
-            m_generator->addSeedLine(line.mid(5).trimmed());
-        } else if (line.startsWith(QLatin1String("donor "))) {
-            m_generator->addDonorLine(line.mid(6).trimmed());
-        } else if (line.startsWith(QLatin1String("epitope "))) {
-            m_generator->addImmuneEpitope(line.mid(8).trimmed());
-        }
+        m_stream.emitEpitope(token);
     }
 
     void onFinished(bool stopped)
     {
-        if (!m_job->failed()) {
-            const auto prog = m_generator->progress();
-            QJsonObject obj = progressFields(prog);
-            obj[QStringLiteral("stopped")] = stopped || m_job->stopped();
-            CliOutput::printEvent(QStringLiteral("finished"), obj);
-        }
-        m_job->quit();
+        m_stream.emitFinishedAndQuit(progressFields(m_generator->progress()), stopped);
     }
 
     void onError(const QString& message)
     {
-        m_job->failEvent(ErrorKind::EngineError, message);
+        m_stream.failEvent(ErrorKind::EngineError, message);
     }
 
 private:
     static QJsonObject progressFields(const TsumeRetrogradeGenerator::Progress& p)
     {
         QJsonObject obj;
-        obj[QStringLiteral("phase")] = p.phase;
+        obj[QStringLiteral("phase")] = TsumeRetrogradeProgress::phaseName(p.phase);
         obj[QStringLiteral("max_plies_reached")] = p.maxPliesReached;
         obj[QStringLiteral("frontier_nodes")] = p.frontierNodes;
         obj[QStringLiteral("repair_queue")] = p.repairQueueSize;
@@ -288,9 +243,9 @@ private:
     }
 
     TsumeRetrogradeGenerator* m_generator;
-    CliAsyncJobLoop* m_job;
+    CliEventStream m_stream;
+    CliProgressThrottle m_progress;
     TsumeCollectionWriter::Appender* m_appender;
-    qint64 m_lastProgressMs = -kProgressIntervalMs;
     int m_found = 0;
 };
 
@@ -372,13 +327,19 @@ int CliCommands::generateTsume(const QJsonObject& params)
 
     TsumeshogiGenerator generator;
     CliAsyncJobLoop job(params.value(QStringLiteral("stdin_control")).toBool());
-    GenerateReporter reporter(&generator, &job);
+    GenerateReporter reporter(&job);
+    CliControlProtocol control(CliControlProtocol::Handlers{
+        [&job, &generator]() {
+            job.markStopped();
+            generator.stop();
+        },
+        {}, {}, {}, {}});
+    control.bind(job.watcher());
     QObject::connect(&generator, &TsumeshogiGenerator::positionFound, &reporter, &GenerateReporter::onPositionFound);
     QObject::connect(&generator, &TsumeshogiGenerator::progressUpdated, &reporter, &GenerateReporter::onProgress);
     QObject::connect(&generator, &TsumeshogiGenerator::verificationStatsUpdated, &reporter, &GenerateReporter::onVerificationStats);
     QObject::connect(&generator, &TsumeshogiGenerator::finished, &reporter, &GenerateReporter::onFinished);
     QObject::connect(&generator, &TsumeshogiGenerator::errorOccurred, &reporter, &GenerateReporter::onError);
-    QObject::connect(&job.watcher(), &CliStopWatcher::stopRequested, &reporter, &GenerateReporter::onStopRequested);
 
     QJsonObject started;
     started[QStringLiteral("engine")] = engine->name;
@@ -449,14 +410,22 @@ int CliCommands::growTsume(const QJsonObject& params)
     TsumeRetrogradeGenerator generator;
     CliAsyncJobLoop job(params.value(QStringLiteral("stdin_control")).toBool());
     GrowReporter reporter(&generator, &job, outputPath.isEmpty() ? nullptr : &appender);
+    CliControlProtocol control(CliControlProtocol::Handlers{
+        [&job, &generator]() {
+            job.markStopped();
+            generator.stop();
+        },
+        [&generator](const QString& line) { generator.addExcludeLine(line); },
+        [&generator](const QString& line) { generator.addSeedLine(line); },
+        [&generator](const QString& line) { generator.addDonorLine(line); },
+        [&generator](const QString& token) { generator.addImmuneEpitope(token); }});
+    control.bind(job.watcher());
     QObject::connect(&generator, &TsumeRetrogradeGenerator::positionFound, &reporter, &GrowReporter::onPositionFound);
     QObject::connect(&generator, &TsumeRetrogradeGenerator::immuneEpitopeLearned, &reporter, &GrowReporter::onImmuneEpitopeLearned);
     QObject::connect(&generator, &TsumeRetrogradeGenerator::progressUpdated, &reporter, &GrowReporter::onProgress);
     QObject::connect(&generator, &TsumeRetrogradeGenerator::checkpointSaved, &reporter, &GrowReporter::onCheckpointSaved);
     QObject::connect(&generator, &TsumeRetrogradeGenerator::finished, &reporter, &GrowReporter::onFinished);
     QObject::connect(&generator, &TsumeRetrogradeGenerator::errorOccurred, &reporter, &GrowReporter::onError);
-    QObject::connect(&job.watcher(), &CliStopWatcher::stopRequested, &reporter, &GrowReporter::onStopRequested);
-    QObject::connect(&job.watcher(), &CliStopWatcher::lineReceived, &reporter, &GrowReporter::onControlLine);
 
     CliOutput::printEvent(QStringLiteral("started"), growStartedEvent(settings, outputPath));
 

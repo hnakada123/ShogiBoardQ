@@ -104,6 +104,33 @@ QSettings& open()
     return settings;
 }
 
+const QSettings& readView()
+{
+    return openInternal(state());
+}
+
+namespace detail {
+
+QSettings& accessForRead()
+{
+    return openInternal(state());
+}
+
+QSettings& accessForWrite()
+{
+    return openInternal(state());
+}
+
+void commitWrite(QStringView notifyKey)
+{
+    ++state().generation;
+    if (!notifyKey.isEmpty()) {
+        SettingsNotifier::instance().notifySettingChanged(notifyKey.toString());
+    }
+}
+
+} // namespace detail
+
 QVariant readVariant(QLatin1StringView key, const QVariant& fallback)
 {
     return openInternal(state()).value(key, fallback);
@@ -161,6 +188,7 @@ bool resetAll()
     settings.sync();
     ++s.generation;
     AppPaths::restrictToOwner(s.filePath);
+    SettingsNotifier::instance().notifySettingChanged(QString());
     return settings.status() == QSettings::NoError;
 }
 

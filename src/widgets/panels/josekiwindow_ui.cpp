@@ -250,6 +250,7 @@ void JosekiWindow::setupUi()
     mainLayout->addWidget(statusFrame);
 
     m_noticeLabel = new QLabel(tr("※ 追加・編集・削除後は「保存」ボタンで定跡ファイルに保存してください"), this);
+    AppTheme::setRole(m_noticeLabel, AppTheme::Role::WarningText);
     mainLayout->addWidget(m_noticeLabel);
 
     connect(m_copySfenButton, &QPushButton::clicked, this, &JosekiWindow::onCopySfenClicked);

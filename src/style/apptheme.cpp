@@ -66,339 +66,415 @@ constexpr RoleEntry kRoleTable[] = {
     {Role::EnginePill, QLatin1StringView("enginePill")},
 };
 
-void appendDialogButtonBoxRules(QString& css)
-{
-    using namespace Colors;
-    css += QStringLiteral(
-        "QDialogButtonBox QPushButton {"
-        "  background-color: %1; color: %2; border: 1px solid %3;"
-        "  border-radius: 3px; padding: 5px 12px; min-width: 70px;"
-        "}"
-        "QDialogButtonBox QPushButton:hover { background-color: %4; }"
-        "QDialogButtonBox QPushButton:pressed { background-color: %5; }"
-        "QDialogButtonBox QPushButton:focus { border: 1px solid %6; }"
-        "QDialogButtonBox QPushButton:disabled {"
-        "  background-color: %7; color: %8; border: 1px solid %9;"
-        "}")
-        .arg(QLatin1String(kSecondaryBg), QLatin1String(kSecondaryText), QLatin1String(kSecondaryBorder),
-             QLatin1String(kSecondaryHoverBg), QLatin1String(kSecondaryPressedBg),
-             QLatin1String(kSecondaryFocusBorder), QLatin1String(kSecondaryDisabledBg),
-             QLatin1String(kSecondaryDisabledText), QLatin1String(kSecondaryDisabledBorder));
+struct ColorToken {
+    QLatin1StringView key;
+    QLatin1StringView value;
+};
 
-    css += QStringLiteral(
-        "QDialogButtonBox QPushButton:default {"
-        "  background-color: %1; color: %2; border: 1px solid %3;"
-        "}"
-        "QDialogButtonBox QPushButton:default:hover { background-color: %4; }"
-        "QDialogButtonBox QPushButton:default:pressed { background-color: %5; }"
-        "QDialogButtonBox QPushButton:default:disabled {"
-        "  background-color: %6; color: %7; border: 1px solid %8;"
-        "}")
-        .arg(QLatin1String(kPrimaryBg), QLatin1String(kPrimaryText), QLatin1String(kPrimaryBorder),
-             QLatin1String(kPrimaryHoverBg), QLatin1String(kPrimaryPressedBg),
-             QLatin1String(kPrimaryDisabledBg), QLatin1String(kPrimaryDisabledText),
-             QLatin1String(kPrimaryDisabledBorder));
+using namespace Colors;
+
+constexpr ColorToken kColorTokens[] = {
+    {QLatin1StringView("primaryBg"), QLatin1StringView(kPrimaryBg)},
+    {QLatin1StringView("primaryHoverBg"), QLatin1StringView(kPrimaryHoverBg)},
+    {QLatin1StringView("primaryPressedBg"), QLatin1StringView(kPrimaryPressedBg)},
+    {QLatin1StringView("primaryBorder"), QLatin1StringView(kPrimaryBorder)},
+    {QLatin1StringView("primaryText"), QLatin1StringView(kPrimaryText)},
+    {QLatin1StringView("primaryFocusBorder"), QLatin1StringView(kPrimaryFocusBorder)},
+    {QLatin1StringView("primaryDisabledBg"), QLatin1StringView(kPrimaryDisabledBg)},
+    {QLatin1StringView("primaryDisabledText"), QLatin1StringView(kPrimaryDisabledText)},
+    {QLatin1StringView("primaryDisabledBorder"), QLatin1StringView(kPrimaryDisabledBorder)},
+
+    {QLatin1StringView("secondaryBg"), QLatin1StringView(kSecondaryBg)},
+    {QLatin1StringView("secondaryHoverBg"), QLatin1StringView(kSecondaryHoverBg)},
+    {QLatin1StringView("secondaryPressedBg"), QLatin1StringView(kSecondaryPressedBg)},
+    {QLatin1StringView("secondaryBorder"), QLatin1StringView(kSecondaryBorder)},
+    {QLatin1StringView("secondaryText"), QLatin1StringView(kSecondaryText)},
+    {QLatin1StringView("secondaryFocusBorder"), QLatin1StringView(kSecondaryFocusBorder)},
+    {QLatin1StringView("secondaryDisabledBg"), QLatin1StringView(kSecondaryDisabledBg)},
+    {QLatin1StringView("secondaryDisabledText"), QLatin1StringView(kSecondaryDisabledText)},
+    {QLatin1StringView("secondaryDisabledBorder"), QLatin1StringView(kSecondaryDisabledBorder)},
+
+    {QLatin1StringView("dangerBg"), QLatin1StringView(kDangerBg)},
+    {QLatin1StringView("dangerHoverBg"), QLatin1StringView(kDangerHoverBg)},
+    {QLatin1StringView("dangerPressedBg"), QLatin1StringView(kDangerPressedBg)},
+    {QLatin1StringView("dangerBorder"), QLatin1StringView(kDangerBorder)},
+    {QLatin1StringView("dangerText"), QLatin1StringView(kDangerText)},
+    {QLatin1StringView("dangerFocusBorder"), QLatin1StringView(kDangerFocusBorder)},
+    {QLatin1StringView("dangerDisabledBg"), QLatin1StringView(kDangerDisabledBg)},
+    {QLatin1StringView("dangerDisabledText"), QLatin1StringView(kDangerDisabledText)},
+    {QLatin1StringView("dangerDisabledBorder"), QLatin1StringView(kDangerDisabledBorder)},
+
+    {QLatin1StringView("toolBg"), QLatin1StringView(kToolBg)},
+    {QLatin1StringView("toolHoverBg"), QLatin1StringView(kToolHoverBg)},
+    {QLatin1StringView("toolPressedBg"), QLatin1StringView(kToolPressedBg)},
+    {QLatin1StringView("toolBorder"), QLatin1StringView(kToolBorder)},
+    {QLatin1StringView("toolText"), QLatin1StringView(kToolText)},
+    {QLatin1StringView("toolCheckedBg"), QLatin1StringView(kToolCheckedBg)},
+    {QLatin1StringView("toolCheckedText"), QLatin1StringView(kToolCheckedText)},
+    {QLatin1StringView("toolAccentBorder"), QLatin1StringView(kToolAccentBorder)},
+    {QLatin1StringView("toolDisabledBg"), QLatin1StringView(kToolDisabledBg)},
+    {QLatin1StringView("toolDisabledText"), QLatin1StringView(kToolDisabledText)},
+    {QLatin1StringView("toolDisabledBorder"), QLatin1StringView(kToolDisabledBorder)},
+
+    {QLatin1StringView("menuMainBg"), QLatin1StringView(kMenuMainBg)},
+    {QLatin1StringView("menuMainBorder"), QLatin1StringView(kMenuMainBorder)},
+    {QLatin1StringView("menuMainHoverBg"), QLatin1StringView(kMenuMainHoverBg)},
+    {QLatin1StringView("menuMainHoverBorder"), QLatin1StringView(kMenuMainHoverBorder)},
+    {QLatin1StringView("menuMainPressedBg"), QLatin1StringView(kMenuMainPressedBg)},
+    {QLatin1StringView("menuMainCheckedBg"), QLatin1StringView(kMenuMainCheckedBg)},
+    {QLatin1StringView("menuMainFocusBorder"), QLatin1StringView(kMenuMainFocusBorder)},
+    {QLatin1StringView("menuMainDisabledBg"), QLatin1StringView(kMenuMainDisabledBg)},
+    {QLatin1StringView("menuMainDisabledBorder"), QLatin1StringView(kMenuMainDisabledBorder)},
+    {QLatin1StringView("menuMainDisabledText"), QLatin1StringView(kMenuMainDisabledText)},
+    {QLatin1StringView("menuCheckedText"), QLatin1StringView(kMenuCheckedText)},
+
+    {QLatin1StringView("menuAddBg"), QLatin1StringView(kMenuAddBg)},
+    {QLatin1StringView("menuAddHoverBg"), QLatin1StringView(kMenuAddHoverBg)},
+    {QLatin1StringView("menuAddDisabledBg"), QLatin1StringView(kMenuAddDisabledBg)},
+    {QLatin1StringView("menuAddDisabledText"), QLatin1StringView(kMenuAddDisabledText)},
+
+    {QLatin1StringView("menuRemoveBg"), QLatin1StringView(kMenuRemoveBg)},
+    {QLatin1StringView("menuRemoveHoverBg"), QLatin1StringView(kMenuRemoveHoverBg)},
+    {QLatin1StringView("menuRemoveDisabledBg"), QLatin1StringView(kMenuRemoveDisabledBg)},
+    {QLatin1StringView("menuRemoveDisabledText"), QLatin1StringView(kMenuRemoveDisabledText)},
+
+    {QLatin1StringView("infoBannerBg"), QLatin1StringView(kInfoBannerBg)},
+    {QLatin1StringView("infoBannerText"), QLatin1StringView(kInfoBannerText)},
+    {QLatin1StringView("warningBannerBg"), QLatin1StringView(kWarningBannerBg)},
+    {QLatin1StringView("warningBannerBorder"), QLatin1StringView(kWarningBannerBorder)},
+    {QLatin1StringView("warningBannerText"), QLatin1StringView(kWarningBannerText)},
+    {QLatin1StringView("errorBannerBg"), QLatin1StringView(kErrorBannerBg)},
+    {QLatin1StringView("errorBannerBorder"), QLatin1StringView(kErrorBannerBorder)},
+    {QLatin1StringView("errorBannerText"), QLatin1StringView(kErrorBannerText)},
+    {QLatin1StringView("mutedText"), QLatin1StringView(kMutedText)},
+    {QLatin1StringView("errorText"), QLatin1StringView(kErrorText)},
+    {QLatin1StringView("warningText"), QLatin1StringView(kWarningText)},
+    {QLatin1StringView("successText"), QLatin1StringView(kSuccessText)},
+    {QLatin1StringView("accentText"), QLatin1StringView(kAccentText)},
+
+    {QLatin1StringView("changedBg"), QLatin1StringView(kChangedBg)},
+    {QLatin1StringView("changedBorder"), QLatin1StringView(kChangedBorder)},
+    {QLatin1StringView("changedSoftBorder"), QLatin1StringView(kChangedSoftBorder)},
+    {QLatin1StringView("changedText"), QLatin1StringView(kChangedText)},
+    {QLatin1StringView("changedHoverBg"), QLatin1StringView(kChangedHoverBg)},
+    {QLatin1StringView("cautionPillBg"), QLatin1StringView(kCautionPillBg)},
+    {QLatin1StringView("cautionPillText"), QLatin1StringView(kCautionPillText)},
+    {QLatin1StringView("dangerPillBg"), QLatin1StringView(kDangerPillBg)},
+    {QLatin1StringView("dangerPillText"), QLatin1StringView(kDangerPillText)},
+    {QLatin1StringView("subtleBoxBg"), QLatin1StringView(kSubtleBoxBg)},
+    {QLatin1StringView("subtleBoxBorder"), QLatin1StringView(kSubtleBoxBorder)},
+    {QLatin1StringView("rowSeparator"), QLatin1StringView(kRowSeparator)},
+};
+
+// sbq_style は shogiboardq.qrc をリンクしない静的ライブラリのため、
+// QSS テンプレートは宣言的 raw string リテラルとして保持し、名前付きトークン {{key}} を 1 パス展開する。
+constexpr QLatin1StringView kStyleSheetTemplate = QLatin1StringView(R"qss(
+/* ---- QDialogButtonBox ---- */
+QDialogButtonBox QPushButton {
+  background-color: {{secondaryBg}}; color: {{secondaryText}}; border: 1px solid {{secondaryBorder}};
+  border-radius: 3px; padding: 5px 12px; min-width: 70px;
+}
+QDialogButtonBox QPushButton:hover { background-color: {{secondaryHoverBg}}; }
+QDialogButtonBox QPushButton:pressed { background-color: {{secondaryPressedBg}}; }
+QDialogButtonBox QPushButton:focus { border: 1px solid {{secondaryFocusBorder}}; }
+QDialogButtonBox QPushButton:disabled {
+  background-color: {{secondaryDisabledBg}}; color: {{secondaryDisabledText}}; border: 1px solid {{secondaryDisabledBorder}};
+}
+QDialogButtonBox QPushButton:default {
+  background-color: {{primaryBg}}; color: {{primaryText}}; border: 1px solid {{primaryBorder}};
+}
+QDialogButtonBox QPushButton:default:hover { background-color: {{primaryHoverBg}}; }
+QDialogButtonBox QPushButton:default:pressed { background-color: {{primaryPressedBg}}; }
+QDialogButtonBox QPushButton:default:disabled {
+  background-color: {{primaryDisabledBg}}; color: {{primaryDisabledText}}; border: 1px solid {{primaryDisabledBorder}};
 }
 
-void appendRoleButtonRule(QString& css, const char* role, const char* bg, const char* fg,
-                          const char* border, const char* hoverBg, const char* pressedBg,
-                          const char* focusBorder, const char* disabledBg, const char* disabledFg,
-                          const char* disabledBorder, const char* padding, bool checkedMatchesPressed)
+/* ---- Action Buttons (primary / secondary / danger) ---- */
+QPushButton[sbqRole="primary"], QToolButton[sbqRole="primary"], QDialogButtonBox QPushButton[sbqRole="primary"] {
+  background-color: {{primaryBg}}; color: {{primaryText}}; border: 1px solid {{primaryBorder}}; border-radius: 3px; padding: 5px 12px;
+}
+QPushButton[sbqRole="primary"]:hover, QToolButton[sbqRole="primary"]:hover, QDialogButtonBox QPushButton[sbqRole="primary"]:hover {
+  background-color: {{primaryHoverBg}};
+}
+QPushButton[sbqRole="primary"]:pressed, QToolButton[sbqRole="primary"]:pressed, QDialogButtonBox QPushButton[sbqRole="primary"]:pressed {
+  background-color: {{primaryPressedBg}};
+}
+QPushButton[sbqRole="primary"]:focus, QToolButton[sbqRole="primary"]:focus, QDialogButtonBox QPushButton[sbqRole="primary"]:focus {
+  border: 1px solid {{primaryFocusBorder}};
+}
+QPushButton[sbqRole="primary"]:disabled, QToolButton[sbqRole="primary"]:disabled, QDialogButtonBox QPushButton[sbqRole="primary"]:disabled {
+  background-color: {{primaryDisabledBg}}; color: {{primaryDisabledText}}; border: 1px solid {{primaryDisabledBorder}};
+}
+
+QPushButton[sbqRole="secondary"], QToolButton[sbqRole="secondary"], QDialogButtonBox QPushButton[sbqRole="secondary"] {
+  background-color: {{secondaryBg}}; color: {{secondaryText}}; border: 1px solid {{secondaryBorder}}; border-radius: 3px; padding: 5px 12px;
+}
+QPushButton[sbqRole="secondary"]:hover, QToolButton[sbqRole="secondary"]:hover, QDialogButtonBox QPushButton[sbqRole="secondary"]:hover {
+  background-color: {{secondaryHoverBg}};
+}
+QPushButton[sbqRole="secondary"]:pressed, QToolButton[sbqRole="secondary"]:pressed, QDialogButtonBox QPushButton[sbqRole="secondary"]:pressed {
+  background-color: {{secondaryPressedBg}};
+}
+QPushButton[sbqRole="secondary"]:focus, QToolButton[sbqRole="secondary"]:focus, QDialogButtonBox QPushButton[sbqRole="secondary"]:focus {
+  border: 1px solid {{secondaryFocusBorder}};
+}
+QPushButton[sbqRole="secondary"]:disabled, QToolButton[sbqRole="secondary"]:disabled, QDialogButtonBox QPushButton[sbqRole="secondary"]:disabled {
+  background-color: {{secondaryDisabledBg}}; color: {{secondaryDisabledText}}; border: 1px solid {{secondaryDisabledBorder}};
+}
+
+QPushButton[sbqRole="danger"], QToolButton[sbqRole="danger"], QDialogButtonBox QPushButton[sbqRole="danger"] {
+  background-color: {{dangerBg}}; color: {{dangerText}}; border: 1px solid {{dangerBorder}}; border-radius: 3px; padding: 4px 12px;
+}
+QPushButton[sbqRole="danger"]:hover, QToolButton[sbqRole="danger"]:hover, QDialogButtonBox QPushButton[sbqRole="danger"]:hover {
+  background-color: {{dangerHoverBg}};
+}
+QPushButton[sbqRole="danger"]:pressed, QToolButton[sbqRole="danger"]:pressed, QDialogButtonBox QPushButton[sbqRole="danger"]:pressed {
+  background-color: {{dangerPressedBg}};
+}
+QPushButton[sbqRole="danger"]:checked, QToolButton[sbqRole="danger"]:checked {
+  background-color: {{dangerPressedBg}};
+}
+QPushButton[sbqRole="danger"]:focus, QToolButton[sbqRole="danger"]:focus, QDialogButtonBox QPushButton[sbqRole="danger"]:focus {
+  border: 1px solid {{dangerFocusBorder}};
+}
+QPushButton[sbqRole="danger"]:disabled, QToolButton[sbqRole="danger"]:disabled, QDialogButtonBox QPushButton[sbqRole="danger"]:disabled {
+  background-color: {{dangerDisabledBg}}; color: {{dangerDisabledText}}; border: 1px solid {{dangerDisabledBorder}};
+}
+
+/* ---- Panel Tool Buttons ---- */
+QPushButton[sbqRole="panelTool"], QToolButton[sbqRole="panelTool"],
+QWidget[sbqRole="panelToolBar"] QPushButton, QWidget[sbqRole="panelToolBar"] QToolButton,
+QPushButton[sbqRole="panelToolPadded"], QToolButton[sbqRole="panelToolPadded"],
+QPushButton[sbqRole="panelToolCompact"], QToolButton[sbqRole="panelToolCompact"],
+QPushButton[sbqRole="panelToolMenu"], QToolButton[sbqRole="panelToolMenu"],
+QPushButton[sbqRole="collapsibleToggle"] {
+  background-color: {{toolBg}}; color: {{toolText}}; border: 1px solid {{toolBorder}}; border-radius: 3px; padding: 0px;
+}
+QPushButton[sbqRole="panelTool"]:hover, QToolButton[sbqRole="panelTool"]:hover,
+QWidget[sbqRole="panelToolBar"] QPushButton:hover, QWidget[sbqRole="panelToolBar"] QToolButton:hover,
+QPushButton[sbqRole="panelToolPadded"]:hover, QToolButton[sbqRole="panelToolPadded"]:hover,
+QPushButton[sbqRole="panelToolCompact"]:hover, QToolButton[sbqRole="panelToolCompact"]:hover,
+QPushButton[sbqRole="panelToolMenu"]:hover, QToolButton[sbqRole="panelToolMenu"]:hover,
+QPushButton[sbqRole="collapsibleToggle"]:hover {
+  background-color: {{toolHoverBg}};
+}
+QPushButton[sbqRole="panelTool"]:pressed, QToolButton[sbqRole="panelTool"]:pressed,
+QWidget[sbqRole="panelToolBar"] QPushButton:pressed, QWidget[sbqRole="panelToolBar"] QToolButton:pressed,
+QPushButton[sbqRole="panelToolPadded"]:pressed, QToolButton[sbqRole="panelToolPadded"]:pressed,
+QPushButton[sbqRole="panelToolCompact"]:pressed, QToolButton[sbqRole="panelToolCompact"]:pressed,
+QPushButton[sbqRole="panelToolMenu"]:pressed, QToolButton[sbqRole="panelToolMenu"]:pressed,
+QPushButton[sbqRole="collapsibleToggle"]:pressed {
+  background-color: {{toolPressedBg}};
+}
+QPushButton[sbqRole="panelTool"]:checked, QToolButton[sbqRole="panelTool"]:checked,
+QWidget[sbqRole="panelToolBar"] QPushButton:checked, QWidget[sbqRole="panelToolBar"] QToolButton:checked,
+QPushButton[sbqRole="panelToolPadded"]:checked, QToolButton[sbqRole="panelToolPadded"]:checked,
+QPushButton[sbqRole="panelToolCompact"]:checked, QToolButton[sbqRole="panelToolCompact"]:checked,
+QPushButton[sbqRole="panelToolMenu"]:checked, QToolButton[sbqRole="panelToolMenu"]:checked,
+QPushButton[sbqRole="collapsibleToggle"]:checked {
+  background-color: {{toolCheckedBg}}; color: {{toolCheckedText}}; border: 1px solid {{toolAccentBorder}};
+}
+QPushButton[sbqRole="panelTool"]:focus, QToolButton[sbqRole="panelTool"]:focus,
+QWidget[sbqRole="panelToolBar"] QPushButton:focus, QWidget[sbqRole="panelToolBar"] QToolButton:focus,
+QPushButton[sbqRole="panelToolPadded"]:focus, QToolButton[sbqRole="panelToolPadded"]:focus,
+QPushButton[sbqRole="panelToolCompact"]:focus, QToolButton[sbqRole="panelToolCompact"]:focus,
+QPushButton[sbqRole="panelToolMenu"]:focus, QToolButton[sbqRole="panelToolMenu"]:focus,
+QPushButton[sbqRole="collapsibleToggle"]:focus {
+  border: 1px solid {{toolAccentBorder}};
+}
+QPushButton[sbqRole="panelTool"]:disabled, QToolButton[sbqRole="panelTool"]:disabled,
+QWidget[sbqRole="panelToolBar"] QPushButton:disabled, QWidget[sbqRole="panelToolBar"] QToolButton:disabled,
+QPushButton[sbqRole="panelToolPadded"]:disabled, QToolButton[sbqRole="panelToolPadded"]:disabled,
+QPushButton[sbqRole="panelToolCompact"]:disabled, QToolButton[sbqRole="panelToolCompact"]:disabled,
+QPushButton[sbqRole="panelToolMenu"]:disabled, QToolButton[sbqRole="panelToolMenu"]:disabled,
+QPushButton[sbqRole="collapsibleToggle"]:disabled {
+  background-color: {{toolDisabledBg}}; color: {{toolDisabledText}}; border: 1px solid {{toolDisabledBorder}};
+}
+QPushButton[sbqRole="panelToolPadded"], QToolButton[sbqRole="panelToolPadded"],
+QPushButton[sbqRole="panelToolMenu"], QToolButton[sbqRole="panelToolMenu"] { padding: 3px 8px; }
+QPushButton[sbqRole="panelToolCompact"], QToolButton[sbqRole="panelToolCompact"] { padding: 4px 6px; }
+QToolButton[sbqRole="panelToolMenu"]::menu-indicator { image: none; width: 0px; }
+QPushButton[sbqRole="collapsibleToggle"] { text-align: left; padding: 10px 14px; font-weight: bold; }
+
+QPushButton[sbqRole="optionToggle"] {
+  border: 1px solid #a8c8e8; border-radius: 4px; padding: 8px 16px;
+  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #f8fbfe, stop:1 #e8f2fc);
+  color: #1a5276;
+}
+QPushButton[sbqRole="optionToggle"]:hover {
+  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #e8f2fc, stop:1 #d4e9f7);
+}
+QPushButton[sbqRole="optionToggle"]:checked {
+  border: none;
+  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #4a9eff, stop:1 #2d7dd2);
+  color: #ffffff; font-weight: bold;
+}
+QPushButton[sbqRole="optionToggle"]:focus { border: 1px solid {{toolAccentBorder}}; }
+
+/* ---- Menu Window & Semantic Labels ---- */
+QPushButton[sbqRole="menuMain"], QToolButton[sbqRole="menuMain"] {
+  border: 1px solid {{menuMainBorder}}; border-radius: 6px; background-color: {{menuMainBg}}; color: {{secondaryText}}; padding: 4px;
+}
+QPushButton[sbqRole="menuMain"]:hover, QToolButton[sbqRole="menuMain"]:hover {
+  background-color: {{menuMainHoverBg}}; border-color: {{menuMainHoverBorder}};
+}
+QPushButton[sbqRole="menuMain"]:pressed, QToolButton[sbqRole="menuMain"]:pressed {
+  background-color: {{menuMainPressedBg}};
+}
+QPushButton[sbqRole="menuMain"]:checked, QToolButton[sbqRole="menuMain"]:checked {
+  background-color: {{menuMainCheckedBg}}; border-color: {{menuMainFocusBorder}};
+}
+QPushButton[sbqRole="menuMain"]:focus, QToolButton[sbqRole="menuMain"]:focus {
+  border-color: {{menuMainFocusBorder}};
+}
+QPushButton[sbqRole="menuMain"]:disabled, QToolButton[sbqRole="menuMain"]:disabled {
+  background-color: {{menuMainDisabledBg}}; border-color: {{menuMainDisabledBorder}}; color: {{menuMainDisabledText}};
+}
+
+QPushButton[sbqRole="menuAdd"], QToolButton[sbqRole="menuAdd"] {
+  border: 1px solid {{menuAddBg}}; border-radius: 9px; background-color: {{menuAddBg}};
+  color: #ffffff; font-weight: bold; font-size: 12px;
+}
+QPushButton[sbqRole="menuAdd"]:hover, QToolButton[sbqRole="menuAdd"]:hover { background-color: {{menuAddHoverBg}}; }
+QPushButton[sbqRole="menuAdd"]:disabled, QToolButton[sbqRole="menuAdd"]:disabled {
+  background-color: {{menuAddDisabledBg}}; color: {{menuAddDisabledText}}; border: 1px solid {{menuAddDisabledBg}};
+}
+QPushButton[sbqRole="menuRemove"], QToolButton[sbqRole="menuRemove"] {
+  border: 1px solid {{menuRemoveBg}}; border-radius: 9px; background-color: {{menuRemoveBg}};
+  color: #ffffff; font-weight: bold; font-size: 12px;
+}
+QPushButton[sbqRole="menuRemove"]:hover, QToolButton[sbqRole="menuRemove"]:hover { background-color: {{menuRemoveHoverBg}}; }
+QPushButton[sbqRole="menuRemove"]:disabled, QToolButton[sbqRole="menuRemove"]:disabled {
+  background-color: {{menuRemoveDisabledBg}}; color: {{menuRemoveDisabledText}}; border: 1px solid {{menuRemoveDisabledBg}};
+}
+
+QLabel[sbqRole="infoBanner"] { background: {{infoBannerBg}}; color: {{infoBannerText}}; border-radius: 4px; padding: 10px; }
+QLabel[sbqRole="muted"] { color: {{mutedText}}; }
+QLabel[sbqRole="bold"] { font-weight: bold; }
+QLabel[sbqRole="accent"] { color: {{accentText}}; }
+QLabel[sbqRole="accentBold"] { color: {{accentText}}; font-weight: bold; }
+QLabel[sbqRole="warning"] { color: {{warningText}}; }
+QLabel[sbqRole="warningBold"] { color: {{warningText}}; font-weight: bold; }
+QLabel[sbqRole="successBold"] { color: {{successText}}; font-weight: bold; }
+QLabel[sbqRole="error"] { color: {{errorText}}; }
+QLabel[sbqRole="errorBold"] { color: {{errorText}}; font-weight: bold; }
+QLabel[sbqRole="menuText"] { color: {{secondaryText}}; }
+QLabel[sbqRole="menuText"]:disabled { color: {{menuMainDisabledText}}; }
+QLabel[sbqRole="menuChecked"] { color: {{menuCheckedText}}; font-weight: bold; }
+
+QFrame[sbqRole="warningBanner"] {
+  background: {{warningBannerBg}}; color: {{warningBannerText}}; border: 1px solid {{warningBannerBorder}}; border-radius: 4px;
+}
+QLabel[sbqRole="warningBanner"] {
+  background: {{warningBannerBg}}; color: {{warningBannerText}}; border: 1px solid {{warningBannerBorder}}; border-radius: 4px; padding: 10px;
+}
+QLabel[sbqRole="errorBanner"] {
+  background: {{errorBannerBg}}; color: {{errorBannerText}}; border: 1px solid {{errorBannerBorder}}; border-radius: 4px; padding: 10px;
+}
+
+/* ---- Change Marks & Engine Settings ---- */
+QPushButton[sbqRole="segment"] {
+  background-color: {{secondaryBg}}; color: {{secondaryText}}; border: 1px solid {{secondaryBorder}}; border-radius: 4px; padding: 6px 10px;
+}
+QPushButton[sbqRole="segment"]:hover { background-color: {{secondaryHoverBg}}; }
+QPushButton[sbqRole="segment"]:focus { border: 1px solid {{secondaryFocusBorder}}; }
+QPushButton[sbqRole="segment"]:checked {
+  background-color: {{changedBg}}; color: {{changedText}}; border: 1px solid {{changedBorder}}; font-weight: bold;
+}
+QPushButton[sbqRole="segment"]:disabled {
+  background-color: {{secondaryDisabledBg}}; color: {{secondaryDisabledText}}; border: 1px solid {{secondaryDisabledBorder}};
+}
+
+QFrame[sbqRole="subtleBox"] { background: {{subtleBoxBg}}; border: 1px solid {{subtleBoxBorder}}; border-radius: 6px; }
+QFrame[sbqRole="plainBox"] { background: palette(base); border: 1px solid {{subtleBoxBorder}}; border-radius: 6px; }
+QFrame[sbqRole="optionRow"] {
+  background: transparent; border: none; border-top: 1px solid {{rowSeparator}}; border-left: 4px solid transparent;
+}
+QFrame[sbqRole="optionRowChanged"] {
+  background: {{changedBg}}; border: none; border-top: 1px solid {{rowSeparator}}; border-left: 4px solid {{changedBorder}};
+}
+QLabel[sbqRole="changeBadge"] {
+  background: {{changedBorder}}; color: #ffffff; border: 1px solid {{changedBorder}}; border-radius: 3px; padding: 2px 6px; font-weight: bold;
+}
+QLabel[sbqRole="changeBadgeOutline"] {
+  background: palette(base); color: {{changedText}}; border: 1px solid {{changedBorder}}; border-radius: 3px; padding: 2px 6px;
+  font-weight: bold;
+}
+QLabel[sbqRole="cautionPill"] {
+  background: {{cautionPillBg}}; color: {{cautionPillText}}; border-radius: 8px; padding: 2px 8px; font-weight: bold;
+}
+QLabel[sbqRole="dangerPill"] {
+  background: {{dangerPillBg}}; color: {{dangerPillText}}; border-radius: 8px; padding: 2px 8px; font-weight: bold;
+}
+QFrame[sbqRole="changesBar"] { background: {{changedBg}}; border: 1px solid {{changedSoftBorder}}; border-radius: 6px; }
+QPushButton[sbqRole="changeChip"] {
+  background-color: palette(base); color: {{changedText}}; border: 1px solid {{changedSoftBorder}}; border-radius: 10px; padding: 2px 10px;
+}
+QPushButton[sbqRole="changeChip"]:hover { background-color: {{changedHoverBg}}; }
+QPushButton[sbqRole="changeChip"]:focus { border: 1px solid {{changedBorder}}; }
+
+/* ---- Choice Chips, Link Actions & Player Pills ---- */
+QPushButton[sbqRole="choiceChip"] {
+  background-color: palette(base); color: {{secondaryText}}; border: 1px solid {{secondaryBorder}}; border-radius: 14px; padding: 3px 12px;
+}
+QPushButton[sbqRole="choiceChip"]:hover { background-color: {{menuMainHoverBg}}; border-color: {{menuMainHoverBorder}}; }
+QPushButton[sbqRole="choiceChip"]:pressed { background-color: {{secondaryPressedBg}}; }
+QPushButton[sbqRole="choiceChip"]:focus { border: 1px solid {{secondaryFocusBorder}}; }
+QPushButton[sbqRole="choiceChip"]:disabled {
+  background-color: {{secondaryDisabledBg}}; color: {{secondaryDisabledText}}; border: 1px solid {{secondaryDisabledBorder}};
+}
+
+QPushButton[sbqRole="linkAction"] {
+  background-color: transparent; color: {{accentText}}; border: 1px solid transparent; border-radius: 3px; padding: 5px 8px;
+}
+QPushButton[sbqRole="linkAction"]:hover { background-color: {{secondaryHoverBg}}; }
+QPushButton[sbqRole="linkAction"]:pressed { background-color: {{secondaryPressedBg}}; }
+QPushButton[sbqRole="linkAction"]:focus { border: 1px solid {{secondaryFocusBorder}}; }
+QPushButton[sbqRole="linkAction"]:disabled { color: {{secondaryDisabledText}}; }
+
+QLabel[sbqRole="humanPill"] { background: {{infoBannerBg}}; color: {{menuCheckedText}}; border-radius: 8px; padding: 1px 8px; }
+QLabel[sbqRole="enginePill"] { background: {{dangerBg}}; color: {{dangerText}}; border-radius: 8px; padding: 1px 8px; }
+)qss");
+
+QLatin1StringView lookupToken(QLatin1StringView key)
 {
-    const QLatin1String r(role);
-    const auto sel = [&](const QString& pseudo) {
-        return QStringLiteral(
-            "QPushButton[sbqRole=\"%1\"]%2, QToolButton[sbqRole=\"%1\"]%2,"
-            "QDialogButtonBox QPushButton[sbqRole=\"%1\"]%2")
-            .arg(r, pseudo);
-    };
-    css += sel(QString())
-        + QStringLiteral(" { background-color: %1; color: %2; border: 1px solid %3; border-radius: 3px; padding: %4; }")
-              .arg(QLatin1String(bg), QLatin1String(fg), QLatin1String(border), QLatin1String(padding));
-    css += sel(QStringLiteral(":hover"))
-        + QStringLiteral(" { background-color: %1; }").arg(QLatin1String(hoverBg));
-    css += sel(QStringLiteral(":pressed"))
-        + QStringLiteral(" { background-color: %1; }").arg(QLatin1String(pressedBg));
-    if (checkedMatchesPressed) {
-        css += QStringLiteral(
-            "QPushButton[sbqRole=\"%1\"]:checked, QToolButton[sbqRole=\"%1\"]:checked { background-color: %2; }")
-            .arg(r, QLatin1String(pressedBg));
+    for (const ColorToken& token : kColorTokens) {
+        if (token.key == key) return token.value;
     }
-    css += sel(QStringLiteral(":focus"))
-        + QStringLiteral(" { border: 1px solid %1; }").arg(QLatin1String(focusBorder));
-    css += sel(QStringLiteral(":disabled"))
-        + QStringLiteral(" { background-color: %1; color: %2; border: 1px solid %3; }")
-              .arg(QLatin1String(disabledBg), QLatin1String(disabledFg), QLatin1String(disabledBorder));
+    Q_ASSERT_X(false, "AppTheme::expandTokens", "Unknown color token in QSS template");
+    return {};
 }
 
-void appendActionButtonRules(QString& css)
+QString expandTokens(QLatin1StringView tmpl)
 {
-    using namespace Colors;
-    appendRoleButtonRule(css, "primary", kPrimaryBg, kPrimaryText, kPrimaryBorder,
-                         kPrimaryHoverBg, kPrimaryPressedBg, kPrimaryFocusBorder,
-                         kPrimaryDisabledBg, kPrimaryDisabledText, kPrimaryDisabledBorder,
-                         "5px 12px", false);
-    appendRoleButtonRule(css, "secondary", kSecondaryBg, kSecondaryText, kSecondaryBorder,
-                         kSecondaryHoverBg, kSecondaryPressedBg, kSecondaryFocusBorder,
-                         kSecondaryDisabledBg, kSecondaryDisabledText, kSecondaryDisabledBorder,
-                         "5px 12px", false);
-    appendRoleButtonRule(css, "danger", kDangerBg, kDangerText, kDangerBorder,
-                         kDangerHoverBg, kDangerPressedBg, kDangerFocusBorder,
-                         kDangerDisabledBg, kDangerDisabledText, kDangerDisabledBorder,
-                         "4px 12px", true);
-}
-
-void appendPanelToolRules(QString& css)
-{
-    using namespace Colors;
-    const auto toolSelectors = [](const QString& pseudo) {
-        return QStringLiteral(
-            "QPushButton[sbqRole=\"panelTool\"]%1, QToolButton[sbqRole=\"panelTool\"]%1,"
-            "QWidget[sbqRole=\"panelToolBar\"] QPushButton%1, QWidget[sbqRole=\"panelToolBar\"] QToolButton%1,"
-            "QPushButton[sbqRole=\"panelToolPadded\"]%1, QToolButton[sbqRole=\"panelToolPadded\"]%1,"
-            "QPushButton[sbqRole=\"panelToolCompact\"]%1, QToolButton[sbqRole=\"panelToolCompact\"]%1,"
-            "QPushButton[sbqRole=\"panelToolMenu\"]%1, QToolButton[sbqRole=\"panelToolMenu\"]%1,"
-            "QPushButton[sbqRole=\"collapsibleToggle\"]%1")
-            .arg(pseudo);
-    };
-    css += toolSelectors(QString())
-        + QStringLiteral(" { background-color: %1; color: %2; border: 1px solid %3; border-radius: 3px; padding: 0px; }")
-              .arg(QLatin1String(kToolBg), QLatin1String(kToolText), QLatin1String(kToolBorder));
-    css += toolSelectors(QStringLiteral(":hover"))
-        + QStringLiteral(" { background-color: %1; }").arg(QLatin1String(kToolHoverBg));
-    css += toolSelectors(QStringLiteral(":pressed"))
-        + QStringLiteral(" { background-color: %1; }").arg(QLatin1String(kToolPressedBg));
-    css += toolSelectors(QStringLiteral(":checked"))
-        + QStringLiteral(" { background-color: %1; color: %2; border: 1px solid %3; }")
-              .arg(QLatin1String(kToolCheckedBg), QLatin1String(kToolCheckedText), QLatin1String(kToolAccentBorder));
-    css += toolSelectors(QStringLiteral(":focus"))
-        + QStringLiteral(" { border: 1px solid %1; }").arg(QLatin1String(kToolAccentBorder));
-    css += toolSelectors(QStringLiteral(":disabled"))
-        + QStringLiteral(" { background-color: %1; color: %2; border: 1px solid %3; }")
-              .arg(QLatin1String(kToolDisabledBg), QLatin1String(kToolDisabledText), QLatin1String(kToolDisabledBorder));
-
-    css += QStringLiteral(
-        "QPushButton[sbqRole=\"panelToolPadded\"], QToolButton[sbqRole=\"panelToolPadded\"],"
-        "QPushButton[sbqRole=\"panelToolMenu\"], QToolButton[sbqRole=\"panelToolMenu\"] { padding: 3px 8px; }"
-        "QPushButton[sbqRole=\"panelToolCompact\"], QToolButton[sbqRole=\"panelToolCompact\"] { padding: 4px 6px; }"
-        "QToolButton[sbqRole=\"panelToolMenu\"]::menu-indicator { image: none; width: 0px; }"
-        "QPushButton[sbqRole=\"collapsibleToggle\"] { text-align: left; padding: 10px 14px; font-weight: bold; }");
-
-    css += QStringLiteral(
-        "QPushButton[sbqRole=\"optionToggle\"] {"
-        "  border: 1px solid #a8c8e8; border-radius: 4px; padding: 8px 16px;"
-        "  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #f8fbfe, stop:1 #e8f2fc);"
-        "  color: #1a5276;"
-        "}"
-        "QPushButton[sbqRole=\"optionToggle\"]:hover {"
-        "  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #e8f2fc, stop:1 #d4e9f7);"
-        "}"
-        "QPushButton[sbqRole=\"optionToggle\"]:checked {"
-        "  border: none;"
-        "  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #4a9eff, stop:1 #2d7dd2);"
-        "  color: #ffffff; font-weight: bold;"
-        "}"
-        "QPushButton[sbqRole=\"optionToggle\"]:focus { border: 1px solid %1; }")
-        .arg(QLatin1String(kToolAccentBorder));
-}
-
-void appendMenuAndLabelRules(QString& css)
-{
-    using namespace Colors;
-    css += QStringLiteral(
-        "QPushButton[sbqRole=\"menuMain\"], QToolButton[sbqRole=\"menuMain\"] {"
-        "  border: 1px solid %1; border-radius: 6px; background-color: %2; color: %3; padding: 4px;"
-        "}"
-        "QPushButton[sbqRole=\"menuMain\"]:hover, QToolButton[sbqRole=\"menuMain\"]:hover {"
-        "  background-color: %4; border-color: %5;"
-        "}"
-        "QPushButton[sbqRole=\"menuMain\"]:pressed, QToolButton[sbqRole=\"menuMain\"]:pressed {"
-        "  background-color: %6;"
-        "}"
-        "QPushButton[sbqRole=\"menuMain\"]:checked, QToolButton[sbqRole=\"menuMain\"]:checked {"
-        "  background-color: %7; border-color: %8;"
-        "}"
-        "QPushButton[sbqRole=\"menuMain\"]:focus, QToolButton[sbqRole=\"menuMain\"]:focus {"
-        "  border-color: %8;"
-        "}"
-        "QPushButton[sbqRole=\"menuMain\"]:disabled, QToolButton[sbqRole=\"menuMain\"]:disabled {"
-        "  background-color: %9; border-color: %10; color: %11;"
-        "}")
-        .arg(QLatin1String(kMenuMainBorder), QLatin1String(kMenuMainBg), QLatin1String(kSecondaryText),
-             QLatin1String(kMenuMainHoverBg), QLatin1String(kMenuMainHoverBorder),
-             QLatin1String(kMenuMainPressedBg), QLatin1String(kMenuMainCheckedBg),
-             QLatin1String(kMenuMainFocusBorder), QLatin1String(kMenuMainDisabledBg))
-        .arg(QLatin1String(kMenuMainDisabledBorder), QLatin1String(kMenuMainDisabledText));
-
-    css += QStringLiteral(
-        "QPushButton[sbqRole=\"menuAdd\"], QToolButton[sbqRole=\"menuAdd\"] {"
-        "  border: 1px solid %1; border-radius: 9px; background-color: %1;"
-        "  color: #ffffff; font-weight: bold; font-size: 12px;"
-        "}"
-        "QPushButton[sbqRole=\"menuAdd\"]:hover, QToolButton[sbqRole=\"menuAdd\"]:hover { background-color: %2; }"
-        "QPushButton[sbqRole=\"menuAdd\"]:disabled, QToolButton[sbqRole=\"menuAdd\"]:disabled {"
-        "  background-color: %3; color: %4; border: 1px solid %3;"
-        "}"
-        "QPushButton[sbqRole=\"menuRemove\"], QToolButton[sbqRole=\"menuRemove\"] {"
-        "  border: 1px solid %5; border-radius: 9px; background-color: %5;"
-        "  color: #ffffff; font-weight: bold; font-size: 12px;"
-        "}"
-        "QPushButton[sbqRole=\"menuRemove\"]:hover, QToolButton[sbqRole=\"menuRemove\"]:hover { background-color: %6; }"
-        "QPushButton[sbqRole=\"menuRemove\"]:disabled, QToolButton[sbqRole=\"menuRemove\"]:disabled {"
-        "  background-color: %7; color: %8; border: 1px solid %7;"
-        "}")
-        .arg(QLatin1String(kMenuAddBg), QLatin1String(kMenuAddHoverBg),
-             QLatin1String(kMenuAddDisabledBg), QLatin1String(kMenuAddDisabledText),
-             QLatin1String(kMenuRemoveBg), QLatin1String(kMenuRemoveHoverBg),
-             QLatin1String(kMenuRemoveDisabledBg), QLatin1String(kMenuRemoveDisabledText));
-
-    css += QStringLiteral(
-        "QLabel[sbqRole=\"infoBanner\"] { background: %1; color: %2; border-radius: 4px; padding: 10px; }"
-        "QLabel[sbqRole=\"muted\"] { color: %3; }"
-        "QLabel[sbqRole=\"bold\"] { font-weight: bold; }"
-        "QLabel[sbqRole=\"accent\"] { color: %4; }"
-        "QLabel[sbqRole=\"accentBold\"] { color: %4; font-weight: bold; }"
-        "QLabel[sbqRole=\"warning\"] { color: %5; }"
-        "QLabel[sbqRole=\"warningBold\"] { color: %5; font-weight: bold; }"
-        "QLabel[sbqRole=\"successBold\"] { color: %6; font-weight: bold; }"
-        "QLabel[sbqRole=\"error\"] { color: %7; }"
-        "QLabel[sbqRole=\"errorBold\"] { color: %7; font-weight: bold; }"
-        "QLabel[sbqRole=\"menuText\"] { color: %8; }"
-        "QLabel[sbqRole=\"menuText\"]:disabled { color: %9; }"
-        "QLabel[sbqRole=\"menuChecked\"] { color: %10; font-weight: bold; }")
-        .arg(QLatin1String(kInfoBannerBg), QLatin1String(kInfoBannerText),
-             QLatin1String(kMutedText), QLatin1String(kAccentText),
-             QLatin1String(kWarningText), QLatin1String(kSuccessText),
-             QLatin1String(kErrorText), QLatin1String(kSecondaryText),
-             QLatin1String(kMenuMainDisabledText))
-        .arg(QLatin1String(kMenuCheckedText));
-
-    // 文と操作を並べる囲み（QFrame）にも付けられる。余白は囲みの配置で決め、QLabel だけ padding を付ける
-    css += QStringLiteral(
-        "QFrame[sbqRole=\"warningBanner\"] {"
-        "  background: %1; color: %2; border: 1px solid %3; border-radius: 4px;"
-        "}"
-        "QLabel[sbqRole=\"warningBanner\"] {"
-        "  background: %1; color: %2; border: 1px solid %3; border-radius: 4px; padding: 10px;"
-        "}"
-        "QLabel[sbqRole=\"errorBanner\"] {"
-        "  background: %4; color: %5; border: 1px solid %6; border-radius: 4px; padding: 10px;"
-        "}")
-        .arg(QLatin1String(kWarningBannerBg), QLatin1String(kWarningBannerText), QLatin1String(kWarningBannerBorder),
-             QLatin1String(kErrorBannerBg), QLatin1String(kErrorBannerText), QLatin1String(kErrorBannerBorder));
-}
-
-/// 値の変更を示す部品（エンジン設定の変わった行・札・未保存の変更の帯・用途のボタン）
-void appendChangeMarkRules(QString& css)
-{
-    using namespace Colors;
-    css += QStringLiteral(
-        "QPushButton[sbqRole=\"segment\"] {"
-        "  background-color: %1; color: %2; border: 1px solid %3; border-radius: 4px; padding: 6px 10px;"
-        "}"
-        "QPushButton[sbqRole=\"segment\"]:hover { background-color: %4; }"
-        "QPushButton[sbqRole=\"segment\"]:focus { border: 1px solid %5; }"
-        "QPushButton[sbqRole=\"segment\"]:checked {"
-        "  background-color: %6; color: %7; border: 1px solid %8; font-weight: bold;"
-        "}"
-        "QPushButton[sbqRole=\"segment\"]:disabled { background-color: %9; color: %10; border: 1px solid %11; }")
-        .arg(QLatin1String(kSecondaryBg), QLatin1String(kSecondaryText), QLatin1String(kSecondaryBorder),
-             QLatin1String(kSecondaryHoverBg), QLatin1String(kSecondaryFocusBorder),
-             QLatin1String(kChangedBg), QLatin1String(kChangedText), QLatin1String(kChangedBorder),
-             QLatin1String(kSecondaryDisabledBg))
-        .arg(QLatin1String(kSecondaryDisabledText), QLatin1String(kSecondaryDisabledBorder));
-
-    css += QStringLiteral(
-        "QFrame[sbqRole=\"subtleBox\"] { background: %1; border: 1px solid %2; border-radius: 6px; }"
-        "QFrame[sbqRole=\"plainBox\"] { background: palette(base); border: 1px solid %2; border-radius: 6px; }"
-        "QFrame[sbqRole=\"optionRow\"] {"
-        "  background: transparent; border: none; border-top: 1px solid %3; border-left: 4px solid transparent;"
-        "}"
-        "QFrame[sbqRole=\"optionRowChanged\"] {"
-        "  background: %4; border: none; border-top: 1px solid %3; border-left: 4px solid %5;"
-        "}"
-        "QLabel[sbqRole=\"changeBadge\"] {"
-        "  background: %5; color: #ffffff; border: 1px solid %5; border-radius: 3px; padding: 2px 6px; font-weight: bold;"
-        "}"
-        "QLabel[sbqRole=\"changeBadgeOutline\"] {"
-        "  background: palette(base); color: %6; border: 1px solid %5; border-radius: 3px; padding: 2px 6px;"
-        "  font-weight: bold;"
-        "}")
-        .arg(QLatin1String(kSubtleBoxBg), QLatin1String(kSubtleBoxBorder), QLatin1String(kRowSeparator),
-             QLatin1String(kChangedBg), QLatin1String(kChangedBorder), QLatin1String(kChangedText));
-
-    css += QStringLiteral(
-        "QLabel[sbqRole=\"cautionPill\"] {"
-        "  background: %1; color: %2; border-radius: 8px; padding: 2px 8px; font-weight: bold;"
-        "}"
-        "QLabel[sbqRole=\"dangerPill\"] {"
-        "  background: %3; color: %4; border-radius: 8px; padding: 2px 8px; font-weight: bold;"
-        "}"
-        "QFrame[sbqRole=\"changesBar\"] { background: %5; border: 1px solid %6; border-radius: 6px; }"
-        "QPushButton[sbqRole=\"changeChip\"] {"
-        "  background-color: palette(base); color: %7; border: 1px solid %6; border-radius: 10px; padding: 2px 10px;"
-        "}"
-        "QPushButton[sbqRole=\"changeChip\"]:hover { background-color: %8; }"
-        "QPushButton[sbqRole=\"changeChip\"]:focus { border: 1px solid %9; }")
-        .arg(QLatin1String(kCautionPillBg), QLatin1String(kCautionPillText),
-             QLatin1String(kDangerPillBg), QLatin1String(kDangerPillText),
-             QLatin1String(kChangedBg), QLatin1String(kChangedSoftBorder), QLatin1String(kChangedText),
-             QLatin1String(kChangedHoverBg), QLatin1String(kChangedBorder));
-}
-
-/// 対局開始ダイアログの部品（よく使う設定の丸いボタン・目立たせない補助操作・対局者の種類の札）
-void appendChoiceRules(QString& css)
-{
-    using namespace Colors;
-    css += QStringLiteral(
-        "QPushButton[sbqRole=\"choiceChip\"] {"
-        "  background-color: palette(base); color: %1; border: 1px solid %2; border-radius: 14px; padding: 3px 12px;"
-        "}"
-        "QPushButton[sbqRole=\"choiceChip\"]:hover { background-color: %3; border-color: %4; }"
-        "QPushButton[sbqRole=\"choiceChip\"]:pressed { background-color: %5; }"
-        "QPushButton[sbqRole=\"choiceChip\"]:focus { border: 1px solid %6; }"
-        "QPushButton[sbqRole=\"choiceChip\"]:disabled { background-color: %7; color: %8; border: 1px solid %9; }")
-        .arg(QLatin1String(kSecondaryText), QLatin1String(kSecondaryBorder), QLatin1String(kMenuMainHoverBg),
-             QLatin1String(kMenuMainHoverBorder), QLatin1String(kSecondaryPressedBg),
-             QLatin1String(kSecondaryFocusBorder), QLatin1String(kSecondaryDisabledBg),
-             QLatin1String(kSecondaryDisabledText), QLatin1String(kSecondaryDisabledBorder));
-
-    css += QStringLiteral(
-        "QPushButton[sbqRole=\"linkAction\"] {"
-        "  background-color: transparent; color: %1; border: 1px solid transparent; border-radius: 3px; padding: 5px 8px;"
-        "}"
-        "QPushButton[sbqRole=\"linkAction\"]:hover { background-color: %2; }"
-        "QPushButton[sbqRole=\"linkAction\"]:pressed { background-color: %3; }"
-        "QPushButton[sbqRole=\"linkAction\"]:focus { border: 1px solid %4; }"
-        "QPushButton[sbqRole=\"linkAction\"]:disabled { color: %5; }")
-        .arg(QLatin1String(kAccentText), QLatin1String(kSecondaryHoverBg), QLatin1String(kSecondaryPressedBg),
-             QLatin1String(kSecondaryFocusBorder), QLatin1String(kSecondaryDisabledText));
-
-    css += QStringLiteral(
-        "QLabel[sbqRole=\"humanPill\"] { background: %1; color: %2; border-radius: 8px; padding: 1px 8px; }"
-        "QLabel[sbqRole=\"enginePill\"] { background: %3; color: %4; border-radius: 8px; padding: 1px 8px; }")
-        .arg(QLatin1String(kInfoBannerBg), QLatin1String(kMenuCheckedText),
-             QLatin1String(kDangerBg), QLatin1String(kDangerText));
-}
-
-QString buildStyleSheet()
-{
-    QString css;
-    css.reserve(8192);
-    appendDialogButtonBoxRules(css);
-    appendActionButtonRules(css);
-    appendPanelToolRules(css);
-    appendMenuAndLabelRules(css);
-    appendChangeMarkRules(css);
-    appendChoiceRules(css);
-    return css;
+    QString out;
+    out.reserve(tmpl.size());
+    qsizetype pos = 0;
+    while (pos < tmpl.size()) {
+        const qsizetype open = tmpl.indexOf(QLatin1StringView("{{"), pos);
+        if (open < 0) {
+            out += tmpl.sliced(pos);
+            break;
+        }
+        out += tmpl.sliced(pos, open - pos);
+        const qsizetype close = tmpl.indexOf(QLatin1StringView("}}"), open + 2);
+        if (close < 0) {
+            Q_ASSERT_X(false, "AppTheme::expandTokens", "Unclosed token in QSS template");
+            out += tmpl.sliced(open);
+            break;
+        }
+        const QLatin1StringView key = tmpl.sliced(open + 2, close - open - 2);
+        out += lookupToken(key);
+        pos = close + 2;
+    }
+    return out;
 }
 
 } // namespace
 
 const QString& styleSheet()
 {
-    static const QString css = buildStyleSheet();
+    static const QString css = expandTokens(kStyleSheetTemplate);
     return css;
 }
 

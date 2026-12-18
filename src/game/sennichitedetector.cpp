@@ -66,6 +66,60 @@ SennichiteDetector::Result SennichiteDetector::check(const QStringList& sfenReco
     return checkContinuousCheck(sfenRecord, firstIdx, fourthIdx);
 }
 
+SennichiteDetector::Result SennichiteDetector::check(const QList<PositionEntry>& history)
+{
+    if (history.size() < kRepetitions) return Result::None;
+
+    const QString& currentKey = history.last().positionKey;
+    if (currentKey.isEmpty()) return Result::None;
+
+    QList<int> occurrences;
+    for (int i = 0; i < history.size(); ++i) {
+        if (history.at(i).positionKey == currentKey) {
+            occurrences.append(i);
+        }
+    }
+    if (occurrences.size() < kRepetitions) return Result::None;
+
+    const int firstIdx = occurrences.at(occurrences.size() - kRepetitions);
+    const int fourthIdx = occurrences.last();
+    if (fourthIdx - firstIdx < 2) return Result::Draw;
+
+    int blackCheckCount = 0;
+    int whiteCheckCount = 0;
+    int blackMoves = 0;
+    int whiteMoves = 0;
+    for (int i = firstIdx + 1; i <= fourthIdx; ++i) {
+        const PositionEntry& entry = history.at(i);
+        if (!entry.valid) continue;
+        if (entry.sideToMove == Turn::Black) {
+            ++whiteMoves;
+            if (entry.inCheck) ++whiteCheckCount;
+        } else {
+            ++blackMoves;
+            if (entry.inCheck) ++blackCheckCount;
+        }
+    }
+    return classifyContinuousCheck(blackMoves, blackCheckCount, whiteMoves, whiteCheckCount);
+}
+
+SennichiteDetector::Result SennichiteDetector::classifyContinuousCheck(
+    int blackMoves, int blackCheckCount, int whiteMoves, int whiteCheckCount)
+{
+    // 一方が全ての手で王手を続けていたら連続王手の千日手
+    if (blackMoves > 0 && blackCheckCount == blackMoves) {
+        qCInfo(lcGame) << "Sennichite: continuous check by black (sente)";
+        return Result::ContinuousCheckByBlack;
+    }
+    if (whiteMoves > 0 && whiteCheckCount == whiteMoves) {
+        qCInfo(lcGame) << "Sennichite: continuous check by white (gote)";
+        return Result::ContinuousCheckByWhite;
+    }
+
+    qCInfo(lcGame) << "Sennichite: draw by repetition";
+    return Result::Draw;
+}
+
 SennichiteDetector::Result SennichiteDetector::checkContinuousCheck(
     const QStringList& sfenRecord,
     int firstIdx,
@@ -112,16 +166,5 @@ SennichiteDetector::Result SennichiteDetector::checkContinuousCheck(
         }
     }
 
-    // 一方が全ての手で王手を続けていたら連続王手の千日手
-    if (blackMoves > 0 && blackCheckCount == blackMoves) {
-        qCInfo(lcGame) << "Sennichite: continuous check by black (sente)";
-        return Result::ContinuousCheckByBlack;
-    }
-    if (whiteMoves > 0 && whiteCheckCount == whiteMoves) {
-        qCInfo(lcGame) << "Sennichite: continuous check by white (gote)";
-        return Result::ContinuousCheckByWhite;
-    }
-
-    qCInfo(lcGame) << "Sennichite: draw by repetition";
-    return Result::Draw;
+    return classifyContinuousCheck(blackMoves, blackCheckCount, whiteMoves, whiteCheckCount);
 }

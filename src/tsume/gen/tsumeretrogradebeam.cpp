@@ -10,11 +10,9 @@
 
 #include <algorithm>
 #include <cmath>
-#include <string>
-#include <vector>
+#include <utility>
 
 namespace {
-constexpr std::size_t kMaxVisitedHashes = 400000;
 constexpr std::size_t kMaxRepairQueue = 256;
 constexpr int kLongPlies = TsumeGeneratorLimits::kLongPliesThreshold;
 
@@ -22,6 +20,7 @@ QString cookPair(const QString& a, const QString& b)
 {
     return std::min(a, b) + QLatin1Char('|') + std::max(a, b);
 }
+
 /// Well-Tempered Metadynamics パラメータ（上限を 1回展開ペナルティ以下に抑え、枯渇親への固執を数学的に防ぐ）
 constexpr double kCvInitialHeight = 6.0;
 constexpr double kCvDeltaT = 24.0;
@@ -35,8 +34,7 @@ void TsumeRetrogradeBeam::reset(const Config& config)
     m_repairQueue.clear();
     m_evalQueue.clear();
     m_pendingCertify.clear();
-    m_visitedHashes.clear();
-    m_visitedOrder.clear();
+    m_visited.clear();
     m_diversity.clear();
     m_certifiedQueuedOrDone.clear();
     m_foundPositions.clear();
@@ -87,41 +85,6 @@ void TsumeRetrogradeBeam::seedRng(std::uint64_t seed)
     m_rngDraws = 0;
 }
 
-std::uint64_t TsumeRetrogradeBeam::hashSfen(const QString& sfen)
-{
-    // 64-bit FNV-1a + SplitMix64 終端ミキシング（SHA-256 を廃止して高速化）
-    std::uint64_t h = 14695981039346656037ULL;
-    const QChar* data = sfen.constData();
-    const qsizetype len = sfen.size();
-    for (qsizetype i = 0; i < len; ++i) {
-        const std::uint16_t ch = data[i].unicode();
-        h ^= static_cast<std::uint8_t>(ch & 0xFFU);
-        h *= 1099511628211ULL;
-        if (ch > 0xFFU) {
-            h ^= static_cast<std::uint8_t>(ch >> 8);
-            h *= 1099511628211ULL;
-        }
-    }
-    h ^= h >> 30;
-    h *= 0xbf58476d1ce4e5b9ULL;
-    h ^= h >> 27;
-    h *= 0x94d049bb133111ebULL;
-    return h ^ (h >> 31);
-}
-
-bool TsumeRetrogradeBeam::markVisited(const QString& sfen)
-{
-    const std::uint64_t h = hashSfen(sfen);
-    if (m_visitedHashes.find(h) != m_visitedHashes.end()) return false;
-    m_visitedHashes.insert(h);
-    m_visitedOrder.push_back(h);
-    while (m_visitedOrder.size() > kMaxVisitedHashes) {
-        m_visitedHashes.erase(m_visitedOrder.front());
-        m_visitedOrder.pop_front();
-    }
-    return true;
-}
-
 // ============================================================
 // 種・除外
 // ============================================================
@@ -144,6 +107,12 @@ void TsumeRetrogradeBeam::addDonorLine(const QString& raw)
     m_exonIndex.addDonorLine(raw, 2, maxPrefix);
 }
 
+void TsumeRetrogradeBeam::addDonorLine(const TsumeProblemLine& line)
+{
+    const int maxPrefix = std::clamp(m_config.targetMoves - 3, 2, 20);
+    m_exonIndex.addDonorLine(line, 2, maxPrefix);
+}
+
 void TsumeRetrogradeBeam::addSeedLine(const QString& raw)
 {
     const QString trimmed = raw.trimmed();
@@ -154,18 +123,21 @@ void TsumeRetrogradeBeam::addSeedLine(const QString& raw)
         const QStringList pv = trimmed.mid(movesIdx + 7).split(QLatin1Char(' '), Qt::SkipEmptyParts);
         const QString normalized = TsumeRetrogradeOps::normalizeProblemSfen(
             sfenPart, m_config.limits.addRemainingToDefenderHand);
-        // PV付きシード自身も De Bruijn エクソン辞書へ登録する（種同士のスプライス接合を可能にする）
-        if (!normalized.isEmpty() && pv.size() >= 5 && pv.size() % 2 == 1) {
-            addDonorLine(normalized + QStringLiteral(" moves ") + pv.join(QLatin1Char(' ')));
-        }
-        // 目標手数より長い手順はビームに入れないので、指して調べない
-        if (!normalized.isEmpty() && !pv.isEmpty() && pv.size() <= m_config.targetMoves) {
-            const auto metrics = TsumeLineMetrics::analyzeLine(normalized, pv);
-            if (metrics) {
-                markVisited(normalized);
-                addToFrontier(makeNode(normalized, pv, *metrics, true));
-                if (metrics->plies > m_stats.maxPliesReached) m_stats.maxPliesReached = metrics->plies;
-                return;
+        if (!normalized.isEmpty()) {
+            const auto problemLine = TsumeProblemLine::fromSfenAndPv(normalized, pv);
+            // PV付きシード自身も De Bruijn エクソン辞書へ登録する（種同士のスプライス接合を可能にする）
+            if (problemLine && pv.size() >= 5 && pv.size() % 2 == 1) {
+                addDonorLine(*problemLine);
+            }
+            // 目標手数より長い手順はビームに入れないので、指して調べない
+            if (problemLine && !pv.isEmpty() && pv.size() <= m_config.targetMoves) {
+                const auto metrics = TsumeLineMetrics::analyzeLine(problemLine->startPosition, pv);
+                if (metrics) {
+                    markVisited(normalized);
+                    addToFrontier(makeNode(normalized, pv, *metrics, true));
+                    if (metrics->plies > m_stats.maxPliesReached) m_stats.maxPliesReached = metrics->plies;
+                    return;
+                }
             }
         }
     }
@@ -191,24 +163,23 @@ void TsumeRetrogradeBeam::addSeedLine(const QString& raw)
 
 void TsumeRetrogradeBeam::enqueueEndingSeeds(int count)
 {
-    const QStringList endings = TsumeRetrogradeOps::generateMateEndings(m_config.limits, count, m_rng);
+    const QList<TsumeRetrogradeOps::EndingSeed> seeds =
+        TsumeRetrogradeOps::generateEndingSeeds(m_config.limits, count, m_rng);
     ++m_rngDraws;
     const bool strictFinal = !m_config.allowFinalMoveAlternatives;
-    for (const QString& ending : endings) {
-        const auto candidates = TsumeRetrogradeOps::reverseFromMateEnding(ending, m_config.limits, 6, m_rng);
-        ++m_rngDraws;
+    for (const TsumeRetrogradeOps::EndingSeed& seed : seeds) {
         int added = 0;
-        for (const auto& cand : candidates) {
-            if (strictFinal && TsumeLineMetrics::countImmediateMates(cand.sfen) != 1) continue;
-            if (!markVisited(cand.sfen)) continue;
-            m_evalQueue.push_back({cand.sfen, cand.tag, 1, false});
+        for (const TsumeRetrogradeOps::EndingOnePlyCandidate& entry : seed.onePlyCandidates) {
+            if (strictFinal && !entry.uniqueImmediateMate) continue;
+            if (!markVisited(entry.candidate.sfen)) continue;
+            m_evalQueue.push_back({entry.candidate.sfen, entry.candidate.tag, 1, false});
             ++m_stats.generatedCandidates;
             if (++added >= 3) break;
         }
         if (added == 0) {
-            for (const auto& cand : candidates) {
-                if (!markVisited(cand.sfen)) continue;
-                m_evalQueue.push_back({cand.sfen, cand.tag, 1, false});
+            for (const TsumeRetrogradeOps::EndingOnePlyCandidate& entry : seed.onePlyCandidates) {
+                if (!markVisited(entry.candidate.sfen)) continue;
+                m_evalQueue.push_back({entry.candidate.sfen, entry.candidate.tag, 1, false});
                 ++m_stats.generatedCandidates;
                 if (++added >= 2) break;
             }
@@ -267,11 +238,15 @@ void TsumeRetrogradeBeam::expandNextBatch()
         if (!m_evalQueue.empty()) return;
     }
 
-    // 3. フロンティアから親ノードを選択
-    int chosenLayer = 0;
-    Node* chosen = chooseParent(roll < 75, &chosenLayer);
-    if (!chosen) return;
-    expandNode(*chosen, chosenLayer);
+    // 3. フロンティアから親ノードを選択し、展開記録と同時に降順ソート不変条件を回復する
+    const auto scorer = [this](const Node& node, bool focusTop) {
+        return node.baseScore - ExpansionPenaltyPolicy::selectionPenalty(node.expansions, focusTop)
+            - cvBiasFor(node.cvBin) + portfolioAdjustmentFor(node);
+    };
+    const RetrogradeFrontier::Selection sel = m_frontier.chooseParent(roll < 75, scorer, m_rng, m_rngDraws);
+    if (!sel.valid()) return;
+    const Node chosen = m_frontier.recordExpansion(sel, &ExpansionPenaltyPolicy::layerPenalty);
+    expandNode(chosen, sel.layerPlies);
 }
 
 void TsumeRetrogradeBeam::expandFromRepairQueue()
@@ -302,51 +277,6 @@ void TsumeRetrogradeBeam::expandFromRepairQueue()
         m_evalQueue.push_back({cand.sfen, cand.tag, item.plies, true});
         ++m_stats.generatedCandidates;
     }
-}
-
-TsumeRetrogradeBeam::Node* TsumeRetrogradeBeam::chooseParent(bool focusTop, int* chosenLayer)
-{
-    Node* chosen = nullptr;
-    if (focusTop) {
-        double bestScore = -1e18;
-        int inspectedLayers = 0;
-        std::uniform_real_distribution<double> jitter(0.0, 28.0);
-        for (auto rit = m_frontier.rbegin(); rit != m_frontier.rend() && inspectedLayers < 3; ++rit, ++inspectedLayers) {
-            for (Node& node : rit->second) {
-                // 統一 ExpansionPenaltyPolicy＋Well-Tempered CV バイアス＋ポートフォリオ補正を適用
-                const double effective = node.baseScore - ExpansionPenaltyPolicy::selectionPenalty(node.expansions, true)
-                    - cvBiasFor(node.cvBin) + portfolioAdjustmentFor(node) + jitter(m_rng);
-                ++m_rngDraws;
-                if (effective > bestScore) {
-                    bestScore = effective;
-                    chosen = &node;
-                    *chosenLayer = rit->first;
-                }
-            }
-        }
-        return chosen;
-    }
-
-    std::vector<std::pair<int, int>> allRefs;
-    for (const auto& [plies, list] : m_frontier) {
-        for (int i = 0; i < list.size(); ++i) allRefs.push_back({plies, i});
-    }
-    if (allRefs.empty()) return nullptr;
-    double bestScore = -1e18;
-    std::uniform_int_distribution<std::size_t> pick(0, allRefs.size() - 1);
-    for (int t = 0; t < 6; ++t) {
-        const auto [plies, idx] = allRefs[pick(m_rng)];
-        ++m_rngDraws;
-        Node& cand = m_frontier[plies][idx];
-        const double effective = cand.baseScore - ExpansionPenaltyPolicy::selectionPenalty(cand.expansions, false)
-            - cvBiasFor(cand.cvBin) + portfolioAdjustmentFor(cand);
-        if (effective > bestScore) {
-            bestScore = effective;
-            chosen = &cand;
-            *chosenLayer = plies;
-        }
-    }
-    return chosen;
 }
 
 int TsumeRetrogradeBeam::enqueueSpliceCandidates(const Node& chosen, int chosenLayer)
@@ -385,27 +315,25 @@ int TsumeRetrogradeBeam::enqueueSpliceCandidates(const Node& chosen, int chosenL
 
     // CFG 中間埋め込み（Infix-Splice）：Prefix と直交する中割りキメラ候補を少量混入
     if (m_exonIndex.intronCount() > 0 && chosenLayer >= 13 && !chosen.pv.isEmpty()) {
-        TsumeExonSplicer::Options inOpts = spOpts;
-        inOpts.maxCandidates = 2;
-        const QString chosenLine = chosen.sfen + QStringLiteral(" moves ") + chosen.pv.join(QLatin1Char(' '));
-        const auto infixed = m_exonIndex.spliceInfixOntoLine(chosenLine, inOpts, m_rng);
-        ++m_rngDraws;
-        for (const auto& cand : infixed) {
-            if (!markVisited(cand.sfen)) continue;
-            m_evalQueue.push_back({cand.sfen, QStringLiteral("exon_infix"),
-                                   std::min(cand.expectedPlies, m_config.targetMoves), false});
-            ++m_stats.generatedCandidates;
-            ++splicedAdded;
+        if (const auto chosenLine = TsumeProblemLine::fromSfenAndPv(chosen.sfen, chosen.pv)) {
+            TsumeExonSplicer::Options inOpts = spOpts;
+            inOpts.maxCandidates = 2;
+            const auto infixed = m_exonIndex.spliceInfixOntoLine(*chosenLine, chosen.lineage, inOpts, m_rng);
+            ++m_rngDraws;
+            for (const auto& cand : infixed) {
+                if (!markVisited(cand.sfen)) continue;
+                m_evalQueue.push_back({cand.sfen, QStringLiteral("exon_infix"),
+                                       std::min(cand.expectedPlies, m_config.targetMoves), false});
+                ++m_stats.generatedCandidates;
+                ++splicedAdded;
+            }
         }
     }
     return splicedAdded;
 }
 
-void TsumeRetrogradeBeam::expandNode(Node& chosen, int chosenLayer)
+void TsumeRetrogradeBeam::expandNode(const Node& chosen, int chosenLayer)
 {
-    ++chosen.expansions;
-    // 統一 ExpansionPenaltyPolicy から O(1) でスコア更新（PV フルリプレイを廃止）
-    chosen.score = chosen.baseScore - ExpansionPenaltyPolicy::layerPenalty(chosen.expansions);
     depositCvBias(chosen.cvBin);
     if (m_config.enablePortfolioEconomics) {
         m_portfolio.recordExpansion(chosen.lineage, chosen.initialKingFile);
@@ -475,8 +403,8 @@ void TsumeRetrogradeBeam::expandNode(Node& chosen, int chosenLayer)
 // ============================================================
 
 TsumeRetrogradeBeam::Node TsumeRetrogradeBeam::makeNode(const QString& sfen, const QStringList& pv,
-                                                      const TsumeLineMetrics::Metrics& metrics,
-                                                      bool firstMoveUnique, double penalty) const
+                                                        const TsumeLineMetrics::Metrics& metrics,
+                                                        bool firstMoveUnique, double penalty) const
 {
     Node node;
     node.sfen = sfen;
@@ -506,44 +434,7 @@ TsumeRetrogradeBeam::Node TsumeRetrogradeBeam::makeNode(const QString& sfen, con
 
 void TsumeRetrogradeBeam::addToFrontier(const Node& node)
 {
-    auto& layer = m_frontier[node.plies];
-    for (const Node& existing : layer) {
-        if (existing.sfen == node.sfen) return;
-    }
-
-    // 同一系統（signature）の過集中を防ぐ（1系統最大2個）
-    int sameSigCount = 0;
-    int worstSameSigIdx = -1;
-    int sameLineageCount = 0;
-    int worstSameLineageIdx = -1;
-    for (int i = 0; i < layer.size(); ++i) {
-        if (layer.at(i).signature == node.signature) {
-            ++sameSigCount;
-            if (worstSameSigIdx < 0 || layer.at(i).score < layer.at(worstSameSigIdx).score) {
-                worstSameSigIdx = i;
-            }
-        }
-        if (!node.lineage.isEmpty() && layer.at(i).lineage == node.lineage) {
-            ++sameLineageCount;
-            if (worstSameLineageIdx < 0 || layer.at(i).score < layer.at(worstSameLineageIdx).score) {
-                worstSameLineageIdx = i;
-            }
-        }
-    }
-    const int lineageCap = m_config.beamWidth >= 12 ? std::max(3, m_config.beamWidth / 3) : 0;
-    if (sameSigCount >= 2 && worstSameSigIdx >= 0) {
-        if (node.score <= layer.at(worstSameSigIdx).score) return;
-        layer[worstSameSigIdx] = node;
-    } else if (lineageCap > 0 && sameLineageCount >= lineageCap && worstSameLineageIdx >= 0) {
-        if (node.score <= layer.at(worstSameLineageIdx).score) return;
-        layer[worstSameLineageIdx] = node;
-    } else {
-        layer.append(node);
-    }
-
-    std::sort(layer.begin(), layer.end(),
-              [](const Node& a, const Node& b) { return a.score > b.score; });
-    while (layer.size() > m_config.beamWidth) layer.removeLast();
+    if (!m_frontier.insert(node, m_config.beamWidth)) return;
     if (m_config.enablePortfolioEconomics && !node.lineage.isEmpty()) {
         m_portfolio.registerLineageFeature(
             node.lineage,
@@ -555,35 +446,21 @@ void TsumeRetrogradeBeam::addToFrontier(const Node& node)
 
 bool TsumeRetrogradeBeam::layerAccepts(const TsumeLineMetrics::Metrics& metrics) const
 {
-    const auto it = m_frontier.find(metrics.plies);
-    if (it == m_frontier.end() || it->second.size() < m_config.beamWidth) return true;
     const double optimisticScore = TsumeLineMetrics::scoreNode(
         metrics,
         TsumeLineMetrics::ScoreOptions{m_config.targetMoves, 0, true,
                                        m_config.requireNoSurplus, !m_config.allowFinalMoveAlternatives,
                                        m_config.preferZeroLoss});
-    return optimisticScore > it->second.last().score;
-}
-
-int TsumeRetrogradeBeam::frontierNodeCount() const
-{
-    int count = 0;
-    for (const auto& [plies, list] : m_frontier) count += static_cast<int>(list.size());
-    return count;
+    return m_frontier.layerAccepts(metrics.plies, optimisticScore, m_config.beamWidth);
 }
 
 void TsumeRetrogradeBeam::removeParentOf(const QString& sfen, const QStringList& pv)
 {
-    // その手数の層が無ければ、手順を指して親を求めるまでもない（除外ファイルの行ごとに指さない）
-    auto it = m_frontier.find(static_cast<int>(pv.size()) - 2);
-    if (it == m_frontier.end()) return;
-    const auto parentSlice = TsumeRetrogradeOps::sliceToTargetLength(sfen, pv, static_cast<int>(pv.size()) - 2);
+    const int parentLayer = static_cast<int>(pv.size()) - 2;
+    if (m_frontier.layers().find(parentLayer) == m_frontier.layers().end()) return;
+    const auto parentSlice = TsumeRetrogradeOps::sliceToTargetLength(sfen, pv, parentLayer);
     if (!parentSlice) return;
-    auto& list = it->second;
-    list.erase(std::remove_if(list.begin(), list.end(),
-                              [&](const Node& n) { return n.sfen == parentSlice->sfen; }),
-               list.end());
-    if (list.isEmpty()) m_frontier.erase(it);
+    m_frontier.removeBySfen(parentLayer, parentSlice->sfen);
 }
 
 void TsumeRetrogradeBeam::noteCookPair(const QString& moveA, const QString& moveB)
@@ -618,7 +495,7 @@ void TsumeRetrogradeBeam::addToRepairQueue(const QString& sfen, const TsumeEditB
 }
 
 // ============================================================
-// 厳密証明待ち・採択
+// 厳密証明待ち・採択・スナップショット復元
 // ============================================================
 
 bool TsumeRetrogradeBeam::isKnown(const QString& sfen) const
@@ -658,4 +535,41 @@ void TsumeRetrogradeBeam::addFound(const FoundPosition& found)
     }
     m_diversity.registerAccepted(found.sfen, found.pv, m_config.excludeSimilar);
     m_foundPositions.append(found);
+}
+
+void TsumeRetrogradeBeam::restoreFromSnapshot(RestoredState&& state)
+{
+    m_rngSeedUsed = state.rngSeedUsed;
+    m_rngDraws = state.rngDraws;
+    m_rng = state.rng;
+    m_stats = state.stats;
+
+    if (state.portfolioState) {
+        m_portfolio.loadJson(*state.portfolioState);
+    }
+
+    for (const Node& node : std::as_const(state.frontierNodes)) {
+        addToFrontier(node);
+        // 再開時にフロンティア由来の PV からエクソン辞書も復元し、再開後の接合力を保つ
+        if (node.pv.size() >= 5 && node.pv.size() % 2 == 1) {
+            if (const auto line = TsumeProblemLine::fromSfenAndPv(node.sfen, node.pv)) {
+                addDonorLine(*line);
+            }
+        }
+    }
+
+    m_repairQueue = std::move(state.repairQueue);
+    m_pendingCertify = std::move(state.pendingCertify);
+    m_evalQueue = std::move(state.evalQueue);
+
+    for (const FoundPosition& fp : std::as_const(state.foundPositions)) {
+        addFound(fp);
+    }
+    for (const QString& sfen : std::as_const(state.certifiedSeen)) {
+        m_certifiedQueuedOrDone.insert(sfen);
+    }
+    for (const std::uint64_t h : state.visitedHashes) {
+        m_visited.insertHash(h);
+    }
+    m_cvBias = std::move(state.cvBias);
 }

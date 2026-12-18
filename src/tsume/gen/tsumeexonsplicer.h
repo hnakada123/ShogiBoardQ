@@ -5,6 +5,7 @@
 /// @brief De Bruijn 局所 k-mer 索引と DMRG 左掃引逆適用による長手数詰将棋キメラ合成（エクソン・スプライサ）
 
 #include "tsumeedittypes.h"
+#include "tsumeproblemline.h"
 
 #include <position.h>
 #include <types.h>
@@ -99,6 +100,7 @@ std::uint64_t kmer3x3WithKing(const shogi::Position& pos);
 
 /// 末尾8手（最終手除く）を詰め上がり玉座標基準＋左右反転で正規化した系統キーを返す
 QString lineageKeyTail8FromKing(int terminalKingSq, const QStringList& pv);
+QString lineageKeyTail8(const shogi::Position& startPos, const QStringList& pv);
 QString lineageKeyTail8(const QString& sfen, const QStringList& pv);
 
 /// 後半局面 targetPos に対して前半手順 steps を末尾から左掃引（逆適用）し、
@@ -117,6 +119,8 @@ public:
     /// includeMirrored が true の場合、左右鏡像反転した前半エクソンも同時に索引化する
     bool addDonorLine(const QString& rawLine, int minPrefixPlies = 2, int maxPrefixPlies = 20,
                       bool includeMirrored = true);
+    bool addDonorLine(const TsumeProblemLine& line, int minPrefixPlies = 2, int maxPrefixPlies = 20,
+                      bool includeMirrored = true);
 
     bool isEmpty() const { return m_exons.empty(); }
     int donorCount() const { return m_donorCount; }
@@ -125,12 +129,18 @@ public:
     int intronCount() const { return static_cast<int>(m_introns.size()); }
     int junctionKeyCount() const { return static_cast<int>(m_byKmer3x3.size()); }
 
-    /// 後半エクソン（"<SFEN> moves <PV>"）の手前へ適合する前半エクソンを左掃引接合する
+    /// 後半エクソン（"<SFEN> moves <PV>" または TsumeProblemLine）の手前へ適合する前半エクソンを左掃引接合する
     QList<SplicedCandidate> spliceOntoLine(const QString& suffixLine, const Options& options,
                                            std::mt19937_64& rng, QSet<QString>* externalSeen = nullptr) const;
+    QList<SplicedCandidate> spliceOntoLine(const TsumeProblemLine& line, const QString& suffixLineage,
+                                           const Options& options, std::mt19937_64& rng,
+                                           QSet<QString>* externalSeen = nullptr) const;
 
-    /// 後半局面（SFEN・手数・系統キー）の手前へ適合する前半エクソンを左掃引接合する
+    /// 後半局面（SFEN/Position・手数・系統キー）の手前へ適合する前半エクソンを左掃引接合する
     QList<SplicedCandidate> spliceOntoPosition(const QString& suffixSfen, int suffixPlies,
+                                               const QString& suffixLineage, const Options& options,
+                                               std::mt19937_64& rng, QSet<QString>* externalSeen = nullptr) const;
+    QList<SplicedCandidate> spliceOntoPosition(const shogi::Position& targetPos, int suffixPlies,
                                                const QString& suffixLineage, const Options& options,
                                                std::mt19937_64& rng, QSet<QString>* externalSeen = nullptr) const;
 
@@ -138,12 +148,21 @@ public:
     /// コンパクト・イントロンを左掃引挿入した上で前半手順を再縫合する
     QList<SplicedCandidate> spliceInfixOntoLine(const QString& suffixLine, const Options& options,
                                                 std::mt19937_64& rng, QSet<QString>* externalSeen = nullptr) const;
+    QList<SplicedCandidate> spliceInfixOntoLine(const TsumeProblemLine& line, const QString& suffixLineage,
+                                                const Options& options, std::mt19937_64& rng,
+                                                QSet<QString>* externalSeen = nullptr) const;
 
     /// 代謝フラックス（FBA）2ホップ大域スプライス：化学量論制約（低攻方駒増分・3x3高精度接点）を満たす
     /// 2段連続の左掃引合成候補を限定枠で返す
     QList<SplicedCandidate> spliceFbaTwoHopOntoLine(const QString& suffixLine, const Options& options,
                                                     std::mt19937_64& rng, QSet<QString>* externalSeen = nullptr) const;
+    QList<SplicedCandidate> spliceFbaTwoHopOntoLine(const TsumeProblemLine& line, const QString& suffixLineage,
+                                                    const Options& options, std::mt19937_64& rng,
+                                                    QSet<QString>* externalSeen = nullptr) const;
     QList<SplicedCandidate> spliceFbaTwoHopOntoPosition(const QString& suffixSfen, int suffixPlies,
+                                                        const QString& suffixLineage, const Options& options,
+                                                        std::mt19937_64& rng, QSet<QString>* externalSeen = nullptr) const;
+    QList<SplicedCandidate> spliceFbaTwoHopOntoPosition(const shogi::Position& targetPos, int suffixPlies,
                                                         const QString& suffixLineage, const Options& options,
                                                         std::mt19937_64& rng, QSet<QString>* externalSeen = nullptr) const;
 

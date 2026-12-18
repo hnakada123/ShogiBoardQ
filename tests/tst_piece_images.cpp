@@ -17,9 +17,12 @@
 #include "bundled_two_char_pieces.h"
 #include "boardappearance.h"
 #include "custompiecepack.h"
+#include "piececatalogmeta.h"
 #include "pieceimageprovider.h"
+#include "piecepackrepository.h"
 #include "piecesetgenerator.h"
 #include "piecesetrecipe.h"
+#include "safepackstorage.h"
 #include "settingscommon.h"
 
 namespace {
@@ -1082,6 +1085,83 @@ private slots:
             QVERIFY(!PieceSetGenerator::checkFontAndLabels(fileFont).fontValid);
         }
 #endif
+    }
+
+    void piecePackRepositoryUnidirectionalSyncAndMetaHelpers()
+    {
+        // 1. PieceCatalogMeta: O(1) 変換・境界チェック・15 駒種の一貫性
+        QCOMPARE(PieceCatalogMeta::entries().size(), static_cast<std::size_t>(PieceCatalogMeta::kPieceCount));
+        QCOMPARE(PieceCatalogMeta::indexForPiece(Piece::BlackPawn), 0);
+        QCOMPARE(PieceCatalogMeta::indexForPiece(Piece::BlackKing), 7);
+        QCOMPARE(PieceCatalogMeta::indexForPiece(Piece::WhiteKing), 8);
+        QCOMPARE(PieceCatalogMeta::indexForPiece(Piece::BlackDragon), 14);
+        QCOMPARE(PieceCatalogMeta::indexForPiece(Piece::None), -1);
+        QCOMPARE(QLatin1String(PieceCatalogMeta::idForPiece(Piece::BlackKing)), QLatin1String("ou"));
+        QCOMPARE(QLatin1String(PieceCatalogMeta::idForPiece(Piece::WhiteKing)), QLatin1String("gyoku"));
+        QCOMPARE(PieceCatalogMeta::indexOfId(QStringLiteral("gyoku")), 8);
+        QCOMPARE(PieceCatalogMeta::indexOfId(QStringLiteral("unknown")), -1);
+        QVERIFY(PieceCatalogMeta::isRequired(7));
+        QVERIFY(!PieceCatalogMeta::isRequired(8));
+        QVERIFY(PieceCatalogMeta::isPromoted(9));
+        QVERIFY(!PieceCatalogMeta::isPromoted(8));
+
+        // 2. SafePackStorage: ID サニタイズと危険名拒否
+        QVERIFY(SafePackStorage::isSafePackId(QStringLiteral("my_pack-1")));
+        QVERIFY(!SafePackStorage::isSafePackId(QStringLiteral("../escape")));
+        QVERIFY(!SafePackStorage::isSafePackId(QStringLiteral("a/b")));
+        QCOMPARE(SafePackStorage::sanitizePackId(QStringLiteral("  My Custom Pack!  ")),
+                 QStringLiteral("my_custom_pack"));
+        QCOMPARE(SafePackStorage::sanitizePackId(QStringLiteral("日本語だけ"), QStringLiteral("fallback_id")),
+                 QStringLiteral("fallback_id"));
+
+        // 3. PiecePackRepository: packsInvalidated -> packsChanged の順序保証と単方向同期
+        QTemporaryDir customRoot;
+        QTemporaryDir templateDir;
+        QVERIFY(customRoot.isValid() && templateDir.isValid());
+        PiecePackRepository::instance().setCustomPiecesDirectoryOverride(customRoot.path());
+        auto restore = qScopeGuard([]() {
+            BoardAppearance::instance().setPieceStyle(PieceStyleCatalog::standardId());
+            PiecePackRepository::instance().clearCustomPiecesDirectoryOverride();
+        });
+
+        QString err;
+        QVERIFY2(CustomPiecePack::exportTemplate(templateDir.path(), CustomPiecePack::TemplateFormat::Svg, &err),
+                 qPrintable(err));
+
+        auto& repo = PiecePackRepository::instance();
+        auto& appearance = BoardAppearance::instance();
+        (void)PieceImageProvider::instance(); // キャッシュ購読を確実に初期化
+
+        QStringList order;
+        const auto c1 = connect(&repo, &PiecePackRepository::packsInvalidated, this, [&order]() {
+            order.append(QStringLiteral("invalidated"));
+        });
+        const auto c2 = connect(&repo, &PiecePackRepository::packsChanged, this, [&order]() {
+            order.append(QStringLiteral("changed"));
+        });
+        auto disconnectOrder = qScopeGuard([&]() {
+            disconnect(c1);
+            disconnect(c2);
+        });
+
+        // Added では不要な pieceStyleChanged を飛ばさない
+        QSignalSpy styleSpy(&appearance, &BoardAppearance::pieceStyleChanged);
+        QStringList importErrors;
+        const QString styleId = CustomPiecePack::importFromDirectory(templateDir.path(), &importErrors);
+        QVERIFY2(!styleId.isEmpty(), qPrintable(importErrors.join('\n')));
+        QCOMPARE(order, (QStringList{QStringLiteral("invalidated"), QStringLiteral("changed")}));
+        QCOMPARE(styleSpy.count(), 0);
+        QVERIFY(PieceStyleCatalog::contains(styleId));
+
+        // 選択中パックを削除すると standard へ戻り、pieceStyleChanged が 1 回飛ぶ
+        appearance.setPieceStyle(styleId);
+        styleSpy.clear();
+        order.clear();
+        QVERIFY2(CustomPiecePack::removePack(styleId, &err), qPrintable(err));
+        QCOMPARE(order, (QStringList{QStringLiteral("invalidated"), QStringLiteral("changed")}));
+        QCOMPARE(appearance.pieceStyle(), PieceStyleCatalog::standardId());
+        QCOMPARE(AppearanceSettings::rawPieceStyle(), PieceStyleCatalog::standardId());
+        QCOMPARE(styleSpy.count(), 1);
     }
 };
 

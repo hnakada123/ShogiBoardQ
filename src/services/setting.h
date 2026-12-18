@@ -36,7 +36,7 @@
  * キーは実行時に組み立ててもよい（対局者ごとの項目など。宣言はキーの写しを持つ）。
  */
 template <typename T>
-class Setting
+class Setting : public detail::SettingOps<Setting<T>, T>
 {
 public:
     Setting(QByteArray key, T defaultValue)
@@ -49,34 +49,8 @@ public:
     {
     }
 
-    /// 保存した値（未保存なら既定値）
-    T value() const { return valueOr(m_default); }
-    T operator()() const { return value(); }
-
-    /// 保存した値（未保存なら fallback）。既定値が翻訳文や実行時の場所で決まる項目に使う
-    T valueOr(const T& fallback) const
-    {
-        return SettingsStore::readVariant(QLatin1StringView(m_key.constData(), m_key.size()),
-                                          QVariant::fromValue(fallback))
-            .template value<T>();
-    }
-
-    /// 値を保存する
-    void set(const T& v) const
-    {
-        SettingsStore::writeVariant(QLatin1StringView(m_key.constData(), m_key.size()), QVariant::fromValue(v));
-    }
-
-    /// 値を保存しているか
-    bool isSaved() const { return SettingsStore::contains(QLatin1StringView(m_key.constData(), m_key.size())); }
-
-    /// 保存した値を消す（以後は既定値を返す）
-    void remove() const
-    {
-        SettingsStore::remove(QLatin1StringView(m_key.constData(), m_key.size()));
-    }
-
     const char* key() const { return m_key.constData(); }
+    QLatin1StringView keyView() const { return QLatin1StringView(m_key.constData(), m_key.size()); }
     const T& defaultValue() const { return m_default; }
 
 private:
@@ -91,7 +65,7 @@ private:
  * @endcode
  */
 template <typename T>
-class BoundedSetting final
+class BoundedSetting final : public detail::BoundedSettingOps<BoundedSetting<T>, T>
 {
 public:
     BoundedSetting(QByteArray key, T defaultValue, T minimum, T maximum)
@@ -104,19 +78,15 @@ public:
     {
     }
 
-    T value() const { return qBound(m_min, m_inner.value(), m_max); }
-    T operator()() const { return value(); }
-    T valueOr(const T& fallback) const { return qBound(m_min, m_inner.valueOr(fallback), m_max); }
-    void set(const T& v) const { m_inner.set(qBound(m_min, v, m_max)); }
-    bool isSaved() const { return m_inner.isSaved(); }
-    void remove() const { m_inner.remove(); }
-
     const char* key() const { return m_inner.key(); }
     const T& defaultValue() const { return m_inner.defaultValue(); }
     const T& minimum() const { return m_min; }
     const T& maximum() const { return m_max; }
 
 private:
+    friend class detail::BoundedSettingOps<BoundedSetting<T>, T>;
+    const Setting<T>& inner() const noexcept { return m_inner; }
+
     Setting<T> m_inner;
     T m_min;
     T m_max;
@@ -166,7 +136,7 @@ public:
 
     T value() const
     {
-        const QSettings& s = SettingsCommon::openSettings();
+        const QSettings& s = SettingsStore::readView();
         T object{};
         for (const SettingField<T>& field : m_fields) {
             const QString key = QLatin1String(field.key);
@@ -178,16 +148,19 @@ public:
 
     void set(const T& object) const
     {
-        QSettings& s = SettingsCommon::openSettings();
         const T normalized = m_normalize ? m_normalize(object) : object;
+        SettingsStore::withWriteAccess([&](QSettings& s) {
+            for (const SettingField<T>& field : m_fields) {
+                s.setValue(QLatin1String(field.key), field.read(normalized));
+            }
+        });
         for (const SettingField<T>& field : m_fields) {
-            s.setValue(QLatin1String(field.key), field.read(normalized));
             SettingsNotifier::instance().notifySettingChanged(QString::fromLatin1(field.key));
         }
     }
 
     /// 項目 key を保存しているか
-    static bool isSaved(const char* key) { return SettingsCommon::openSettings().contains(QLatin1String(key)); }
+    static bool isSaved(const char* key) { return SettingsStore::contains(QLatin1StringView(key)); }
 
 private:
     QList<SettingField<T>> m_fields;
@@ -207,28 +180,31 @@ public:
 
     QList<T> value() const
     {
-        QSettings& s = SettingsCommon::openSettings();
-        QList<T> values;
-        const int size = s.beginReadArray(m_arrayKey);
-        for (int i = 0; i < size; ++i) {
-            s.setArrayIndex(i);
-            values.append(s.value(QLatin1String(m_itemKey)).template value<T>());
-        }
-        s.endArray();
-        return values;
+        return SettingsStore::withReadAccess([&](QSettings& s) {
+            QList<T> values;
+            const int size = s.beginReadArray(m_arrayKey);
+            for (int i = 0; i < size; ++i) {
+                s.setArrayIndex(i);
+                values.append(s.value(QLatin1String(m_itemKey)).template value<T>());
+            }
+            s.endArray();
+            return values;
+        });
     }
     QList<T> operator()() const { return value(); }
 
     void set(const QList<T>& values) const
     {
-        QSettings& s = SettingsCommon::openSettings();
-        s.beginWriteArray(m_arrayKey, static_cast<int>(values.size()));
-        for (qsizetype i = 0; i < values.size(); ++i) {
-            s.setArrayIndex(static_cast<int>(i));
-            s.setValue(QLatin1String(m_itemKey), QVariant::fromValue(values.at(i)));
-        }
-        s.endArray();
-        SettingsNotifier::instance().notifySettingChanged(m_arrayKey);
+        SettingsStore::withWriteAccess(
+            [&](QSettings& s) {
+                s.beginWriteArray(m_arrayKey, static_cast<int>(values.size()));
+                for (qsizetype i = 0; i < values.size(); ++i) {
+                    s.setArrayIndex(static_cast<int>(i));
+                    s.setValue(QLatin1String(m_itemKey), QVariant::fromValue(values.at(i)));
+                }
+                s.endArray();
+            },
+            m_arrayKey);
     }
 
     const QString& arrayKey() const { return m_arrayKey; }
@@ -253,33 +229,36 @@ public:
 
     QList<T> value() const
     {
-        QSettings& s = SettingsCommon::openSettings();
-        QList<T> values;
-        const int size = s.beginReadArray(QLatin1String(m_arrayKey));
-        for (int i = 0; i < size; ++i) {
-            s.setArrayIndex(i);
-            T object{};
-            for (const SettingField<T>& field : m_fields) {
-                const QString key = QLatin1String(field.key);
-                if (s.contains(key)) field.write(object, s.value(key));
+        return SettingsStore::withReadAccess([&](QSettings& s) {
+            QList<T> values;
+            const int size = s.beginReadArray(QLatin1String(m_arrayKey));
+            for (int i = 0; i < size; ++i) {
+                s.setArrayIndex(i);
+                T object{};
+                for (const SettingField<T>& field : m_fields) {
+                    const QString key = QLatin1String(field.key);
+                    if (s.contains(key)) field.write(object, s.value(key));
+                }
+                values.append(object);
             }
-            values.append(object);
-        }
-        s.endArray();
-        return values;
+            s.endArray();
+            return values;
+        });
     }
     QList<T> operator()() const { return value(); }
 
     void set(const QList<T>& values) const
     {
-        QSettings& s = SettingsCommon::openSettings();
-        s.beginWriteArray(QLatin1String(m_arrayKey), static_cast<int>(values.size()));
-        for (qsizetype i = 0; i < values.size(); ++i) {
-            s.setArrayIndex(static_cast<int>(i));
-            for (const SettingField<T>& field : m_fields) s.setValue(QLatin1String(field.key), field.read(values.at(i)));
-        }
-        s.endArray();
-        SettingsNotifier::instance().notifySettingChanged(QString::fromLatin1(m_arrayKey));
+        SettingsStore::withWriteAccess(
+            [&](QSettings& s) {
+                s.beginWriteArray(QLatin1String(m_arrayKey), static_cast<int>(values.size()));
+                for (qsizetype i = 0; i < values.size(); ++i) {
+                    s.setArrayIndex(static_cast<int>(i));
+                    for (const SettingField<T>& field : m_fields) s.setValue(QLatin1String(field.key), field.read(values.at(i)));
+                }
+                s.endArray();
+            },
+            QString::fromLatin1(m_arrayKey));
     }
 
 private:

@@ -9,7 +9,6 @@
 #include <QCoreApplication>
 #include <QMetaObject>
 #include <QPointer>
-#include <QtConcurrentRun>
 
 namespace {
 
@@ -68,16 +67,13 @@ TsumeGeneratorRunner::TsumeGeneratorRunner(QObject* parent)
     connect(m_retro, &TsumeRetrogradeGenerator::finished, this, &TsumeGeneratorRunner::onRetroFinished);
     connect(m_retro, &TsumeRetrogradeGenerator::errorOccurred, this, &TsumeGeneratorRunner::errorOccurred);
 
-    connect(&m_spliceWatcher, &QFutureWatcher<TsumeSpliceRunner::Stats>::finished,
-            this, &TsumeGeneratorRunner::onSpliceWatcherFinished);
+    m_spliceTask.connectFinished(this, &TsumeGeneratorRunner::onSpliceWatcherFinished);
 }
 
 TsumeGeneratorRunner::~TsumeGeneratorRunner()
 {
     stop();
-    if (m_spliceWatcher.isRunning()) {
-        m_spliceWatcher.waitForFinished();
-    }
+    m_spliceTask.cancelAndWait();
 }
 
 bool TsumeGeneratorRunner::start(const TsumeGenerationRequest& request)
@@ -98,42 +94,37 @@ bool TsumeGeneratorRunner::start(const TsumeGenerationRequest& request)
     const auto& config = std::get<TsumeSpliceRunner::Config>(request.params);
     m_spliceRunning = true;
     ++m_spliceGeneration;
-    m_spliceWatcherGen = m_spliceGeneration;
-    m_spliceCancel = makeCancelFlag();
 
     const quint64 gen = static_cast<quint64>(m_spliceGeneration);
-    const CancelFlag cancel = m_spliceCancel;
     const QPointer<TsumeGeneratorRunner> self(this);
-    m_spliceWatcher.setFuture(QtConcurrent::run([self, gen, cancel, config]() {
-        TsumeSpliceRunner runner(config);
-        TsumeSpliceRunner::Callbacks callbacks;
-        callbacks.onStarted = [self, gen](const TsumeSpliceRunner::IndexSummary& summary) {
-            if (!self) return;
-            TsumeSpliceRunner::Stats initial;
-            initial.currentRound = 1;
-            initial.totalRounds = summary.effectiveIterations;
-            initial.exons = summary.exons;
-            QMetaObject::invokeMethod(self.data(), "onSpliceProgressInternal", Qt::QueuedConnection,
-                                      Q_ARG(quint64, gen), Q_ARG(TsumeSpliceRunner::Stats, initial));
-        };
-        callbacks.onPositionFound = [self, gen](const TsumeSpliceRunner::FoundRecord& rec) {
-            if (!self) return false;
-            QMetaObject::invokeMethod(self.data(), "onSplicePositionInternal", Qt::QueuedConnection,
-                                      Q_ARG(quint64, gen), Q_ARG(QString, rec.sfen), Q_ARG(QStringList, rec.pv),
-                                      Q_ARG(int, rec.removedPieces), Q_ARG(int, rec.verifyQueries));
-            return true;
-        };
-        callbacks.onProgress = [self, gen](const TsumeSpliceRunner::Stats& stats) {
-            if (!self) return;
-            QMetaObject::invokeMethod(self.data(), "onSpliceProgressInternal", Qt::QueuedConnection,
-                                      Q_ARG(quint64, gen), Q_ARG(TsumeSpliceRunner::Stats, stats));
-        };
-        try {
+    m_spliceTask.start(
+        [self, gen, config](CancelFlag cancel) {
+            TsumeSpliceRunner runner(config);
+            TsumeSpliceRunner::Callbacks callbacks;
+            callbacks.onStarted = [self, gen](const TsumeSpliceRunner::IndexSummary& summary) {
+                if (!self) return;
+                TsumeSpliceRunner::Stats initial;
+                initial.currentRound = 1;
+                initial.totalRounds = summary.effectiveIterations;
+                initial.exons = summary.exons;
+                QMetaObject::invokeMethod(self.data(), "onSpliceProgressInternal", Qt::QueuedConnection,
+                                          Q_ARG(quint64, gen), Q_ARG(TsumeSpliceRunner::Stats, initial));
+            };
+            callbacks.onPositionFound = [self, gen](const TsumeSpliceRunner::FoundRecord& rec) {
+                if (!self) return false;
+                QMetaObject::invokeMethod(self.data(), "onSplicePositionInternal", Qt::QueuedConnection,
+                                          Q_ARG(quint64, gen), Q_ARG(QString, rec.sfen), Q_ARG(QStringList, rec.pv),
+                                          Q_ARG(int, rec.removedPieces), Q_ARG(int, rec.verifyQueries));
+                return true;
+            };
+            callbacks.onProgress = [self, gen](const TsumeSpliceRunner::Stats& stats) {
+                if (!self) return;
+                QMetaObject::invokeMethod(self.data(), "onSpliceProgressInternal", Qt::QueuedConnection,
+                                          Q_ARG(quint64, gen), Q_ARG(TsumeSpliceRunner::Stats, stats));
+            };
             return runner.run(*cancel, callbacks);
-        } catch (...) {
-            return TsumeSpliceRunner::Stats{};
-        }
-    }));
+        },
+        []() { return TsumeSpliceRunner::Stats{}; });
     return true;
 }
 
@@ -365,17 +356,13 @@ void TsumeGeneratorRunner::onSpliceProgressInternal(quint64 generation, const Ts
 
 void TsumeGeneratorRunner::onSpliceWatcherFinished()
 {
-    if (!m_spliceRunning || m_spliceWatcherGen != m_spliceGeneration) {
-        if (!m_spliceWatcher.isRunning()) m_spliceWatcher.setFuture({});
-        return;
-    }
-    const TsumeSpliceRunner::Stats stats = m_spliceWatcher.result();
-    m_spliceWatcher.setFuture({});
+    const std::optional<TsumeSpliceRunner::Stats> stats = m_spliceTask.takeResult();
+    if (!m_spliceRunning) return;
     m_spliceRunning = false;
     m_stopRequested = false;
-    m_spliceCancel.reset();
-    emit progressUpdated(TsumeGenerationProgress{Mode::Splice, stats, {}});
-    emit finished(stats.stopped);
+    const TsumeSpliceRunner::Stats finalStats = stats.value_or(TsumeSpliceRunner::Stats{});
+    emit progressUpdated(TsumeGenerationProgress{Mode::Splice, finalStats, {}});
+    emit finished(stats ? finalStats.stopped : true);
 }
 
 void TsumeGeneratorRunner::stop()
@@ -383,8 +370,8 @@ void TsumeGeneratorRunner::stop()
     m_stopRequested = true;
     if (m_random->isRunning()) m_random->stop();
     if (m_retro->isRunning()) m_retro->stop();
-    if (m_spliceRunning && m_spliceCancel) {
-        m_spliceCancel->store(true, std::memory_order_relaxed);
+    if (m_spliceRunning) {
+        m_spliceTask.requestStop();
     }
 }
 

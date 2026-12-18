@@ -70,7 +70,6 @@ public:
     explicit TsumeLineReplay(QObject* parent = nullptr);
     TsumeLineReplay(TsumeAnalysisService* sharedService, QObject* parent = nullptr);
 
-    void setSharedService(TsumeAnalysisService* sharedService);
     void configure(const QString& sfen, const QString& enginePath, TsumeEvaluationCache* cache);
 
     /// 正解手順の ply 手目を指した局面を出す（取得していなければ、取得してから出す）
@@ -161,9 +160,9 @@ private:
     void commitVariation(const ReplyCheck& reply, bool mate, int plies, const QStringList& pv);
     void forgetFailure();
 
-    TsumeAnalysisService::Slot m_slot;
-    QString m_enginePath;
-    TsumeEvaluationCache* m_cache = nullptr;
+    TsumeAnalysisService* m_ownedService = nullptr; ///< 単体生成時のみ生成（QObject parent 所有）
+    QPointer<TsumeAnalysisService> m_service;
+    TsumeAnalysisService::AnalysisHandle m_handle;
     QString m_sfen;
     Base m_base = Base::Solution;
     AsyncState m_async = AsyncIdle{};

@@ -11,6 +11,7 @@
 #include "tsumeimmunefilter.h"
 #include "tsumelocalsolver.h"
 #include "tsumematecache.h"
+#include "tsumeproblemline.h"
 
 #include <QElapsedTimer>
 #include <QMetaType>
@@ -133,25 +134,25 @@ public:
 
 private:
     struct SuffixItem {
-        QString line;
-        int plies = 0;
-        int attackPieces = 0;
+        TsumeProblemLine line;
+        QString lineage;
         double priority = 0.0;
         std::uint64_t tie = 0;
     };
 
     void registerExisting(const QString& raw);
     bool verifyCandidate(const TsumeExonSplicer::SplicedCandidate& cand, int round, bool intermediate,
-                         const std::atomic_bool& stopFlag, const Callbacks& callbacks, QStringList& roundNewLines);
-    std::vector<SuffixItem> buildOrderedSuffixes(const QStringList& lines, int round);
+                         const std::atomic_bool& stopFlag, const Callbacks& callbacks,
+                         QList<TsumeProblemLine>& roundNewLines);
+    std::vector<SuffixItem> buildOrderedSuffixes(const QList<TsumeProblemLine>& lines, int round);
     void maybeEmitProgress(const Callbacks& callbacks);
     bool emitUnverified(const TsumeExonSplicer::SplicedCandidate& cand, int round, const Callbacks& callbacks);
     bool handleVerifiedOutcome(const QString& sfen, const QStringList& pv, int removedPieces, int verifyQueries,
                                const TsumeExonSplicer::SplicedCandidate& cand, int round,
-                               QStringList& roundNewLines, bool countAsFinal, const Callbacks& callbacks);
-    QStringList runRound(const QStringList& suffixLines, int round, int effectiveIterations,
-                         const TsumeExonSplicer::Options& baseOpts, const std::atomic_bool& stopFlag,
-                         const Callbacks& callbacks);
+                               QList<TsumeProblemLine>& roundNewLines, bool countAsFinal, const Callbacks& callbacks);
+    QList<TsumeProblemLine> runRound(const QList<TsumeProblemLine>& suffixLines, int round, int effectiveIterations,
+                                     const TsumeExonSplicer::Options& baseOpts, const std::atomic_bool& stopFlag,
+                                     const Callbacks& callbacks);
 
     Config m_config;
     TsumeExonSplicer::ExonIndex m_index;

@@ -77,6 +77,14 @@ struct UsiSearchRequest {
 struct UsiQueuedSearch {
     UsiSearchRequest request;
     bool stopImmediately = false;
+    quint64 deferredId = 0; ///< >0 のとき UsiEngineSession 側で Ready 到達時に解決
+    quint64 token = 0;      ///< UsiStateReady::pendingToken と照合する世代トークン
+};
+
+/// 初期化中（StartingProcess / Handshaking）に依頼された保留操作（状態機械が直接所有）
+struct UsiInitPending {
+    QStringList commands;                       ///< setoption / consoleCommand を投入順(FIFO)で保持
+    std::optional<UsiQueuedSearch> nextSearch;  ///< 最後の探索依頼のみ保持
 };
 
 /// 初期化済み生存状態でのみ持ち回すプロトコル文脈（未消費の遅延 readyok 件数）
@@ -98,6 +106,7 @@ struct UsiStateLaunchFailed {
 struct UsiStateStartingProcess {
     bool probeOnly = false;
     int timeoutMs = 5000;
+    UsiInitPending pending;
 };
 
 struct UsiStateHandshaking {
@@ -105,10 +114,13 @@ struct UsiStateHandshaking {
     Step step = Step::WaitingUsiOk;
     bool probeOnly = false;
     int timeoutMs = 5000;
+    UsiInitPending pending;
 };
 
 struct UsiStateReady {
     UsiLiveContext live;
+    quint64 pendingToken = 0; ///< EmitReady / EmitSearchEnded / EmitRecoveryFinished 直後に開始予定のトークン
+    bool pendingStop = false; ///< その開始予定に対する stop() 再入要求
 };
 
 struct UsiStateSyncing {
@@ -268,8 +280,12 @@ public:
     UsiEffects finishGame(GameOverResult result);
 
     // --- 探索・同期・キャンセル・復旧イベント ---
-    /// 初期化済み状態で探索を依頼する。Ready なら即開始、探索中/同期中なら回収後に開始
+    /// 探索を依頼する。Ready なら即開始、初期化中・探索中・同期中なら Ready 到達後に開始
     bool requestSearch(const UsiSearchRequest& request, qint64 nowMs, UsiEffects& effects);
+    /// Ready 到達直前に UsiEngineSession 側で解決する遅延探索を依頼する
+    bool requestDeferredSearch(quint64 deferredId, UsiEffects& effects);
+    /// Ready 状態の開始予定トークンを照合・消費し、stop() 再入有無を返す（不一致・非 Ready なら nullopt）
+    std::optional<bool> takePendingStart(quint64 token);
     /// Ready 状態で解決済み探索を直ちに開始する（stopImmediately=true なら直後に stop を送る）
     bool startSearch(const UsiSearchRequest& request, bool stopImmediately, qint64 nowMs, UsiEffects& effects);
     UsiEffects stop();
@@ -297,9 +313,13 @@ private:
     static UsiSearchMode modeOf(const UsiGo& go);
     void clearReportedInfo();
     void appendConfiguredOptions(UsiEffects& effects) const;
+    void enterLaunchFailed(UsiErrorKind kind, const QString& message, UsiEffects& effects);
     void failTo(UsiErrorKind kind, const QString& message, UsiEffects& effects);
+    UsiStateReady makeReadyState(UsiLiveContext live, std::optional<UsiQueuedSearch>& next);
+    bool enqueueSearch(UsiQueuedSearch queued, qint64 nowMs, UsiEffects& effects);
     void startSearchFromReady(UsiLiveContext live, const UsiSearchRequest& request, bool stopImmediately,
                               qint64 nowMs, UsiEffects& effects);
+    void finishDiscardedSearch(UsiEffects& effects);
     void handleUsiOk(UsiEffects& effects);
     void handleReadyOk(UsiEffects& effects);
     void handleBestMove(const QString& line, qint64 nowMs, UsiEffects& effects);
@@ -310,6 +330,7 @@ private:
     UsiState m_state = UsiStateIdle{};
 
     UsiErrorKind m_lastErrorKind = UsiErrorKind::None;
+    quint64 m_nextPendingToken = 0;
 
     EngineProfileStore::LaunchOptions m_launchOptions;
     QList<QPair<QString, QString>> m_sessionOptions;

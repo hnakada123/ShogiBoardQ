@@ -81,22 +81,29 @@ signals:
 
 private slots:
     void onSessionReady();
-    void onSessionSearchEnded();
     void onBestMoveReceived(const UsiBestMove& result);
     void onSearchTimeout();
     /// 定跡手の待つ時間が過ぎた
     void onBookMoveTimer();
 
 private:
-    void startAsyncSearch();
+    struct DeferredBookMove {
+        UsiPosition position;
+        UsiMove move;
+        int delayMs = 0;
+        std::optional<double> bookRatio;
+        bool immediate = false;
+    };
+
+    void startBookMove(const UsiPosition& position, const UsiMove& move, int delayMs,
+                       std::optional<double> bookRatio);
     void startPondering(const UsiBestMove& result);
     /// side の持ち時間で探索の時間を決める（先読みは自分の持ち時間を読む）
     SearchTiming searchTiming(Turn side, bool pondering = false) const;
     /// 手番の時間を精算する。時間切れなら false
     bool finishTurn();
 
-    enum class Pending { None, Move, WaitingPonderStop, BookMove };
-    enum class PendingInit { None, Move, BookMove };
+    enum class Pending { None, Move, BookMove };
 
     Pending m_pending = Pending::None;
     UsiPosition m_position;
@@ -104,14 +111,7 @@ private:
     UsiMove m_bookMove;            ///< 待っている定跡手
     QTimer m_bookTimer;            ///< 定跡手を指すまでの待ち
     QElapsedTimer m_bookElapsed;   ///< 定跡手を頼まれてからの時間（考えた時間として知らせる）
-
-    // 初期化完了待ちの型付き保留要求（Usi::whenReady の代替）
-    PendingInit m_pendingInit = PendingInit::None;
-    bool m_immediateRequested = false;
-    UsiPosition m_initPosition;
-    UsiMove m_initBookMove;
-    int m_initBookDelayMs = 0;
-    std::optional<double> m_initBookRatio;
+    std::optional<DeferredBookMove> m_deferredBook; ///< 初期化完了待ちの定跡手
 
     UsiEngineSession* m_session = nullptr; ///< 非所有（探索の依頼と切り替え）
     MatchTimeSource* m_timeSource = nullptr;

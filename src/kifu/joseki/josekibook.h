@@ -71,6 +71,13 @@ public:
     class Builder
     {
     public:
+        /// 同一局面キーが重複出現した際の扱い
+        enum class DuplicatePolicy {
+            Reject,       ///< 既存キーがあれば無視して false を返す（.ybb 向け）
+            GroupByPly,   ///< 同一手数なら重複指し手を除いて追記、異手数なら別グループとして追加（.db 向け）
+            MergePrimary, ///< 既存局面の主配列へ重複指し手を除いて追記（.sbk 向け）
+        };
+
         explicit Builder(JosekiBook &book);
 
         void reservePositions(qsizetype count);
@@ -78,12 +85,9 @@ public:
         quint32 storeComment(const QString &comment);
         void appendCommentLine(quint32 &commentIndex, const QString &text);
 
-        /// 新規局面としてそのまま登録する（重複キーは false）
-        bool insertUniquePosition(QByteArray key, int ply, MoveList moves);
-        /// .db 形式向け: 同一キー・同一手数なら重複指し手を除いて追記、異手数なら別グループとして追加する
-        void addGroupedMoves(const QByteArray &key, int ply, MoveList moves, QSet<quint32> moveCodes);
-        /// .sbk 形式向け: 既存局面があれば主配列へ重複指し手を除いて追記する
-        void mergeIntoPrimary(const QByteArray &key, int ply, const MoveList &moves);
+        /// 指定ポリシーで局面登録を追記する（Reject 時に重複キーがあれば false）
+        bool addPosition(QByteArray key, int ply, MoveList moves, DuplicatePolicy policy,
+                         QSet<quint32> moveCodes = {});
         /// 重複局面バッファを確定反映する
         void finish();
 
@@ -97,6 +101,9 @@ public:
             QList<Registration> registrations;
             QHash<int, qsizetype> byPly;
         };
+
+        void addGroupedMoves(const QByteArray &key, int ply, MoveList moves, QSet<quint32> moveCodes);
+        void mergeIntoPrimary(const QByteArray &key, int ply, MoveList moves);
 
         JosekiBook &m_book;
         QHash<QByteArray, RepeatedPosition> m_repeated;
@@ -181,6 +188,7 @@ public:
 #ifdef SHOGIBOARDQ_TESTING
     qsizetype commentPoolSizeForTesting() const { return m_comments.size(); }
     qsizetype freeCommentCountForTesting() const { return m_freeComments.size(); }
+    bool isPositionTableDetachedForTesting() const { return m_positions.isDetached(); }
 #endif
 
 private:

@@ -2,49 +2,35 @@
 #define JOSEKIMODULE_H
 
 /// @file josekimodule.h
-/// @brief 定跡サブシステム（セッション・ウィンドウ制御・定跡ツリー・登録）のモジュール
+/// @brief 定跡サブシステム（ウィンドウ制御・定跡ツリー・登録）のモジュール
 
 #include <QObject>
 #include <memory>
 
-class AppActivityState;
-class BoardMoveController;
-class BranchTreeEditController;
+class AnalysisModule;
+class AppCoreServices;
+class BoardModule;
 class JosekiBookSession;
 class JosekiRegistrationController;
 class JosekiTreeWindowController;
 class JosekiWindowController;
-class KifuAnalysisListModel;
-class KifuNavigationController;
-class KifuNavigationState;
-class OperationPolicy;
-class QAction;
 class QDockWidget;
 class QMainWindow;
 class QStatusBar;
+class RecordModule;
 
 /**
- * @brief 定跡セッション・定跡ウィンドウ・定跡ツリー・定跡登録を束ねる自己完結モジュール
+ * @brief 定跡ウィンドウ・定跡ツリー・定跡登録を束ねる自己完結モジュール（Layer 2 / 順位 5）
+ *
+ * 定跡データの正本（JosekiBookSession）は AppCoreServices が所有し、本モジュールは UI コントローラ群のみを担う。
  */
 class JosekiModule : public QObject
 {
     Q_OBJECT
 
 public:
-    struct Deps {
-        QMainWindow* window = nullptr;
-        QStatusBar* statusBar = nullptr;
-        QAction* josekiArrowsAction = nullptr;
-        KifuNavigationState* navState = nullptr;
-        OperationPolicy* operationPolicy = nullptr;
-        AppActivityState* activity = nullptr;
-        BoardMoveController* boardMoves = nullptr;
-        BranchTreeEditController* branchEdit = nullptr;
-        KifuNavigationController* navController = nullptr;
-        KifuAnalysisListModel* analysisModel = nullptr;
-    };
-
-    explicit JosekiModule(const Deps& deps);
+    JosekiModule(QMainWindow& window, QStatusBar* statusBar, AppCoreServices& core,
+                 RecordModule& record, BoardModule& board, AnalysisModule& analysis);
     ~JosekiModule() override;
 
     /// ドック生成後に定跡ウィンドウ・定跡ツリードックを結び付ける
@@ -58,14 +44,15 @@ public:
     /// アプリを終えるときに呼ぶ（終了の確認の後で、定跡のドックが閉じられても確かめ直さない）
     void shutdown();
 
-    JosekiBookSession* book() const { return m_book.get(); }
+    JosekiBookSession* book() const;
     JosekiWindowController* windowController() const { return m_windowController.get(); }
     JosekiTreeWindowController* treeController() const { return m_treeController.get(); }
     JosekiRegistrationController* registration() const { return m_registration.get(); }
 
 private:
+    AppCoreServices& m_core;
+
     // 依存順（破棄は逆順 LIFO）
-    std::unique_ptr<JosekiBookSession> m_book;
     std::unique_ptr<JosekiWindowController> m_windowController;
     std::unique_ptr<JosekiTreeWindowController> m_treeController;
     std::unique_ptr<JosekiRegistrationController> m_registration;

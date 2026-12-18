@@ -16,6 +16,7 @@
 #include "matchrecordsink.h"
 #include "recordentry.h"
 #include "recordline.h"
+#include "sennichitedetector.h"
 #include "shogiclock.h"
 #include "shogitypes.h"
 #include "timecontrol.h"
@@ -129,7 +130,9 @@ public:
     const RecordLine& record() const { return m_record; }
     int currentPly() const { return m_record.moveCount(); }
     BoardSquare lastMoveDestination() const { return m_record.destinationOf(currentPly()); }
-    std::optional<UsiPosition> usiPosition() const { return m_record.usiPosition(currentPly()); }
+    std::optional<UsiPosition> usiPosition() const { return m_usiPosition; }
+    /// インクリメンタル保持している局面履歴から千日手を判定する（SFEN 再パースなし）
+    SennichiteDetector::Result checkSennichite() const;
     Turn sideToMove() const;
     bool isLegalMove(const UsiMove& move) const;
     bool canAppendRecord() const { return !m_sink || m_sink->canAppendRecord(); }
@@ -172,6 +175,9 @@ public:
     void reset();
 
 private:
+    void rebuildDerivedState();
+    void appendDerivedMove(const UsiMove& move);
+
     QPointer<GameBoard> m_gameBoard;
     QPointer<ShogiClock> m_clock;
     AppActivityState* m_activity = nullptr;
@@ -180,6 +186,8 @@ private:
 
     ActivityLease m_activityLease;
     RecordLine m_record;
+    std::optional<UsiPosition> m_usiPosition;
+    QList<SennichiteDetector::PositionEntry> m_sennichiteHistory;
     std::array<qint64, 2> m_spentTotalMs = {0, 0};
     bool m_recordFinished = false;
 };

@@ -80,7 +80,6 @@ void MateOracle::sendUsiNewGame()
 void MateOracle::start(const QString& enginePath, const QString& engineName)
 {
     m_asking = false;
-    m_cancelDeliveryPending = false;
     m_recoveryFailurePending = false;
     if (!m_session) return;
     m_started = true;
@@ -92,14 +91,12 @@ void MateOracle::quit()
 {
     m_started = false;
     m_asking = false;
-    m_cancelDeliveryPending = false;
     m_recoveryFailurePending = false;
     if (m_session) m_session->quit();
 }
 
 bool MateOracle::ask(const UsiPosition& position, int limitMs, bool resetHashBefore)
 {
-    m_cancelDeliveryPending = false;
     if (!m_started || !m_session || !m_session->search(UsiSearchRequest::mate(position, limitMs, resetHashBefore)))
         return false;
     m_asking = true;
@@ -108,7 +105,6 @@ bool MateOracle::ask(const UsiPosition& position, int limitMs, bool resetHashBef
 
 bool MateOracle::askWithin(const UsiPosition& position, int deadlineMs, bool resetHashBefore)
 {
-    m_cancelDeliveryPending = false;
     if (!m_started || !m_session) return false;
     UsiSearchRequest request;
     request.position = position;
@@ -123,21 +119,12 @@ bool MateOracle::askWithin(const UsiPosition& position, int deadlineMs, bool res
 void MateOracle::stop()
 {
     if (!m_asking || !m_session) return;
-    if (m_session->isInitializing()) {
-        // まだ送っていない問い合わせを取りやめる（同期再入を避けイベントループ経由で Unknown を届ける）
-        m_session->cancelSearch();
-        m_asking = false;
-        m_cancelDeliveryPending = true;
-        QMetaObject::invokeMethod(this, &MateOracle::deliverCancelledAnswer, Qt::QueuedConnection);
-        return;
-    }
     m_session->stop();
 }
 
 void MateOracle::recoverAfterTimeout(int stopTimeoutMs, int readyTimeoutMs, bool sendUsiNewGame)
 {
     m_asking = false;
-    m_cancelDeliveryPending = false;
     m_recoveryFailurePending = false;
     if (!m_started || !m_session) {
         m_recoveryFailurePending = true;
@@ -145,12 +132,6 @@ void MateOracle::recoverAfterTimeout(int stopTimeoutMs, int readyTimeoutMs, bool
         return;
     }
     m_session->recoverAfterTimeoutAsync(stopTimeoutMs, readyTimeoutMs, sendUsiNewGame);
-}
-
-void MateOracle::deliverCancelledAnswer()
-{
-    if (!std::exchange(m_cancelDeliveryPending, false)) return;
-    emit answered({MateAnswer::Kind::Unknown, {}});
 }
 
 void MateOracle::deliverRecoveryFailure()
@@ -199,7 +180,6 @@ void MateOracle::onError(const QString& message)
     if (!m_started) return;
     m_started = false;
     m_asking = false;
-    m_cancelDeliveryPending = false;
     m_recoveryFailurePending = false;
     emit errorOccurred(message);
 }

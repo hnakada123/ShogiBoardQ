@@ -126,25 +126,37 @@ void JosekiBook::Builder::appendCommentLine(quint32 &commentIndex, const QString
     m_book.appendCommentLine(commentIndex, text);
 }
 
-bool JosekiBook::Builder::insertUniquePosition(QByteArray key, int ply, MoveList moves)
+bool JosekiBook::Builder::addPosition(QByteArray key, int ply, MoveList moves, DuplicatePolicy policy,
+                                      QSet<quint32> moveCodes)
 {
     if (moves.isEmpty()) return true;
-    key.squeeze();
-    if (m_book.m_positions.contains(key)) return false;
-    PositionRecord record;
-    record.ply = ply < 1 ? 1 : ply;
-    record.moves = std::move(moves);
-    m_book.m_positions.insert(std::move(key), std::move(record));
+    const int normalizedPly = ply < 1 ? 1 : ply;
+    switch (policy) {
+    case DuplicatePolicy::Reject: {
+        key.squeeze();
+        if (m_book.m_positions.contains(key)) return false;
+        PositionRecord record;
+        record.ply = normalizedPly;
+        record.moves = std::move(moves);
+        m_book.m_positions.insert(std::move(key), std::move(record));
+        return true;
+    }
+    case DuplicatePolicy::GroupByPly:
+        addGroupedMoves(key, normalizedPly, std::move(moves), std::move(moveCodes));
+        return true;
+    case DuplicatePolicy::MergePrimary:
+        mergeIntoPrimary(key, normalizedPly, std::move(moves));
+        return true;
+    }
     return true;
 }
 
 void JosekiBook::Builder::addGroupedMoves(const QByteArray &key, int ply, MoveList moves, QSet<quint32> moveCodes)
 {
-    if (moves.isEmpty()) return;
     const auto it = m_book.m_positions.find(key);
     if (it == m_book.m_positions.end()) {
         PositionRecord record;
-        record.ply = ply < 1 ? 1 : ply;
+        record.ply = ply;
         record.moves = std::move(moves);
         m_book.m_positions.insert(key, std::move(record));
         return;
@@ -164,11 +176,14 @@ void JosekiBook::Builder::addGroupedMoves(const QByteArray &key, int ply, MoveLi
         for (const auto &extra : it->extra) pushExisting(extra.ply, extra.moves);
     }
 
-    const int normalizedPly = ply < 1 ? 1 : ply;
-    const auto same = position.byPly.constFind(normalizedPly);
+    if (moveCodes.isEmpty()) {
+        moveCodes.reserve(moves.size());
+        for (const StoredMove &m : std::as_const(moves)) moveCodes.insert(m.move);
+    }
+    const auto same = position.byPly.constFind(ply);
     if (same == position.byPly.constEnd()) {
-        position.byPly.insert(normalizedPly, position.registrations.size());
-        position.registrations.append(Registration{normalizedPly, std::move(moves), std::move(moveCodes)});
+        position.byPly.insert(ply, position.registrations.size());
+        position.registrations.append(Registration{ply, std::move(moves), std::move(moveCodes)});
         return;
     }
     Registration &reg = position.registrations[*same];
@@ -179,14 +194,13 @@ void JosekiBook::Builder::addGroupedMoves(const QByteArray &key, int ply, MoveLi
     }
 }
 
-void JosekiBook::Builder::mergeIntoPrimary(const QByteArray &key, int ply, const MoveList &moves)
+void JosekiBook::Builder::mergeIntoPrimary(const QByteArray &key, int ply, MoveList moves)
 {
-    if (moves.isEmpty()) return;
     const auto it = m_book.m_positions.find(key);
     if (it == m_book.m_positions.end()) {
         PositionRecord record;
-        record.ply = ply < 1 ? 1 : ply;
-        record.moves = moves;
+        record.ply = ply;
+        record.moves = std::move(moves);
         m_book.m_positions.insert(key, std::move(record));
         return;
     }
@@ -198,7 +212,7 @@ void JosekiBook::Builder::mergeIntoPrimary(const QByteArray &key, int ply, const
         seenIt = m_primarySeen.insert(key, std::move(initial));
     }
     QSet<quint32> &seen = seenIt.value();
-    for (const StoredMove &incoming : moves) {
+    for (const StoredMove &incoming : std::as_const(moves)) {
         if (seen.contains(incoming.move)) continue;
         seen.insert(incoming.move);
         it->moves.append(incoming);

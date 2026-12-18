@@ -6,6 +6,8 @@
 
 #include "tsumeedittypes.h"
 
+#include <position.h>
+
 #include <QList>
 #include <QString>
 #include <QStringList>
@@ -28,6 +30,20 @@ struct SuffixSlice {
     QString sfen;
     QStringList pv;
 };
+
+/// 0手詰み上がり局面と、1パスで生成・一意性判定済みの1手詰候補
+struct EndingOnePlyCandidate {
+    Candidate candidate;
+    bool uniqueImmediateMate = false;
+};
+
+struct EndingSeed {
+    QString endingSfen;
+    QList<EndingOnePlyCandidate> onePlyCandidates;
+};
+
+/// 攻方持駒ゼロ・後手玉詰み上がり（玉方手番・王手あり・合法手0）の初期局面と1手戻し候補を1パスで生成する。
+QList<EndingSeed> generateEndingSeeds(const Limits& limits, int count, std::mt19937_64& rng);
 
 /// 攻方持駒ゼロ・後手玉詰み上がり（玉方手番・王手あり・合法手0）の初期局面を生成する。
 /// 盤端・隅・中段寄りの多様な収束形を作り、1手以上逆算可能なものだけを返す。
@@ -67,6 +83,7 @@ bool isMateEnding(const QString& sfen);
 
 /// 攻方の盤上王手 attackUsi が「成・不成の両方が王手になり、かつ移動先マスに玉方の利きがある」
 /// 即捕獲型の成・不成ゼロモード（成/不成余詰の誘発源）かを O(1) で判定する。
+bool hasImmediatePromotionZeroMode(const shogi::Position& pos, const QString& attackUsi);
 bool hasImmediatePromotionZeroMode(const QString& sfen, const QString& attackUsi);
 
 } // namespace TsumeRetrogradeOps

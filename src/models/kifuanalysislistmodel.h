@@ -153,16 +153,11 @@ private:
     struct Entry {
         KifuAnalysisRow row;
         NotationTextCache<DisplayKindCount> texts;
-        std::optional<Turn> mover;
-        std::optional<int> effectiveLoss;
-        KifuAnalysisRow::MateSwing mateSwing = KifuAnalysisRow::MateSwing::None;
-        KifuAnalysisRow::MoveQuality moveQuality = KifuAnalysisRow::MoveQuality::None;
-        KifuAnalysisRow::Verdict verdict = KifuAnalysisRow::Verdict::None;
-        bool matchesCandidate = false;
-        bool hasComparableCandidate = false;
+        KifuAnalysisRow::Evaluation eval;
     };
 
     static Entry makeEntry(const KifuAnalysisRow& row);
+    static QString formatLossText(const KifuAnalysisRow& row, const KifuAnalysisRow::Evaluation& eval);
     void accumulateSummary(const Entry& entry);
     /// 表記の設定に合わせた手・候補手・読み筋
     QString display(const Entry& entry, DisplayKind kind, bool full = false) const;

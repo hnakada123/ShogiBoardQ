@@ -5,7 +5,6 @@
 
 #include "tsumeeditboard.h"
 #include "tsumegeneratorlimits.h"
-#include "tsumelineio.h"
 #include "tsumepositionops.h"
 #include "tsumeretrogradeops.h"
 #include "usimove.h"
@@ -20,15 +19,6 @@ namespace {
 using shogi::Color;
 using shogi::PieceType;
 using TsumePositionOps::countAttackPieces;
-
-bool splitSfenMovesLine(const QString& rawLine, QString& sfenOut, QStringList& pvOut)
-{
-    const auto parsed = TsumeLineIo::parseSfenMovesLine(rawLine);
-    if (!parsed || !parsed->hasMoves || parsed->pv.isEmpty()) return false;
-    sfenOut = parsed->sfen;
-    pvOut = parsed->pv;
-    return true;
-}
 
 shogi::Position mirrorPositionHorizontal(const shogi::Position& src)
 {
@@ -220,15 +210,22 @@ QString lineageKeyTail8FromKing(int terminalKingSq, const QStringList& pv)
     return a < b ? a : b;
 }
 
+QString lineageKeyTail8(const shogi::Position& startPos, const QStringList& pv)
+{
+    if (pv.isEmpty() || pv.size() > TsumeGeneratorLimits::kMaxTargetMoves) return {};
+    shogi::Position pos = startPos;
+    for (const QString& mv : pv) {
+        if (!TsumePositionOps::tryApplyUsiMove(pos, mv)) return {};
+    }
+    return lineageKeyTail8FromKing(pos.find_king(Color::White), pv);
+}
+
 QString lineageKeyTail8(const QString& sfen, const QStringList& pv)
 {
     if (pv.isEmpty() || pv.size() > TsumeGeneratorLimits::kMaxTargetMoves) return {};
     shogi::Position pos;
     if (!pos.set_sfen(sfen.toStdString(), true)) return {};
-    for (const QString& mv : pv) {
-        if (!TsumePositionOps::tryApplyUsiMove(pos, mv)) return {};
-    }
-    return lineageKeyTail8FromKing(pos.find_king(Color::White), pv);
+    return lineageKeyTail8(pos, pv);
 }
 
 std::optional<shogi::Position> unwindLeftSweep(const shogi::Position& targetPos,
@@ -429,21 +426,23 @@ bool ExonIndex::indexDonorSequence(const shogi::Position& startPos, const QStrin
 
 bool ExonIndex::addDonorLine(const QString& rawLine, int minPrefixPlies, int maxPrefixPlies, bool includeMirrored)
 {
-    QString sfen;
-    QStringList pv;
-    if (!splitSfenMovesLine(rawLine, sfen, pv)) return false;
-    const int pvSize = static_cast<int>(pv.size());
+    const auto parsed = TsumeProblemLine::parse(rawLine, true);
+    if (!parsed) return false;
+    return addDonorLine(*parsed, minPrefixPlies, maxPrefixPlies, includeMirrored);
+}
+
+bool ExonIndex::addDonorLine(const TsumeProblemLine& line, int minPrefixPlies, int maxPrefixPlies, bool includeMirrored)
+{
+    const int pvSize = line.plies();
     if (pvSize < 5 || pvSize % 2 == 0 || pvSize > TsumeGeneratorLimits::kMaxTargetMoves) return false;
+    if (line.startPosition.side_to_move() != Color::Black || line.startPosition.is_in_check(Color::White)) return false;
 
-    shogi::Position pos;
-    if (!TsumePositionOps::loadSingleKingProblem(sfen, pos)) return false;
-    if (pos.side_to_move() != Color::Black || pos.is_in_check(Color::White)) return false;
-
-    const QString donorLineage = lineageKeyTail8(sfen, pv);
-    bool addedAny = indexDonorSequence(pos, pv, donorLineage, minPrefixPlies, maxPrefixPlies, false);
+    const QString donorLineage = lineageKeyTail8(line.startPosition, line.pv);
+    bool addedAny = indexDonorSequence(line.startPosition, line.pv, donorLineage,
+                                       minPrefixPlies, maxPrefixPlies, false);
     if (includeMirrored) {
-        if (const auto mirroredPv = mirrorPvHorizontal(pv)) {
-            const shogi::Position mirroredPos = mirrorPositionHorizontal(pos);
+        if (const auto mirroredPv = mirrorPvHorizontal(line.pv)) {
+            const shogi::Position mirroredPos = mirrorPositionHorizontal(line.startPosition);
             addedAny = indexDonorSequence(mirroredPos, *mirroredPv, donorLineage,
                                           minPrefixPlies, maxPrefixPlies, true) || addedAny;
         }
@@ -455,13 +454,18 @@ bool ExonIndex::addDonorLine(const QString& rawLine, int minPrefixPlies, int max
 QList<SplicedCandidate> ExonIndex::spliceOntoLine(const QString& suffixLine, const Options& options,
                                                   std::mt19937_64& rng, QSet<QString>* externalSeen) const
 {
-    QString sfen;
-    QStringList pv;
-    if (!splitSfenMovesLine(suffixLine, sfen, pv)) return {};
-    const int suffixPlies = static_cast<int>(pv.size());
-    if (suffixPlies < 1 || suffixPlies % 2 == 0) return {};
-    const QString suffixLineage = lineageKeyTail8(sfen, pv);
-    return spliceOntoPosition(sfen, suffixPlies, suffixLineage, options, rng, externalSeen);
+    const auto parsed = TsumeProblemLine::parse(suffixLine, true);
+    if (!parsed || !parsed->hasOddMoves()) return {};
+    const QString suffixLineage = lineageKeyTail8(parsed->startPosition, parsed->pv);
+    return spliceOntoLine(*parsed, suffixLineage, options, rng, externalSeen);
+}
+
+QList<SplicedCandidate> ExonIndex::spliceOntoLine(const TsumeProblemLine& line, const QString& suffixLineage,
+                                                  const Options& options, std::mt19937_64& rng,
+                                                  QSet<QString>* externalSeen) const
+{
+    if (!line.hasOddMoves()) return {};
+    return spliceOntoPosition(line.startPosition, line.plies(), suffixLineage, options, rng, externalSeen);
 }
 
 std::vector<std::size_t> ExonIndex::collectOrderedCandidates(const shogi::Position& targetPos, int suffixPlies,
@@ -525,13 +529,19 @@ QList<SplicedCandidate> ExonIndex::spliceOntoPosition(const QString& suffixSfen,
                                                       const QString& suffixLineage, const Options& options,
                                                       std::mt19937_64& rng, QSet<QString>* externalSeen) const
 {
+    shogi::Position targetPos;
+    if (!TsumePositionOps::loadSingleKingProblem(suffixSfen, targetPos)) return {};
+    return spliceOntoPosition(targetPos, suffixPlies, suffixLineage, options, rng, externalSeen);
+}
+
+QList<SplicedCandidate> ExonIndex::spliceOntoPosition(const shogi::Position& targetPos, int suffixPlies,
+                                                      const QString& suffixLineage, const Options& options,
+                                                      std::mt19937_64& rng, QSet<QString>* externalSeen) const
+{
     QList<SplicedCandidate> out;
     if (m_exons.empty() || options.maxCandidates <= 0 || suffixPlies < 1 || suffixPlies % 2 == 0) {
         return out;
     }
-
-    shogi::Position targetPos;
-    if (!TsumePositionOps::loadSingleKingProblem(suffixSfen, targetPos)) return out;
     if (targetPos.side_to_move() != Color::Black || targetPos.is_in_check(Color::White)) return out;
 
     const std::vector<std::size_t> ordered =
@@ -553,7 +563,7 @@ QList<SplicedCandidate> ExonIndex::spliceOntoPosition(const QString& suffixSfen,
 
         if (options.filterZeroMode && !exon.steps.empty()) {
             const QString firstMove = QString::fromStdString(exon.steps.front().usi);
-            if (TsumeRetrogradeOps::hasImmediatePromotionZeroMode(chimeraSfen, firstMove)) {
+            if (TsumeRetrogradeOps::hasImmediatePromotionZeroMode(*chimera, firstMove)) {
                 continue;
             }
         }
@@ -581,26 +591,31 @@ QList<SplicedCandidate> ExonIndex::spliceOntoPosition(const QString& suffixSfen,
 QList<SplicedCandidate> ExonIndex::spliceInfixOntoLine(const QString& suffixLine, const Options& options,
                                                        std::mt19937_64& rng, QSet<QString>* externalSeen) const
 {
+    const auto parsed = TsumeProblemLine::parse(suffixLine, true);
+    if (!parsed) return {};
+    const QString suffixLineage = lineageKeyTail8(parsed->startPosition, parsed->pv);
+    return spliceInfixOntoLine(*parsed, suffixLineage, options, rng, externalSeen);
+}
+
+QList<SplicedCandidate> ExonIndex::spliceInfixOntoLine(const TsumeProblemLine& line, const QString& suffixLineage,
+                                                       const Options& options, std::mt19937_64& rng,
+                                                       QSet<QString>* externalSeen) const
+{
     QList<SplicedCandidate> out;
     if (m_introns.empty() || options.maxCandidates <= 0) return out;
 
-    QString sfen;
-    QStringList pv;
-    if (!splitSfenMovesLine(suffixLine, sfen, pv)) return out;
-    const int suffixPlies = static_cast<int>(pv.size());
+    const int suffixPlies = line.plies();
     const int maxCut = std::min(16, suffixPlies - 11);
     if (suffixPlies < 13 || suffixPlies % 2 == 0 || maxCut < 2) return out;
 
-    shogi::Position startPos;
-    if (!TsumePositionOps::loadSingleKingProblem(sfen, startPos)) return out;
+    const shogi::Position& startPos = line.startPosition;
     if (startPos.side_to_move() != Color::Black || startPos.is_in_check(Color::White)) return out;
 
     std::vector<shogi::Position> states;
     std::vector<PrefixStep> prefixSteps;
-    if (!extractPrefixStates(startPos, pv, maxCut, states, prefixSteps)) return out;
+    if (!extractPrefixStates(startPos, line.pv, maxCut, states, prefixSteps)) return out;
 
-    const QString suffixLineage = lineageKeyTail8(sfen, pv);
-    const int baseAtk = countAttackPieces(startPos);
+    const int baseAtk = line.attackPieces > 0 ? line.attackPieces : countAttackPieces(startPos);
     const QString normStart = TsumePositionOps::toSfenMoveOne(startPos);
     QSet<QString> localSeen;
     QSet<QString>& seen = externalSeen ? *externalSeen : localSeen;
@@ -650,7 +665,7 @@ QList<SplicedCandidate> ExonIndex::spliceInfixOntoLine(const QString& suffixLine
             if (candSfen == normStart || seen.contains(candSfen)) continue;
             if (options.filterZeroMode && !shiftedPref->empty()) {
                 if (TsumeRetrogradeOps::hasImmediatePromotionZeroMode(
-                        candSfen, QString::fromStdString(shiftedPref->front().usi))) {
+                        *stitchedRoot, QString::fromStdString(shiftedPref->front().usi))) {
                     continue;
                 }
             }
@@ -678,15 +693,30 @@ QList<SplicedCandidate> ExonIndex::spliceInfixOntoLine(const QString& suffixLine
 QList<SplicedCandidate> ExonIndex::spliceFbaTwoHopOntoLine(const QString& suffixLine, const Options& options,
                                                            std::mt19937_64& rng, QSet<QString>* externalSeen) const
 {
-    QString sfen;
-    QStringList pv;
-    if (!splitSfenMovesLine(suffixLine, sfen, pv)) return {};
-    const int suffixPlies = static_cast<int>(pv.size());
-    if (suffixPlies < 1 || suffixPlies % 2 == 0) return {};
-    return spliceFbaTwoHopOntoPosition(sfen, suffixPlies, lineageKeyTail8(sfen, pv), options, rng, externalSeen);
+    const auto parsed = TsumeProblemLine::parse(suffixLine, true);
+    if (!parsed || !parsed->hasOddMoves()) return {};
+    const QString suffixLineage = lineageKeyTail8(parsed->startPosition, parsed->pv);
+    return spliceFbaTwoHopOntoLine(*parsed, suffixLineage, options, rng, externalSeen);
+}
+
+QList<SplicedCandidate> ExonIndex::spliceFbaTwoHopOntoLine(const TsumeProblemLine& line, const QString& suffixLineage,
+                                                           const Options& options, std::mt19937_64& rng,
+                                                           QSet<QString>* externalSeen) const
+{
+    if (!line.hasOddMoves()) return {};
+    return spliceFbaTwoHopOntoPosition(line.startPosition, line.plies(), suffixLineage, options, rng, externalSeen);
 }
 
 QList<SplicedCandidate> ExonIndex::spliceFbaTwoHopOntoPosition(const QString& suffixSfen, int suffixPlies,
+                                                               const QString& suffixLineage, const Options& options,
+                                                               std::mt19937_64& rng, QSet<QString>* externalSeen) const
+{
+    shogi::Position targetPos;
+    if (!TsumePositionOps::loadSingleKingProblem(suffixSfen, targetPos)) return {};
+    return spliceFbaTwoHopOntoPosition(targetPos, suffixPlies, suffixLineage, options, rng, externalSeen);
+}
+
+QList<SplicedCandidate> ExonIndex::spliceFbaTwoHopOntoPosition(const shogi::Position& targetPos, int suffixPlies,
                                                                const QString& suffixLineage, const Options& options,
                                                                std::mt19937_64& rng, QSet<QString>* externalSeen) const
 {
@@ -694,9 +724,6 @@ QList<SplicedCandidate> ExonIndex::spliceFbaTwoHopOntoPosition(const QString& su
     if (m_exons.empty() || options.maxCandidates <= 0 || suffixPlies < 1 || suffixPlies % 2 == 0) {
         return out;
     }
-
-    shogi::Position targetPos;
-    if (!TsumePositionOps::loadSingleKingProblem(suffixSfen, targetPos)) return out;
     if (targetPos.side_to_move() != Color::Black || targetPos.is_in_check(Color::White)) return out;
 
     const int baseAtk = countAttackPieces(targetPos);
@@ -713,7 +740,7 @@ QList<SplicedCandidate> ExonIndex::spliceFbaTwoHopOntoPosition(const QString& su
     hop1Opts.useWideJunction = false;
     QSet<QString> hop1LocalSeen;
     const QList<SplicedCandidate> hop1List =
-        spliceOntoPosition(suffixSfen, suffixPlies, suffixLineage, hop1Opts, rng, &hop1LocalSeen);
+        spliceOntoPosition(targetPos, suffixPlies, suffixLineage, hop1Opts, rng, &hop1LocalSeen);
 
     int expandedHop1 = 0;
     for (const SplicedCandidate& h1 : hop1List) {

@@ -28,18 +28,22 @@ void AutomationCommands::registerActionCommands(AutomationDispatcher& dispatcher
     dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("action.list")),
                               [context](const QJsonObject&) {
         QJsonArray actions;
-        const QStringList& allowed = AutomationActionPolicy::allowedActions();
-        for (const QString& name : allowed) {
-            if (!AutomationActionPolicy::isAllowed(name)) continue;
-            QAction* action = findAction(context, name);
-            if (!action) continue;
-            QJsonObject obj;
-            obj[QStringLiteral("name")] = name;
-            obj[QStringLiteral("text")] = action->text().remove(QLatin1Char('&'));
-            obj[QStringLiteral("enabled")] = action->isEnabled();
-            obj[QStringLiteral("checkable")] = action->isCheckable();
-            if (action->isCheckable()) obj[QStringLiteral("checked")] = action->isChecked();
-            actions.append(obj);
+        if (context.mainWindow) {
+            // QAction の許可メタデータは MainWindowActionPolicy::apply() で付与済み。
+            // mainWindow 直下の QAction 走査で mainwindow.ui の定義順に列挙できる。
+            const QList<QAction*> allActions =
+                context.mainWindow->findChildren<QAction*>(QString(), Qt::FindDirectChildrenOnly);
+            for (QAction* action : allActions) {
+                const QString name = action->objectName();
+                if (name.isEmpty() || !AutomationActionPolicy::isAllowed(action)) continue;
+                QJsonObject obj;
+                obj[QStringLiteral("name")] = name;
+                obj[QStringLiteral("text")] = action->text().remove(QLatin1Char('&'));
+                obj[QStringLiteral("enabled")] = action->isEnabled();
+                obj[QStringLiteral("checkable")] = action->isCheckable();
+                if (action->isCheckable()) obj[QStringLiteral("checked")] = action->isChecked();
+                actions.append(obj);
+            }
         }
         QJsonObject result;
         result[QStringLiteral("actions")] = actions;
@@ -49,13 +53,13 @@ void AutomationCommands::registerActionCommands(AutomationDispatcher& dispatcher
     dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("action.trigger")),
                               [context](const QJsonObject& params) {
         const QString name = params.value(QStringLiteral("name")).toString();
-        if (!AutomationActionPolicy::isAllowed(name)) {
-            throw AutomationError(ErrorKind::NotAllowed, QStringLiteral("Action \"%1\" is not allowed").arg(name),
-                                  QStringLiteral("Use action.list for the allowed actions"));
-        }
         QAction* action = findAction(context, name);
         if (!action) {
             throw AutomationError(ErrorKind::NotFound, QStringLiteral("Action \"%1\" does not exist").arg(name));
+        }
+        if (!AutomationActionPolicy::isAllowed(action)) {
+            throw AutomationError(ErrorKind::NotAllowed, QStringLiteral("Action \"%1\" is not allowed").arg(name),
+                                  QStringLiteral("Use action.list for the allowed actions"));
         }
         // モーダルダイアログを開く動作でも応答が返るように、次のイベントループ反復で実行する
         QWidget* mainWindow = context.mainWindow;

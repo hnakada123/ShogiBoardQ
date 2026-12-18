@@ -84,73 +84,94 @@ struct KifuAnalysisRow {
         return (ply % 2 == 1) ? Turn::Black : Turn::White;
     }
 
-    /// 手番側から見た評価値損失（正が悪化、負が改善。比較できないときは nullopt）
-    std::optional<int> centipawnLoss() const
+    /// 指し手 1 行分の評価判定結果（KifuAnalysisRow と KifuAnalysisListModel で共有する単一の正本）
+    struct Evaluation {
+        std::optional<Turn> mover;
+        bool matchesCandidate = false;
+        bool hasComparableCandidate = false;
+        std::optional<int> centipawnLoss;
+        std::optional<int> effectiveLoss;
+        MateSwing mateSwing = MateSwing::None;
+        MoveQuality moveQuality = MoveQuality::None;
+        Verdict verdict = Verdict::None;
+    };
+
+    /// この行のすべての評価指標（手番・損失・詰み逃し・指し手の質・判定）を一括計算する
+    Evaluation evaluate() const
     {
-        if (ply <= 0 || book || !evaluationDifference) return std::nullopt;
-        const std::optional<Turn> side = mover();
-        if (!side) return std::nullopt;
-        return *side == Turn::Black ? -(*evaluationDifference) : *evaluationDifference;
+        Evaluation e;
+        e.mover = mover();
+        e.matchesCandidate = matchesCandidate();
+        e.hasComparableCandidate = hasComparableCandidate();
+
+        if (ply > 0 && !book) {
+            if (evaluationDifference && e.mover) {
+                const int rawLoss = (*e.mover == Turn::Black) ? -(*evaluationDifference) : *evaluationDifference;
+                e.centipawnLoss = rawLoss;
+                e.effectiveLoss = e.matchesCandidate ? 0 : (rawLoss > 0 ? rawLoss : 0);
+            }
+            if (!e.matchesCandidate && !previousEvaluation.isNone() && !evaluation.isNone() && e.mover) {
+                const int sideSign = (*e.mover == Turn::Black) ? 1 : -1;
+                const bool hadOwnMate = previousEvaluation.isMate() && previousEvaluation.mateSign() == sideSign;
+                const bool hasOwnMate = evaluation.isMate() && evaluation.mateSign() == sideSign;
+                if (hadOwnMate && !hasOwnMate) {
+                    e.mateSwing = MateSwing::MissedMate;
+                } else {
+                    const bool hadOppMate =
+                        previousEvaluation.isMate() && previousEvaluation.mateSign() == -sideSign;
+                    const bool hasOppMate = evaluation.isMate() && evaluation.mateSign() == -sideSign;
+                    if (!hadOppMate && hasOppMate) e.mateSwing = MateSwing::AllowedMate;
+                }
+            }
+            if (!e.matchesCandidate) {
+                if (e.mateSwing != MateSwing::None) {
+                    e.moveQuality = MoveQuality::Blunder;
+                } else if (e.effectiveLoss) {
+                    if (*e.effectiveLoss >= kBlunderLoss)
+                        e.moveQuality = MoveQuality::Blunder;
+                    else if (*e.effectiveLoss >= kMistakeLoss)
+                        e.moveQuality = MoveQuality::Mistake;
+                    else if (*e.effectiveLoss >= kInaccuracyLoss)
+                        e.moveQuality = MoveQuality::Inaccuracy;
+                }
+            }
+        }
+
+        if (ply <= 0) {
+            e.verdict = Verdict::None;
+        } else if (book) {
+            e.verdict = Verdict::Book;
+        } else if (e.matchesCandidate) {
+            e.verdict = Verdict::Best;
+        } else {
+            switch (e.moveQuality) {
+            case MoveQuality::Blunder: e.verdict = Verdict::Blunder; break;
+            case MoveQuality::Mistake: e.verdict = Verdict::Mistake; break;
+            case MoveQuality::Inaccuracy: e.verdict = Verdict::Inaccuracy; break;
+            case MoveQuality::None: e.verdict = Verdict::None; break;
+            }
+        }
+        return e;
     }
+
+    /// 手番側から見た評価値損失（正が悪化、負が改善。比較できないときは nullopt）
+    std::optional<int> centipawnLoss() const { return evaluate().centipawnLoss; }
 
     /**
      * @brief 表と平均損失に使う損失（手番側から見て。比べられないときは nullopt）
      *
      * 評価値が上がった手は 0、最善手（候補手）と同じ手も 0 とする（探索のぶれを損失に数えない）。
      */
-    std::optional<int> effectiveLoss() const
-    {
-        const std::optional<int> loss = centipawnLoss();
-        if (!loss) return std::nullopt;
-        return matchesCandidate() ? 0 : (*loss > 0 ? *loss : 0);
-    }
+    std::optional<int> effectiveLoss() const { return evaluate().effectiveLoss; }
 
     /// 詰みが絡む悪手か（勝ちの詰みを逃した・詰まされる局面にした）
-    MateSwing mateSwing() const
-    {
-        if (ply <= 0 || book || matchesCandidate() || previousEvaluation.isNone() || evaluation.isNone())
-            return MateSwing::None;
-        const std::optional<Turn> side = mover();
-        if (!side) return MateSwing::None;
-        const int sideSign = *side == Turn::Black ? 1 : -1;
-        const bool hadOwnMate = previousEvaluation.isMate() && previousEvaluation.mateSign() == sideSign;
-        const bool hasOwnMate = evaluation.isMate() && evaluation.mateSign() == sideSign;
-        if (hadOwnMate && !hasOwnMate) return MateSwing::MissedMate;
-        const bool hadOpponentMate = previousEvaluation.isMate() && previousEvaluation.mateSign() == -sideSign;
-        const bool hasOpponentMate = evaluation.isMate() && evaluation.mateSign() == -sideSign;
-        if (!hadOpponentMate && hasOpponentMate) return MateSwing::AllowedMate;
-        return MateSwing::None;
-    }
+    MateSwing mateSwing() const { return evaluate().mateSwing; }
 
     /// 評価値損失と詰み逃しから判定した指し手の質
-    MoveQuality moveQuality() const
-    {
-        if (ply <= 0 || book || matchesCandidate()) return MoveQuality::None;
-        // 詰み絡みの大悪手（勝ちの詰みを逃した／詰みでない局面から詰まされる局面になった）
-        if (mateSwing() != MateSwing::None) return MoveQuality::Blunder;
-
-        const std::optional<int> loss = centipawnLoss();
-        if (!loss) return MoveQuality::None;
-        if (*loss >= kBlunderLoss) return MoveQuality::Blunder;
-        if (*loss >= kMistakeLoss) return MoveQuality::Mistake;
-        if (*loss >= kInaccuracyLoss) return MoveQuality::Inaccuracy;
-        return MoveQuality::None;
-    }
+    MoveQuality moveQuality() const { return evaluate().moveQuality; }
 
     /// 「判定」の列の評価
-    Verdict verdict() const
-    {
-        if (ply <= 0) return Verdict::None;
-        if (book) return Verdict::Book;
-        if (matchesCandidate()) return Verdict::Best;
-        switch (moveQuality()) {
-        case MoveQuality::Blunder: return Verdict::Blunder;
-        case MoveQuality::Mistake: return Verdict::Mistake;
-        case MoveQuality::Inaccuracy: return Verdict::Inaccuracy;
-        case MoveQuality::None: break;
-        }
-        return Verdict::None;
-    }
+    Verdict verdict() const { return evaluate().verdict; }
 };
 
 #endif // KIFUANALYSISROW_H

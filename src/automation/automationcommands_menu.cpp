@@ -50,7 +50,7 @@ bool isAllowed(QMenu* menu, QAction* action)
     for (QObject* parent = menu; parent; parent = parent->parent()) {
         if (AutomationMeta::isMenuExposed(parent)) return true;
     }
-    return AutomationActionPolicy::isAllowed(action->objectName());
+    return AutomationActionPolicy::isAllowed(action);
 }
 
 QJsonArray menuItems(QMenu* menu, int depth = 0)

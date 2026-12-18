@@ -26,6 +26,7 @@ KifuAnalysisController::KifuAnalysisController(const Deps& deps, QObject* parent
     : QObject(parent)
     , m_deps(deps)
     , m_resultsPanel(deps.resultsPanel)
+    , m_resultsDock(deps.resultsDock)
 {
     Q_ASSERT(m_deps.session && m_deps.analysisModel && m_resultsPanel);
     m_resultsPanel->setModel(m_deps.analysisModel);
@@ -52,6 +53,11 @@ KifuAnalysisController::KifuAnalysisController(const Deps& deps, QObject* parent
 
 // 解析の実行は合成ルートが持つ（先に壊れることもある）ので、ここでは触らない
 KifuAnalysisController::~KifuAnalysisController() = default;
+
+void KifuAnalysisController::attachDock(QDockWidget* resultsDock)
+{
+    m_resultsDock = resultsDock;
+}
 
 // ============================================================
 // 開始・中止
@@ -132,7 +138,7 @@ bool KifuAnalysisController::start(KifuAnalysisRequest request, const LineInfo& 
     m_startPly = request.options.startPly;
     m_deps.analysisModel->clear();
 
-    if (QDockWidget* dock = m_deps.resultsDock) {
+    if (QDockWidget* dock = m_resultsDock) {
         dock->setVisible(true);
         dock->raise();
     }

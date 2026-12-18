@@ -7,6 +7,7 @@
 #include "automationmethodspecs.h"
 #include "automationparams.h"
 #include "automationwidgets.h"
+#include "dockregistry.h"
 
 #include <QAction>
 #include <QApplication>
@@ -40,9 +41,13 @@ Qt::DockWidgetArea parseArea(const QString& name)
     throw AutomationError(ErrorKind::InvalidArgument, QStringLiteral("area must be left, right, top or bottom"));
 }
 
-QDockWidget* findDock(QMainWindow* window, const QString& name)
+QDockWidget* findDock(const AutomationContext& context, const QString& name)
 {
-    const auto matches = window->findChildren<QDockWidget*>(name, Qt::FindDirectChildrenOnly);
+    if (context.dockRegistry) {
+        if (QDockWidget* dock = context.dockRegistry->findByObjectName(name)) return dock;
+        throw AutomationError(ErrorKind::NotFound, QStringLiteral("Expected one dock named \"%1\"").arg(name));
+    }
+    const auto matches = context.mainWindow->findChildren<QDockWidget*>(name, Qt::FindDirectChildrenOnly);
     if (matches.size() != 1) {
         throw AutomationError(ErrorKind::NotFound, QStringLiteral("Expected one dock named \"%1\"").arg(name));
     }
@@ -137,13 +142,13 @@ QJsonObject configureDock(const AutomationContext& context, const QJsonObject& p
     auto* window = context.mainWindow;
     if (!window) throw AutomationError(ErrorKind::InvalidState, QStringLiteral("No main window"));
     // 型と範囲は AutomationMethodSpecs の表で検査済み。ここでは操作ごとの組み合わせだけを確かめる
-    auto* dock = findDock(window, params.value(QStringLiteral("widget")).toString());
+    auto* dock = findDock(context, params.value(QStringLiteral("widget")).toString());
     const DockOperation operation = operationFrom(params.value(QStringLiteral("operation")).toString());
     Qt::DockWidgetArea area = Qt::NoDockWidgetArea;
     QPointer<QDockWidget> relative;
     if (operation == DockOperation::Dock) area = parseArea(AutomationParams::requireString(params, QStringLiteral("area")));
     if (operation == DockOperation::Tabify) {
-        relative = findDock(window, AutomationParams::requireString(params, QStringLiteral("relative_to")));
+        relative = findDock(context, AutomationParams::requireString(params, QStringLiteral("relative_to")));
         if (relative == dock) throw AutomationError(ErrorKind::InvalidArgument, QStringLiteral("Cannot tabify a dock with itself"));
     }
     QRect geometry;
@@ -204,7 +209,9 @@ void AutomationCommands::registerDockCommands(AutomationDispatcher& dispatcher, 
         QJsonArray docks;
         auto* window = context.mainWindow;
         if (!window) throw AutomationError(ErrorKind::InvalidState, QStringLiteral("No main window"));
-        const auto dockWidgets = window->findChildren<QDockWidget*>(QString(), Qt::FindDirectChildrenOnly);
+        const auto dockWidgets = context.dockRegistry
+            ? context.dockRegistry->docks()
+            : window->findChildren<QDockWidget*>(QString(), Qt::FindDirectChildrenOnly);
         for (auto* dock : dockWidgets) {
             QJsonArray tabs;
             const auto tabified = window->tabifiedDockWidgets(dock);

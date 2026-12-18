@@ -1,5 +1,5 @@
 /// @file mainwindowcomposer.cpp
-/// @brief 6 つのドメインモジュールを組み立てる合成ルートの実装
+/// @brief 2 層 DAG（AppCoreServices + 6 モジュール）を組み立てる合成ルートの実装
 
 #include "mainwindowcomposer.h"
 #include "ui_mainwindow.h"
@@ -8,11 +8,9 @@
 
 #include "analysisresultspanel.h"
 #include "analysissession.h"
-#include "boardarrowactions.h"
 #include "branchtreeeditcontroller.h"
 #include "branchtreeview.h"
 #include "candidatearrowpresenter.h"
-#include "commenteditorpanel.h"
 #include "considerationpanel.h"
 #include "csagamecoordinator.h"
 #include "csagameuicontroller.h"
@@ -20,34 +18,26 @@
 #include "dialoglauncher.h"
 #include "dockregistry.h"
 #include "enginedisplaypresenter.h"
-#include "engineslots.h"
 #include "evaluationchartwidget.h"
 #include "evaluationgraphpresenter.h"
-#include "gameboard.h"
 #include "gamechannels.h"
-#include "gameinfopane.h"
 #include "josekiregistrationcontroller.h"
 #include "josekitreewindow.h"
 #include "josekitreewindowcontroller.h"
 #include "josekiwindow.h"
 #include "josekiwindowcontroller.h"
-#include "kifubranchnode.h"
-#include "kifubranchtree.h"
 #include "kifudocument.h"
 #include "kifuloader.h"
 #include "kifunavigationcontroller.h"
 #include "localgameuicontroller.h"
-#include "mainwindowactions.h"
+#include "mainwindowactionpolicy.h"
 #include "matchcoordinator.h"
 #include "matchrecordsession.h"
-#include "menuwindow.h"
-#include "menuwindowcontroller.h"
 #include "notificationpresenter.h"
 #include "positioneditsession.h"
 #include "recordpane.h"
 #include "thinkingpanel.h"
 #include "uistatepolicymanager.h"
-#include "usilogpanel.h"
 
 MainWindowComposer::MainWindowComposer(QMainWindow& window, Ui::MainWindow& ui,
                                        std::function<void()> quitWithoutConfirmation)
@@ -60,18 +50,20 @@ MainWindowComposer::MainWindowComposer(QMainWindow& window, Ui::MainWindow& ui,
 
 MainWindowComposer::~MainWindowComposer()
 {
-    disconnect(&m_activity, &AppActivityState::changed, nullptr, nullptr);
-    if (m_match && m_match->channels()) m_match->channels()->setRecordSinkAll(nullptr);
+    if (m_core) {
+        disconnect(&m_core->activity(), &AppActivityState::changed, nullptr, nullptr);
+        if (m_core->channels()) m_core->channels()->setRecordSinkAll(nullptr);
+    }
 }
 
 void MainWindowComposer::compose()
 {
     m_ui.setupUi(&m_window);
+    MainWindowActionPolicy::apply(m_ui);
     m_window.setDockNestingEnabled(true);
 
     buildModules();
-    finishModuleSetup();
-    wireCrossModule();
+    wireModules();
 
     m_record->initializeDisplay();
     m_shell->finalizeUi(m_window);
@@ -79,127 +71,48 @@ void MainWindowComposer::compose()
 
 void MainWindowComposer::buildModules()
 {
-    m_engines = std::make_unique<EngineSlots>();
-    m_record = std::make_unique<RecordModule>(m_window, m_ui.statusbar);
-    m_board = std::make_unique<BoardModule>(
-        m_window, m_ui.actionShowJosekiArrows, m_record->navState(), m_record->branchTree()->root()->sfen());
-    m_match = std::make_unique<MatchModule>(
-        m_engines.get(), m_board->gameBoard(), m_board->clock(),
-        &m_activity, m_record->liveGameSession());
-    m_analysis = std::make_unique<AnalysisModule>(m_window, m_board->boardArrows());
-
-    m_record->setupControllers(m_window, m_match->operationPolicy(), &m_activity,
-                               &m_pendingEditors, m_board->gameBoard()->board());
-    m_board->setupMoves(&m_activity, m_match->operationPolicy(), m_match->channels(), m_record->branchEdit());
-    m_analysis->setupSessions(m_window, m_engines.get(), &m_activity, m_record->document(),
-                              m_record->navState(), m_record->liveGameSession(), m_board->shogiView());
-
-    JosekiModule::Deps jDeps;
-    jDeps.window = &m_window;
-    jDeps.statusBar = m_ui.statusbar;
-    jDeps.josekiArrowsAction = m_board->boardArrows()->joseki();
-    jDeps.navState = m_record->navState();
-    jDeps.operationPolicy = m_match->operationPolicy();
-    jDeps.activity = &m_activity;
-    jDeps.boardMoves = m_board->boardMoves();
-    jDeps.branchEdit = m_record->branchEdit();
-    jDeps.navController = m_record->kifuNavController();
-    jDeps.analysisModel = m_analysis->model();
-    m_joseki = std::make_unique<JosekiModule>(jDeps);
-
-    m_board->setupPresenters(m_record->document(), &m_activity, m_engines.get(), m_analysis->analysisSession(),
-                             {m_analysis->thinking1(), m_analysis->thinking2()}, m_analysis->consideration(),
-                             m_joseki->book(), m_joseki->windowController()->displayAction(),
-                             m_match->operationPolicy());
-
-    m_shell = std::make_unique<ShellModule>(m_window, m_ui, m_board->shogiView(), m_board->timePresenter());
-
-    DockRegistry::Contents contents{};
-    using Id = DockRegistry::DockId;
-    const auto put = [&contents](Id id, QWidget* content) { contents.at(static_cast<std::size_t>(id)) = content; };
-    put(Id::Record, m_record->recordPane());
-    put(Id::GameInfo, m_record->gameInfoPane());
-    put(Id::Thinking, m_analysis->thinkingPanel());
-    put(Id::Consideration, m_analysis->considerationTab());
-    put(Id::UsiLog, m_analysis->usiLog());
-    put(Id::CsaLog, m_analysis->csaLog());
-    put(Id::Comment, m_record->commentEditor());
-    put(Id::BranchTree, m_record->branchTreeView());
-    put(Id::EvalChart, m_analysis->evalChart());
-    put(Id::Menu, m_shell->menuWindowController()->menuWindow());
-    put(Id::Joseki, m_joseki->windowController()->josekiWindow());
-    put(Id::JosekiTree, m_joseki->treeController()->treeWindow());
-    put(Id::AnalysisResults, m_analysis->analysisResults());
-    m_shell->setupDocks(m_window, m_ui, contents);
+    m_core = std::make_unique<AppCoreServices>();
+    m_record = std::make_unique<RecordModule>(m_window, m_ui.statusbar, *m_core);
+    m_board = std::make_unique<BoardModule>(m_window, m_ui, *m_core, m_record->branchEdit());
+    m_analysis = std::make_unique<AnalysisModule>(
+        m_window, *m_core, m_board->boardArrows(), m_board->shogiView(), m_record->kifuNavController());
+    m_match = std::make_unique<MatchModule>(m_window, m_ui.statusbar, *m_core, *m_record, *m_board, *m_analysis);
+    m_joseki = std::make_unique<JosekiModule>(m_window, m_ui.statusbar, *m_core, *m_record, *m_board, *m_analysis);
+    m_shell = std::make_unique<ShellModule>(
+        m_window, m_ui, *m_core, *m_record, *m_board, *m_analysis, *m_match, *m_joseki);
 
     DockRegistry* docks = m_shell->dockRegistry();
+    using Id = DockRegistry::DockId;
     m_joseki->attachDocks(docks->dock(Id::Joseki), docks->dock(Id::JosekiTree));
-    m_analysis->setupKifuAnalysis(m_window, docks->dock(Id::AnalysisResults),
-                                  m_record->navState(), m_record->kifuNavController());
+    m_analysis->attachResultsDock(docks->dock(Id::AnalysisResults));
 }
 
-void MainWindowComposer::finishModuleSetup()
+void MainWindowComposer::wireModules()
 {
-    MatchModule::UiDeps mUi;
-    mUi.window = &m_window;
-    mUi.statusBar = m_ui.statusbar;
-    mUi.activity = &m_activity;
-    mUi.document = m_record->document();
-    mUi.navState = m_record->navState();
-    mUi.liveSession = m_record->liveGameSession();
-    mUi.kifuLoader = m_record->kifuLoader();
-    mUi.kifuFileController = m_record->kifuFileController();
-    mUi.evalGraph = m_analysis->evalGraph();
-    mUi.engineDisplay = m_analysis->engineDisplay();
-    mUi.pendingEditors = &m_pendingEditors;
-    mUi.timePresenter = m_board->timePresenter();
-    mUi.shogiView = m_board->shogiView();
-    mUi.appearance = m_shell->appearance();
-    mUi.josekiBook = m_joseki->book();
-    m_match->setupUi(mUi);
-
-    ShellModule::ControllerDeps sDeps;
-    sDeps.window = &m_window;
-    sDeps.ui = &m_ui;
-    sDeps.activity = &m_activity;
-    sDeps.operationPolicy = m_match->operationPolicy();
-    sDeps.evalChart = m_analysis->evalChart();
-    sDeps.matchCommands = m_match->commands();
-    sDeps.localGameUi = m_match->localGameUi();
-    sDeps.positionEdit = m_board->positionEdit();
-    sDeps.kifuFileController = m_record->kifuFileController();
-    sDeps.sessionReset = m_match->sessionReset();
-    sDeps.analysisSession = m_analysis->analysisSession();
-    sDeps.engines = m_engines.get();
-    sDeps.shogiView = m_board->shogiView();
-    sDeps.pieceSoundPlayer = m_board->pieceSoundPlayer();
-    sDeps.byoyomiSoundPlayer = m_board->byoyomiSoundPlayer();
-    m_shell->setupControllers(sDeps);
-
-    m_record->wireInternal(m_pendingEditors, m_ui.statusbar);
+    m_record->wireInternal(m_ui.statusbar);
     m_board->wireInternal();
-    m_match->wireInternal();
     m_analysis->wireInternal();
+    m_match->wireInternal();
     m_joseki->wireInternal();
     m_shell->wireInternal();
 
     m_record->wireMenuActions(m_ui);
     m_board->wireMenuActions(m_ui);
-    m_match->wireMenuActions(m_ui);
     m_analysis->wireMenuActions(m_ui);
+    m_match->wireMenuActions(m_ui);
     m_shell->wireMenuActions(m_ui);
+
+    wireUiPolicyProjections();
+    wireCrossModule();
 }
 
-void MainWindowComposer::wireCrossModule()
+void MainWindowComposer::wireUiPolicyProjections()
 {
-    KifuNavigationController* nav = m_record->kifuNavController();
-    EvaluationChartWidget* chart = m_analysis->evalChart();
-    NotificationPresenter* notifications = m_shell->notifications();
-
-    // Record <-> Analysis / Shell / Joseki（UI 状態ポリシーの各パネルへの投影）
     UiStatePolicyManager* uiPolicy = m_shell->uiStatePolicy();
+    KifuNavigationController* nav = m_record->kifuNavController();
     RecordPane* recordPane = m_record->recordPane();
     BranchTreeView* branchTree = m_record->branchTreeView();
+    EvaluationChartWidget* chart = m_analysis->evalChart();
     ConsiderationPanel* considerationTab = m_analysis->considerationTab();
     JosekiWindow* josekiWindow = m_joseki->windowController()->josekiWindow();
     JosekiTreeWindow* josekiTreeWindow = m_joseki->treeController()->treeWindow();
@@ -233,44 +146,52 @@ void MainWindowComposer::wireCrossModule()
         uiPolicy->isEnabled(UiStatePolicyManager::UiElement::WidgetConsiderationStart));
     josekiWindow->setExpandEnabled(
         uiPolicy->isEnabled(UiStatePolicyManager::UiElement::WidgetJosekiExpand));
+}
+
+void MainWindowComposer::wireCrossModule()
+{
+    KifuNavigationController* nav = m_record->kifuNavController();
+    EvaluationChartWidget* chart = m_analysis->evalChart();
+    NotificationPresenter* notifications = m_shell->notifications();
+
+    // Record <-> Analysis / Shell
     connect(chart, &EvaluationChartWidget::plyClicked, nav, &KifuNavigationController::selectPly);
     connect(chart, &EvaluationChartWidget::analysisPlyClicked, nav, &KifuNavigationController::selectPlyOnLine);
-
-    connect(m_record->document(), &KifuDocument::replaced, m_analysis->evalGraph(), &EvaluationGraphPresenter::clear);
-    connect(m_record->document(), &KifuDocument::replaced, m_analysis->engineDisplay(), &EngineDisplayPresenter::clearAll);
+    connect(m_core->document(), &KifuDocument::replaced, m_analysis->evalGraph(), &EvaluationGraphPresenter::clear);
+    connect(m_core->document(), &KifuDocument::replaced, m_analysis->engineDisplay(), &EngineDisplayPresenter::clearAll);
     connect(m_record->kifuLoader(), &KifuLoader::errorOccurred, notifications, &NotificationPresenter::displayErrorMessage);
     connect(m_record->kifuLoader(), &KifuLoader::warningOccurred, notifications, &NotificationPresenter::displayWarningMessage);
 
-    // Analysis <-> Shell / Board
+    // Analysis <-> Shell
     connect(m_shell->dialogLauncher(), &DialogLauncher::engineListChanged,
             m_analysis->considerationTab(), &ConsiderationPanel::reloadEngines);
     connect(chart, &EvaluationChartWidget::settingsRequested,
             m_shell->dialogLauncher(), &DialogLauncher::displayEvaluationChartSettings);
     connect(m_analysis->analysisSession(), &AnalysisSession::messageRequested,
             notifications, &NotificationPresenter::showInformation);
-    connect(m_board->arrows(), &CandidateArrowPresenter::displayStateChanged,
+    connect(m_shell->arrows(), &CandidateArrowPresenter::displayStateChanged,
             m_analysis->thinkingPanel(), &ThinkingPanel::setArrowDisplayState);
 
     // Board -> Shell
     connect(m_board->positionEdit(), &PositionEditSession::editingStarted,
-            m_shell->actions(), &MainWindowActions::resetRecordForEditedPosition);
+            m_shell.get(), &ShellModule::resetRecordForEditedPosition);
     connect(m_board->positionEdit(), &PositionEditSession::editingFinished,
-            m_shell->actions(), &MainWindowActions::resetRecordForEditedPosition);
+            m_shell.get(), &ShellModule::resetRecordForEditedPosition);
 
     // Match -> Analysis / Shell
-    GameChannels* channels = m_match->channels();
+    GameChannels* channels = m_core->channels();
     connect(channels, &GameChannels::engineMovePlayed, m_analysis->evalGraph(), &EvaluationGraphPresenter::plotEngineScore);
     connect(channels, &GameChannels::matchEngineStarted, m_analysis->engineDisplay(), &EngineDisplayPresenter::showMatchEngine);
     connect(channels, &GameChannels::engineStarting, m_analysis->engineDisplay(), &EngineDisplayPresenter::clearEngineLogs);
-    connect(m_match->coordinator(), &MatchCoordinator::movesUndone, m_analysis->evalGraph(), &EvaluationGraphPresenter::trimToPly);
-    connect(m_match->coordinator(), &MatchCoordinator::resumeAvailabilityChanged,
+    connect(m_core->coordinator(), &MatchCoordinator::movesUndone, m_analysis->evalGraph(), &EvaluationGraphPresenter::trimToPly);
+    connect(m_core->coordinator(), &MatchCoordinator::resumeAvailabilityChanged,
             m_shell->uiStatePolicy(), &UiStatePolicyManager::refreshResumeAvailability);
     connect(m_match->localGameUi(), &LocalGameUiController::gameStarting,
             m_analysis->engineDisplay(), &EngineDisplayPresenter::clearEngineLogs);
     connect(m_match->csaUi(), &CsaGameUiController::gameStarting,
             m_analysis->engineDisplay(), &EngineDisplayPresenter::clearEngineLogs);
 
-    CsaGameCoordinator* csa = m_match->csaGame();
+    CsaGameCoordinator* csa = m_core->csaGame();
     CsaLogPanel* csaLog = m_analysis->csaLog();
     connect(csa, &CsaGameCoordinator::connectionStateChanged, csaLog, &CsaLogPanel::setConnected);
     connect(csa, &CsaGameCoordinator::csaCommLogAppended, csaLog, &CsaLogPanel::append);

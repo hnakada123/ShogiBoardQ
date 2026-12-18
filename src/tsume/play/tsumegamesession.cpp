@@ -15,9 +15,10 @@ TsumeGameSession::TsumeGameSession(QObject* parent)
 
 TsumeGameSession::TsumeGameSession(TsumeAnalysisService* sharedService, QObject* parent)
     : QObject(parent)
-    , m_slot(sharedService)
+    , m_ownedService(sharedService ? nullptr : new TsumeAnalysisService(this))
+    , m_service(sharedService ? sharedService : m_ownedService)
 {
-    m_replyEvaluator = new TsumeReplyBatchEvaluator(sharedService, this);
+    m_replyEvaluator = new TsumeReplyBatchEvaluator(m_service, this);
     connect(m_replyEvaluator, &TsumeReplyBatchEvaluator::itemEvaluated,
             this, &TsumeGameSession::onDefenseEvaluated);
     connect(m_replyEvaluator, &TsumeReplyBatchEvaluator::finished,
@@ -51,23 +52,12 @@ TsumeGameSession::State TsumeGameSession::state() const
         m_phase);
 }
 
-void TsumeGameSession::setSharedService(TsumeAnalysisService* sharedService)
-{
-    const bool wasThinking = (state() == State::Thinking);
-    const bool wasInitializing = std::holds_alternative<PhaseInitializing>(m_phase);
-    stopWorker();
-    m_slot.setSharedService(sharedService);
-    m_slot.configure(m_enginePath, m_cache);
-    m_replyEvaluator->setSharedService(sharedService);
-    m_replyEvaluator->configure(m_enginePath, m_cache);
-    if (wasThinking) transitionTo(PhasePaused{wasInitializing});
-}
-
 void TsumeGameSession::stopWorker()
 {
     m_knownReplyTimer.stop();
-    m_slot.cancel();
+    m_handle.cancel();
     if (m_replyEvaluator) m_replyEvaluator->stop();
+    if (m_ownedService) m_ownedService->cancelAll();
 }
 
 void TsumeGameSession::configureEngine(const QString& path, TsumeEvaluationCache* cache,
@@ -77,10 +67,8 @@ void TsumeGameSession::configureEngine(const QString& path, TsumeEvaluationCache
     const bool wasInitializing = std::holds_alternative<PhaseInitializing>(m_phase);
     stopWorker();
     m_enginePath = path;
-    m_cache = cache;
     m_repository = repository;
-    m_slot.configure(path, cache);
-    m_replyEvaluator->configure(path, cache);
+    if (m_ownedService) m_ownedService->configure(path, cache);
     if (wasThinking) transitionTo(PhasePaused{wasInitializing});
 }
 
@@ -187,8 +175,15 @@ void TsumeGameSession::search()
     m_detail.clear();
     emit stateChanged();
     if (std::holds_alternative<PhaseInitializing>(m_phase)) {
-        m_slot.evaluate(sfen(), m_timeLimit, false,
-                        [this](const TsumeEvaluation& result) { evaluationFinished(result); });
+        if (m_service) {
+            m_handle = m_service->submitHandled(
+                sfen(), m_timeLimit, TsumeEvaluation::DetailLevel::LengthOnly,
+                TsumeAnalysisService::Priority::Interactive,
+                [this](const TsumeEvaluation& result) {
+                    m_handle.detach();
+                    evaluationFinished(result);
+                });
+        }
         return;
     }
     if (knownReply()) {
@@ -254,9 +249,14 @@ void TsumeGameSession::searchDefense()
         return;
     }
     m_phase = PhaseEvaluatingDefense{};
-    m_slot.evaluateDefense(
-        m_position, m_attacker, m_remaining, m_timeLimit, TsumeAnalysisService::Priority::Interactive,
-        [this](const shogi::TsumeResult& result) { defenseSearchFinished(result); });
+    if (m_service) {
+        m_handle = m_service->submitDefenseHandled(
+            m_position, m_attacker, m_remaining, m_timeLimit, TsumeAnalysisService::Priority::Interactive,
+            [this](const shogi::TsumeResult& result) {
+                m_handle.detach();
+                defenseSearchFinished(result);
+            });
+    }
 }
 
 void TsumeGameSession::beginDefenseEvaluation()

@@ -18,8 +18,8 @@
 #include <QCoreApplication>
 #include <QStringList>
 
+#include <array>
 #include <cstdio>
-#include <cstring>
 #include <memory>
 #include <optional>
 
@@ -30,37 +30,39 @@ void printUsage()
     std::fflush(stdout);
 }
 
-/// 出力の種類（失敗も同じ種類で書く）
-enum class Output {
-    Json,     ///< 結果を JSON 1つで書く
-    Events,   ///< 進み具合と結果を JSON Lines のイベントで書く（長い処理。--stdin-control で止められる）
-};
-
-/// コマンド1つ（名前・実装・出力の種類）。引数の表は同じ名前の CliCommandSpecs
-struct Command {
-    const char* name;
+/// CliCommandId 順のハンドラ表（順序・網羅性はコンパイル時 static_assert で強制）
+struct HandlerEntry {
+    CliCommandId id;
     int (*run)(const QJsonObject& params);
-    Output output;
 };
 
-const Command kCommands[] = {
-    {"version", &CliCommands::version, Output::Json},
-    {"describe", &CliCommands::describe, Output::Json},
-    {"environment", &CliCommands::environment, Output::Json},
-    {"list-engines", &CliCommands::listEngines, Output::Json},
-    {"validate-sfen", &CliCommands::validateSfen, Output::Json},
-    {"validate-pieces", &CliCommands::validatePieces, Output::Json},
-    {"convert-kifu", &CliCommands::convertKifu, Output::Json},
-    {"render-board", &CliCommands::renderBoard, Output::Json},
-    {"analyze", &CliCommands::analyze, Output::Events},
-    {"analyze-kifu", &CliCommands::analyzeKifu, Output::Events},
-    {"mate", &CliCommands::mate, Output::Events},
-    {"generate-tsume", &CliCommands::generateTsume, Output::Events},
-    {"grow-tsume", &CliCommands::growTsume, Output::Events},
-    {"splice-tsume", &CliCommands::spliceTsume, Output::Events},
-    {"verify-tsume", &CliCommands::verifyTsume, Output::Json},
-    {"verify-match", &CliCommands::verifyMatch, Output::Json},
-};
+constexpr std::array<HandlerEntry, CliCommandSpecs::kCommandCount> kHandlers = {{
+    {CliCommandId::Version, &CliCommands::version},
+    {CliCommandId::Describe, &CliCommands::describe},
+    {CliCommandId::Environment, &CliCommands::environment},
+    {CliCommandId::ListEngines, &CliCommands::listEngines},
+    {CliCommandId::ValidateSfen, &CliCommands::validateSfen},
+    {CliCommandId::ConvertKifu, &CliCommands::convertKifu},
+    {CliCommandId::RenderBoard, &CliCommands::renderBoard},
+    {CliCommandId::Analyze, &CliCommands::analyze},
+    {CliCommandId::AnalyzeKifu, &CliCommands::analyzeKifu},
+    {CliCommandId::Mate, &CliCommands::mate},
+    {CliCommandId::GenerateTsume, &CliCommands::generateTsume},
+    {CliCommandId::GrowTsume, &CliCommands::growTsume},
+    {CliCommandId::SpliceTsume, &CliCommands::spliceTsume},
+    {CliCommandId::VerifyTsume, &CliCommands::verifyTsume},
+    {CliCommandId::VerifyMatch, &CliCommands::verifyMatch},
+    {CliCommandId::ValidatePieces, &CliCommands::validatePieces},
+}};
+
+constexpr bool handlersMatchCommandIds()
+{
+    for (std::size_t i = 0; i < kHandlers.size(); ++i) {
+        if (static_cast<std::size_t>(kHandlers[i].id) != i || kHandlers[i].run == nullptr) return false;
+    }
+    return true;
+}
+static_assert(handlersMatchCommandIds(), "kHandlers must cover every CliCommandId in order");
 } // namespace
 
 int CliCommands::run(const QStringList& arguments)
@@ -71,12 +73,9 @@ int CliCommands::run(const QStringList& arguments)
         return arguments.size() < 2 ? 2 : 0;
     }
     const QString& name = arguments.at(1);
-    const Command* command = nullptr;
-    for (const Command& candidate : kCommands)
-        if (name == QLatin1String(candidate.name)) command = &candidate;
-    // 表どうしがずれていても（実装か引数の表の片方だけにある）、知らないコマンドとして扱う
-    const OperationSpec* spec = CliCommandSpecs::find(name);
-    if (!command || !spec) {
+    const CliCommandMeta* meta = CliCommandSpecs::findMeta(name);
+    const OperationSpec* spec = meta ? &CliCommandSpecs::all().at(static_cast<qsizetype>(meta->id)) : nullptr;
+    if (!meta || !spec) {
         return CliOutput::fail(ErrorKind::UnknownOperation,
                                QStringLiteral("Unknown command \"%1\". Run without arguments for usage.").arg(name));
     }
@@ -84,19 +83,18 @@ int CliCommands::run(const QStringList& arguments)
     QString error;
     const std::optional<QJsonObject> params = CliCommandSpecs::parse(*spec, arguments.mid(2), &error);
     if (!params) {
-        return command->output == Output::Events ? CliOutput::failEvent(ErrorKind::InvalidArgument, error)
-                                                 : CliOutput::fail(ErrorKind::InvalidArgument, error);
+        return meta->output == CliOutputMode::Events ? CliOutput::failEvent(ErrorKind::InvalidArgument, error)
+                                                     : CliOutput::fail(ErrorKind::InvalidArgument, error);
     }
-    return command->run(*params);
+    return kHandlers[static_cast<std::size_t>(meta->id)].run(*params);
 }
 
 int main(int argc, char* argv[])
 {
     // 盤面画像（render-board）と駒検証（validate-pieces）は QApplication と offscreen 描画を使う。
-    // それ以外の純 CLI コマンドは QCoreApplication のみで起動する
-    const bool needsGui = (argc >= 2
-                           && (std::strcmp(argv[1], "render-board") == 0
-                               || std::strcmp(argv[1], "validate-pieces") == 0));
+    // それ以外の純 CLI コマンドは QCoreApplication のみで起動する（単一メタデータ表から判定）
+    const CliCommandMeta* meta = argc >= 2 ? CliCommandSpecs::findMeta(argv[1]) : nullptr;
+    const bool needsGui = meta && meta->needsGui;
     std::unique_ptr<QCoreApplication> app;
     if (needsGui) {
         // 画面が無い環境でも盤面描画（QWidget::grab）ができるように offscreen を既定にする

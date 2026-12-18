@@ -30,7 +30,7 @@ struct MateAnswer;
  *
  * - 1 台の外部エンジン（TsumeMateEngineClient）、1 台の内蔵詰み探索（TsumeSolutionSearch）、
  *   1 台の内蔵応手探索（TsumeDefenseSearch）を単一の優先度キュー（Interactive > Hint > Background）で調停する
- * - リクエスト寿命は極小 RAII キャンセラ AnalysisHandle（および後方互換 Slot）で安全に管理する
+ * - リクエスト寿命は極小 RAII キャンセラ AnalysisHandle で安全に管理する
  * - 外部エンジン実行ファイルの SHA-256 キーを (絶対パス, サイズ, 更新時刻) でメモ化する
  * - キャッシュヒット・不正局面を含め、全結果を必ず非同期にコールバック配信する
  */
@@ -99,39 +99,6 @@ public:
         RequestId m_id = 0;
     };
 
-    /**
-     * @brief 1 呼び出し元ごとの解析スロット（共有サービスまたは独立サービス＋RAII AnalysisHandle）
-     */
-    class Slot
-    {
-    public:
-        explicit Slot(TsumeAnalysisService* sharedService = nullptr);
-        ~Slot();
-        Slot(const Slot&) = delete;
-        Slot& operator=(const Slot&) = delete;
-
-        /// 共有サービスへ切り替える（nullptr を渡すと自前の独立サービスに戻す）
-        void setSharedService(TsumeAnalysisService* sharedService);
-
-        void configure(const QString& enginePath, TsumeEvaluationCache* cache);
-        void evaluate(const QString& sfen, int milliseconds, bool requireLine, Callback onFinished);
-        void evaluate(const QString& sfen, int milliseconds, TsumeEvaluation::DetailLevel detailLevel,
-                      Priority priority, Callback onFinished);
-        void evaluateDefense(const shogi::Position& position, shogi::Color attacker, int remainingPlies,
-                             int milliseconds, Priority priority, DefenseCallback onFinished);
-        void cancel();
-
-        QString engineKey() const;
-        QString enginePath() const;
-
-    private:
-        TsumeAnalysisService* activeService() const;
-
-        std::unique_ptr<TsumeAnalysisService> m_ownedService;
-        QPointer<TsumeAnalysisService> m_sharedService;
-        AnalysisHandle m_handle; ///< m_ownedService より後に宣言し先に破棄（安全キャンセル）
-    };
-
     explicit TsumeAnalysisService(QObject* parent = nullptr);
     ~TsumeAnalysisService() override;
 
@@ -164,6 +131,7 @@ public:
 
     QString enginePath() const { return m_enginePath; }
     QString engineKey() const { return m_engineKey; }
+    TsumeEvaluationCache* cache() const { return m_cache; }
 
 private slots:
     void onClientReady();
@@ -213,7 +181,15 @@ private:
         std::variant<EvalDelivery, DefenseDelivery> payload;
     };
 
-    void stopActiveBackend(const Request& active);
+    enum class ActiveBackend {
+        None,
+        External,
+        Internal,
+        Defense,
+    };
+
+    bool isExternalActive() const { return m_active.has_value() && m_activeBackend == ActiveBackend::External; }
+    void stopActiveBackend();
     void startExternalSearch();
     void sendExternalQuery();
     void finishExternal(TsumeEvaluation result);
@@ -228,7 +204,7 @@ private:
     TsumeDefenseSearch* m_defense = nullptr;    ///< QObject parent 所有
     TsumeEvaluationCache* m_cache = nullptr;    ///< 非所有
     bool m_configured = false;
-    bool m_externalSearching = false;
+    ActiveBackend m_activeBackend = ActiveBackend::None;
     QString m_enginePath;
     QString m_engineKey;
     RequestId m_nextId = 1;

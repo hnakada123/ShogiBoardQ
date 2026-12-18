@@ -4,7 +4,6 @@
 #include "tsumesplicerunner.h"
 
 #include "tsumecertificationpipeline.h"
-#include "tsumelineio.h"
 #include "tsumelinemetrics.h"
 #include "tsumepositionops.h"
 #include "tsumeretrogradeops.h"
@@ -20,25 +19,11 @@ namespace {
 
 constexpr qint64 kProgressIntervalMs = 1000;
 
-int countAttackPiecesSfen(const QString& sfen)
+bool passesEfficiencyFilter(const TsumeProblemLine& line, int minEffX10)
 {
-    shogi::Position pos;
-    if (!TsumePositionOps::loadSingleKingProblem(sfen, pos)) return 0;
-    return TsumePositionOps::countAttackPieces(pos);
-}
-
-bool passesEfficiencyFilter(const QString& line, int minEffX10, int* pliesOut = nullptr, int* atkOut = nullptr)
-{
-    const auto parsed = TsumeLineIo::parseSfenMovesLine(line);
-    if (!parsed || !parsed->hasMoves) return false;
-    const int plies = static_cast<int>(parsed->pv.size());
-    if (plies < 1 || plies % 2 == 0) return false;
-    const int atk = countAttackPiecesSfen(parsed->sfen);
-    if (atk <= 0) return false;
-    if (pliesOut) *pliesOut = plies;
-    if (atkOut) *atkOut = atk;
+    if (!line.hasOddMoves() || line.attackPieces <= 0) return false;
     if (minEffX10 <= 0) return true;
-    return plies * 10 >= minEffX10 * atk;
+    return line.plies() * 10 >= minEffX10 * line.attackPieces;
 }
 
 /// prefix / infix / fba_2hop 候補を 2:1:1 のラウンドロビンで混成し、
@@ -84,15 +69,15 @@ void TsumeSpliceRunner::addExcludeLine(const QString& line)
 }
 
 std::vector<TsumeSpliceRunner::SuffixItem> TsumeSpliceRunner::buildOrderedSuffixes(
-    const QStringList& lines, int round)
+    const QList<TsumeProblemLine>& lines, int round)
 {
     std::vector<SuffixItem> items;
     items.reserve(static_cast<std::size_t>(lines.size()));
     const int effFilter = (round == 1) ? m_config.minEfficiencyX10 : 0;
-    for (const QString& line : lines) {
-        int plies = 0;
-        int atk = 0;
-        if (!passesEfficiencyFilter(line, effFilter, &plies, &atk)) continue;
+    for (const TsumeProblemLine& line : lines) {
+        if (!passesEfficiencyFilter(line, effFilter)) continue;
+        const int plies = line.plies();
+        const int atk = line.attackPieces;
         const double eff = static_cast<double>(plies) / static_cast<double>(std::max(1, atk));
         double prio = m_config.preferZeroLoss
             ? static_cast<double>(plies) + eff * 6.0
@@ -103,7 +88,8 @@ std::vector<TsumeSpliceRunner::SuffixItem> TsumeSpliceRunner::buildOrderedSuffix
             prio = (gap >= 4 && gap <= 8 ? 2.0 : gap == 2 ? 1.0 : 0.0)
                    + (m_config.preferZeroLoss ? std::min(0.9, eff * 0.1) : 0.0);
         }
-        items.push_back({line, plies, atk, prio, m_rng()});
+        const QString lineage = TsumeExonSplicer::lineageKeyTail8(line.startPosition, line.pv);
+        items.push_back({line, lineage, prio, m_rng()});
     }
     std::sort(items.begin(), items.end(), [](const SuffixItem& a, const SuffixItem& b) {
         if (std::abs(a.priority - b.priority) > 1e-6) return a.priority > b.priority;
@@ -143,7 +129,7 @@ bool TsumeSpliceRunner::emitUnverified(const TsumeExonSplicer::SplicedCandidate&
 bool TsumeSpliceRunner::handleVerifiedOutcome(const QString& sfen, const QStringList& pv,
                                               int removedPieces, int verifyQueries,
                                               const TsumeExonSplicer::SplicedCandidate& cand, int round,
-                                              QStringList& roundNewLines, bool countAsFinal,
+                                              QList<TsumeProblemLine>& roundNewLines, bool countAsFinal,
                                               const Callbacks& callbacks)
 {
     if (sfen != cand.sfen && m_diversity.containsSfen(sfen)) {
@@ -156,9 +142,11 @@ bool TsumeSpliceRunner::handleVerifiedOutcome(const QString& sfen, const QString
     }
     m_diversity.registerAccepted(sfen, pv, m_config.excludeSimilar);
 
-    const QString fullLine = sfen + QStringLiteral(" moves ") + pv.join(QLatin1Char(' '));
-    roundNewLines.append(fullLine);
-    m_index.addDonorLine(fullLine, m_config.minPrefixPlies, m_config.maxPrefixPlies, m_config.mirrorDonors);
+    const auto parsedLine = TsumeProblemLine::fromSfenAndPv(sfen, pv);
+    if (parsedLine) {
+        roundNewLines.append(*parsedLine);
+        m_index.addDonorLine(*parsedLine, m_config.minPrefixPlies, m_config.maxPrefixPlies, m_config.mirrorDonors);
+    }
 
     if (!countAsFinal) return true;
 
@@ -170,12 +158,14 @@ bool TsumeSpliceRunner::handleVerifiedOutcome(const QString& sfen, const QString
     rec.sfen = sfen;
     rec.pv = pv;
     rec.plies = static_cast<int>(pv.size());
-    rec.attackPieces = countAttackPiecesSfen(sfen);
+    rec.attackPieces = parsedLine ? parsedLine->attackPieces : 0;
     rec.removedPieces = removedPieces;
     rec.verifyQueries = verifyQueries;
-    if (const auto metrics = TsumeLineMetrics::analyzeLine(sfen, pv)) {
-        rec.mdlBits = std::round(metrics->positionMdlBits * 10.0) / 10.0;
-        rec.logicalDepth = std::round(metrics->logicalDepthIndex * 100.0) / 100.0;
+    if (parsedLine) {
+        if (const auto metrics = TsumeLineMetrics::analyzeLine(parsedLine->startPosition, pv)) {
+            rec.mdlBits = std::round(metrics->positionMdlBits * 10.0) / 10.0;
+            rec.logicalDepth = std::round(metrics->logicalDepthIndex * 100.0) / 100.0;
+        }
     }
     rec.elapsedMs = m_timer.elapsed();
     if (callbacks.onPositionFound && !callbacks.onPositionFound(rec)) {
@@ -188,7 +178,7 @@ bool TsumeSpliceRunner::handleVerifiedOutcome(const QString& sfen, const QString
 
 bool TsumeSpliceRunner::verifyCandidate(const TsumeExonSplicer::SplicedCandidate& cand, int round, bool intermediate,
                                        const std::atomic_bool& stopFlag, const Callbacks& callbacks,
-                                       QStringList& roundNewLines)
+                                       QList<TsumeProblemLine>& roundNewLines)
 {
     if (m_liveExcludes.contains(cand.sfen)) {
         ++m_stats.skippedSimilar;
@@ -223,16 +213,16 @@ bool TsumeSpliceRunner::verifyCandidate(const TsumeExonSplicer::SplicedCandidate
                                  roundNewLines, isFinal, callbacks);
 }
 
-QStringList TsumeSpliceRunner::runRound(const QStringList& suffixLines, int round, int effectiveIterations,
-                                        const TsumeExonSplicer::Options& baseOpts,
-                                        const std::atomic_bool& stopFlag, const Callbacks& callbacks)
+QList<TsumeProblemLine> TsumeSpliceRunner::runRound(const QList<TsumeProblemLine>& suffixLines, int round,
+                                                    int effectiveIterations, const TsumeExonSplicer::Options& baseOpts,
+                                                    const std::atomic_bool& stopFlag, const Callbacks& callbacks)
 {
     const std::vector<SuffixItem> orderedSuffixes = buildOrderedSuffixes(suffixLines, round);
     const bool isIntermediateExact = (m_config.targetMoves > 0 && round < effectiveIterations && m_config.verify);
     using Candidate = TsumeExonSplicer::SplicedCandidate;
     std::vector<std::pair<std::size_t, Candidate>> deferred;
     std::vector<int> accepted(orderedSuffixes.size(), 0);
-    QStringList roundNewLines;
+    QList<TsumeProblemLine> roundNewLines;
 
     const auto reachedMax = [this]() {
         return m_config.maxPositions > 0 && m_stats.found >= m_config.maxPositions;
@@ -248,27 +238,26 @@ QStringList TsumeSpliceRunner::runRound(const QStringList& suffixLines, int roun
         TsumeExonSplicer::Options opts = baseOpts;
         if (isIntermediateExact) {
             opts.targetMoves = 0;
-            opts.minTargetMoves = suf.plies + 2;
+            opts.minTargetMoves = suf.line.plies() + 2;
             opts.maxTargetMoves = m_config.targetMoves;
         }
         const QList<TsumeExonSplicer::SplicedCandidate> prefixCands =
-            m_index.spliceOntoLine(suf.line, opts, m_rng, &m_diversity.seenSfens());
+            m_index.spliceOntoLine(suf.line, suf.lineage, opts, m_rng, &m_diversity.seenSfens());
         QList<TsumeExonSplicer::SplicedCandidate> fbaCands;
         if (m_config.enableFbaMultihop) {
             TsumeExonSplicer::Options fbaOpts = opts;
             fbaOpts.maxCandidates = std::max(1, opts.maxCandidates / 5);
-            fbaCands = m_index.spliceFbaTwoHopOntoLine(suf.line, fbaOpts, m_rng, &m_diversity.seenSfens());
+            fbaCands = m_index.spliceFbaTwoHopOntoLine(suf.line, suf.lineage, fbaOpts, m_rng, &m_diversity.seenSfens());
         }
         QList<TsumeExonSplicer::SplicedCandidate> infixCands;
         if (m_config.enableInfix && m_index.intronCount() > 0) {
             TsumeExonSplicer::Options inOpts = opts;
             inOpts.maxCandidates = std::max(2, opts.maxCandidates / 4);
-            infixCands = m_index.spliceInfixOntoLine(suf.line, inOpts, m_rng, &m_diversity.seenSfens());
+            infixCands = m_index.spliceInfixOntoLine(suf.line, suf.lineage, inOpts, m_rng, &m_diversity.seenSfens());
         }
         const QList<TsumeExonSplicer::SplicedCandidate> candidates =
             interleaveCandidates(prefixCands, infixCands, fbaCands);
 
-        const auto suffix = TsumeLineIo::parseSfenMovesLine(suf.line);
         int& acceptedFromSuffix = accepted[index];
         for (const auto& cand : candidates) {
             if (callbacks.onPoll) callbacks.onPoll();
@@ -280,8 +269,8 @@ QStringList TsumeSpliceRunner::runRound(const QStringList& suffixLines, int roun
 
             if (!m_config.verify) {
                 if (emitUnverified(cand, round, callbacks)) ++acceptedFromSuffix;
-            } else if (m_config.excludeSimilar && suffix && deferred.size() < 4096
-                       && m_diversity.isSimilar(cand.sfen, cand.expectedPrefix + suffix->pv.mid(cand.infixCutPly))) {
+            } else if (m_config.excludeSimilar && deferred.size() < 4096
+                       && m_diversity.isSimilar(cand.sfen, cand.expectedPrefix + suf.line.pv.mid(cand.infixCutPly))) {
                 // 予想手順と証明後の手順は異なり得る。除外せず、他の種を先に試す。
                 deferred.emplace_back(index, cand);
                 ++m_stats.deferredSimilar;
@@ -313,18 +302,30 @@ TsumeSpliceRunner::Stats TsumeSpliceRunner::run(const std::atomic_bool& stopFlag
     m_timer.start();
 
     const QStringList& donors = m_config.donorLines.isEmpty() ? m_config.suffixLines : m_config.donorLines;
-    for (const QString& line : donors) {
+    QList<TsumeProblemLine> initialSuffixes;
+    initialSuffixes.reserve(m_config.suffixLines.size());
+    for (const QString& raw : m_config.suffixLines) {
         if (stopFlag.load(std::memory_order_relaxed)) break;
-        if (m_config.minEfficiencyX10 > 0 && !passesEfficiencyFilter(line, m_config.minEfficiencyX10)) continue;
-        m_index.addDonorLine(line, m_config.minPrefixPlies, m_config.maxPrefixPlies, m_config.mirrorDonors);
+        if (auto parsed = TsumeProblemLine::parse(raw, true)) {
+            if (m_config.donorLines.isEmpty()) {
+                if (m_config.minEfficiencyX10 == 0 || passesEfficiencyFilter(*parsed, m_config.minEfficiencyX10)) {
+                    m_index.addDonorLine(*parsed, m_config.minPrefixPlies, m_config.maxPrefixPlies, m_config.mirrorDonors);
+                }
+            }
+            initialSuffixes.append(std::move(*parsed));
+        }
+        registerExisting(raw);
     }
-    for (const QString& line : m_config.suffixLines) {
-        if (stopFlag.load(std::memory_order_relaxed)) break;
-        registerExisting(line);
-    }
-    for (const QString& line : donors) {
-        if (stopFlag.load(std::memory_order_relaxed)) break;
-        registerExisting(line);
+    if (!m_config.donorLines.isEmpty()) {
+        for (const QString& raw : donors) {
+            if (stopFlag.load(std::memory_order_relaxed)) break;
+            if (const auto parsed = TsumeProblemLine::parse(raw, true)) {
+                if (m_config.minEfficiencyX10 == 0 || passesEfficiencyFilter(*parsed, m_config.minEfficiencyX10)) {
+                    m_index.addDonorLine(*parsed, m_config.minPrefixPlies, m_config.maxPrefixPlies, m_config.mirrorDonors);
+                }
+            }
+            registerExisting(raw);
+        }
     }
     for (const QString& line : m_config.excludeLines) {
         if (stopFlag.load(std::memory_order_relaxed)) break;
@@ -359,7 +360,7 @@ TsumeSpliceRunner::Stats TsumeSpliceRunner::run(const std::atomic_bool& stopFlag
         });
     }
 
-    QStringList currentSuffixes = m_config.suffixLines;
+    QList<TsumeProblemLine> currentSuffixes = std::move(initialSuffixes);
     for (int round = 1; round <= m_config.iterations; ++round) {
         const bool reachedLimit = (m_config.maxPositions > 0 && m_stats.found >= m_config.maxPositions);
         if (stopFlag.load(std::memory_order_relaxed) || reachedLimit
@@ -368,8 +369,8 @@ TsumeSpliceRunner::Stats TsumeSpliceRunner::run(const std::atomic_bool& stopFlag
         }
         m_stats.currentRound = round;
         m_stats.exons = m_index.exonCount();
-        const QStringList nextSuffixes = runRound(currentSuffixes, round, m_config.iterations,
-                                                  baseOpts, stopFlag, callbacks);
+        const QList<TsumeProblemLine> nextSuffixes = runRound(currentSuffixes, round, m_config.iterations,
+                                                              baseOpts, stopFlag, callbacks);
         if (m_config.iterations > 1 && !m_stats.abortedByCallback && callbacks.onRoundFinished) {
             callbacks.onRoundFinished(RoundSummary{
                 round,

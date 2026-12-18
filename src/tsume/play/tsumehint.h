@@ -34,9 +34,6 @@ public:
     explicit TsumeHint(QObject* parent = nullptr);
     explicit TsumeHint(TsumeAnalysisService* sharedService, QObject* parent = nullptr);
 
-    /// 共有解析サービスを設定する（nullptr なら独立サービス）
-    void setSharedService(TsumeAnalysisService* sharedService);
-
     /// 判定器（登録した詰将棋エンジンか内蔵の判定）と、結果のキャッシュ（省略可）
     void configure(const QString& enginePath, TsumeEvaluationCache* cache);
     /// 攻め方の手番の局面 sfen のヒントを求める。known（分かっている手順の次の手）があれば探さずに使う
@@ -58,7 +55,9 @@ private:
     void evaluated(const TsumeEvaluation& result);
     void setState(State state);
 
-    TsumeAnalysisService::Slot m_slot;
+    TsumeAnalysisService* m_ownedService = nullptr; ///< 単体生成時のみ生成（QObject parent 所有）
+    QPointer<TsumeAnalysisService> m_service;
+    TsumeAnalysisService::AnalysisHandle m_handle;
     State m_state = State::Idle;
     QString m_move;
     QString m_detail;

@@ -3,6 +3,7 @@
 
 #include "tsumeanalysisservice.h"
 
+#include "boundedfile.h"
 #include "position.h"
 #include "tsumecollection.h"
 #include "tsumedefensesearch.h"
@@ -14,24 +15,14 @@
 #include "version.h" // Shidare の SHIDARE_VERSION
 
 #include <QCoreApplication>
-#include <QCryptographicHash>
 #include <QDateTime>
-#include <QFile>
 #include <QFileInfo>
 #include <QHash>
 #include <QMutex>
 #include <QMutexLocker>
 
 #include <algorithm>
-#include <array>
 #include <utility>
-
-#ifndef Q_OS_WIN
-#include <cerrno>
-#include <fcntl.h>
-#include <sys/stat.h>
-#include <unistd.h>
-#endif
 
 namespace {
 
@@ -59,113 +50,6 @@ QHash<QString, CachedBinaryKey>& keyCache()
 }
 
 } // namespace
-
-// ============================================================
-// TsumeAnalysisService::Slot（AnalysisHandle ベースの薄いラッパ）
-// ============================================================
-
-TsumeAnalysisService::Slot::Slot(TsumeAnalysisService* sharedService)
-    : m_sharedService(sharedService)
-{
-    if (!m_sharedService) m_ownedService = std::make_unique<TsumeAnalysisService>();
-}
-
-TsumeAnalysisService::Slot::~Slot()
-{
-    cancel();
-}
-
-void TsumeAnalysisService::Slot::setSharedService(TsumeAnalysisService* sharedService)
-{
-    if (sharedService == m_sharedService.data() && (sharedService != nullptr || m_ownedService != nullptr)) {
-        return;
-    }
-    cancel();
-    m_sharedService = sharedService;
-    if (m_sharedService) {
-        if (m_ownedService) {
-            m_ownedService->cancelAll();
-            m_ownedService.release()->deleteLater();
-        }
-    } else if (!m_ownedService) {
-        m_ownedService = std::make_unique<TsumeAnalysisService>();
-    }
-}
-
-TsumeAnalysisService* TsumeAnalysisService::Slot::activeService() const
-{
-    return m_sharedService ? m_sharedService.data() : m_ownedService.get();
-}
-
-void TsumeAnalysisService::Slot::configure(const QString& enginePath, TsumeEvaluationCache* cache)
-{
-    cancel();
-    if (TsumeAnalysisService* service = activeService()) {
-        service->configure(enginePath, cache);
-    }
-}
-
-void TsumeAnalysisService::Slot::evaluate(const QString& sfen, int milliseconds, bool requireLine,
-                                          Callback onFinished)
-{
-    evaluate(sfen, milliseconds,
-             requireLine ? TsumeEvaluation::DetailLevel::FullLine : TsumeEvaluation::DetailLevel::LengthOnly,
-             Priority::Interactive, std::move(onFinished));
-}
-
-void TsumeAnalysisService::Slot::evaluate(const QString& sfen, int milliseconds,
-                                          TsumeEvaluation::DetailLevel detailLevel,
-                                          Priority priority, Callback onFinished)
-{
-    m_handle.cancel();
-    TsumeAnalysisService* service = activeService();
-    if (!service) return;
-
-    m_handle = service->submitHandled(
-        sfen, milliseconds, detailLevel, priority,
-        [this, cb = std::move(onFinished)](const TsumeEvaluation& result) {
-            // コールバック実行時点でこのリクエストは完了済みのため、再入キャンセルしないよう先に切り離す
-            m_handle.detach();
-            if (cb) cb(result);
-        });
-}
-
-void TsumeAnalysisService::Slot::evaluateDefense(const shogi::Position& position, shogi::Color attacker,
-                                                 int remainingPlies, int milliseconds, Priority priority,
-                                                 DefenseCallback onFinished)
-{
-    m_handle.cancel();
-    TsumeAnalysisService* service = activeService();
-    if (!service) return;
-
-    m_handle = service->submitDefenseHandled(
-        position, attacker, remainingPlies, milliseconds, priority,
-        [this, cb = std::move(onFinished)](const shogi::TsumeResult& result) {
-            m_handle.detach();
-            if (cb) cb(result);
-        });
-}
-
-void TsumeAnalysisService::Slot::cancel()
-{
-    m_handle.cancel();
-    if (!m_sharedService && m_ownedService) {
-        // 独立モードでは既存の cancel() 契約に従いエンジンプロセスも確実に停止する
-        m_ownedService->cancelAll();
-    }
-}
-
-QString TsumeAnalysisService::Slot::engineKey() const
-{
-    const TsumeAnalysisService* service = activeService();
-    return service ? service->engineKey() : QString();
-}
-
-QString TsumeAnalysisService::Slot::enginePath() const
-{
-    const TsumeAnalysisService* service = activeService();
-    return service ? service->enginePath() : QString();
-}
 
 // ============================================================
 // TsumeAnalysisService
@@ -216,60 +100,9 @@ QString TsumeAnalysisService::computeEngineKey(const QString& enginePath)
                     return it->engineKey;
                 }
             }
-            QCryptographicHash hash(QCryptographicHash::Sha256);
-            bool hashed = false;
-            std::array<char, 65536> buf{};
-#ifndef Q_OS_WIN
-            const int fd = ::open(QFile::encodeName(absPath).constData(),
-                                  O_RDONLY | O_NONBLOCK | O_NOCTTY | O_CLOEXEC);
-            if (fd >= 0) {
-                struct stat st {};
-                if (::fstat(fd, &st) == 0 && S_ISREG(st.st_mode)
-                    && st.st_size >= 0 && static_cast<qint64>(st.st_size) <= kMaxHashedBinaryBytes) {
-                    qint64 totalRead = 0;
-                    hashed = true;
-                    for (;;) {
-                        const ssize_t n = ::read(fd, buf.data(), buf.size());
-                        if (n < 0) {
-                            if (errno == EINTR) continue;
-                            hashed = false;
-                            break;
-                        }
-                        if (n == 0) break;
-                        totalRead += static_cast<qint64>(n);
-                        if (totalRead > kMaxHashedBinaryBytes) {
-                            hashed = false;
-                            break;
-                        }
-                        hash.addData(QByteArrayView(buf.data(), static_cast<qsizetype>(n)));
-                    }
-                }
-                ::close(fd);
-            }
-#else
-            QFile file(absPath);
-            if (file.open(QIODevice::ReadOnly)) {
-                qint64 totalRead = 0;
-                hashed = true;
-                for (;;) {
-                    const qint64 n = file.read(buf.data(), static_cast<qint64>(buf.size()));
-                    if (n < 0) {
-                        hashed = false;
-                        break;
-                    }
-                    if (n == 0) break;
-                    totalRead += n;
-                    if (totalRead > kMaxHashedBinaryBytes) {
-                        hashed = false;
-                        break;
-                    }
-                    hash.addData(QByteArrayView(buf.data(), static_cast<qsizetype>(n)));
-                }
-            }
-#endif
-            if (hashed) {
+            if (const std::optional<QByteArray> digest = BoundedFile::sha256Hex(absPath, kMaxHashedBinaryBytes)) {
                 const QString key = QStringLiteral("komoring-minlength-infinite-alllegal-rootor-v1:")
-                    + QString::fromLatin1(hash.result().toHex()) + QLatin1Char(':') + absPath;
+                    + QString::fromLatin1(*digest) + QLatin1Char(':') + absPath;
                 {
                     const QMutexLocker lock(&keyCacheMutex());
                     keyCache().insert(absPath, CachedBinaryKey{size, mtimeMs, key});
@@ -320,7 +153,7 @@ TsumeAnalysisService::RequestId TsumeAnalysisService::submit(const QString& sfen
     if (m_active && static_cast<int>(priority) > static_cast<int>(m_active->priority)) {
         Request preempted = std::move(*m_active);
         m_active.reset();
-        stopActiveBackend(preempted);
+        stopActiveBackend();
         enqueueRequest(std::move(preempted));
     }
 
@@ -346,7 +179,7 @@ TsumeAnalysisService::RequestId TsumeAnalysisService::submitDefense(
     if (m_active && static_cast<int>(priority) > static_cast<int>(m_active->priority)) {
         Request preempted = std::move(*m_active);
         m_active.reset();
-        stopActiveBackend(preempted);
+        stopActiveBackend();
         enqueueRequest(std::move(preempted));
     }
 
@@ -363,17 +196,21 @@ TsumeAnalysisService::AnalysisHandle TsumeAnalysisService::submitDefenseHandled(
         this, submitDefense(position, attacker, remainingPlies, milliseconds, priority, std::move(onFinished)));
 }
 
-void TsumeAnalysisService::stopActiveBackend(const Request& active)
+void TsumeAnalysisService::stopActiveBackend()
 {
-    if (std::holds_alternative<DefensePayload>(active.payload)) {
+    const ActiveBackend backend = std::exchange(m_activeBackend, ActiveBackend::None);
+    switch (backend) {
+    case ActiveBackend::None:
+        break;
+    case ActiveBackend::Defense:
         m_defense->cancel();
-        return;
-    }
-    if (!m_enginePath.isEmpty()) {
-        m_externalSearching = false;
+        break;
+    case ActiveBackend::External:
         m_client->softAbortQuery();
-    } else {
+        break;
+    case ActiveBackend::Internal:
         m_search->cancel();
+        break;
     }
 }
 
@@ -387,9 +224,8 @@ void TsumeAnalysisService::cancel(RequestId id)
         if (m_queue.at(i).id == id) m_queue.removeAt(i);
     }
     if (m_active && m_active->id == id) {
-        Request cancelled = std::move(*m_active);
         m_active.reset();
-        stopActiveBackend(cancelled);
+        stopActiveBackend();
         if (!m_queue.isEmpty()) startNext();
     }
 }
@@ -400,7 +236,7 @@ void TsumeAnalysisService::cancelAll()
     m_deliveries.clear();
     m_queue.clear();
     m_active.reset();
-    m_externalSearching = false;
+    m_activeBackend = ActiveBackend::None;
     m_client->shutdown();
     m_search->cancel();
     m_defense->cancel();
@@ -446,6 +282,7 @@ void TsumeAnalysisService::startNext()
 
         if (std::holds_alternative<DefensePayload>(req.payload)) {
             m_active = std::move(req);
+            m_activeBackend = ActiveBackend::Defense;
             const auto& def = std::get<DefensePayload>(m_active->payload);
             m_defense->start(def.position, def.attacker, def.remainingPlies, m_active->milliseconds);
             return;
@@ -467,6 +304,7 @@ void TsumeAnalysisService::startNext()
         }
 
         m_active = std::move(req);
+        m_activeBackend = ActiveBackend::Internal;
         const auto& activeEval = std::get<EvalPayload>(m_active->payload);
         m_search->start(position, m_active->milliseconds, activeEval.detailLevel);
         return;
@@ -476,7 +314,7 @@ void TsumeAnalysisService::startNext()
 void TsumeAnalysisService::startExternalSearch()
 {
     if (!m_active || !std::holds_alternative<EvalPayload>(m_active->payload)) return;
-    m_externalSearching = true;
+    m_activeBackend = ActiveBackend::External;
     const auto state = m_client->state();
     if (state == TsumeMateEngineClient::State::Ready) {
         sendExternalQuery();
@@ -497,11 +335,11 @@ void TsumeAnalysisService::startExternalSearch()
 
 void TsumeAnalysisService::sendExternalQuery()
 {
-    if (!m_active || !m_externalSearching) return;
+    if (!isExternalActive()) return;
     const auto* eval = std::get_if<EvalPayload>(&m_active->payload);
     if (!eval) return;
     if (!UsiPosition::parse(eval->sfen)) {
-        m_externalSearching = false;
+        m_activeBackend = ActiveBackend::None;
         TsumeEvaluation invalid{
             TsumeEvaluation::Status::Unknown, 0, {},
             QCoreApplication::translate("TsumeMateEngine", "詰みを調べる局面を読めません。"),
@@ -523,14 +361,14 @@ void TsumeAnalysisService::sendExternalQuery()
 
 void TsumeAnalysisService::onClientReady()
 {
-    if (!m_externalSearching || !m_active) return;
+    if (!isExternalActive()) return;
     sendExternalQuery();
 }
 
 void TsumeAnalysisService::onClientAnswered(const MateAnswer& answer, qint64 /*elapsedMs*/)
 {
-    if (!m_externalSearching || !m_active) return;
-    m_externalSearching = false;
+    if (!isExternalActive()) return;
+    m_activeBackend = ActiveBackend::None;
     TsumeEvaluation result;
     switch (answer.kind) {
     case MateAnswer::Kind::Mate:
@@ -558,8 +396,8 @@ void TsumeAnalysisService::onClientAnswered(const MateAnswer& answer, qint64 /*e
 
 void TsumeAnalysisService::onClientUnsupported()
 {
-    if (!m_externalSearching || !m_active) return;
-    m_externalSearching = false;
+    if (!isExternalActive()) return;
+    m_activeBackend = ActiveBackend::None;
     finishExternal({TsumeEvaluation::Status::Unknown, 0, {},
                     QCoreApplication::translate(
                         "TsumeMateEngine",
@@ -568,15 +406,15 @@ void TsumeAnalysisService::onClientUnsupported()
 
 void TsumeAnalysisService::onClientShortestMateUnsupported()
 {
-    if (!m_externalSearching || !m_active) return;
+    if (!isExternalActive()) return;
     failExternal(QCoreApplication::translate("TsumeMateEngine",
                                              "最短手数を確認できるKomoringHeightsを選択してください。"));
 }
 
 void TsumeAnalysisService::onClientTimedOut()
 {
-    if (!m_externalSearching || !m_active) return;
-    m_externalSearching = false;
+    if (!isExternalActive()) return;
+    m_activeBackend = ActiveBackend::None;
     m_client->recoverAfterTimeout();
     finishExternal({TsumeEvaluation::Status::Unknown, 0, {},
                     QCoreApplication::translate(
@@ -587,7 +425,7 @@ void TsumeAnalysisService::onClientTimedOut()
 
 void TsumeAnalysisService::onClientError(const QString& message, bool duringStartup)
 {
-    if (!m_externalSearching || !m_active) return;
+    if (!isExternalActive()) return;
     if (duringStartup) {
         failExternal(QCoreApplication::translate("TsumeMateEngine", "判定エンジンを実行できません: %1")
                          .arg(message.isEmpty() ? m_enginePath : message));
@@ -599,14 +437,15 @@ void TsumeAnalysisService::onClientError(const QString& message, bool duringStar
 
 void TsumeAnalysisService::failExternal(const QString& message)
 {
-    m_externalSearching = false;
+    m_activeBackend = ActiveBackend::None;
     m_client->shutdown();
     finishExternal({TsumeEvaluation::Status::Unknown, 0, {}, message});
 }
 
 void TsumeAnalysisService::onInternalFinished(const TsumeEvaluation& evaluation)
 {
-    if (!m_active || !std::holds_alternative<EvalPayload>(m_active->payload)) return;
+    if (!m_active || m_activeBackend != ActiveBackend::Internal) return;
+    m_activeBackend = ActiveBackend::None;
     TsumeEvaluation result = evaluation;
     if (result.status == TsumeEvaluation::Status::Mate) {
         if (result.bestMove.isEmpty() && !result.pv.isEmpty()) result.bestMove = result.pv.first();
@@ -623,7 +462,8 @@ void TsumeAnalysisService::onInternalFinished(const TsumeEvaluation& evaluation)
 
 void TsumeAnalysisService::onDefenseFinished(const shogi::TsumeResult& result)
 {
-    if (!m_active || !std::holds_alternative<DefensePayload>(m_active->payload)) return;
+    if (!m_active || m_activeBackend != ActiveBackend::Defense) return;
+    m_activeBackend = ActiveBackend::None;
     Request completed = std::move(*m_active);
     m_active.reset();
 
@@ -665,6 +505,7 @@ void TsumeAnalysisService::finishExternal(TsumeEvaluation result)
 void TsumeAnalysisService::completeActiveEval(TsumeEvaluation result)
 {
     if (!m_active || !std::holds_alternative<EvalPayload>(m_active->payload)) return;
+    m_activeBackend = ActiveBackend::None;
     Request completed = std::move(*m_active);
     m_active.reset();
 

@@ -24,12 +24,11 @@ bool playMove(shogi::Position& position, const QString& usi)
     return TsumePositionOps::tryApplyUsiMove(position, usi);
 }
 
-/// 局面 sfen の合法手と、指した後の局面
-QMap<QString, QString> legalReplies(const QString& sfen)
+/// 局面 position の合法手と、指した後の局面
+QMap<QString, QString> legalReplies(const shogi::Position& source)
 {
     QMap<QString, QString> replies;
-    shogi::Position position;
-    if (!readPosition(sfen, &position)) return replies;
+    shogi::Position position = source;
     for (const auto& move : position.generate_legal_moves()) {
         shogi::MoveUndo undo;
         const QString usi = QString::fromStdString(position.move_to_usi(move));
@@ -97,19 +96,27 @@ TsumePieceRole::TsumePieceRole(TsumeAnalysisService* sharedService, QObject* par
     connect(&m_stageTimer, &QTimer::timeout, this, &TsumePieceRole::advanceStage);
 }
 
-void TsumePieceRole::setSharedService(TsumeAnalysisService* sharedService)
-{
-    cancel();
-    m_evaluator->setSharedService(sharedService);
-}
-
 void TsumePieceRole::configure(const QString& enginePath, TsumeEvaluationCache* cache)
 {
     cancel();
     m_evaluator->configure(enginePath, cache);
     m_report = Report{};
     m_stage = Stage::Idle;
+    m_originalPositions.clear();
+    m_removedPositions.clear();
+    m_pieceSquareAtPly.clear();
+    m_candidates.clear();
+    m_solutionKeys.clear();
+    ++m_reportRevision;
+    ++m_findingsRevision;
     emit changed();
+}
+
+QString TsumePieceRole::positionSfenAt(int ply, bool removed) const
+{
+    const auto& list = removed ? m_removedPositions : m_originalPositions;
+    if (ply < 0 || static_cast<std::size_t>(ply) >= list.size()) return {};
+    return list[static_cast<std::size_t>(ply)].sfen;
 }
 
 std::optional<BoardSquare> TsumePieceRole::originOf(const QStringList& moves, int ply, BoardSquare square)
@@ -150,16 +157,14 @@ bool TsumePieceRole::start(const QString& startSfen, const QStringList& solution
     const Turn defender = start.side_to_move() == shogi::Color::Black ? Turn::White : Turn::Black;
     if (piece == Piece::None || piece == makePiece(defender, PieceKind::King)) return false;
 
-    // 正解手順の局面
+    // 正解手順の局面（Position と SFEN を 1 回だけ構築）
     shogi::Position position = start;
-    QStringList positions{QString::fromStdString(position.to_sfen())};
-    std::vector<shogi::Position> solutionPositions;
-    solutionPositions.reserve(static_cast<std::size_t>(solution.size()) + 1);
-    solutionPositions.push_back(position);
+    std::vector<CachedPosition> originalPositions;
+    originalPositions.reserve(static_cast<std::size_t>(solution.size()) + 1);
+    originalPositions.push_back(CachedPosition{position, QString::fromStdString(position.to_sfen())});
     for (const QString& move : solution) {
         if (!playMove(position, move)) return false;
-        positions.append(QString::fromStdString(position.to_sfen()));
-        solutionPositions.push_back(position);
+        originalPositions.push_back(CachedPosition{position, QString::fromStdString(position.to_sfen())});
     }
 
     m_report = Report{};
@@ -167,31 +172,38 @@ bool TsumePieceRole::start(const QString& startSfen, const QStringList& solution
     m_report.solution = solution;
     m_report.square = square;
     m_report.piece = piece;
+    m_pieceSquareAtPly.clear();
+    m_pieceSquareAtPly.reserve(solution.size() + 1);
     BoardSquare current = square;
+    m_pieceSquareAtPly.append(current);
     for (qsizetype i = 0; i < solution.size(); ++i) {
-        const UsiMove move = UsiMove::fromString(solution.at(i));
-        if (!move.isDrop() && move.from == current) {
-            m_report.movedAt.append(static_cast<int>(i) + 1);
-            current = move.to;
-        } else if (move.to == current) {
-            m_report.capturedAt = static_cast<int>(i) + 1;
-            break;
+        if (current.isValid()) {
+            const UsiMove move = UsiMove::fromString(solution.at(i));
+            if (!move.isDrop() && move.from == current) {
+                m_report.movedAt.append(static_cast<int>(i) + 1);
+                current = move.to;
+            } else if (move.to == current) {
+                m_report.capturedAt = static_cast<int>(i) + 1;
+                current = BoardSquare{};
+            }
         }
+        m_pieceSquareAtPly.append(current);
     }
     m_report.toDefenderHand = makeRemoval(start, sq, true);
     m_report.removed = makeRemoval(start, sq, false);
 
     m_milliseconds = std::clamp(milliseconds, 1, 300'000);
     m_replyDetailPhase = false;
-    m_originalPositions = positions;
+    m_originalPositions = std::move(originalPositions);
     m_removedPositions.clear();
     m_candidates.clear();
-    m_originalAfter.clear();
-    m_removedAfter.clear();
-    m_solutionPositions = std::move(solutionPositions);
     m_solutionKeys.clear();
-    m_solutionKeys.reserve(m_solutionPositions.size());
-    for (const shogi::Position& solPos : m_solutionPositions) m_solutionKeys.insert(solPos.position_key());
+    m_solutionKeys.reserve(m_originalPositions.size());
+    for (const CachedPosition& solPos : m_originalPositions) {
+        m_solutionKeys.insert(solPos.position.position_key());
+    }
+    ++m_reportRevision;
+    ++m_findingsRevision;
 
     QList<Job> jobs;
     QList<TsumeReplyBatchEvaluator::Item> items;
@@ -291,46 +303,40 @@ void TsumePieceRole::onItemEvaluated(int index, const TsumeReplyBatchEvaluator::
             m_report.lastFailingPly = std::max(m_report.lastFailingPly, job.ply);
         }
         break;
-    case Job::Target::Original:
-        m_candidates[job.candidate].original = outcome;
-        if (!needsDetailLine(m_candidates[job.candidate].original)
-            && !needsDetailLine(m_candidates[job.candidate].removed)) {
+    case Job::Target::Original: {
+        CandidateState& state = m_candidates[job.candidate];
+        state.finding.original = outcome;
+        if (!needsDetailLine(state.finding.original) && !needsDetailLine(state.finding.removed)) {
             judgeCandidate(job.candidate);
         }
         break;
-    case Job::Target::Removed:
-        m_candidates[job.candidate].removed = outcome;
-        if (!needsDetailLine(m_candidates[job.candidate].original)
-            && !needsDetailLine(m_candidates[job.candidate].removed)) {
+    }
+    case Job::Target::Removed: {
+        CandidateState& state = m_candidates[job.candidate];
+        state.finding.removed = outcome;
+        if (!needsDetailLine(state.finding.original) && !needsDetailLine(state.finding.removed)) {
             judgeCandidate(job.candidate);
         }
         break;
+    }
     case Job::Target::OriginalDetail: {
+        CandidateState& state = m_candidates[job.candidate];
         if (outcome.kind == Outcome::Kind::Mate && outcome.line.size() == outcome.plies) {
-            m_candidates[job.candidate].original = outcome;
+            state.finding.original = outcome;
         }
-        bool moreForCandidate = false;
-        for (qsizetype j = index + 1; j < m_jobs.size(); ++j) {
-            if (m_jobs.at(j).candidate == job.candidate) {
-                moreForCandidate = true;
-                break;
-            }
+        if (state.pendingDetailJobs > 0 && --state.pendingDetailJobs == 0) {
+            judgeCandidate(job.candidate);
         }
-        if (!moreForCandidate) judgeCandidate(job.candidate);
         break;
     }
     case Job::Target::RemovedDetail: {
+        CandidateState& state = m_candidates[job.candidate];
         if (outcome.kind == Outcome::Kind::Mate && outcome.line.size() == outcome.plies) {
-            m_candidates[job.candidate].removed = outcome;
+            state.finding.removed = outcome;
         }
-        bool moreForCandidate = false;
-        for (qsizetype j = index + 1; j < m_jobs.size(); ++j) {
-            if (m_jobs.at(j).candidate == job.candidate) {
-                moreForCandidate = true;
-                break;
-            }
+        if (state.pendingDetailJobs > 0 && --state.pendingDetailJobs == 0) {
+            judgeCandidate(job.candidate);
         }
-        if (!moreForCandidate) judgeCandidate(job.candidate);
         break;
     }
     }
@@ -384,10 +390,12 @@ void TsumePieceRole::startLineStage()
         finish(Stage::Done);
         return;
     }
-    m_removedPositions = {QString::fromStdString(position.to_sfen())};
+    m_removedPositions.clear();
+    m_removedPositions.reserve(static_cast<std::size_t>(m_report.solution.size()) + 1);
+    m_removedPositions.push_back(CachedPosition{position, QString::fromStdString(position.to_sfen())});
     for (const QString& move : std::as_const(m_report.solution)) {
         if (!playMove(position, move)) break;
-        m_removedPositions.append(QString::fromStdString(position.to_sfen()));
+        m_removedPositions.push_back(CachedPosition{position, QString::fromStdString(position.to_sfen())});
     }
     m_report.comparablePlies = static_cast<int>(m_removedPositions.size()) - 1;
     // 開始局面（0手）は 1. で確かめた
@@ -401,7 +409,7 @@ void TsumePieceRole::startLineStage()
         Job job{Job::Target::Line};
         job.ply = ply;
         jobs.append(job);
-        items.append({{}, m_removedPositions.at(ply)});
+        items.append({{}, m_removedPositions[static_cast<std::size_t>(ply)].sfen});
     }
     if (jobs.isEmpty()) {
         finishLineStage();
@@ -424,43 +432,40 @@ void TsumePieceRole::startRepliesStage()
     QList<TsumeReplyBatchEvaluator::Item> items;
     m_replyDetailPhase = false;
     m_candidates.clear();
-    m_originalAfter.clear();
-    m_removedAfter.clear();
     constexpr qsizetype kMaxReplyJobs = 300;
     for (int ply = 1; ply < total && ply <= m_report.comparablePlies && jobs.size() < kMaxReplyJobs; ply += 2) {
-        const QMap<QString, QString> original = legalReplies(m_originalPositions.at(ply));
-        const QMap<QString, QString> removed = legalReplies(m_removedPositions.at(ply));
+        const std::size_t uPly = static_cast<std::size_t>(ply);
+        const QMap<QString, QString> original = legalReplies(m_originalPositions[uPly].position);
+        const QMap<QString, QString> removed = legalReplies(m_removedPositions[uPly].position);
         QStringList moves = original.keys();
         for (auto it = removed.cbegin(); it != removed.cend(); ++it)
             if (!original.contains(it.key())) moves.append(it.key());
         for (const QString& move : std::as_const(moves)) {
             if (jobs.size() >= kMaxReplyJobs) break;
             if (move == m_report.solution.at(ply)) continue;
-            Finding candidate;
-            candidate.ply = ply;
-            candidate.move = move;
+            CandidateState state;
+            state.finding.ply = ply;
+            state.finding.move = move;
             const int index = static_cast<int>(m_candidates.size());
-            const QString originalAfter = original.value(move);
-            m_originalAfter.append(originalAfter);
-            if (originalAfter.isEmpty()) {
-                candidate.original.kind = Outcome::Kind::Illegal;
+            state.finding.originalAfterSfen = original.value(move);
+            if (state.finding.originalAfterSfen.isEmpty()) {
+                state.finding.original.kind = Outcome::Kind::Illegal;
             } else {
                 Job job{Job::Target::Original};
                 job.candidate = index;
                 jobs.append(job);
-                items.append({move, originalAfter});
+                items.append({move, state.finding.originalAfterSfen});
             }
-            const QString removedAfter = removed.value(move);
-            m_removedAfter.append(removedAfter);
-            if (removedAfter.isEmpty()) {
-                candidate.removed.kind = Outcome::Kind::Illegal;
+            state.finding.removedAfterSfen = removed.value(move);
+            if (state.finding.removedAfterSfen.isEmpty()) {
+                state.finding.removed.kind = Outcome::Kind::Illegal;
             } else {
                 Job job{Job::Target::Removed};
                 job.candidate = index;
                 jobs.append(job);
-                items.append({move, removedAfter});
+                items.append({move, state.finding.removedAfterSfen});
             }
-            m_candidates.append(candidate);
+            m_candidates.append(std::move(state));
         }
     }
     if (jobs.isEmpty()) {
@@ -478,21 +483,25 @@ bool TsumePieceRole::startReplyDetailPhase()
     QList<Job> jobs;
     QList<TsumeReplyBatchEvaluator::Item> items;
     for (qsizetype i = 0; i < m_candidates.size(); ++i) {
-        const Finding& cand = m_candidates.at(i);
+        CandidateState& state = m_candidates[i];
+        state.pendingDetailJobs = 0;
+        const Finding& cand = state.finding;
         if (cand.original.kind == Kind::Pending || cand.removed.kind == Kind::Pending) continue;
         if (cand.original.kind == Kind::Unknown || cand.removed.kind == Kind::Unknown) continue;
         if (cand.original.sameAs(cand.removed)) continue;
-        if (needsDetailLine(cand.original) && !m_originalAfter.at(i).isEmpty()) {
+        if (needsDetailLine(cand.original) && !cand.originalAfterSfen.isEmpty()) {
             Job job{Job::Target::OriginalDetail};
             job.candidate = static_cast<int>(i);
             jobs.append(job);
-            items.append({cand.move, m_originalAfter.at(i)});
+            items.append({cand.move, cand.originalAfterSfen});
+            ++state.pendingDetailJobs;
         }
-        if (needsDetailLine(cand.removed) && !m_removedAfter.at(i).isEmpty()) {
+        if (needsDetailLine(cand.removed) && !cand.removedAfterSfen.isEmpty()) {
             Job job{Job::Target::RemovedDetail};
             job.candidate = static_cast<int>(i);
             jobs.append(job);
-            items.append({cand.move, m_removedAfter.at(i)});
+            items.append({cand.move, cand.removedAfterSfen});
+            ++state.pendingDetailJobs;
         }
     }
     if (jobs.isEmpty()) return false;
@@ -503,32 +512,30 @@ bool TsumePieceRole::startReplyDetailPhase()
 
 void TsumePieceRole::judgeCandidate(int index)
 {
-    const Finding& candidate = m_candidates.at(index);
+    CandidateState& state = m_candidates[index];
+    if (state.judged) return;
+    const Finding& candidate = state.finding;
     using Kind = Outcome::Kind;
     if (candidate.original.kind == Kind::Pending || candidate.removed.kind == Kind::Pending) return;
     // 確かめられなかった応手は比べない（数は unknownCount に入れてある）
     if (candidate.original.kind == Kind::Unknown || candidate.removed.kind == Kind::Unknown) return;
+    state.judged = true;
     if (candidate.original.sameAs(candidate.removed)) return;
     // 原図で正解手順の局面に合流する応手は、正解手順と同じ所で効いている
     if (candidate.original.kind == Kind::Mate
-        && joinsSolution(m_originalAfter.at(index), candidate.original.line)) {
+        && joinsSolution(candidate.originalAfterSfen, candidate.original.line)) {
         return;
     }
     Finding finding = candidate;
-    if (finding.original.kind == Kind::Mate) {
-        // 応手の前の局面での、この駒のマス（正解手順で動かした後のマス。取られていれば無効）
-        BoardSquare current = m_report.square;
-        for (int i = 0; i < finding.ply && current.isValid(); ++i) {
-            const UsiMove move = UsiMove::fromString(m_report.solution.at(i));
-            if (!move.isDrop() && move.from == current) current = move.to;
-            else if (move.to == current) current = BoardSquare{};
-        }
+    if (finding.original.kind == Kind::Mate && finding.ply >= 0 && finding.ply < m_pieceSquareAtPly.size()) {
+        const BoardSquare current = m_pieceSquareAtPly.at(finding.ply);
         finding.pieceMoves = current.isValid() && pieceMovesIn(current, finding.move, finding.original.line);
     }
     // 手数の順に並べる（局面は手数の順に確かめるが、同じ局面の応手は確かめ終えた順になる）
     const auto at = std::upper_bound(m_report.findings.begin(), m_report.findings.end(), finding.ply,
                                      [](int ply, const Finding& other) { return ply < other.ply; });
-    m_report.findings.insert(at, finding);
+    m_report.findings.insert(at, std::move(finding));
+    ++m_findingsRevision;
 }
 
 bool TsumePieceRole::joinsSolution(const QString& afterSfen, const QStringList& line) const
@@ -537,8 +544,8 @@ bool TsumePieceRole::joinsSolution(const QString& afterSfen, const QStringList& 
     if (!readPosition(afterSfen, &position)) return false;
     const auto matchesSolution = [this](const shogi::Position& pos) {
         if (m_solutionKeys.count(pos.position_key()) == 0) return false;
-        for (const shogi::Position& sol : m_solutionPositions) {
-            if (TsumePositionOps::samePosition(pos, sol)) return true;
+        for (const CachedPosition& sol : m_originalPositions) {
+            if (TsumePositionOps::samePosition(pos, sol.position)) return true;
         }
         return false;
     };

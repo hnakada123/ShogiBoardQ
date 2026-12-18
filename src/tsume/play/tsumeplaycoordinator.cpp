@@ -12,11 +12,13 @@
 
 TsumePlayCoordinator::TsumePlayCoordinator(TsumeAnalysisService* sharedService, QObject* parent)
     : QObject(parent)
-    , m_session(new TsumeGameSession(sharedService, this))
-    , m_replay(new TsumeLineReplay(sharedService, this))
-    , m_survey(new TsumeReplySurvey(sharedService, this))
-    , m_hint(new TsumeHint(sharedService, this))
-    , m_pieceRole(new TsumePieceRole(sharedService, this))
+    , m_ownedService(sharedService ? nullptr : new TsumeAnalysisService(this))
+    , m_service(sharedService ? sharedService : m_ownedService)
+    , m_session(new TsumeGameSession(m_service, this))
+    , m_replay(new TsumeLineReplay(m_service, this))
+    , m_survey(new TsumeReplySurvey(m_service, this))
+    , m_hint(new TsumeHint(m_service, this))
+    , m_pieceRole(new TsumePieceRole(m_service, this))
 {
     connect(m_session, &TsumeGameSession::positionChanged, this, &TsumePlayCoordinator::onSessionPositionChanged);
     connect(m_session, &TsumeGameSession::stateChanged, this, &TsumePlayCoordinator::onSessionStateChanged);
@@ -45,11 +47,13 @@ void TsumePlayCoordinator::configureProblem(const TsumeProblem& problem, int num
     m_lastOutcomeRemaining = 0;
     m_moveRejected = false;
 
+    cancelAll();
+    if (m_service) m_service->configure(enginePath, cache);
+
     m_replay->configure(problem.sfen, enginePath, cache);
     m_survey->configure(enginePath, cache);
     m_hint->configure(enginePath, cache);
     m_pieceRole->configure(enginePath, cache);
-    m_session->cancel();
     m_session->setTimeLimit(timeoutMs);
     m_session->configureEngine(enginePath, cache, repository);
     restartProblem();

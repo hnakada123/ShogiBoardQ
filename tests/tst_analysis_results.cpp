@@ -561,6 +561,77 @@ private slots:
         QCOMPARE(stats.black.lossSum, 0);
         QCOMPARE(stats.white.count(KifuAnalysisRow::MoveQuality::Mistake), 1);
     }
+
+    /// KifuAnalysisRow::evaluate() と各個別アクセサ・KifuAnalysisListModel の判定が一致することを検証
+    void evaluateMatchesRowAccessorsAndModel()
+    {
+        QList<KifuAnalysisRow> cases;
+
+        // 開始局面
+        KifuAnalysisRow root;
+        root.ply = 0;
+        cases.append(root);
+
+        // 定跡手
+        KifuAnalysisRow bookRow;
+        bookRow.ply = 1;
+        bookRow.book = true;
+        bookRow.evaluationDifference = -500;
+        cases.append(bookRow);
+
+        const QString blackTurnSfen = SfenUtils::hirateSfen();
+        QString whiteTurnSfen = SfenUtils::hirateSfen();
+        whiteTurnSfen.replace(QStringLiteral(" b "), QStringLiteral(" w "));
+
+        // 最善手一致（評価値差があっても損失0・Best）
+        KifuAnalysisRow bestRow;
+        bestRow.ply = 1;
+        bestRow.lastUsiMove = QStringLiteral("7g7f");
+        bestRow.candidateUsi = QStringLiteral("7g7f");
+        bestRow.beforeSfen = blackTurnSfen;
+        bestRow.candidateSfen = blackTurnSfen;
+        bestRow.evaluationDifference = -400;
+        cases.append(bestRow);
+
+        // 疑問手（後手番で +350 悪化）
+        KifuAnalysisRow mistakeRow;
+        mistakeRow.ply = 2;
+        mistakeRow.lastUsiMove = QStringLiteral("3c3d");
+        mistakeRow.candidateUsi = QStringLiteral("8c8d");
+        mistakeRow.beforeSfen = whiteTurnSfen;
+        mistakeRow.candidateSfen = whiteTurnSfen;
+        mistakeRow.evaluationDifference = 350;
+        cases.append(mistakeRow);
+
+        // 詰み逃し（先手番で詰み評価が消滅）
+        KifuAnalysisRow missedMate;
+        missedMate.ply = 3;
+        missedMate.lastUsiMove = QStringLiteral("2g2f");
+        missedMate.candidateUsi = QStringLiteral("5g5f");
+        missedMate.beforeSfen = blackTurnSfen;
+        missedMate.candidateSfen = blackTurnSfen;
+        missedMate.previousEvaluation = UsiScore::mate(5);
+        missedMate.evaluation = UsiScore::cp(100);
+        cases.append(missedMate);
+
+        KifuAnalysisListModel model;
+        for (int i = 0; i < cases.size(); ++i) {
+            const KifuAnalysisRow& row = cases.at(i);
+            const KifuAnalysisRow::Evaluation ev = row.evaluate();
+            QCOMPARE(ev.mover, row.mover());
+            QCOMPARE(ev.centipawnLoss, row.centipawnLoss());
+            QCOMPARE(ev.effectiveLoss, row.effectiveLoss());
+            QCOMPARE(ev.mateSwing, row.mateSwing());
+            QCOMPARE(ev.moveQuality, row.moveQuality());
+            QCOMPARE(ev.verdict, row.verdict());
+
+            model.appendRow(row);
+            const QModelIndex verdictIdx = model.index(i, KifuAnalysisListModel::QualityColumn);
+            const QModelIndex lossIdx = model.index(i, KifuAnalysisListModel::LossColumn);
+            QCOMPARE(model.data(verdictIdx, KifuAnalysisListModel::VerdictRole).toInt(), static_cast<int>(ev.verdict));
+            QCOMPARE(model.data(lossIdx, Qt::DisplayRole).toString(), KifuAnalysisListModel::lossText(row));
+        }
+    }
 };
 
 QTEST_MAIN(TestAnalysisResults)

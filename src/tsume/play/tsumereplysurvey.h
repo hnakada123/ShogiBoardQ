@@ -54,7 +54,6 @@ public:
     explicit TsumeReplySurvey(QObject* parent = nullptr);
     TsumeReplySurvey(TsumeAnalysisService* sharedService, QObject* parent = nullptr);
 
-    void setSharedService(TsumeAnalysisService* sharedService);
     /// 判定器を設定し、覚えた結果を忘れる（問題を替えたとき）
     void configure(const QString& enginePath, TsumeEvaluationCache* cache);
     /**

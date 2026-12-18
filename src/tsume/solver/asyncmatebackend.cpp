@@ -5,53 +5,55 @@
 
 #include "tsumemateengineclient.h"
 
-ExternalUsiBackend::ExternalUsiBackend(TsumeMateEngineClient* client, bool forceStrictInfinite, QObject* parent)
+MateEngineClientBackend::MateEngineClientBackend(TsumeMateEngineClient* client, bool forceStrictInfinite,
+                                                 QObject* parent)
     : IAsyncMateBackend(parent)
     , m_client(client)
     , m_forceStrictInfinite(forceStrictInfinite)
 {
     Q_ASSERT(m_client);
-    connect(m_client, &TsumeMateEngineClient::answered, this, &ExternalUsiBackend::onClientAnswered);
-    connect(m_client, &TsumeMateEngineClient::unsupported, this, &ExternalUsiBackend::onClientUnsupported);
-    connect(m_client, &TsumeMateEngineClient::timedOut, this, &ExternalUsiBackend::onClientTimedOut);
-    connect(m_client, &TsumeMateEngineClient::errorOccurred, this, &ExternalUsiBackend::onClientError);
+    connect(m_client, &TsumeMateEngineClient::answered, this, &MateEngineClientBackend::onClientAnswered);
+    connect(m_client, &TsumeMateEngineClient::unsupported, this, &MateEngineClientBackend::onClientUnsupported);
+    connect(m_client, &TsumeMateEngineClient::timedOut, this, &MateEngineClientBackend::onClientTimedOut);
+    connect(m_client, &TsumeMateEngineClient::errorOccurred, this, &MateEngineClientBackend::onClientError);
 }
 
-bool ExternalUsiBackend::ask(const MateQuery& query)
+bool MateEngineClientBackend::ask(const MateQuery& query)
 {
     const bool strictInfinite = m_forceStrictInfinite || query.strictInfinite;
     return m_client->ask(query.sfen, query.limitMs, strictInfinite, query.resetHashBefore, query.maxPlies)
         == TsumeMateEngineClient::AskResult::Sent;
 }
 
-void ExternalUsiBackend::abortQuery()
+void MateEngineClientBackend::abortQuery()
 {
     if (m_client && m_client->isQuerying()) m_client->softAbortQuery();
 }
 
-void ExternalUsiBackend::onClientAnswered(const MateAnswer& answer, qint64 elapsedMs)
+void MateEngineClientBackend::onClientAnswered(const MateAnswer& answer, qint64 elapsedMs)
 {
     emit answered(answer, elapsedMs);
 }
 
-void ExternalUsiBackend::onClientUnsupported()
+void MateEngineClientBackend::onClientUnsupported()
 {
     emit unsupported();
 }
 
-void ExternalUsiBackend::onClientTimedOut()
+void MateEngineClientBackend::onClientTimedOut()
 {
     emit timedOut();
 }
 
-void ExternalUsiBackend::onClientError(const QString& message, bool /*duringStartup*/)
+void MateEngineClientBackend::onClientError(const QString& message, bool /*duringStartup*/)
 {
     emit errorOccurred(message);
 }
 
-AsyncMateQueryDriver::AsyncMateQueryDriver(IAsyncMateBackend* backend, QObject* parent)
+AsyncMateQueryDriver::AsyncMateQueryDriver(IAsyncMateBackend* backend, QObject* parent, TimeoutPolicy timeoutPolicy)
     : QObject(parent)
     , m_backend(backend)
+    , m_timeoutPolicy(timeoutPolicy)
 {
     Q_ASSERT(m_backend);
     m_stepTimer.setSingleShot(true);
@@ -129,6 +131,12 @@ void AsyncMateQueryDriver::onTimedOut()
 {
     if (!m_source || !m_awaiting) return;
     m_awaiting = false;
+    if (m_timeoutPolicy == TimeoutPolicy::Abort) {
+        m_source = nullptr;
+        m_stepTimer.stop();
+        emit timedOut();
+        return;
+    }
     m_source->submit(MateAnswer{MateAnswer::Kind::Unknown, {}}, m_queryTimer.elapsed());
     m_stepTimer.start(0);
 }

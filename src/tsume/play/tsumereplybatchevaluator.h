@@ -16,7 +16,7 @@
 class TsumeEvaluationCache;
 
 /**
- * @brief 複数の応手後局面を 1 つずつ順に TsumeAnalysisService::Slot で評価するヘルパ
+ * @brief 複数の応手後局面を 1 つずつ順に TsumeAnalysisService で評価するヘルパ
  *
  * - TotalTurn モード: 呼び出し全体で 1 つの時間予算を共有（対局中の外部エンジン応手探索用）。
  * - PerItem モード: 各応手ごとに個別の時間予算を適用（応手一覧調査用）。
@@ -40,7 +40,6 @@ public:
     TsumeReplyBatchEvaluator(TsumeAnalysisService* sharedService, QObject* parent = nullptr);
     ~TsumeReplyBatchEvaluator() override;
 
-    void setSharedService(TsumeAnalysisService* sharedService);
     void configure(const QString& enginePath, TsumeEvaluationCache* cache);
     void setPriority(TsumeAnalysisService::Priority priority);
 
@@ -62,9 +61,9 @@ private slots:
 private:
     void onEvaluationFinished(const TsumeEvaluation& result);
 
-    TsumeAnalysisService::Slot m_slot;
-    QString m_enginePath;
-    TsumeEvaluationCache* m_cache = nullptr;
+    TsumeAnalysisService* m_ownedService = nullptr; ///< 単体生成時のみ生成（QObject parent 所有）
+    QPointer<TsumeAnalysisService> m_service;
+    TsumeAnalysisService::AnalysisHandle m_handle;
     TsumeAnalysisService::Priority m_priority = TsumeAnalysisService::Priority::Interactive;
     QList<Item> m_items;
     int m_index = 0;

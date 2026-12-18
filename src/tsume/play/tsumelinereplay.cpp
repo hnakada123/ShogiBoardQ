@@ -22,23 +22,15 @@ TsumeLineReplay::TsumeLineReplay(QObject* parent)
 
 TsumeLineReplay::TsumeLineReplay(TsumeAnalysisService* sharedService, QObject* parent)
     : QObject(parent)
-    , m_slot(sharedService)
+    , m_ownedService(sharedService ? nullptr : new TsumeAnalysisService(this))
+    , m_service(sharedService ? sharedService : m_ownedService)
 {
-}
-
-void TsumeLineReplay::setSharedService(TsumeAnalysisService* sharedService)
-{
-    m_slot.cancel();
-    m_async = AsyncIdle{};
-    m_slot.setSharedService(sharedService);
-    m_slot.configure(m_enginePath, m_cache);
 }
 
 void TsumeLineReplay::configure(const QString& sfen, const QString& enginePath, TsumeEvaluationCache* cache)
 {
-    m_enginePath = enginePath;
-    m_cache = cache;
-    m_slot.configure(enginePath, cache);
+    m_handle.cancel();
+    if (m_ownedService) m_ownedService->configure(enginePath, cache);
     m_sfen = sfen;
     m_base = Base::Solution;
     m_async = AsyncIdle{};
@@ -167,7 +159,8 @@ void TsumeLineReplay::showSolution(int ply, int milliseconds)
     if (m_sfen.isEmpty()) return;
     m_requested = std::max(0, ply);
     if (std::holds_alternative<AsyncLoadingSolution>(m_async)) return;
-    m_slot.cancel();
+    m_handle.cancel();
+    if (m_ownedService) m_ownedService->cancelAll();
     m_async = AsyncIdle{};
     m_base = Base::Solution;
     m_variation.reset();
@@ -180,14 +173,22 @@ void TsumeLineReplay::showSolution(int ply, int milliseconds)
     m_async = AsyncLoadingSolution{};
     emit positionChanged(m_sfen, {});
     emit stateChanged();
-    m_slot.evaluate(m_sfen, milliseconds, true,
-                    [this](const TsumeEvaluation& result) { evaluationFinished(result); });
+    if (m_service) {
+        m_handle = m_service->submitHandled(
+            m_sfen, milliseconds, TsumeEvaluation::DetailLevel::FullLine,
+            TsumeAnalysisService::Priority::Interactive,
+            [this](const TsumeEvaluation& result) {
+                m_handle.detach();
+                evaluationFinished(result);
+            });
+    }
 }
 
 void TsumeLineReplay::showGame(const QStringList& moves)
 {
     if (m_sfen.isEmpty()) return;
-    m_slot.cancel();
+    m_handle.cancel();
+    if (m_ownedService) m_ownedService->cancelAll();
     m_async = AsyncIdle{};
     m_base = Base::Game;
     m_variation.reset();
@@ -265,8 +266,15 @@ void TsumeLineReplay::startReplyCheck(const ReplyCheck& reply, int milliseconds)
     // 盤は応手を指した局面を出す。確かめられなければ、応手を指す前の局面に戻す
     emit positionChanged(reply.sfen, reply.move);
     emit stateChanged();
-    m_slot.evaluate(reply.sfen, milliseconds, true,
-                    [this](const TsumeEvaluation& result) { evaluationFinished(result); });
+    if (m_service) {
+        m_handle = m_service->submitHandled(
+            reply.sfen, milliseconds, TsumeEvaluation::DetailLevel::FullLine,
+            TsumeAnalysisService::Priority::Interactive,
+            [this](const TsumeEvaluation& result) {
+                m_handle.detach();
+                evaluationFinished(result);
+            });
+    }
 }
 
 void TsumeLineReplay::leaveVariation()
@@ -293,7 +301,8 @@ void TsumeLineReplay::retry(int milliseconds)
 
 void TsumeLineReplay::cancel()
 {
-    m_slot.cancel();
+    m_handle.cancel();
+    if (m_ownedService) m_ownedService->cancelAll();
     if (std::holds_alternative<AsyncLoadingSolution>(m_async)) {
         m_async = AsyncFailedSolution{tr("正解手順の確認を中断しました。「再判定」でやり直せます。")};
         emit stateChanged();

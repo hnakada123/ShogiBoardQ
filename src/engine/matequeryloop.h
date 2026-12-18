@@ -2,12 +2,9 @@
 #define MATEQUERYLOOP_H
 
 /// @file matequeryloop.h
-/// @brief 引き出し型の問い合わせ元（次に調べる局面を返す）を MateOracle で回す
+/// @brief 引き出し型の詰み問い合わせ型（MateQuery / MateQuerySource）
 
-#include <QElapsedTimer>
-#include <QObject>
 #include <QString>
-#include <QTimer>
 #include <optional>
 
 #include "mateoracle.h"
@@ -37,45 +34,6 @@ public:
     virtual bool isDone() const = 0;
     /// 問い合わせ元を中断して終了状態へ遷移させる（既定は何もしない）
     virtual void abort() {}
-};
-
-/**
- * @brief 問い合わせ元を MateOracle で最後まで回す
- *
- * エンジンが go mate に対応していなければ unsupported で止まる。エンジンの異常（errorOccurred・timedOut）は
- * MateOracle の持ち主が受ける。
- */
-class MateQueryLoop : public QObject
-{
-    Q_OBJECT
-
-public:
-    explicit MateQueryLoop(MateOracle* oracle, QObject* parent = nullptr);
-
-    /// source を回し始める（非所有。finished・unsupported・cancel() まで生かしておく）
-    void run(MateQuerySource* source);
-    /// 回すのをやめる（答えを待っている問い合わせは捨てる）
-    void cancel();
-    bool isRunning() const { return m_source != nullptr; }
-
-signals:
-    /// 問い合わせを送った（source の状態は送った直後のもの）
-    void queryStarted(const MateQuery& query);
-    void finished();
-    void unsupported();
-
-private slots:
-    void step();
-    void onAnswered(const MateAnswer& answer);
-    void onOracleError(const QString& message);
-    void onOracleTimedOut();
-
-private:
-    MateOracle* m_oracle = nullptr;
-    MateQuerySource* m_source = nullptr;
-    QTimer m_stepTimer;
-    QElapsedTimer m_queryTimer;
-    bool m_awaiting = false;
 };
 
 #endif // MATEQUERYLOOP_H

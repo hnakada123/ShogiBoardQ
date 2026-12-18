@@ -42,6 +42,16 @@ UsiLiveContext* liveContextOf(UsiState& state)
     }, state);
 }
 
+/// 初期化中状態から保留操作コンテナを取得（初期化中以外は nullptr）
+UsiInitPending* initPendingOf(UsiState& state)
+{
+    return std::visit(Overloaded{
+        [](UsiStateStartingProcess& s) -> UsiInitPending* { return &s.pending; },
+        [](UsiStateHandshaking& s) -> UsiInitPending* { return &s.pending; },
+        [](auto&) -> UsiInitPending* { return nullptr; },
+    }, state);
+}
+
 } // namespace
 
 // ============================================================
@@ -50,50 +60,31 @@ UsiLiveContext* liveContextOf(UsiState& state)
 
 bool UsiProtocolMachine::isInitializing() const
 {
-    return std::visit(Overloaded{
-        [](const UsiStateStartingProcess&) { return true; },
-        [](const UsiStateHandshaking&) { return true; },
-        [](const auto&) { return false; },
-    }, m_state);
+    return std::holds_alternative<UsiStateStartingProcess>(m_state)
+        || std::holds_alternative<UsiStateHandshaking>(m_state);
 }
 
 bool UsiProtocolMachine::isInitialized() const
 {
     return std::visit(Overloaded{
-        [](const UsiStateReady&) { return true; },
-        [](const UsiStateSyncing&) { return true; },
-        [](const UsiStateSearching&) { return true; },
-        [](const UsiStateStoppingUser&) { return true; },
-        [](const UsiStateStoppingForNext&) { return true; },
-        [](const UsiStateStoppingCancel&) { return true; },
-        [](const UsiStateStoppingRecover&) { return true; },
         [](const UsiStateIdle&) { return false; },
         [](const UsiStateLaunchFailed&) { return false; },
         [](const UsiStateStartingProcess&) { return false; },
         [](const UsiStateHandshaking&) { return false; },
         [](const UsiStateFailed&) { return false; },
+        [](const auto&) { return true; },
     }, m_state);
 }
 
 bool UsiProtocolMachine::isRecovering() const
 {
-    return std::visit(Overloaded{
-        [](const UsiStateStoppingRecover&) { return true; },
-        [](const UsiStateSyncing&) { return true; },
-        [](const auto&) { return false; },
-    }, m_state);
+    return std::holds_alternative<UsiStateStoppingRecover>(m_state)
+        || std::holds_alternative<UsiStateSyncing>(m_state);
 }
 
 bool UsiProtocolMachine::isSearching() const
 {
-    return std::visit(Overloaded{
-        [](const UsiStateSearching&) { return true; },
-        [](const UsiStateStoppingUser&) { return true; },
-        [](const UsiStateStoppingForNext&) { return true; },
-        [](const UsiStateStoppingCancel&) { return true; },
-        [](const UsiStateStoppingRecover&) { return true; },
-        [](const auto&) { return false; },
-    }, m_state);
+    return searchMode().has_value();
 }
 
 bool UsiProtocolMachine::isPondering() const
@@ -195,6 +186,15 @@ void UsiProtocolMachine::appendConfiguredOptions(UsiEffects& effects) const
     }
 }
 
+void UsiProtocolMachine::enterLaunchFailed(UsiErrorKind kind, const QString& message, UsiEffects& effects)
+{
+    m_lastErrorKind = kind;
+    m_state = UsiStateLaunchFailed{kind, message};
+    effects.push_back(UsiEffectArmTimer{0});
+    effects.push_back(UsiEffectStopProcess{});
+    effects.push_back(UsiEffectScheduleLaunchFailure{});
+}
+
 void UsiProtocolMachine::failTo(UsiErrorKind kind, const QString& message, UsiEffects& effects)
 {
     const bool wasRecovering = isRecovering();
@@ -207,6 +207,14 @@ void UsiProtocolMachine::failTo(UsiErrorKind kind, const QString& message, UsiEf
     } else {
         effects.push_back(UsiEffectEmitError{kind, message});
     }
+}
+
+UsiStateReady UsiProtocolMachine::makeReadyState(UsiLiveContext live, std::optional<UsiQueuedSearch>& next)
+{
+    if (!next) return UsiStateReady{live, 0, false};
+    const quint64 token = ++m_nextPendingToken;
+    next->token = token;
+    return UsiStateReady{live, token, next->stopImmediately};
 }
 
 void UsiProtocolMachine::startSearchFromReady(UsiLiveContext live, const UsiSearchRequest& request,
@@ -256,7 +264,7 @@ UsiEffects UsiProtocolMachine::beginStartup(int timeoutMs, bool probeOnly)
     m_lastErrorKind = UsiErrorKind::None;
 
     const int clamped = qMax(1, timeoutMs);
-    m_state = UsiStateStartingProcess{probeOnly, clamped};
+    m_state = UsiStateStartingProcess{probeOnly, clamped, {}};
     effects.push_back(UsiEffectArmTimer{clamped});
     return effects;
 }
@@ -264,11 +272,9 @@ UsiEffects UsiProtocolMachine::beginStartup(int timeoutMs, bool probeOnly)
 UsiEffects UsiProtocolMachine::onLaunchFailed(UsiErrorKind kind, const QString& message)
 {
     UsiEffects effects;
-    m_lastErrorKind = kind;
-    m_state = UsiStateLaunchFailed{kind, message};
-    effects.push_back(UsiEffectArmTimer{0});
-    effects.push_back(UsiEffectStopProcess{});
-    effects.push_back(UsiEffectScheduleLaunchFailure{});
+    if (std::holds_alternative<UsiStateIdle>(m_state) || std::holds_alternative<UsiStateStartingProcess>(m_state)) {
+        enterLaunchFailed(kind, message, effects);
+    }
     return effects;
 }
 
@@ -293,7 +299,10 @@ UsiEffects UsiProtocolMachine::onProcessStarted()
     std::visit(Overloaded{
         [&](UsiStateStartingProcess& starting) {
             const int timeoutMs = starting.timeoutMs;
-            m_state = UsiStateHandshaking{UsiStateHandshaking::Step::WaitingUsiOk, starting.probeOnly, timeoutMs};
+            const bool probeOnly = starting.probeOnly;
+            UsiInitPending pending = std::move(starting.pending);
+            m_state = UsiStateHandshaking{UsiStateHandshaking::Step::WaitingUsiOk, probeOnly, timeoutMs,
+                                          std::move(pending)};
             effects.push_back(UsiEffectArmTimer{timeoutMs});
             effects.push_back(UsiEffectSendCommand{QStringLiteral("usi")});
         },
@@ -305,13 +314,13 @@ UsiEffects UsiProtocolMachine::onProcessStarted()
 UsiEffects UsiProtocolMachine::onProcessError(UsiErrorKind kind, const QString& message)
 {
     UsiEffects effects;
-    const bool ignore = std::visit(Overloaded{
-        [](const UsiStateIdle&) { return true; },
-        [](const UsiStateFailed&) { return true; },
-        [](const UsiStateLaunchFailed&) { return true; },
-        [](const auto&) { return false; },
+    std::visit(Overloaded{
+        [](const UsiStateIdle&) {},
+        [](const UsiStateFailed&) {},
+        [](const UsiStateLaunchFailed&) {},
+        [&](const UsiStateStartingProcess&) { enterLaunchFailed(kind, message, effects); },
+        [&](const auto&) { failTo(kind, message, effects); },
     }, m_state);
-    if (!ignore) failTo(kind, message, effects);
     return effects;
 }
 
@@ -333,40 +342,17 @@ UsiEffects UsiProtocolMachine::quit()
 UsiEffects UsiProtocolMachine::finishGame(GameOverResult result)
 {
     UsiEffects effects;
-    std::visit(Overloaded{
-        [&](const UsiStateSearching&) {
-            effects.push_back(UsiEffectSendCommand{QStringLiteral("stop")});
-            effects.push_back(UsiEffectEmitSearchDiscarded{});
-            effects.push_back(UsiEffectSendCommand{QStringLiteral("gameover ") + gameOverResultToString(result)});
-        },
-        [&](const UsiStateStoppingUser&) {
-            effects.push_back(UsiEffectEmitSearchDiscarded{});
-            effects.push_back(UsiEffectSendCommand{QStringLiteral("gameover ") + gameOverResultToString(result)});
-        },
-        [&](const UsiStateStoppingForNext&) {
-            effects.push_back(UsiEffectEmitSearchDiscarded{});
-            effects.push_back(UsiEffectSendCommand{QStringLiteral("gameover ") + gameOverResultToString(result)});
-        },
-        [&](const UsiStateStoppingCancel&) {
-            effects.push_back(UsiEffectEmitSearchDiscarded{});
-            effects.push_back(UsiEffectSendCommand{QStringLiteral("gameover ") + gameOverResultToString(result)});
-        },
-        [&](const UsiStateStoppingRecover&) {
-            effects.push_back(UsiEffectEmitSearchDiscarded{});
-            effects.push_back(UsiEffectSendCommand{QStringLiteral("gameover ") + gameOverResultToString(result)});
-        },
-        [&](const UsiStateReady&) {
-            effects.push_back(UsiEffectSendCommand{QStringLiteral("gameover ") + gameOverResultToString(result)});
-        },
-        [&](const UsiStateSyncing&) {
-            effects.push_back(UsiEffectSendCommand{QStringLiteral("gameover ") + gameOverResultToString(result)});
-        },
-        [](const UsiStateIdle&) {},
-        [](const UsiStateLaunchFailed&) {},
-        [](const UsiStateStartingProcess&) {},
-        [](const UsiStateHandshaking&) {},
-        [](const UsiStateFailed&) {},
-    }, m_state);
+    const QString gameOverCmd = QStringLiteral("gameover ") + gameOverResultToString(result);
+    if (std::holds_alternative<UsiStateSearching>(m_state)) {
+        effects.push_back(UsiEffectSendCommand{QStringLiteral("stop")});
+        effects.push_back(UsiEffectEmitSearchDiscarded{});
+        effects.push_back(UsiEffectSendCommand{gameOverCmd});
+    } else if (isSearching()) {
+        effects.push_back(UsiEffectEmitSearchDiscarded{});
+        effects.push_back(UsiEffectSendCommand{gameOverCmd});
+    } else if (isInitialized()) {
+        effects.push_back(UsiEffectSendCommand{gameOverCmd});
+    }
     m_state = UsiStateIdle{};
     effects.push_back(UsiEffectArmTimer{0});
     effects.push_back(UsiEffectStopProcess{});
@@ -377,17 +363,27 @@ UsiEffects UsiProtocolMachine::finishGame(GameOverResult result)
 // 探索・同期・キャンセル・復旧
 // ============================================================
 
-bool UsiProtocolMachine::requestSearch(const UsiSearchRequest& request, qint64 nowMs, UsiEffects& effects)
+bool UsiProtocolMachine::enqueueSearch(UsiQueuedSearch queued, qint64 nowMs, UsiEffects& effects)
 {
-    if (request.position.isEmpty()) {
-        qCWarning(lcEngine) << "search rejected: no position";
-        return false;
-    }
-    UsiQueuedSearch queued{request, false};
-
     return std::visit(Overloaded{
+        [&](UsiStateStartingProcess& s) {
+            s.pending.nextSearch = std::move(queued);
+            return true;
+        },
+        [&](UsiStateHandshaking& s) {
+            s.pending.nextSearch = std::move(queued);
+            return true;
+        },
         [&](UsiStateReady& s) {
-            startSearchFromReady(s.live, queued.request, false, nowMs, effects);
+            if (queued.deferredId == 0) {
+                startSearchFromReady(s.live, queued.request, queued.stopImmediately, nowMs, effects);
+                return true;
+            }
+            const quint64 token = ++m_nextPendingToken;
+            queued.token = token;
+            s.pendingToken = token;
+            s.pendingStop = queued.stopImmediately;
+            effects.push_back(UsiEffectStartQueuedSearch{std::move(queued)});
             return true;
         },
         [&](UsiStateSyncing& s) {
@@ -421,10 +417,34 @@ bool UsiProtocolMachine::requestSearch(const UsiSearchRequest& request, qint64 n
         },
         [](UsiStateIdle&) { return false; },
         [](UsiStateLaunchFailed&) { return false; },
-        [](UsiStateStartingProcess&) { return false; },
-        [](UsiStateHandshaking&) { return false; },
         [](UsiStateFailed&) { return false; },
     }, m_state);
+}
+
+bool UsiProtocolMachine::requestSearch(const UsiSearchRequest& request, qint64 nowMs, UsiEffects& effects)
+{
+    if (request.position.isEmpty()) {
+        qCWarning(lcEngine) << "search rejected: no position";
+        return false;
+    }
+    return enqueueSearch(UsiQueuedSearch{request, false, 0, 0}, nowMs, effects);
+}
+
+bool UsiProtocolMachine::requestDeferredSearch(quint64 deferredId, UsiEffects& effects)
+{
+    if (deferredId == 0) return false;
+    return enqueueSearch(UsiQueuedSearch{{}, false, deferredId, 0}, 0, effects);
+}
+
+std::optional<bool> UsiProtocolMachine::takePendingStart(quint64 token)
+{
+    if (token == 0) return std::nullopt;
+    auto* ready = std::get_if<UsiStateReady>(&m_state);
+    if (!ready || ready->pendingToken != token) return std::nullopt;
+    const bool stopImmediately = ready->pendingStop;
+    ready->pendingToken = 0;
+    ready->pendingStop = false;
+    return stopImmediately;
 }
 
 bool UsiProtocolMachine::startSearch(const UsiSearchRequest& request, bool stopImmediately,
@@ -441,29 +461,19 @@ UsiEffects UsiProtocolMachine::stop()
 {
     UsiEffects effects;
     std::visit(Overloaded{
-        [](UsiStateSyncing& s) {
-            if (s.nextSearch) s.nextSearch->stopImmediately = true;
-        },
-        [](UsiStateStoppingForNext& s) {
-            s.nextSearch.stopImmediately = true;
-        },
-        [](UsiStateStoppingRecover& s) {
-            if (s.nextSearch) s.nextSearch->stopImmediately = true;
-        },
+        [](UsiStateStartingProcess& s) { if (s.pending.nextSearch) s.pending.nextSearch->stopImmediately = true; },
+        [](UsiStateHandshaking& s) { if (s.pending.nextSearch) s.pending.nextSearch->stopImmediately = true; },
+        [](UsiStateReady& s) { if (s.pendingToken != 0) s.pendingStop = true; },
+        [](UsiStateSyncing& s) { if (s.nextSearch) s.nextSearch->stopImmediately = true; },
+        [](UsiStateStoppingForNext& s) { s.nextSearch.stopImmediately = true; },
+        [](UsiStateStoppingRecover& s) { if (s.nextSearch) s.nextSearch->stopImmediately = true; },
         [&](UsiStateSearching& s) {
             const int replyTimeoutMs = s.search.timedOutNotified ? 0 : s.search.replyTimeoutMs;
             m_state = UsiStateStoppingUser{s.live, std::move(s.search)};
             effects.push_back(UsiEffectSendCommand{QStringLiteral("stop")});
             effects.push_back(UsiEffectArmTimer{replyTimeoutMs});
         },
-        [](UsiStateIdle&) {},
-        [](UsiStateLaunchFailed&) {},
-        [](UsiStateStartingProcess&) {},
-        [](UsiStateHandshaking&) {},
-        [](UsiStateReady&) {},
-        [](UsiStateStoppingUser&) {},
-        [](UsiStateStoppingCancel&) {},
-        [](UsiStateFailed&) {},
+        [](auto&) {},
     }, m_state);
     return effects;
 }
@@ -472,6 +482,9 @@ UsiEffects UsiProtocolMachine::cancelSearch()
 {
     UsiEffects effects;
     std::visit(Overloaded{
+        [](UsiStateStartingProcess& s) { s.pending.nextSearch.reset(); },
+        [](UsiStateHandshaking& s) { s.pending.nextSearch.reset(); },
+        [](UsiStateReady& s) { s.pendingToken = 0; s.pendingStop = false; },
         [](UsiStateSyncing& s) { s.nextSearch.reset(); },
         [&](UsiStateSearching& s) {
             m_state = UsiStateStoppingCancel{s.live, std::move(s.search)};
@@ -488,13 +501,7 @@ UsiEffects UsiProtocolMachine::cancelSearch()
             m_state = UsiStateStoppingCancel{s.live, std::move(s.search)};
         },
         [](UsiStateStoppingRecover& s) { s.nextSearch.reset(); },
-        [](UsiStateIdle&) {},
-        [](UsiStateLaunchFailed&) {},
-        [](UsiStateStartingProcess&) {},
-        [](UsiStateHandshaking&) {},
-        [](UsiStateReady&) {},
-        [](UsiStateStoppingCancel&) {},
-        [](UsiStateFailed&) {},
+        [](auto&) {},
     }, m_state);
     return effects;
 }
@@ -506,54 +513,43 @@ UsiEffects UsiProtocolMachine::cancelCurrentOperation()
         [&](UsiStateLaunchFailed&) {
             m_state = UsiStateIdle{};
             effects.push_back(UsiEffectArmTimer{0});
-            effects.push_back(UsiEffectEmitSearchDiscarded{});
         },
         [&](UsiStateStartingProcess&) {
             m_state = UsiStateIdle{};
             effects.push_back(UsiEffectArmTimer{0});
             effects.push_back(UsiEffectStopProcess{});
-            effects.push_back(UsiEffectEmitSearchDiscarded{});
         },
         [&](UsiStateHandshaking&) {
             m_state = UsiStateIdle{};
             effects.push_back(UsiEffectArmTimer{0});
             effects.push_back(UsiEffectStopProcess{});
-            effects.push_back(UsiEffectEmitSearchDiscarded{});
         },
         [&](UsiStateSyncing& s) {
             UsiLiveContext live = s.live;
             ++live.staleReadyOk;
-            m_state = UsiStateReady{live};
+            m_state = UsiStateReady{live, 0, false};
             effects.push_back(UsiEffectArmTimer{0});
-            effects.push_back(UsiEffectEmitSearchDiscarded{});
         },
         [&](UsiStateSearching& s) {
             m_state = UsiStateStoppingCancel{s.live, std::move(s.search)};
             effects.push_back(UsiEffectSendCommand{QStringLiteral("stop")});
             effects.push_back(UsiEffectArmTimer{UsiSearchRequest::kStopReplyMs});
-            effects.push_back(UsiEffectEmitSearchDiscarded{});
         },
         [&](UsiStateStoppingUser& s) {
             m_state = UsiStateStoppingCancel{s.live, std::move(s.search)};
             effects.push_back(UsiEffectArmTimer{UsiSearchRequest::kStopReplyMs});
-            effects.push_back(UsiEffectEmitSearchDiscarded{});
         },
         [&](UsiStateStoppingForNext& s) {
             m_state = UsiStateStoppingCancel{s.live, std::move(s.search)};
-            effects.push_back(UsiEffectEmitSearchDiscarded{});
-        },
-        [&](UsiStateStoppingCancel&) {
-            effects.push_back(UsiEffectEmitSearchDiscarded{});
         },
         [&](UsiStateStoppingRecover& s) {
             m_state = UsiStateStoppingCancel{s.live, std::move(s.search)};
             effects.push_back(UsiEffectArmTimer{UsiSearchRequest::kStopReplyMs});
-            effects.push_back(UsiEffectEmitSearchDiscarded{});
         },
-        [&](UsiStateIdle&) { effects.push_back(UsiEffectEmitSearchDiscarded{}); },
-        [&](UsiStateReady&) { effects.push_back(UsiEffectEmitSearchDiscarded{}); },
-        [&](UsiStateFailed&) { effects.push_back(UsiEffectEmitSearchDiscarded{}); },
+        [](UsiStateReady& s) { s.pendingToken = 0; s.pendingStop = false; },
+        [](auto&) {},
     }, m_state);
+    effects.push_back(UsiEffectEmitSearchDiscarded{});
     return effects;
 }
 
@@ -578,6 +574,14 @@ UsiEffects UsiProtocolMachine::recoverAfterTimeout(int stopTimeoutMs, int readyT
     const int clampedStop = qMax(1, stopTimeoutMs);
     const int clampedReady = qMax(1, readyTimeoutMs);
 
+    const auto enterStoppingRecover = [&](UsiLiveContext live, UsiActiveSearch&& search,
+                                          bool sendStop, bool emitDiscarded) {
+        m_state = UsiStateStoppingRecover{live, std::move(search), std::nullopt, clampedReady, sendUsiNewGame};
+        if (sendStop) effects.push_back(UsiEffectSendCommand{QStringLiteral("stop")});
+        effects.push_back(UsiEffectArmTimer{clampedStop});
+        if (emitDiscarded) effects.push_back(UsiEffectEmitSearchDiscarded{});
+    };
+
     std::visit(Overloaded{
         [&](UsiStateReady& s) {
             m_state = UsiStateSyncing{s.live, clampedReady, std::nullopt};
@@ -585,37 +589,17 @@ UsiEffects UsiProtocolMachine::recoverAfterTimeout(int stopTimeoutMs, int readyT
             effects.push_back(UsiEffectSendCommand{QStringLiteral("isready")});
             effects.push_back(UsiEffectArmTimer{clampedReady});
         },
-        [&](UsiStateSearching& s) {
-            m_state = UsiStateStoppingRecover{s.live, std::move(s.search), std::nullopt, clampedReady, sendUsiNewGame};
-            effects.push_back(UsiEffectSendCommand{QStringLiteral("stop")});
-            effects.push_back(UsiEffectArmTimer{clampedStop});
-            effects.push_back(UsiEffectEmitSearchDiscarded{});
-        },
-        [&](UsiStateStoppingUser& s) {
-            m_state = UsiStateStoppingRecover{s.live, std::move(s.search), std::nullopt, clampedReady, sendUsiNewGame};
-            effects.push_back(UsiEffectArmTimer{clampedStop});
-            effects.push_back(UsiEffectEmitSearchDiscarded{});
-        },
-        [&](UsiStateStoppingForNext& s) {
-            m_state = UsiStateStoppingRecover{s.live, std::move(s.search), std::nullopt, clampedReady, sendUsiNewGame};
-            effects.push_back(UsiEffectArmTimer{clampedStop});
-        },
-        [&](UsiStateStoppingCancel& s) {
-            m_state = UsiStateStoppingRecover{s.live, std::move(s.search), std::nullopt, clampedReady, sendUsiNewGame};
-            effects.push_back(UsiEffectArmTimer{clampedStop});
-        },
+        [&](UsiStateSearching& s) { enterStoppingRecover(s.live, std::move(s.search), true, true); },
+        [&](UsiStateStoppingUser& s) { enterStoppingRecover(s.live, std::move(s.search), false, true); },
+        [&](UsiStateStoppingForNext& s) { enterStoppingRecover(s.live, std::move(s.search), false, false); },
+        [&](UsiStateStoppingCancel& s) { enterStoppingRecover(s.live, std::move(s.search), false, false); },
         [&](UsiStateStoppingRecover& s) {
             s.nextSearch.reset();
             s.recoveryReadyTimeoutMs = clampedReady;
             s.recoverySendUsiNewGame = sendUsiNewGame;
             effects.push_back(UsiEffectArmTimer{clampedStop});
         },
-        [&](UsiStateIdle&) { effects.push_back(UsiEffectScheduleRecoveryFailure{}); },
-        [&](UsiStateLaunchFailed&) { effects.push_back(UsiEffectScheduleRecoveryFailure{}); },
-        [&](UsiStateStartingProcess&) { effects.push_back(UsiEffectScheduleRecoveryFailure{}); },
-        [&](UsiStateHandshaking&) { effects.push_back(UsiEffectScheduleRecoveryFailure{}); },
-        [&](UsiStateSyncing&) { effects.push_back(UsiEffectScheduleRecoveryFailure{}); },
-        [&](UsiStateFailed&) { effects.push_back(UsiEffectScheduleRecoveryFailure{}); },
+        [&](auto&) { effects.push_back(UsiEffectScheduleRecoveryFailure{}); },
     }, m_state);
     return effects;
 }
@@ -623,8 +607,11 @@ UsiEffects UsiProtocolMachine::recoverAfterTimeout(int stopTimeoutMs, int readyT
 UsiEffects UsiProtocolMachine::sendSetOption(const QString& name, const QString& value)
 {
     UsiEffects effects;
-    if (!isInitialized()) return effects;
-    if (const auto cmd = formatSetOption(name, value)) {
+    const auto cmd = formatSetOption(name, value);
+    if (!cmd) return effects;
+    if (UsiInitPending* pending = initPendingOf(m_state)) {
+        pending->commands.append(*cmd);
+    } else if (isInitialized()) {
         effects.push_back(UsiEffectSendCommand{*cmd});
     }
     return effects;
@@ -633,7 +620,9 @@ UsiEffects UsiProtocolMachine::sendSetOption(const QString& name, const QString&
 UsiEffects UsiProtocolMachine::sendConsoleCommand(const QString& command)
 {
     UsiEffects effects;
-    if (isInitialized()) {
+    if (UsiInitPending* pending = initPendingOf(m_state)) {
+        pending->commands.append(command);
+    } else if (isInitialized()) {
         effects.push_back(UsiEffectSendCommand{command});
     }
     return effects;
@@ -775,17 +764,56 @@ void UsiProtocolMachine::handleReadyOk(UsiEffects& effects)
         [&](UsiStateSyncing& syncing) {
             const UsiLiveContext live = syncing.live;
             std::optional<UsiQueuedSearch> next = std::move(syncing.nextSearch);
-            m_state = UsiStateReady{live};
+            m_state = makeReadyState(live, next);
             effects.push_back(UsiEffectArmTimer{0});
             effects.push_back(UsiEffectEmitRecoveryFinished{true});
             if (next) effects.push_back(UsiEffectStartQueuedSearch{std::move(*next)});
         },
         [&](UsiStateHandshaking& hs) {
             if (hs.step != UsiStateHandshaking::Step::WaitingReadyOk) return;
-            m_state = UsiStateReady{};
+            UsiInitPending pending = std::move(hs.pending);
+            m_state = makeReadyState(UsiLiveContext{}, pending.nextSearch);
             effects.push_back(UsiEffectArmTimer{0});
             effects.push_back(UsiEffectSendCommand{QStringLiteral("usinewgame")});
+            for (QString& cmd : pending.commands) {
+                effects.push_back(UsiEffectSendCommand{std::move(cmd)});
+            }
             effects.push_back(UsiEffectEmitReady{});
+            if (pending.nextSearch) {
+                effects.push_back(UsiEffectStartQueuedSearch{std::move(*pending.nextSearch)});
+            }
+        },
+        [](auto&) {},
+    }, m_state);
+}
+
+void UsiProtocolMachine::finishDiscardedSearch(UsiEffects& effects)
+{
+    std::visit(Overloaded{
+        [&](UsiStateStoppingForNext& s) {
+            const UsiLiveContext live = s.live;
+            std::optional<UsiQueuedSearch> next(std::move(s.nextSearch));
+            m_state = makeReadyState(live, next);
+            effects.push_back(UsiEffectArmTimer{0});
+            effects.push_back(UsiEffectEmitSearchEnded{});
+            effects.push_back(UsiEffectStartQueuedSearch{std::move(*next)});
+        },
+        [&](UsiStateStoppingCancel& s) {
+            const UsiLiveContext live = s.live;
+            m_state = UsiStateReady{live, 0, false};
+            effects.push_back(UsiEffectArmTimer{0});
+            effects.push_back(UsiEffectEmitSearchEnded{});
+        },
+        [&](UsiStateStoppingRecover& s) {
+            const UsiLiveContext live = s.live;
+            const int readyMs = s.recoveryReadyTimeoutMs;
+            const bool sendNewGame = s.recoverySendUsiNewGame;
+            std::optional<UsiQueuedSearch> next = std::move(s.nextSearch);
+            m_state = UsiStateSyncing{live, readyMs, std::move(next)};
+            if (sendNewGame) effects.push_back(UsiEffectSendCommand{QStringLiteral("usinewgame")});
+            effects.push_back(UsiEffectSendCommand{QStringLiteral("isready")});
+            effects.push_back(UsiEffectArmTimer{readyMs});
+            effects.push_back(UsiEffectEmitSearchEnded{});
         },
         [](auto&) {},
     }, m_state);
@@ -809,51 +837,22 @@ void UsiProtocolMachine::handleBestMove(const QString& line, qint64 nowMs, UsiEf
         result.pondering = active.mode == UsiSearchMode::Ponder;
 
         // State-First: 状態とタイマーを確定させてからシグナルエフェクトを積む
-        m_state = UsiStateReady{live};
+        m_state = UsiStateReady{live, 0, false};
         effects.push_back(UsiEffectArmTimer{0});
         effects.push_back(UsiEffectEmitBestMove{std::move(result)});
         effects.push_back(UsiEffectEmitSearchEnded{});
     };
 
-    std::visit(Overloaded{
-        [&](UsiStateSearching& s) {
-            deliverResult(s.live, s.search, false);
-        },
-        [&](UsiStateStoppingUser& s) {
-            deliverResult(s.live, s.search, true);
-        },
-        [&](UsiStateStoppingForNext& s) {
-            qCDebug(lcEngine) << "[drop-bestmove] (cancelled search)" << line;
-            const UsiLiveContext live = s.live;
-            UsiQueuedSearch next = std::move(s.nextSearch);
-            m_state = UsiStateReady{live};
-            effects.push_back(UsiEffectArmTimer{0});
-            effects.push_back(UsiEffectEmitSearchEnded{});
-            effects.push_back(UsiEffectStartQueuedSearch{std::move(next)});
-        },
-        [&](UsiStateStoppingCancel& s) {
-            qCDebug(lcEngine) << "[drop-bestmove] (cancelled search)" << line;
-            const UsiLiveContext live = s.live;
-            m_state = UsiStateReady{live};
-            effects.push_back(UsiEffectArmTimer{0});
-            effects.push_back(UsiEffectEmitSearchEnded{});
-        },
-        [&](UsiStateStoppingRecover& s) {
-            qCDebug(lcEngine) << "[drop-bestmove] (cancelled search)" << line;
-            const UsiLiveContext live = s.live;
-            const int readyMs = s.recoveryReadyTimeoutMs;
-            const bool sendNewGame = s.recoverySendUsiNewGame;
-            std::optional<UsiQueuedSearch> next = std::move(s.nextSearch);
-            m_state = UsiStateSyncing{live, readyMs, std::move(next)};
-            if (sendNewGame) effects.push_back(UsiEffectSendCommand{QStringLiteral("usinewgame")});
-            effects.push_back(UsiEffectSendCommand{QStringLiteral("isready")});
-            effects.push_back(UsiEffectArmTimer{readyMs});
-            effects.push_back(UsiEffectEmitSearchEnded{});
-        },
-        [&](auto&) {
-            qCDebug(lcEngine) << "[ignore-bestmove] (not searching)" << line;
-        },
-    }, m_state);
+    if (auto* s = std::get_if<UsiStateSearching>(&m_state)) {
+        deliverResult(s->live, s->search, false);
+    } else if (auto* u = std::get_if<UsiStateStoppingUser>(&m_state)) {
+        deliverResult(u->live, u->search, true);
+    } else if (isSearching()) {
+        qCDebug(lcEngine) << "[drop-bestmove] (cancelled search)" << line;
+        finishDiscardedSearch(effects);
+    } else {
+        qCDebug(lcEngine) << "[ignore-bestmove] (not searching)" << line;
+    }
 }
 
 void UsiProtocolMachine::handleCheckmate(const UsiCheckmate& checkmate, UsiEffects& effects)
@@ -861,51 +860,22 @@ void UsiProtocolMachine::handleCheckmate(const UsiCheckmate& checkmate, UsiEffec
     const auto deliverResult = [&](UsiLiveContext live, bool stopped) {
         UsiCheckmate result = checkmate;
         result.stopped = stopped;
-        m_state = UsiStateReady{live};
+        m_state = UsiStateReady{live, 0, false};
         effects.push_back(UsiEffectArmTimer{0});
         effects.push_back(UsiEffectEmitCheckmate{std::move(result)});
         effects.push_back(UsiEffectEmitSearchEnded{});
     };
 
-    std::visit(Overloaded{
-        [&](UsiStateSearching& s) {
-            deliverResult(s.live, false);
-        },
-        [&](UsiStateStoppingUser& s) {
-            deliverResult(s.live, true);
-        },
-        [&](UsiStateStoppingForNext& s) {
-            qCDebug(lcEngine) << "[drop-checkmate] (cancelled search)";
-            const UsiLiveContext live = s.live;
-            UsiQueuedSearch next = std::move(s.nextSearch);
-            m_state = UsiStateReady{live};
-            effects.push_back(UsiEffectArmTimer{0});
-            effects.push_back(UsiEffectEmitSearchEnded{});
-            effects.push_back(UsiEffectStartQueuedSearch{std::move(next)});
-        },
-        [&](UsiStateStoppingCancel& s) {
-            qCDebug(lcEngine) << "[drop-checkmate] (cancelled search)";
-            const UsiLiveContext live = s.live;
-            m_state = UsiStateReady{live};
-            effects.push_back(UsiEffectArmTimer{0});
-            effects.push_back(UsiEffectEmitSearchEnded{});
-        },
-        [&](UsiStateStoppingRecover& s) {
-            qCDebug(lcEngine) << "[drop-checkmate] (cancelled search)";
-            const UsiLiveContext live = s.live;
-            const int readyMs = s.recoveryReadyTimeoutMs;
-            const bool sendNewGame = s.recoverySendUsiNewGame;
-            std::optional<UsiQueuedSearch> next = std::move(s.nextSearch);
-            m_state = UsiStateSyncing{live, readyMs, std::move(next)};
-            if (sendNewGame) effects.push_back(UsiEffectSendCommand{QStringLiteral("usinewgame")});
-            effects.push_back(UsiEffectSendCommand{QStringLiteral("isready")});
-            effects.push_back(UsiEffectArmTimer{readyMs});
-            effects.push_back(UsiEffectEmitSearchEnded{});
-        },
-        [](auto&) {
-            qCDebug(lcEngine) << "[ignore-checkmate] (not searching)";
-        },
-    }, m_state);
+    if (auto* s = std::get_if<UsiStateSearching>(&m_state)) {
+        deliverResult(s->live, false);
+    } else if (auto* u = std::get_if<UsiStateStoppingUser>(&m_state)) {
+        deliverResult(u->live, true);
+    } else if (isSearching()) {
+        qCDebug(lcEngine) << "[drop-checkmate] (cancelled search)";
+        finishDiscardedSearch(effects);
+    } else {
+        qCDebug(lcEngine) << "[ignore-checkmate] (not searching)";
+    }
 }
 
 void UsiProtocolMachine::handleInfo(UsiInfo&& info, UsiEffects& effects)
@@ -926,13 +896,19 @@ void UsiProtocolMachine::handleInfo(UsiInfo&& info, UsiEffects& effects)
 UsiEffects UsiProtocolMachine::onPhaseTimerFired(const QString& currentEnginePath)
 {
     UsiEffects effects;
+    const auto failStopTimeout = [&]() {
+        // ソフト復旧中の stop タイムアウトもプロセスを止めてゾンビ Stopping を残さない
+        failTo(UsiErrorKind::StopTimeout,
+               QCoreApplication::translate("Usi", "Timeout waiting for bestmove."),
+               effects);
+    };
     std::visit(Overloaded{
         [&](UsiStateStartingProcess&) {
             failTo(UsiErrorKind::StartTimeout,
                    QCoreApplication::translate("Usi", "Failed to start engine: %1").arg(QFileInfo(currentEnginePath).fileName()),
                    effects);
         },
-        [&](const UsiStateHandshaking& hs) {
+        [&](UsiStateHandshaking& hs) {
             const bool waitingUsiOk = hs.step == UsiStateHandshaking::Step::WaitingUsiOk;
             failTo(UsiErrorKind::HandshakeTimeout,
                    waitingUsiOk ? QCoreApplication::translate("UsiProtocolMachine", "Timeout waiting for usiok")
@@ -942,7 +918,7 @@ UsiEffects UsiProtocolMachine::onPhaseTimerFired(const QString& currentEnginePat
         [&](UsiStateSyncing& syncing) {
             UsiLiveContext live = syncing.live;
             ++live.staleReadyOk;
-            m_state = UsiStateReady{live};
+            m_state = UsiStateReady{live, 0, false};
             effects.push_back(UsiEffectArmTimer{0});
             effects.push_back(UsiEffectEmitRecoveryFinished{false});
         },
@@ -964,26 +940,10 @@ UsiEffects UsiProtocolMachine::onPhaseTimerFired(const QString& currentEnginePat
                 effects.push_back(UsiEffectEmitSearchTimedOut{});
             }
         },
-        [&](UsiStateStoppingForNext&) {
-            failTo(UsiErrorKind::StopTimeout,
-                   QCoreApplication::translate("Usi", "Timeout waiting for bestmove."),
-                   effects);
-        },
-        [&](UsiStateStoppingCancel&) {
-            failTo(UsiErrorKind::StopTimeout,
-                   QCoreApplication::translate("Usi", "Timeout waiting for bestmove."),
-                   effects);
-        },
-        [&](UsiStateStoppingRecover&) {
-            // ソフト復旧中の stop タイムアウトもプロセスを止めてゾンビ Stopping を残さない
-            failTo(UsiErrorKind::StopTimeout,
-                   QCoreApplication::translate("Usi", "Timeout waiting for bestmove."),
-                   effects);
-        },
-        [](UsiStateIdle&) {},
-        [](UsiStateLaunchFailed&) {},
-        [](UsiStateReady&) {},
-        [](UsiStateFailed&) {},
+        [&](UsiStateStoppingForNext&) { failStopTimeout(); },
+        [&](UsiStateStoppingCancel&) { failStopTimeout(); },
+        [&](UsiStateStoppingRecover&) { failStopTimeout(); },
+        [](auto&) {},
     }, m_state);
     return effects;
 }

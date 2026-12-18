@@ -453,12 +453,13 @@ private slots:
         cache.setVerifiedCollection(contents, parsed);
         // 探索に進むと必ず起動失敗するパスで、結果の再利用を確認する。
         const auto engine = data.filePath(QStringLiteral("missing-engine"));
-        TsumeAnalysisService::Slot slot;
-        slot.configure(engine, &cache);
+        TsumeAnalysisService service;
+        service.configure(engine, &cache);
         QList<TsumeEvaluation> results;
         const auto onResult = [&results](const TsumeEvaluation& r) { results.append(r); };
         const auto& problem = parsed.problems.first();
-        slot.evaluate(problem.sfen, 100, true, onResult);
+        auto handle = service.submitHandled(problem.sfen, 100, TsumeEvaluation::DetailLevel::FullLine,
+                                            TsumeAnalysisService::Priority::Interactive, onResult);
         QVERIFY(results.isEmpty()); // キャッシュも非同期で配信する。
         QTRY_COMPARE(results.size(), 1);
         QCOMPARE(results.takeFirst().plies, 13);
@@ -480,14 +481,15 @@ private slots:
         QVERIFY(session.start(problem.sfen));
         QTRY_COMPARE(session.state(), TsumeGameSession::State::Ready);
         QCOMPARE(repo.progress(id).attempts, 2);
-        cache.removeCached(id, slot.engineKey());
-        QVERIFY(!cache.validatedCached(id, slot.engineKey(), true));
-        slot.evaluate(problem.sfen, 100, true, onResult);
+        cache.removeCached(id, service.engineKey());
+        QVERIFY(!cache.validatedCached(id, service.engineKey(), true));
+        handle = service.submitHandled(problem.sfen, 100, TsumeEvaluation::DetailLevel::FullLine,
+                                       TsumeAnalysisService::Priority::Interactive, onResult);
         QTRY_COMPARE(results.size(), 1);
         QCOMPARE(results.takeFirst().status, TsumeEvaluation::Status::Unknown);
         // 明示的な再判定後に得た結果は、通常のエンジン別キャッシュとして再利用する。
-        cache.cache(id, slot.engineKey(), {TsumeEvaluation::Status::Mate, 13, problem.referenceMoves, {}});
-        QVERIFY(cache.validatedCached(id, slot.engineKey(), true));
+        cache.cache(id, service.engineKey(), {TsumeEvaluation::Status::Mate, 13, problem.referenceMoves, {}});
+        QVERIFY(cache.validatedCached(id, service.engineKey(), true));
     }
     void validatedCacheInvalidation()
     {
@@ -557,11 +559,13 @@ private slots:
     {
         QFETCH(QByteArray, mode);
         qputenv("SHOGI_TEST_MATE_MODE", mode);
-        TsumeAnalysisService::Slot slot;
-        slot.configure(QStringLiteral(MOCK_MATE_EXECUTABLE), nullptr);
+        TsumeAnalysisService service;
+        service.configure(QStringLiteral(MOCK_MATE_EXECUTABLE), nullptr);
         QList<TsumeEvaluation> results;
-        slot.evaluate(QStringLiteral("8k/6G2/7G1/9/9/9/9/9/9 b R 1"), 100, false,
-                      [&results](const TsumeEvaluation& r) { results.append(r); });
+        auto handle = service.submitHandled(
+            QStringLiteral("8k/6G2/7G1/9/9/9/9/9/9 b R 1"), 100, TsumeEvaluation::DetailLevel::LengthOnly,
+            TsumeAnalysisService::Priority::Interactive,
+            [&results](const TsumeEvaluation& r) { results.append(r); });
         QTRY_COMPARE(results.size(), 1);
         const auto result = results.first();
         QCOMPARE(result.status, TsumeEvaluation::Status::Unknown);
@@ -597,11 +601,13 @@ private slots:
         // KomoringHeights 1.1.0 は、複数スレッドのまま続けて問い合わせると同じ局面への答えが変わる
         qputenv("SHOGI_TEST_EXPECT_THREADS", "1");
         qputenv("SHOGI_TEST_EXPECT_HASH", "1024");
-        TsumeAnalysisService::Slot slot;
-        slot.configure(QStringLiteral(MOCK_MATE_EXECUTABLE), nullptr);
+        TsumeAnalysisService service;
+        service.configure(QStringLiteral(MOCK_MATE_EXECUTABLE), nullptr);
         QList<TsumeEvaluation> results;
-        slot.evaluate(QStringLiteral("8k/6G2/7G1/9/9/9/9/9/9 b R 1"), 5000, false,
-                      [&results](const TsumeEvaluation& r) { results.append(r); });
+        auto handle = service.submitHandled(
+            QStringLiteral("8k/6G2/7G1/9/9/9/9/9/9 b R 1"), 5000, TsumeEvaluation::DetailLevel::LengthOnly,
+            TsumeAnalysisService::Priority::Interactive,
+            [&results](const TsumeEvaluation& r) { results.append(r); });
         QTRY_COMPARE_WITH_TIMEOUT(results.size(), 1, 10000);
         const auto result = results.first();
         QCOMPARE(result.status, TsumeEvaluation::Status::Mate);
@@ -633,32 +639,38 @@ private slots:
     }
     void externalCancellationAndCacheValidation()
     {
-        TsumeAnalysisService::Slot slot;
+        TsumeAnalysisService service;
         QTemporaryDir data;
         TsumeEvaluationCache cache(data.path());
         QVERIFY(cache.open());
         const QString sfen = QStringLiteral("8k/6G2/7G1/9/9/9/9/9/9 b R 1");
-        slot.configure(QStringLiteral(MOCK_MATE_EXECUTABLE), &cache);
+        service.configure(QStringLiteral(MOCK_MATE_EXECUTABLE), &cache);
         const auto id = TsumeCollection::positionId(sfen);
-        cache.cache(id, slot.engineKey(), {TsumeEvaluation::Status::Mate, 1, {QStringLiteral("R*9i")}, {}});
+        cache.cache(id, service.engineKey(), {TsumeEvaluation::Status::Mate, 1, {QStringLiteral("R*9i")}, {}});
         QList<TsumeEvaluation> results;
         const auto onResult = [&results](const TsumeEvaluation& r) { results.append(r); };
-        slot.evaluate(sfen, 3000, false, onResult);
+        auto handle = service.submitHandled(sfen, 3000, TsumeEvaluation::DetailLevel::LengthOnly,
+                                            TsumeAnalysisService::Priority::Interactive, onResult);
         QTRY_COMPARE(results.size(), 1);
         auto result = results.takeFirst();
         QCOMPARE(result.status, TsumeEvaluation::Status::Mate);
         QVERIFY(TsumeCollection::validMateLine(sfen, result.pv)); // 壊れたキャッシュを再検証
-        slot.evaluate(sfen, 3000, false, onResult);
-        slot.cancel(); // キャッシュの非同期配信も取り消す
+        handle = service.submitHandled(sfen, 3000, TsumeEvaluation::DetailLevel::LengthOnly,
+                                       TsumeAnalysisService::Priority::Interactive, onResult);
+        handle.cancel(); // キャッシュの非同期配信も取り消す
         QTest::qWait(20);
         QVERIFY(results.isEmpty());
-        cache.removeCached(id, slot.engineKey());
+        service.cancelAll(); // 環境変数 slow を反映した新規プロセスを起動させる
+        cache.removeCached(id, service.engineKey());
         qputenv("SHOGI_TEST_MATE_MODE", "slow");
-        slot.evaluate(sfen, 3000, false, onResult);
+        handle = service.submitHandled(sfen, 3000, TsumeEvaluation::DetailLevel::LengthOnly,
+                                       TsumeAnalysisService::Priority::Interactive, onResult);
         QTest::qWait(50);
-        slot.cancel();
+        handle.cancel();
+        service.cancelAll();
         qunsetenv("SHOGI_TEST_MATE_MODE");
-        slot.evaluate(sfen, 3000, false, onResult);
+        handle = service.submitHandled(sfen, 3000, TsumeEvaluation::DetailLevel::LengthOnly,
+                                       TsumeAnalysisService::Priority::Interactive, onResult);
         QTRY_COMPARE(results.size(), 1);
         QCOMPARE(results.first().status, TsumeEvaluation::Status::Mate);
         QTest::qWait(2100);
@@ -707,10 +719,13 @@ private slots:
         // 判定器が返した手順の上の手は応手を問い合わせないので、手順にない別解（金打ちと飛車打ちの
         // どちらでも5手で詰む問題）で応手の判定を起こす。
         const auto& problem = problems[1];
-        TsumeAnalysisService::Slot slot;
-        slot.configure(QStringLiteral(MOCK_MATE_EXECUTABLE), nullptr);
+        TsumeAnalysisService service;
+        service.configure(QStringLiteral(MOCK_MATE_EXECUTABLE), nullptr);
         QList<TsumeEvaluation> lines;
-        slot.evaluate(problem.sfen, 10000, true, [&lines](const TsumeEvaluation& r) { lines.append(r); });
+        auto handle = service.submitHandled(
+            problem.sfen, 10000, TsumeEvaluation::DetailLevel::FullLine,
+            TsumeAnalysisService::Priority::Interactive,
+            [&lines](const TsumeEvaluation& r) { lines.append(r); });
         QTRY_COMPARE_WITH_TIMEOUT(lines.size(), 1, 15000);
         const QString known = lines.first().pv.value(0);
         QVERIFY(known == QStringLiteral("G*9g") || known == QStringLiteral("R*9g"));
@@ -1061,20 +1076,20 @@ private slots:
             QVERIFY(extKey1.startsWith(QStringLiteral("komoring-minlength-infinite-alllegal-rootor-v1:")));
         }
 
-        // 共有サービス上の2つの解析スロット: 片方をキャンセルしても他方の結果が正しく届くこと
+        // 共有サービス上の2つのハンドル: 片方をキャンセルしても他方の結果が正しく届くこと
         TsumeAnalysisService shared;
         shared.configure({}, nullptr);
-        TsumeAnalysisService::Slot a1(&shared);
-        TsumeAnalysisService::Slot a2(&shared);
         QList<TsumeEvaluation> res1List;
         QList<TsumeEvaluation> res2List;
-        a1.evaluate(problems[0].sfen, 5000, TsumeEvaluation::DetailLevel::LengthOnly,
-                    TsumeAnalysisService::Priority::Background,
-                    [&res1List](const TsumeEvaluation& r) { res1List.append(r); });
-        a2.evaluate(problems[1].sfen, 5000, TsumeEvaluation::DetailLevel::FullLine,
-                    TsumeAnalysisService::Priority::Interactive,
-                    [&res2List](const TsumeEvaluation& r) { res2List.append(r); });
-        a1.cancel();
+        auto h1 = shared.submitHandled(
+            problems[0].sfen, 5000, TsumeEvaluation::DetailLevel::LengthOnly,
+            TsumeAnalysisService::Priority::Background,
+            [&res1List](const TsumeEvaluation& r) { res1List.append(r); });
+        auto h2 = shared.submitHandled(
+            problems[1].sfen, 5000, TsumeEvaluation::DetailLevel::FullLine,
+            TsumeAnalysisService::Priority::Interactive,
+            [&res2List](const TsumeEvaluation& r) { res2List.append(r); });
+        h1.cancel();
         QTRY_COMPARE_WITH_TIMEOUT(res2List.size(), 1, 10000);
         QCOMPARE(res1List.size(), 0);
         const auto res2 = res2List.first();

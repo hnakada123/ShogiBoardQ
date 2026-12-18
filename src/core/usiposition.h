@@ -98,6 +98,8 @@ public:
 
     /// この局面から1手指した局面（指せなければ nullopt）
     std::optional<UsiPosition> withMove(const UsiMove& move) const;
+    /// この局面をインプレースで1手進める（指せなければ false。連続更新時の O(N^2) コピーを避ける）
+    bool applyMove(const UsiMove& move) { return advance(move); }
 
     /// エンジンに送る position コマンド（空なら空文字）
     QString command() const;

@@ -7,25 +7,21 @@ TsumeHint::TsumeHint(QObject* parent)
 
 TsumeHint::TsumeHint(TsumeAnalysisService* sharedService, QObject* parent)
     : QObject(parent)
-    , m_slot(sharedService)
+    , m_ownedService(sharedService ? nullptr : new TsumeAnalysisService(this))
+    , m_service(sharedService ? sharedService : m_ownedService)
 {
-}
-
-void TsumeHint::setSharedService(TsumeAnalysisService* sharedService)
-{
-    clear();
-    m_slot.setSharedService(sharedService);
 }
 
 void TsumeHint::configure(const QString& enginePath, TsumeEvaluationCache* cache)
 {
     clear();
-    m_slot.configure(enginePath, cache);
+    if (m_ownedService) m_ownedService->configure(enginePath, cache);
 }
 
 void TsumeHint::request(const QString& sfen, const std::optional<QString>& known, int milliseconds)
 {
-    m_slot.cancel();
+    m_handle.cancel();
+    if (m_ownedService) m_ownedService->cancelAll();
     m_move.clear();
     m_detail.clear();
     if (known && !known->isEmpty()) {
@@ -35,14 +31,21 @@ void TsumeHint::request(const QString& sfen, const std::optional<QString>& known
     }
     setState(State::Searching);
     // 1手目だけあればよいので FirstMove 詳細度・Hint 優先度で要求する
-    m_slot.evaluate(sfen, milliseconds, TsumeEvaluation::DetailLevel::FirstMove,
-                    TsumeAnalysisService::Priority::Hint,
-                    [this](const TsumeEvaluation& result) { evaluated(result); });
+    if (m_service) {
+        m_handle = m_service->submitHandled(
+            sfen, milliseconds, TsumeEvaluation::DetailLevel::FirstMove,
+            TsumeAnalysisService::Priority::Hint,
+            [this](const TsumeEvaluation& result) {
+                m_handle.detach();
+                evaluated(result);
+            });
+    }
 }
 
 void TsumeHint::clear()
 {
-    m_slot.cancel();
+    m_handle.cancel();
+    if (m_ownedService) m_ownedService->cancelAll();
     m_move.clear();
     m_detail.clear();
     if (m_state != State::Idle) setState(State::Idle);

@@ -959,6 +959,87 @@ private slots:
         QVERIFY(commandsIn(machine.sendSetOption(QStringLiteral("USI_Hash"), QStringLiteral("16\nquit"))).isEmpty());
         QVERIFY(commandsIn(machine.sendSetOption(QStringLiteral("USI_Hash"), QStringLiteral("16") + QChar(u'\0'))).isEmpty());
     }
+
+    /// 初期化中の setoption/consoleCommand は FIFO 順で状態機械が保持し、Ready 時のトークンで再入を防御する
+    void initPendingCommandsPreserveOrderAndTokenGuardsReentry()
+    {
+        UsiProtocolMachine machine;
+        machine.beginStartup(5000, false);
+        QVERIFY(machine.sendSetOption(QStringLiteral("MultiPV"), QStringLiteral("2")).empty());
+        QVERIFY(machine.sendConsoleCommand(QStringLiteral("d")).empty());
+        machine.onProcessStarted();
+        QVERIFY(machine.sendSetOption(QStringLiteral("USI_Hash"), QStringLiteral("64")).empty());
+
+        UsiEffects reqE;
+        QVERIFY(machine.requestSearch(infiniteSearch("position startpos"), 0, reqE));
+        QVERIFY(reqE.empty());
+
+        machine.onLineReceived(QStringLiteral("usiok"), 10);
+        const UsiEffects readyE = machine.onLineReceived(QStringLiteral("readyok"), 20);
+        QCOMPARE(commandsIn(readyE), QStringList({QStringLiteral("usinewgame"),
+                                                  QStringLiteral("setoption name MultiPV value 2"),
+                                                  QStringLiteral("d"),
+                                                  QStringLiteral("setoption name USI_Hash value 64")}));
+        QCOMPARE(countEffect<UsiEffectEmitReady>(readyE), 1);
+        const auto* queued = firstEffect<UsiEffectStartQueuedSearch>(readyE);
+        QVERIFY(queued);
+        QVERIFY(queued->queued.token != 0);
+
+        // ready() スロット内での stop() 再入が pendingStop に反映される
+        QVERIFY(machine.stop().empty());
+        const std::optional<bool> stopFlag = machine.takePendingStart(queued->queued.token);
+        QVERIFY(stopFlag.has_value());
+        QVERIFY(*stopFlag);
+        // 二重消費は拒否される
+        QVERIFY(!machine.takePendingStart(queued->queued.token).has_value());
+
+        // cancelSearch() 再入は開始予定トークンを無効化する
+        UsiEffects defE;
+        QVERIFY(machine.requestDeferredSearch(42, defE));
+        const auto* defQueued = firstEffect<UsiEffectStartQueuedSearch>(defE);
+        QVERIFY(defQueued);
+        QVERIFY(machine.cancelSearch().empty());
+        QVERIFY(!machine.takePendingStart(defQueued->queued.token).has_value());
+    }
+
+    /// StartingProcess 中のプロセスエラーは同期 EmitError ではなく LaunchFailed へ遅延遷移し、重複通知しない
+    void startingProcessErrorDefersToLaunchFailed()
+    {
+        UsiProtocolMachine machine;
+        machine.beginStartup(5000, false);
+        const UsiEffects e1 = machine.onProcessError(UsiErrorKind::LaunchFailed, QStringLiteral("missing"));
+        QVERIFY(std::holds_alternative<UsiStateLaunchFailed>(machine.state()));
+        QCOMPARE(countEffect<UsiEffectEmitError>(e1), 0);
+        QCOMPARE(countEffect<UsiEffectScheduleLaunchFailure>(e1), 1);
+        // 既に LaunchFailed なら onLaunchFailed は no-op
+        QVERIFY(machine.onLaunchFailed(UsiErrorKind::LaunchFailed, QStringLiteral("fallback")).empty());
+
+        const UsiEffects e2 = machine.deliverLaunchFailure();
+        QCOMPARE(countEffect<UsiEffectEmitError>(e2), 1);
+        QCOMPARE(firstEffect<UsiEffectEmitError>(e2)->message, QStringLiteral("missing"));
+        QVERIFY(std::holds_alternative<UsiStateFailed>(machine.state()));
+    }
+
+    /// searchDeferred() は初期化完了直後に最新依頼を解決し、初期化中の stop() 要求も引き継ぐ
+    void sessionSearchDeferredResolvesOnReadyAndHonorsStop()
+    {
+        qputenv("SBQ_MATCH_REPLY_DELAY_MS", "5000");
+        UsiEngineSession session;
+        session.startAsync(mockEngine(), QStringLiteral("SessionTest"));
+        QVERIFY(session.isInitializing());
+        QSignalSpy bestmove(&session, &UsiEngineSession::bestMoveReceived);
+        int resolveCount = 0;
+        QVERIFY(session.searchDeferred([&resolveCount]() -> std::optional<UsiSearchRequest> {
+            ++resolveCount;
+            return infiniteSearch("position startpos");
+        }));
+        QCOMPARE(resolveCount, 0);
+        session.stop();
+        QTRY_COMPARE_WITH_TIMEOUT(bestmove.count(), 1, 5000);
+        qunsetenv("SBQ_MATCH_REPLY_DELAY_MS");
+        QCOMPARE(resolveCount, 1);
+        QVERIFY(bestAt(bestmove, 0).stopped);
+    }
 };
 
 QTEST_MAIN(TestUsiProtocolHandler)

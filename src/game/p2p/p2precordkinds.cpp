@@ -73,10 +73,10 @@ CborValue ending(Settlement settlement)
 
 bool needsImmediateSync(const CborValue& record)
 {
-    const std::vector<CborValue>& items = record.items();
-    const bool receivedControl = record.isArray() && items.size() == 3 && items.at(0).isText()
-                                 && items.at(0).data() == kControl && items.at(1).isUInt() && items.at(1).toUInt() == 0;
-    return !receivedControl;
+    CborCursor c(record, nullptr, 3);
+    const bool isReceivedControl = c.expectText(kControl) && c.nextUInt(0) == 0;
+    (void)c.nextItem();
+    return !(isReceivedControl && c.ok());
 }
 
 std::optional<JournalReplay> replay(const std::vector<CborValue>& records)
@@ -87,27 +87,43 @@ std::optional<JournalReplay> replay(const std::vector<CborValue>& records)
     for (const CborValue& record : records) {
         if (!record.isArray() || record.items().empty() || !record.items()[0].isText()) continue;
         const QByteArray& kind = record.items()[0].data();
-        const std::vector<CborValue>& items = record.items();
-        if (kind == kStart && (items.size() == 5 || items.size() == 6)) {
-            const std::optional<StartAgreement> agreement = StartAgreement::fromCbor(items[1]);
-            const std::optional<TimeControlTerms> terms = TimeControlTerms::fromCbor(items[2]);
+        const std::size_t size = record.items().size();
+        if (kind == kStart && (size == 5 || size == 6)) {
+            CborCursor c(record, nullptr, size);
+            c.expectText(kStart);
+            const std::optional<StartAgreement> agreement = StartAgreement::fromCbor(c.nextItem());
+            const std::optional<TimeControlTerms> terms = TimeControlTerms::fromCbor(c.nextItem());
+            const CborValue& sideItem = c.nextItem();
+            const CborValue& nameItem = c.nextItem();
             // 対局者の種別の無い件は、双方人間の対局
-            const std::optional<RulesTerms> rules = items.size() == 6 ? RulesTerms::fromCbor(items[5]) : RulesTerms{};
-            if (!agreement || !terms || !rules) return std::nullopt;
+            const std::optional<RulesTerms> rules = (size == 6) ? RulesTerms::fromCbor(c.nextItem()) : RulesTerms{};
+            if (!c.ok() || !agreement || !terms || !rules) return std::nullopt;
             e.agreement = *agreement;
             e.rules = *rules;
             e.timeControl = *terms;
-            const std::optional<Turn> mine = items[3].isUInt() ? sideOfCode(items[3].toUInt()) : std::nullopt;
+            const std::optional<Turn> mine = sideItem.isUInt() ? sideOfCode(sideItem.toUInt()) : std::nullopt;
             out.mySide = sideCode(mine.value_or(Turn::Black));
-            out.opponentDisplayName = items[4].isText() ? items[4].toText() : QString();
+            out.opponentDisplayName = nameItem.isText() ? nameItem.toText() : QString();
             started = true;
         } else if (!started) {
             continue;
-        } else if (kind == kStartSignature && items.size() == 3 && items[1].isUInt() && items[2].isBytes()) {
-            if (const std::optional<Turn> side = sideOfCode(items[1].toUInt())) e.startSignature(*side) = items[2].data();
-        } else if (kind == kState && items.size() == 4) {
-            const std::optional<SignedState> s = SignedState::fromCbor(CborValue::array({items[1], items[2], items[3]}),
-                                                                       SignedState::Approvals::Optional);
+        } else if (kind == kStartSignature && size == 3) {
+            CborCursor c(record, nullptr, 3);
+            c.expectText(kStartSignature);
+            const quint64 code = c.nextUInt(~quint64(0));
+            const CborValue& sigItem = c.nextItem();
+            if (c.ok() && sigItem.isBytes()) {
+                if (const std::optional<Turn> side = sideOfCode(code)) e.startSignature(*side) = sigItem.data();
+            }
+        } else if (kind == kState && size == 4) {
+            CborCursor c(record, nullptr, 4);
+            c.expectText(kState);
+            const CborValue& stateItem = c.nextItem();
+            const CborValue& blackApp = c.nextItem();
+            const CborValue& whiteApp = c.nextItem();
+            if (!c.ok()) continue;
+            const std::optional<SignedState> s = SignedState::fromCbor(
+                CborValue::array({stateItem, blackApp, whiteApp}), SignedState::Approvals::Optional);
             if (!s) continue;
             const quint32 ply = s->state.ply;
             // 同じ手数の記録は新しいもの（署名が足されたもの）で置き換える
@@ -117,14 +133,27 @@ std::optional<JournalReplay> replay(const std::vector<CborValue>& records)
             } else if (ply == e.states.size()) {
                 e.states.push_back(*s);
             }
-        } else if (kind == kResult && items.size() == 3) {
-            e.result = FinalResult::fromCbor(items[2]);
-        } else if (kind == kResultSignature && items.size() == 3 && items[1].isUInt() && items[2].isBytes()) {
-            if (const std::optional<Turn> side = sideOfCode(items[1].toUInt())) e.resultSignature(*side) = items[2].data();
+        } else if (kind == kResult && size == 3) {
+            CborCursor c(record, nullptr, 3);
+            c.expectText(kResult);
+            (void)c.nextItem();
+            const CborValue& resultItem = c.nextItem();
+            if (c.ok()) e.result = FinalResult::fromCbor(resultItem);
+        } else if (kind == kResultSignature && size == 3) {
+            CborCursor c(record, nullptr, 3);
+            c.expectText(kResultSignature);
+            const quint64 code = c.nextUInt(~quint64(0));
+            const CborValue& sigItem = c.nextItem();
+            if (c.ok() && sigItem.isBytes()) {
+                if (const std::optional<Turn> side = sideOfCode(code)) e.resultSignature(*side) = sigItem.data();
+            }
         } else if (kind == kConflict) {
             out.hasConflictProof = true;
-        } else if (kind == kEnding && items.size() == 2 && items[1].isText()) {
-            out.settlement = settlementFromName(items[1].toText());
+        } else if (kind == kEnding && size == 2) {
+            CborCursor c(record, nullptr, 2);
+            c.expectText(kEnding);
+            const QString name = c.nextUtf8(64);
+            if (c.ok()) out.settlement = settlementFromName(name);
         }
     }
     if (!started) return std::nullopt;

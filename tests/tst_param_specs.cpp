@@ -192,36 +192,25 @@ private slots:
         QCOMPARE(dispatcher.methodNames(), specified);
     }
 
-    /// CLI のディスパッチ表（src/cli/main.cpp の kCommands）と CliCommandSpecs::all() が 1 対 1 で一致する
+    /// CLI の単一メタデータ表（CliCommandSpecs::meta）と CliCommandSpecs::all() が 1 対 1 で一致する
     void everyCliCommandHasASpec()
     {
-        QFile mainFile(QStringLiteral(SOURCE_DIR) + QStringLiteral("/src/cli/main.cpp"));
-        QVERIFY(mainFile.open(QIODevice::ReadOnly | QIODevice::Text));
-        const QString source = QString::fromUtf8(mainFile.readAll());
-        const qsizetype tableStart = source.indexOf(QLatin1String("const Command kCommands[]"));
-        QVERIFY(tableStart >= 0);
-        const qsizetype tableEnd = source.indexOf(QLatin1String("};"), tableStart);
-        QVERIFY(tableEnd > tableStart);
-        const QString tableBlock = source.mid(tableStart, tableEnd - tableStart);
+        const auto& meta = CliCommandSpecs::meta();
+        const auto& specs = CliCommandSpecs::all();
+        QCOMPARE(static_cast<std::size_t>(specs.size()), meta.size());
 
-        const QRegularExpression entryRe(QStringLiteral("\\{\\s*\"([a-z0-9-]+)\"\\s*,\\s*&CliCommands::"));
-        QStringList dispatched;
-        auto it = entryRe.globalMatch(tableBlock);
-        while (it.hasNext()) dispatched.append(it.next().captured(1));
-        QVERIFY(!dispatched.isEmpty());
-        QStringList uniqueDispatched = dispatched;
-        uniqueDispatched.sort();
-        uniqueDispatched.removeDuplicates();
-        QCOMPARE(uniqueDispatched.size(), dispatched.size());
-
-        QStringList specified;
-        for (const OperationSpec& spec : CliCommandSpecs::all()) specified.append(spec.name);
-        QStringList uniqueSpecified = specified;
-        uniqueSpecified.sort();
-        uniqueSpecified.removeDuplicates();
-        QCOMPARE(uniqueSpecified.size(), specified.size());
-
-        QCOMPARE(uniqueDispatched, uniqueSpecified);
+        QSet<QString> seenNames;
+        QStringList guiCommands;
+        for (std::size_t i = 0; i < meta.size(); ++i) {
+            const QString metaName = QString::fromLatin1(meta[i].name);
+            QCOMPARE(specs.at(static_cast<qsizetype>(i)).name, metaName);
+            QVERIFY(!seenNames.contains(metaName));
+            seenNames.insert(metaName);
+            QCOMPARE(CliCommandSpecs::findMeta(meta[i].name), &meta[i]);
+            QCOMPARE(CliCommandSpecs::findMeta(metaName), &meta[i]);
+            if (meta[i].needsGui) guiCommands.append(metaName);
+        }
+        QCOMPARE(guiCommands, (QStringList{QStringLiteral("render-board"), QStringLiteral("validate-pieces")}));
     }
 
     /// 整数パラメータ検査は非有限値（NaN/Inf）や int64 範囲外の浮動小数点数を安全に拒否する

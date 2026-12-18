@@ -490,6 +490,42 @@ private slots:
         QCOMPARE(h.reply(), QPoint(-1, -1));
         QVERIFY(h.commands.isEmpty());
     }
+    void immediateMoveWhileWaitingForPonderStop()
+    {
+        qputenv("SBQ_MATCH_STOP_DELAY_MS", "200");
+        MatchHarness h;
+        QVERIFY(h.start(mockPath()));
+        QCOMPARE(h.reply(), QPoint(8, 4));
+        QVERIFY(h.isPondering());
+        h.commands.clear();
+        h.humanMove(QStringLiteral("5g5f")); // 先読み外れ
+        const int previous = h.completed;
+        h.match.requestMove(h.position);
+        h.match.requestImmediateMove();
+        QTRY_VERIFY_WITH_TIMEOUT(h.completed > previous, 4000);
+        qunsetenv("SBQ_MATCH_STOP_DELAY_MS");
+        QCOMPARE(h.errors, 0);
+        QCOMPARE(h.lastTo, QPoint(3, 4));
+        QCOMPARE(h.commands.first(), QStringLiteral("stop"));
+        QVERIFY(h.commands.count(QStringLiteral("stop")) >= 2);
+    }
+    void bookMoveQueuedDuringInitAndImmediate()
+    {
+        MatchHarness h;
+        h.clock.setTimeControl(TestTime::rules(300, 0, 0, 5, 0, 0));
+        h.clock.setCurrentPlayer(Turn::White);
+        h.clock.startClock();
+        h.session.startAsync(mockPath(), QStringLiteral("MatchTest"));
+        QVERIFY(h.session.isInitializing());
+        QElapsedTimer elapsed;
+        elapsed.start();
+        h.match.requestBookMove(h.position, *UsiMove::parse(u"3c3d"), 5000);
+        h.match.requestImmediateMove();
+        QTRY_COMPARE_WITH_TIMEOUT(h.completed, 1, 5000);
+        QVERIFY(elapsed.elapsed() < 3000);
+        QCOMPARE(h.lastTo, QPoint(3, 4));
+        QCOMPARE(h.errors, 0);
+    }
     void aperyRealProcess()
     {
         const QString engine = qEnvironmentVariable("SHOGIBOARDQ_TEST_ENGINE");

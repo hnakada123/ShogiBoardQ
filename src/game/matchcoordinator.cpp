@@ -296,7 +296,7 @@ void MatchCoordinator::handleMaxMoves()
 bool MatchCoordinator::checkAndHandleSennichite()
 {
     if (isGameOver() || currentPly() < 3) return false;
-    switch (SennichiteDetector::check(m_driver.record().sfens())) {
+    switch (m_driver.checkSennichite()) {
     case SennichiteDetector::Result::None:
         return false;
     case SennichiteDetector::Result::Draw:

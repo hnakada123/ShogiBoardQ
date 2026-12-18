@@ -3,13 +3,8 @@
 
 #include "tsumeshogigenerator.h"
 
-#include <QCoreApplication>
-#include <QtConcurrentRun>
-
 #include "asyncmatebackend.h"
-#include "mateoracle.h"
 #include "logcategories.h"
-#include "matequeryloop.h"
 #include "tsumegeneratorlimits.h"
 #include "tsumemateengineclient.h"
 
@@ -22,22 +17,19 @@ constexpr int kBatchSize = 8;
 constexpr int kBatchMaxGenerated = 2000;
 /// ワーカースレッドでの事前選別の時間上限。2026-09-25 の計測では 100ms で時間切れは 4000 局面中 0
 constexpr TsumeLocalSolver::ScreenLimits kScreenLimits{100, 100, 2};
-}
+} // namespace
 
 TsumeshogiGenerator::TsumeshogiGenerator(QObject* parent)
     : QObject(parent)
 {
     connect(&m_progressTimer, &QTimer::timeout, this, &TsumeshogiGenerator::onProgressTimerTimeout);
-    connect(&m_batchWatcher, &QFutureWatcher<TsumeLocalSolver::ScreenBatch>::finished,
-            this, &TsumeshogiGenerator::onBatchReady);
+    m_batchTask.connectFinished(this, &TsumeshogiGenerator::onBatchReady);
 }
 
 TsumeshogiGenerator::~TsumeshogiGenerator()
 {
     stop();
-    if (m_batchWatcher.isRunning()) {
-        m_batchWatcher.waitForFinished();
-    }
+    m_batchTask.cancelAndWait();
 }
 
 TsumeshogiGenerator::Settings TsumeshogiGenerator::Settings::normalized() const
@@ -50,7 +42,8 @@ TsumeshogiGenerator::Settings TsumeshogiGenerator::Settings::normalized() const
     result.posGenSettings.maxAttackPieces =
         qBound(Limits::kMinAttackPieces, posGenSettings.maxAttackPieces, Limits::kMaxAttackPieces);
     result.posGenSettings.maxDefendPieces = qBound(0, posGenSettings.maxDefendPieces, Limits::kMaxDefendPieces);
-    result.posGenSettings.attackRange = qBound(Limits::kMinAttackRange, posGenSettings.attackRange, Limits::kMaxAttackRange);
+    result.posGenSettings.attackRange =
+        qBound(Limits::kMinAttackRange, posGenSettings.attackRange, Limits::kMaxAttackRange);
     return result;
 }
 
@@ -58,7 +51,6 @@ void TsumeshogiGenerator::start(const Settings& settings)
 {
     if (m_running) return;
 
-    ++m_generation;
     m_settings = settings.normalized();
     m_useBuiltin = m_settings.enginePath.isEmpty();
     m_running = true;
@@ -70,49 +62,35 @@ void TsumeshogiGenerator::start(const Settings& settings)
     m_screenUnknownCount = 0;
     emit verificationStatsUpdated(0, 0);
 
-    if (m_useBuiltin) {
-        createBuiltinClient();
-        m_builtinClient->start(TsumeMateEngineClient::Config::forBuiltin());
-        return;
+    createClient();
+    TsumeMateEngineClient::Config config = m_useBuiltin
+        ? TsumeMateEngineClient::Config::forBuiltin()
+        : TsumeMateEngineClient::Config{};
+    if (!m_useBuiltin) {
+        config.enginePath = m_settings.enginePath;
+        config.engineName = m_settings.engineName;
     }
-
-    createOracle();
-    // GUI の判定と同じく、最短の詰み手順を探し、不成も読み、1スレッドで動かすように設定する
-    // （エンジンが報告したオプションだけを送る。設定しないと KomoringHeights の既定では不成を読まず、
-    // 余詰を見落としうる。複数スレッドでは答えが実行のたびに変わる）
-    m_oracle->setSessionOptions(TsumeMateEngineClient::requiredOptions());
-    // 起動できなかったときは、戻った後に onEngineError で届く
-    m_oracle->start(settings.enginePath, settings.engineName);
+    // 外部 USI 時は TsumeMateEngineClient が requiredOptions()（最短手順・不成・1スレッド）を適用して起動する。
+    // 起動できなかったときは、戻った後に onEngineError で届く。
+    m_client->start(config);
 }
 
-void TsumeshogiGenerator::createBuiltinClient()
+void TsumeshogiGenerator::createClient()
 {
-    m_builtinClient = new TsumeMateEngineClient(this);
-    m_builtinBackend = new ExternalUsiBackend(m_builtinClient, true, m_builtinClient);
-    m_builtinDriver = new AsyncMateQueryDriver(m_builtinBackend, m_builtinClient);
-    connect(m_builtinClient, &TsumeMateEngineClient::ready, this, &TsumeshogiGenerator::onEngineReady);
-    connect(m_builtinDriver, &AsyncMateQueryDriver::queryStarted, this, &TsumeshogiGenerator::onQueryStarted);
-    connect(m_builtinDriver, &AsyncMateQueryDriver::finished, this, &TsumeshogiGenerator::onCandidateFinished);
-    connect(m_builtinDriver, &AsyncMateQueryDriver::unsupported, this, &TsumeshogiGenerator::onUnsupported);
-}
-
-void TsumeshogiGenerator::createOracle()
-{
-    // エンジンとの接続を作る（思考情報の表示は使わない）。所有は parent（this）
-    m_oracle = new MateOracle(this);
-    m_loop = new MateQueryLoop(m_oracle, m_oracle);
-    connect(m_oracle, &MateOracle::ready, this, &TsumeshogiGenerator::onEngineReady);
-    connect(m_oracle, &MateOracle::errorOccurred, this, &TsumeshogiGenerator::onEngineError);
-    connect(m_oracle, &MateOracle::timedOut, this, &TsumeshogiGenerator::onNoResponse);
-    connect(m_loop, &MateQueryLoop::queryStarted, this, &TsumeshogiGenerator::onQueryStarted);
-    connect(m_loop, &MateQueryLoop::finished, this, &TsumeshogiGenerator::onCandidateFinished);
-    connect(m_loop, &MateQueryLoop::unsupported, this, &TsumeshogiGenerator::onUnsupported);
+    m_client = new TsumeMateEngineClient(this);
+    m_backend = new MateEngineClientBackend(m_client, m_useBuiltin, m_client);
+    m_driver = new AsyncMateQueryDriver(m_backend, m_client, AsyncMateQueryDriver::TimeoutPolicy::Abort);
+    connect(m_client, &TsumeMateEngineClient::ready, this, &TsumeshogiGenerator::onEngineReady);
+    connect(m_client, &TsumeMateEngineClient::errorOccurred, this, &TsumeshogiGenerator::onEngineError);
+    connect(m_driver, &AsyncMateQueryDriver::queryStarted, this, &TsumeshogiGenerator::onQueryStarted);
+    connect(m_driver, &AsyncMateQueryDriver::finished, this, &TsumeshogiGenerator::onCandidateFinished);
+    connect(m_driver, &AsyncMateQueryDriver::unsupported, this, &TsumeshogiGenerator::onUnsupported);
+    connect(m_driver, &AsyncMateQueryDriver::timedOut, this, &TsumeshogiGenerator::onNoResponse);
 }
 
 void TsumeshogiGenerator::onEngineReady()
 {
     if (!m_running) return;
-    m_cancelFlag = makeCancelFlag();
     m_positionQueue.clear();
     m_waitingForPositions = false;
 
@@ -147,13 +125,13 @@ void TsumeshogiGenerator::startNextCandidate()
     // キューが空ならバッチ生成の完了を待つ
     if (m_positionQueue.isEmpty()) {
         m_waitingForPositions = true;
-        if (!m_batchWatcher.isRunning()) startBatchGeneration();
+        if (!m_batchTask.isPending()) startBatchGeneration();
         return;
     }
 
     const QString sfen = m_positionQueue.takeFirst();
     // キューが少なくなったら次のバッチ生成を先に始める
-    if (m_positionQueue.size() < 2 && !m_batchWatcher.isRunning()) startBatchGeneration();
+    if (m_positionQueue.size() < 2 && !m_batchTask.isPending()) startBatchGeneration();
 
     TsumeCertificationPipeline::Policy policy = TsumeCertificationPipeline::Policy::candidate(
         m_settings.targetMoves, m_settings.timeoutMs, m_settings.allowFinalMoveAlternatives);
@@ -164,11 +142,7 @@ void TsumeshogiGenerator::startNextCandidate()
     m_job = std::make_unique<TsumeCertificationPipeline>(sfen, policy);
     m_jobRejectedReported = 0;
     m_jobInconclusiveReported = 0;
-    if (m_useBuiltin) {
-        m_builtinDriver->run(m_job.get());
-    } else {
-        m_loop->run(m_job.get());
-    }
+    m_driver->run(m_job.get());
 }
 
 void TsumeshogiGenerator::onQueryStarted()
@@ -275,40 +249,26 @@ void TsumeshogiGenerator::cleanup()
     }
     m_running = false;
     m_useBuiltin = false;
-    ++m_generation;
-    // 上限到達・エラーでも先行生成を中止する。フラグを手放す前にワーカーへ通知する
-    if (m_cancelFlag) m_cancelFlag->store(true);
-    if (m_batchWatcher.isRunning()) m_batchWatcher.cancel();
-    else m_batchWatcher.setFuture({});
+    // 上限到達・エラーでも先行生成を中止する（協調キャンセル＋世代無効化）
+    m_batchTask.cancel();
     m_progressTimer.stop();
 
-    if (m_loop) m_loop->cancel();
-    if (m_builtinDriver) m_builtinDriver->cancel();
+    if (m_driver) m_driver->cancel();
     m_job.reset();
-    if (m_builtinClient) {
-        m_builtinClient->shutdown();
-        disconnect(m_builtinClient, nullptr, this, nullptr);
-        if (m_builtinDriver) disconnect(m_builtinDriver, nullptr, this, nullptr);
-        m_builtinClient->deleteLater();
-        m_builtinClient = nullptr;
-        m_builtinBackend = nullptr;
-        m_builtinDriver = nullptr;
-    }
-    if (m_oracle) {
-        m_oracle->quit();
-        // 接続のシグナル処理中（エンジン応答・エラー通知）に呼ばれることがあるため
-        // 同期削除は行わず、切断してから遅延削除する（this が親なので取りこぼしはない）
-        disconnect(m_oracle, nullptr, this, nullptr);
-        disconnect(m_loop, nullptr, this, nullptr);
-        m_oracle->deleteLater();
-        m_oracle = nullptr;
-        m_loop = nullptr;
+    if (m_client) {
+        m_client->shutdown();
+        // シグナル処理中（エンジン応答・エラー通知）に呼ばれることがあるため切断してから遅延削除する
+        disconnect(m_client, nullptr, this, nullptr);
+        if (m_driver) disconnect(m_driver, nullptr, this, nullptr);
+        m_client->deleteLater();
+        m_client = nullptr;
+        m_backend = nullptr;
+        m_driver = nullptr;
     }
 
     m_positionQueue.clear();
     m_foundSfens.clear();
     m_waitingForPositions = false;
-    m_cancelFlag.reset();
 }
 
 // ============================================================
@@ -317,49 +277,37 @@ void TsumeshogiGenerator::cleanup()
 
 void TsumeshogiGenerator::startBatchGeneration()
 {
-    if (m_batchWatcher.isRunning()) return;
+    if (m_batchTask.isPending()) return;
 
-    m_batchGeneration = m_generation;
     const auto settings = m_settings.posGenSettings;
     const int targetMoves = m_settings.targetMoves;
-    const auto cancelFlag = m_cancelFlag;
 
     // UI をブロックしないようワーカースレッドで生成し、内蔵探索で候補だけを残す。
-    // 探索の表を確保できないなどの例外は候補なしにする（QFuture に入れると、受け取る GUI のスロットで投げ直される）
-    auto future = QtConcurrent::run([settings, targetMoves, cancelFlag]() {
-        try {
+    m_batchTask.start(
+        [settings, targetMoves](CancelFlag cancelFlag) {
             TsumeshogiPositionGenerator posGen;
             posGen.setSettings(settings);
             return TsumeLocalSolver::screenBatch([&posGen]() { return posGen.generate(); },
                                                  targetMoves, kBatchSize, kBatchMaxGenerated,
                                                  kScreenLimits, cancelFlag);
-        } catch (...) {
-            return TsumeLocalSolver::ScreenBatch{};
-        }
-    });
-    m_batchWatcher.setFuture(future);
+        },
+        []() { return TsumeLocalSolver::ScreenBatch{}; });
 }
 
 void TsumeshogiGenerator::onBatchReady()
 {
-    if (!m_running || m_batchGeneration != m_generation) {
-        m_batchWatcher.setFuture({});
-        return;
-    }
+    const std::optional<TsumeLocalSolver::ScreenBatch> batch = m_batchTask.takeResult();
+    if (!m_running || !batch) return;
 
-    if (!m_batchWatcher.isCanceled()) {
-        const TsumeLocalSolver::ScreenBatch batch = m_batchWatcher.result();
-        m_batchWatcher.setFuture({});
-        m_generatedCount += batch.generated;
-        m_positionQueue.append(batch.candidates);
-        m_screenUnknownCount += batch.unknown;
-        if (batch.multipleFirstMoves > 0) {
-            // 内蔵探索で2つ以上の詰む初手が見つかった局面は余詰として除外済み
-            m_verificationRejected += batch.multipleFirstMoves;
-            emit verificationStatsUpdated(m_verificationRejected, m_verificationInconclusive);
-        }
-        emit progressUpdated(m_generatedCount, m_foundCount, m_elapsedTimer.elapsed());
+    m_generatedCount += batch->generated;
+    m_positionQueue.append(batch->candidates);
+    m_screenUnknownCount += batch->unknown;
+    if (batch->multipleFirstMoves > 0) {
+        // 内蔵探索で2つ以上の詰む初手が見つかった局面は余詰として除外済み
+        m_verificationRejected += batch->multipleFirstMoves;
+        emit verificationStatsUpdated(m_verificationRejected, m_verificationInconclusive);
     }
+    emit progressUpdated(m_generatedCount, m_foundCount, m_elapsedTimer.elapsed());
 
     // キュー空待ちだった場合は再開
     if (m_waitingForPositions && !m_job) {

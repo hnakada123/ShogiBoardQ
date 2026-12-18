@@ -71,7 +71,27 @@ struct TsumeRetrogradeSettings {
 
 /// 逆算生成の進行状況スナップショット
 struct TsumeRetrogradeProgress {
-    QString phase;               ///< "growing" / "repairing" / "checking_first" / "certifying"
+    enum class Phase {
+        Loading,
+        Growing,
+        Repairing,
+        CheckingFirst,
+        Certifying,
+    };
+
+    static QString phaseName(Phase phase)
+    {
+        switch (phase) {
+        case Phase::Loading: return QStringLiteral("loading");
+        case Phase::Growing: return QStringLiteral("growing");
+        case Phase::Repairing: return QStringLiteral("repairing");
+        case Phase::CheckingFirst: return QStringLiteral("checking_first");
+        case Phase::Certifying: return QStringLiteral("certifying");
+        }
+        return QStringLiteral("growing");
+    }
+
+    Phase phase = Phase::Growing;
     int maxPliesReached = 0;     ///< これまでに到達した最大手数
     int frontierNodes = 0;       ///< ビーム上の保持ノード総数
     int repairQueueSize = 0;     ///< 余詰リペア待ち数

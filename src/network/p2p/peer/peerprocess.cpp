@@ -63,9 +63,12 @@ QString diagnosticLine(const QByteArray& stderrText)
 
 PeerProcess::PeerProcess(QObject* parent)
     : QObject(parent)
+    , m_helloTimer(new QTimer(this))
     , m_stopTimer(new QTimer(this))
 {
+    m_helloTimer->setSingleShot(true);
     m_stopTimer->setSingleShot(true);
+    connect(m_helloTimer, &QTimer::timeout, this, &PeerProcess::onHelloTimeout);
     connect(m_stopTimer, &QTimer::timeout, this, &PeerProcess::onStopTimeout);
 }
 
@@ -76,6 +79,28 @@ PeerProcess::~PeerProcess()
         m_process->disconnect(this);
         m_process->kill();
     }
+}
+
+const PeerIpc::Sandbox& PeerProcess::sandbox() const
+{
+    if (const auto* ready = std::get_if<ReadyPhase>(&m_phase)) return ready->sandbox;
+    static const PeerIpc::Sandbox empty;
+    return empty;
+}
+
+bool PeerProcess::isFailed() const
+{
+    const auto* stopping = std::get_if<StoppingPhase>(&m_phase);
+    return stopping && stopping->failed;
+}
+
+void PeerProcess::emitStartupFailure(Failure failure, const QString& detail)
+{
+    qCWarning(lcGame) << "P2P peer process failed:" << failure;
+    m_phase = NotRunningPhase{};
+    const QPointer<PeerProcess> self(this);
+    emit failed(failure, detail);
+    if (self) emit stopped();
 }
 
 QString PeerProcess::executablePath()
@@ -96,29 +121,22 @@ QString PeerProcess::executablePath()
 
 void PeerProcess::start(PeerConfinement::Reach reach)
 {
-    if (m_state != State::NotRunning) return;
+    if (!std::holds_alternative<NotRunningPhase>(m_phase)) return;
     if (!PeerConfinement::isSupported()) {
         // 権限の制限を確かめた OS だけで使う
-        m_failed = false;
-        fail(Failure::UnsupportedOs, QString());
-        emit stopped();
+        emitStartupFailure(Failure::UnsupportedOs, QString());
         return;
     }
     const QString path = executablePath();
     if (!QFileInfo(path).isExecutable()) {
-        m_failed = false;
-        fail(Failure::NotFound, path);
-        emit stopped();
+        emitStartupFailure(Failure::NotFound, path);
         return;
     }
-    m_failed = false;
-    m_terminateSent = false;
     m_buffer.clear();
     m_bufferOffset = 0;
     m_drainScheduled = false;
     m_stderr.clear();
     m_pending.clear();
-    m_sandbox = PeerIpc::Sandbox();
     m_generation = nextGeneration();
     m_nextRequestId = 1;
 
@@ -127,31 +145,32 @@ void PeerProcess::start(PeerConfinement::Reach reach)
     m_process->setArguments({});
     // 環境変数と標準入出力以外のハンドル・記述子を引き継がず、OS ごとの権限の制限を掛けて起動する
     QString confinementError;
-    m_reach = reach;
     m_confinement = PeerConfinement::apply(m_process, path, reach, &confinementError);
     if (!m_confinement) {
         // 制限なしでは起動しない
         resetProcess();
-        fail(Failure::SandboxFailed, confinementError);
-        emit stopped();
+        emitStartupFailure(Failure::SandboxFailed, confinementError);
         return;
     }
     connect(m_process, &QProcess::readyReadStandardOutput, this, &PeerProcess::onReadyReadStdout);
     connect(m_process, &QProcess::readyReadStandardError, this, &PeerProcess::onReadyReadStderr);
     connect(m_process, &QProcess::finished, this, &PeerProcess::onFinished);
     connect(m_process, &QProcess::errorOccurred, this, &PeerProcess::onErrorOccurred);
-    m_state = State::Starting;
+    m_phase = StartingPhase{reach, 0};
     m_process->start(QIODevice::ReadWrite);
 
-    m_helloRequestId = send(PeerIpc::Requests::hello(QStringLiteral(APP_VERSION)));
-    m_stopTimer->start(kHelloTimeoutMs);
+    if (auto* starting = std::get_if<StartingPhase>(&m_phase)) {
+        starting->helloRequestId = send(PeerIpc::Requests::hello(QStringLiteral(APP_VERSION)));
+        m_helloTimer->start(kHelloTimeoutMs);
+    }
 }
 
 void PeerProcess::stop()
 {
-    if (!m_process || m_state == State::Stopping) return;
-    if (m_state == State::Ready) send(PeerIpc::Requests::shutdown());
-    m_state = State::Stopping;
+    if (!m_process || std::holds_alternative<StoppingPhase>(m_phase)) return;
+    m_helloTimer->stop();
+    if (std::holds_alternative<ReadyPhase>(m_phase)) send(PeerIpc::Requests::shutdown());
+    m_phase = StoppingPhase{StopStep::Graceful, false};
     m_process->closeWriteChannel();
     m_stopTimer->start(kStopStepMs);
 }
@@ -170,30 +189,35 @@ void PeerProcess::waitForExit(int msecs)
     if (left > 0 && process->state() != QProcess::NotRunning) process->waitForFinished(static_cast<int>(left));
 }
 
+void PeerProcess::onHelloTimeout()
+{
+    if (!m_process || !std::holds_alternative<StartingPhase>(m_phase)) return;
+    fail(Failure::HelloMismatch, QStringLiteral("no hello response"));
+}
+
 void PeerProcess::onStopTimeout()
 {
-    if (!m_process) return;
-    if (m_state == State::Starting) {
-        fail(Failure::HelloMismatch, QStringLiteral("no hello response"));
-        return;
-    }
-    if (!m_terminateSent) {
-        m_terminateSent = true;
+    auto* stopping = std::get_if<StoppingPhase>(&m_phase);
+    if (!m_process || !stopping) return;
+    if (stopping->step == StopStep::Graceful) {
 #ifdef Q_OS_WIN
         // Windows の terminate はウィンドウへの WM_CLOSE で、ウィンドウを持たない通信プロセスには効かない。待たずに止める
+        stopping->step = StopStep::Killed;
         m_process->kill();
 #else
+        stopping->step = StopStep::Terminated;
         m_process->terminate();
         m_stopTimer->start(kStopStepMs);
 #endif
-    } else {
+    } else if (stopping->step == StopStep::Terminated) {
+        stopping->step = StopStep::Killed;
         m_process->kill();
     }
 }
 
 quint64 PeerProcess::request(const PeerIpc::Request& request, ReplyCallback onReply, ErrorCallback onError)
 {
-    if (m_state != State::Ready) return 0;
+    if (!std::holds_alternative<ReadyPhase>(m_phase)) return 0;
     return send(request, std::move(onReply), std::move(onError));
 }
 
@@ -219,7 +243,7 @@ quint64 PeerProcess::send(const PeerIpc::Request& request, ReplyCallback onReply
 
 void PeerProcess::onReadyReadStdout()
 {
-    if (!m_process || m_failed) return;
+    if (!m_process || isFailed()) return;
     if (m_bufferOffset > 0) {
         if (m_bufferOffset >= m_buffer.size()) {
             m_buffer.clear();
@@ -245,13 +269,13 @@ void PeerProcess::onDrainStdout()
 
 void PeerProcess::drainStdout()
 {
-    if (!m_process || m_failed) return;
+    if (!m_process || isFailed()) return;
     // 知らせの受け手がイベントループを回すと、その間にこのオブジェクトが消えることがある（受け手は待たない知らせを
     // 使うが、念のため）。消えた後と、違反で失敗した後は、残りを読まない
     const QPointer<PeerProcess> self(this);
     int processed = 0;
     bool morePending = false;
-    while (m_process && !m_failed) {
+    while (m_process && !isFailed()) {
         if (processed >= kMaxMessagesPerTurn) {
             morePending = (m_buffer.size() - m_bufferOffset) >= 4;
             break;
@@ -281,11 +305,11 @@ void PeerProcess::drainStdout()
         m_buffer.remove(0, m_bufferOffset);
         m_bufferOffset = 0;
     }
-    if (m_process && !m_failed) {
+    if (m_process && !isFailed()) {
         m_process->setReadChannel(QProcess::StandardOutput);
         if (m_process->bytesAvailable() > 0) morePending = true;
     }
-    if (morePending && m_process && !m_failed && !m_drainScheduled) {
+    if (morePending && m_process && !isFailed() && !m_drainScheduled) {
         m_drainScheduled = true;
         QMetaObject::invokeMethod(this, &PeerProcess::onDrainStdout, Qt::QueuedConnection);
     }
@@ -293,7 +317,7 @@ void PeerProcess::drainStdout()
 
 void PeerProcess::handleMessage(const QByteArray& json)
 {
-    if (m_failed) return;
+    if (isFailed()) return;
     QString error;
     const std::optional<PeerIpc::Incoming> in = PeerIpc::parse(json, &error);
     if (!in) {
@@ -304,7 +328,7 @@ void PeerProcess::handleMessage(const QByteArray& json)
     if (in->generation != m_generation) return;
 
     if (in->kind == PeerIpc::Incoming::Kind::Notification) {
-        if (m_state != State::Ready && m_state != State::Stopping) {
+        if (!std::holds_alternative<ReadyPhase>(m_phase) && !std::holds_alternative<StoppingPhase>(m_phase)) {
             fail(Failure::ProtocolViolation, QStringLiteral("notification before hello"));
             return;
         }
@@ -331,7 +355,8 @@ void PeerProcess::handleMessage(const QByteArray& json)
     m_pending.erase(it);
 
     if (in->kind == PeerIpc::Incoming::Kind::Error) {
-        if (in->requestId == m_helloRequestId) {
+        if (const auto* starting = std::get_if<StartingPhase>(&m_phase);
+            starting && in->requestId == starting->helloRequestId) {
             fail(Failure::HelloMismatch, in->errorCode);
             return;
         }
@@ -346,13 +371,17 @@ void PeerProcess::handleMessage(const QByteArray& json)
         return;
     }
     if (const auto* hello = std::get_if<PeerIpc::Hello>(&*reply)) {
-        m_stopTimer->stop();
-        if (!sandboxIsApplied(hello->sandbox, m_reach)) {
+        m_helloTimer->stop();
+        const auto* starting = std::get_if<StartingPhase>(&m_phase);
+        if (!starting) {
+            fail(Failure::ProtocolViolation, QStringLiteral("unexpected hello response"));
+            return;
+        }
+        if (!sandboxIsApplied(hello->sandbox, starting->reach)) {
             fail(Failure::SandboxFailed, QStringLiteral("sandbox not applied"));
             return;
         }
-        m_sandbox = hello->sandbox;
-        m_state = State::Ready;
+        m_phase = ReadyPhase{hello->sandbox};
         qCInfo(lcGame) << "P2P peer process ready, generation" << m_generation;
         emit ready();
         return;
@@ -377,24 +406,29 @@ void PeerProcess::onReadyReadStderr()
 
 void PeerProcess::onFinished(int exitCode, QProcess::ExitStatus status)
 {
+    m_helloTimer->stop();
     m_stopTimer->stop();
-    const bool expected = m_state == State::Stopping;
-    if (!expected && !m_failed) {
+    const QPointer<PeerProcess> self(this);
+    if (!std::holds_alternative<StoppingPhase>(m_phase)) {
         // 権限の制限の失敗（終了コード 3）とみなすのは、hello に答える前だけ（制限は外部の入力を読む前に掛ける）
-        if (status == QProcess::NormalExit && exitCode == 3 && m_state == State::Starting) {
+        if (status == QProcess::NormalExit && exitCode == 3 && std::holds_alternative<StartingPhase>(m_phase)) {
             fail(Failure::SandboxFailed, diagnosticLine(m_stderr));
         } else {
             fail(Failure::Crashed, QStringLiteral("exit code %1").arg(exitCode));
         }
+        if (!self) return;
     }
     resetProcess();
-    m_state = State::NotRunning;
+    m_phase = NotRunningPhase{};
     emit stopped();
 }
 
 void PeerProcess::onErrorOccurred(QProcess::ProcessError error)
 {
     if (error == QProcess::FailedToStart) {
+        m_helloTimer->stop();
+        m_stopTimer->stop();
+        const QPointer<PeerProcess> self(this);
 #ifdef Q_OS_WIN
         // 実行ファイルがあるのに起動できないのは、権限の制限（AppContainer・ジョブ）を付けてプロセスを作れなかったとき
         if (QFileInfo(executablePath()).isExecutable()) {
@@ -405,22 +439,23 @@ void PeerProcess::onErrorOccurred(QProcess::ProcessError error)
 #else
         fail(Failure::NotFound, executablePath());
 #endif
+        if (!self) return;
         resetProcess();
-        m_state = State::NotRunning;
+        m_phase = NotRunningPhase{};
         emit stopped();
     }
 }
 
 void PeerProcess::fail(Failure failure, const QString& detail)
 {
-    if (m_failed) return;
-    m_failed = true;
+    if (isFailed()) return;
+    m_helloTimer->stop();
+    m_stopTimer->stop();
     qCWarning(lcGame) << "P2P peer process failed:" << failure;
     m_pending.clear();
+    m_phase = StoppingPhase{StopStep::Killed, true};
     if (m_process && m_process->state() != QProcess::NotRunning) {
         // 違反・失敗したプロセスは使わない。終わるのを待たない
-        m_state = State::Stopping;
-        m_terminateSent = true;
         m_process->kill();
     }
     emit failed(failure, detail);

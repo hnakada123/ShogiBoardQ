@@ -4,6 +4,7 @@
 #include <QtTest>
 
 #include "sfenutils.h"
+#include "enginemovevalidator.h"
 #include "sennichitedetector.h"
 
 namespace {
@@ -115,6 +116,16 @@ private slots:
         QFETCH(QStringList, record);
         QFETCH(int, expected);
         QCOMPARE(int(SennichiteDetector::check(record)), expected);
+
+        QList<SennichiteDetector::PositionEntry> entries;
+        entries.reserve(record.size());
+        for (const QString& sfen : record) {
+            const std::optional<Position> pos = Position::fromSfen(sfen);
+            QVERIFY(pos.has_value());
+            entries.append({pos->positionKey(), pos->sideToMove(),
+                            EngineMoveValidator::isInCheck(*pos, pos->sideToMove()), true});
+        }
+        QCOMPARE(int(SennichiteDetector::check(entries)), expected);
     }
 
     void positionKey_dropsMoveNumber()

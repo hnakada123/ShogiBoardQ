@@ -5,6 +5,7 @@
 /// @brief 友だち一覧の在席（預ける・調べる・友だちの申し込みを受ける。protocol/README.md 3.3節・実装仕様 3.3.3節）
 
 #include <QByteArray>
+#include <QElapsedTimer>
 #include <QHash>
 #include <QList>
 #include <QObject>
@@ -100,9 +101,7 @@ private slots:
     void reloadFriends();
     void onLobbyChanged();
     void startDepositRound();
-    void startWatchRound();
-    void step();
-    void expire();
+    void onTick();
 
 private:
     struct Online {
@@ -116,7 +115,48 @@ private:
         QByteArray playerKey;
         quint64 expiresAt = 0;
     };
+    struct DepositState {
+        QList<QByteArray> queue;               ///< この回に知らせを預ける友だち
+        quint64 generation = 0;                ///< 預け直し・共有解除時に古い応答を捨てる世代番号
+        int pending = 0;                       ///< 現世代で応答待ちの createPresence / meetPut 件数
+        QHash<quint64, Created> created;       ///< 在席の知らせの番号 → 預けた友だちと期限
+        std::optional<qint64> nextRoundMs;     ///< 次回預け直し期限（単調時計 ms）
+        std::optional<qint64> retryAtMs;       ///< 失敗時の再試行期限（単調時計 ms）
 
+        void reset()
+        {
+            queue.clear();
+            ++generation;
+            pending = 0;
+            created.clear();
+            nextRoundMs.reset();
+            retryAtMs.reset();
+        }
+    };
+    struct WatchState {
+        QList<QByteArray> queue;               ///< この回に在席を調べる友だち
+        quint64 generation = 0;                ///< 共有解除時に古い meetGet 応答を捨てる世代番号
+        int pending = 0;                       ///< 現世代で応答待ちの meetGet 件数
+        QHash<QByteArray, Online> online;      ///< 在席を知らせている友だち
+        std::optional<qint64> nextRoundMs;     ///< 次回調べ直し期限（単調時計 ms）
+
+        bool reset()
+        {
+            queue.clear();
+            ++generation;
+            pending = 0;
+            nextRoundMs.reset();
+            const bool hadOnline = !online.isEmpty();
+            online.clear();
+            return hadOnline;
+        }
+    };
+
+    void startWatchRound();
+    void step();
+    void expire();
+    void armRetry();
+    void rescheduleTimer();
     /// 友だちとの2人だけの秘密（保護付きメモリ。作れなければ nullptr）
     const P2p::SecureBytes* pairSecretFor(const QByteArray& playerKey);
     QByteArray myPlayerKey() const;
@@ -139,24 +179,17 @@ private:
     QPointer<P2pKnownPeers> m_knownPeers;
     QPointer<const P2pIdentityStore> m_identity;
     ConditionsProvider m_conditions;
-    QTimer* m_depositTimer = nullptr;
-    QTimer* m_watchTimer = nullptr;
-    QTimer* m_stepTimer = nullptr;
-    QTimer* m_expireTimer = nullptr;
-    QTimer* m_retryTimer = nullptr;   ///< 接続先がまだ無かった知らせを、少し後で作り直す
+    QElapsedTimer m_clock;
+    QTimer* m_timer = nullptr;   ///< Deposit / Watch / Step / Expire / Retry を単一デッドラインで駆動
+    std::optional<qint64> m_nextStepMs;
+    std::optional<qint64> m_nextExpireMs;
     bool m_sharing = false;
     bool m_watching = false;
     bool m_wasAvailable = false;
 
     std::map<QByteArray, P2p::SecureBytes> m_pairSecrets; ///< プレイヤーID → 2人だけの秘密（保護付きメモリ）
-    QList<QByteArray> m_depositQueue;                  ///< この回に知らせを預ける友だち
-    QList<QByteArray> m_watchQueue;                    ///< この回に在席を調べる友だち
-    quint64 m_depositGeneration = 0;                   ///< 預け直し・共有解除時に古い応答を捨てる世代番号
-    quint64 m_watchGeneration = 0;                     ///< 共有解除時に古い meetGet 応答を捨てる世代番号
-    int m_pendingDeposits = 0;                         ///< 現世代で応答待ちの createPresence / meetPut 件数
-    int m_pendingGets = 0;                             ///< 現世代で応答待ちの meetGet 件数
-    QHash<quint64, Created> m_created;                 ///< 在席の知らせの番号 → 預けた友だちと期限
-    QHash<QByteArray, Online> m_online;                ///< 在席を知らせている友だち
+    DepositState m_deposit;
+    WatchState m_watch;
     QHash<QByteArray, quint64> m_lastApplication;      ///< 友だち → 最後に申し込みを受けた時刻（秒）
 };
 

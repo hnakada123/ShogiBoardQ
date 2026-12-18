@@ -25,6 +25,7 @@
 #include "csamoveconverter.h"
 #include "csaprotocolsession.h"
 #include "linesockettransport.h"
+#include "securememory.h"
 #include "sfencsapositionconverter.h"
 #include "shogiboard.h"
 #include "gameboard.h"
@@ -1903,6 +1904,44 @@ private slots:
         creds.gameName.clear();
         creds.id = QStringLiteral("alice\n");
         QCOMPARE(CsaLogin::check(creds), CsaLogin::Issue::Whitespace);
+    }
+
+    void secureMemoryAndClientDestructionDuringSignal()
+    {
+        // SecureMemory::SecureBytes の往復と clear() ゼロ消去
+        SecureMemory::SecureBytes secret = SecureMemory::SecureBytes::fromUtf8(QStringLiteral("pw-秘密-123"));
+        QVERIFY(!secret.isEmpty());
+        QCOMPARE(secret.toUtf8String(), QStringLiteral("pw-秘密-123"));
+        secret.clear();
+        QVERIFY(secret.isEmpty());
+        QCOMPARE(secret.toUtf8String(), QString());
+
+        // 共有 QString に対して wipe() を呼んでも元の所有者に影響せず参照解除のみ行う
+        QString shared = QString::fromUtf8("shared-secret");
+        QString copy = shared;
+        QVERIFY(!copy.isDetached());
+        SecureMemory::wipe(copy);
+        QVERIFY(copy.isEmpty());
+        QCOMPARE(shared, QStringLiteral("shared-secret"));
+        QVERIFY(shared.isDetached());
+        SecureMemory::wipe(shared);
+        QVERIFY(shared.isEmpty());
+
+        // CsaClient のシグナル処理中にクライアント自身が破棄されても安全に抜ける
+        auto client = std::make_unique<CsaClient>();
+        QPointer<CsaClient> guard(client.get());
+        QObject::connect(client.get(), &CsaClient::errorOccurred, client.get(), [&client](const QString&) {
+            client.reset();
+        });
+        // 不正ポートで ProtocolError が複数エフェクトなしでも発火し、直後の破棄を安全に耐える
+        client->connectToServer(QStringLiteral("127.0.0.1"), 0);
+        QVERIFY(guard.isNull());
+
+        // LineSocketTransport の遅延ソケット生成と const sslConfiguration()
+        CsaClient lazyClient;
+        const QSslConfiguration cfg = lazyClient.sslConfiguration();
+        QCOMPARE(cfg.peerVerifyMode(), QSslSocket::VerifyPeer);
+        QCOMPARE(cfg.protocol(), QSsl::TlsV1_2OrLater);
     }
 };
 

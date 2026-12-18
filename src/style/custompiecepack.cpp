@@ -3,97 +3,26 @@
 
 #include "custompiecepack.h"
 
-#include "appearancesettings.h"
-#include "apppaths.h"
-#include "boardappearance.h"
 #include "boundedfile.h"
-#include "piecestylecatalog.h"
+#include "piececatalogmeta.h"
+#include "piecepackrepository.h"
+#include "safepackstorage.h"
 
 #include <QCoreApplication>
 #include <QDir>
-#include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QImage>
 #include <QImageReader>
 #include <QJsonArray>
-#include <QJsonDocument>
-#include <QSaveFile>
 #include <QSet>
 #include <QXmlStreamReader>
-
-#ifndef Q_OS_WIN
-#include <sys/stat.h>
-#endif
 
 namespace {
 
 constexpr const char* kCustomPrefix = "custom:";
-
-struct PieceSpec {
-    const char* id;
-    bool required;
-};
-
-constexpr PieceSpec kPieceSpecs[] = {
-    {"fu", true}, {"kyou", true}, {"kei", true}, {"gin", true}, {"kin", true},
-    {"kaku", true}, {"hi", true}, {"ou", true}, {"gyoku", false},
-    {"to", true}, {"narikyou", true}, {"narikei", true}, {"narigin", true},
-    {"uma", true}, {"ryuu", true},
-};
-
 constexpr const char* kSupportedSuffixes[] = {"svg", "png", "webp"};
-
-QString withTrailingSlash(const QString& dirPath)
-{
-    if (dirPath.isEmpty()) return {};
-    return dirPath.endsWith(QLatin1Char('/')) ? dirPath : dirPath + QLatin1Char('/');
-}
-
-bool isRegularDirectoryNoSymlink(const QString& path)
-{
-    if (path.isEmpty() || path.contains(QChar(u'\0'))) return false;
-    const QFileInfo info(path);
-    if (info.isSymLink() || !info.exists() || !info.isDir()) return false;
-#ifndef Q_OS_WIN
-    struct stat st {};
-    if (::lstat(QFile::encodeName(path).constData(), &st) != 0 || !S_ISDIR(st.st_mode)) return false;
-#endif
-    return true;
-}
-
-bool isRegularFileNoSymlinkWithin(const QString& candidatePath, const QString& canonicalBase,
-                                  QString& canonicalOut, qint64& sizeOut)
-{
-    canonicalOut.clear();
-    sizeOut = 0;
-    if (candidatePath.isEmpty() || canonicalBase.isEmpty() || candidatePath.contains(QChar(u'\0'))) return false;
-    const QFileInfo info(candidatePath);
-    if (info.isSymLink() || !info.exists() || !info.isFile()) return false;
-#ifndef Q_OS_WIN
-    struct stat st {};
-    if (::lstat(QFile::encodeName(candidatePath).constData(), &st) != 0 || !S_ISREG(st.st_mode)) return false;
-#endif
-    const QString canonical = info.canonicalFilePath();
-    if (canonical.isEmpty() || !canonical.startsWith(withTrailingSlash(canonicalBase))) return false;
-    canonicalOut = canonical;
-    sizeOut = info.size();
-    return true;
-}
-
-bool hasVisiblePixels(const QImage& image)
-{
-    if (image.isNull()) return false;
-    const QImage argb = image.convertToFormat(QImage::Format_ARGB32);
-    for (int y = 0; y < argb.height(); ++y) {
-        const auto* line = reinterpret_cast<const QRgb*>(argb.constScanLine(y));
-        for (int x = 0; x < argb.width(); ++x) {
-            if (qAlpha(line[x]) > 0) return true;
-        }
-    }
-    return false;
-}
 
 bool validateSvgFile(const QString& filePath, bool verifyRendering, QString& errorMessage)
 {
@@ -123,7 +52,7 @@ bool validateSvgFile(const QString& filePath, bool verifyRendering, QString& err
     }
     if (verifyRendering && qobject_cast<QGuiApplication*>(QCoreApplication::instance())) {
         const QPixmap rendered = QIcon(filePath).pixmap(45, 45);
-        if (rendered.isNull() || !hasVisiblePixels(rendered.toImage())) {
+        if (rendered.isNull() || !SafePackStorage::hasVisiblePixels(rendered.toImage())) {
             errorMessage = QStringLiteral("SVG failed to render visible pixels");
             return false;
         }
@@ -159,74 +88,12 @@ bool validateRasterFile(const QString& filePath, const QString& expectedFormat, 
     }
     if (decodePixels) {
         const QImage image = reader.read();
-        if (image.isNull() || !hasVisiblePixels(image)) {
+        if (image.isNull() || !SafePackStorage::hasVisiblePixels(image)) {
             errorMessage = QStringLiteral("Image failed to decode or is completely transparent");
             return false;
         }
     }
     return true;
-}
-
-void parseManifest(const QString& manifestPath, CustomPiecePack::ValidationResult& result)
-{
-    QByteArray bytes;
-    const BoundedFile::Result readResult = BoundedFile::read(manifestPath, CustomPiecePack::kMaxManifestBytes, bytes);
-    if (readResult != BoundedFile::Result::Ok) {
-        result.errors.append({QStringLiteral("invalid_manifest"), {}, QStringLiteral("manifest.json"),
-                              BoundedFile::describe(readResult, manifestPath, CustomPiecePack::kMaxManifestBytes)});
-        return;
-    }
-    QJsonParseError parseError{};
-    const QJsonDocument doc = QJsonDocument::fromJson(bytes, &parseError);
-    if (parseError.error != QJsonParseError::NoError || !doc.isObject()) {
-        result.errors.append({QStringLiteral("invalid_manifest"), {}, QStringLiteral("manifest.json"),
-                              QStringLiteral("Invalid JSON in manifest.json: %1").arg(parseError.errorString())});
-        return;
-    }
-    const QJsonObject obj = doc.object();
-    if (obj.contains(QStringLiteral("schemaVersion"))) {
-        const QJsonValue ver = obj.value(QStringLiteral("schemaVersion"));
-        if (!ver.isDouble() || ver.toInt(-1) != CustomPiecePack::kSchemaVersion
-            || static_cast<double>(ver.toInt(-1)) != ver.toDouble()) {
-            result.errors.append({QStringLiteral("unsupported_schema"), {}, QStringLiteral("manifest.json"),
-                                  QStringLiteral("manifest.json schemaVersion must be %1")
-                                      .arg(CustomPiecePack::kSchemaVersion)});
-            return;
-        }
-    }
-
-    const auto readStringField = [&](const QString& key, int maxLen, QString& out) {
-        if (!obj.contains(key) || obj.value(key).isNull()) return;
-        const QJsonValue val = obj.value(key);
-        if (!val.isString()) {
-            result.errors.append({QStringLiteral("invalid_manifest"), {}, QStringLiteral("manifest.json"),
-                                  QStringLiteral("manifest.json field \"%1\" must be a string").arg(key)});
-            return;
-        }
-        const QString text = val.toString().trimmed();
-        if (text.size() > maxLen) {
-            result.errors.append({QStringLiteral("invalid_manifest"), {}, QStringLiteral("manifest.json"),
-                                  QStringLiteral("manifest.json field \"%1\" exceeds %2 characters")
-                                      .arg(key).arg(maxLen)});
-            return;
-        }
-        out = text;
-    };
-
-    readStringField(QStringLiteral("name"), CustomPiecePack::kMaxMetadataFieldLength, result.metadata.name);
-    readStringField(QStringLiteral("author"), CustomPiecePack::kMaxMetadataFieldLength, result.metadata.author);
-    readStringField(QStringLiteral("license"), CustomPiecePack::kMaxMetadataFieldLength, result.metadata.license);
-    readStringField(QStringLiteral("description"), CustomPiecePack::kMaxDescriptionLength, result.metadata.description);
-
-    if (obj.contains(QStringLiteral("generator")) && !obj.value(QStringLiteral("generator")).isNull()) {
-        if (obj.value(QStringLiteral("generator")).isObject()) {
-            result.metadata.hasGeneratorRecipe = true;
-            result.metadata.generator = obj.value(QStringLiteral("generator")).toObject();
-        } else {
-            result.errors.append({QStringLiteral("invalid_manifest"), {}, QStringLiteral("manifest.json"),
-                                  QStringLiteral("manifest.json field \"generator\" must be an object")});
-        }
-    }
 }
 
 QHash<QString, QString> collectRegularFiles(const QString& canonicalRoot, CustomPiecePack::ValidationResult& result)
@@ -245,7 +112,7 @@ QHash<QString, QString> collectRegularFiles(const QString& canonicalRoot, Custom
         if (entry.isDir()) continue;
         QString canonicalFile;
         qint64 fileSize = 0;
-        if (!isRegularFileNoSymlinkWithin(dir.filePath(entryName), canonicalRoot, canonicalFile, fileSize)) {
+        if (!SafePackStorage::isRegularFileWithin(dir.filePath(entryName), canonicalRoot, canonicalFile, &fileSize)) {
             result.errors.append({QStringLiteral("not_regular_file"), {}, entryName,
                                   QStringLiteral("Not a regular file inside pack directory: %1").arg(entryName)});
             continue;
@@ -276,7 +143,7 @@ void resolvePieceAssets(const QHash<QString, QString>& filesByName, CustomPieceP
 
     QHash<QString, QString> senteResolved;
     QHash<QString, CustomPiecePack::ResolvedAsset> goteResolved;
-    for (const PieceSpec& spec : kPieceSpecs) {
+    for (const PieceCatalogMeta::Entry& spec : PieceCatalogMeta::entries()) {
         const QString id = QString::fromLatin1(spec.id);
         const QString sentePath = findExisting({
             QStringLiteral("sente_") + id,
@@ -306,7 +173,7 @@ void resolvePieceAssets(const QHash<QString, QString>& filesByName, CustomPieceP
         result.gyokuFallsBackToOu = true;
     }
 
-    for (const PieceSpec& spec : kPieceSpecs) {
+    for (const PieceCatalogMeta::Entry& spec : PieceCatalogMeta::entries()) {
         const QString id = QString::fromLatin1(spec.id);
         if (!senteResolved.contains(id)) {
             if (spec.required) {
@@ -315,11 +182,11 @@ void resolvePieceAssets(const QHash<QString, QString>& filesByName, CustomPieceP
             }
             continue;
         }
-        result.assets.insert(QStringLiteral("Sente_") + id, {senteResolved.value(id), false});
+        result.assets.insert(PieceCatalogMeta::assetKey(id, false), {senteResolved.value(id), false});
         if (goteResolved.contains(id)) {
-            result.assets.insert(QStringLiteral("Gote_") + id, goteResolved.value(id));
+            result.assets.insert(PieceCatalogMeta::assetKey(id, true), goteResolved.value(id));
         } else {
-            result.assets.insert(QStringLiteral("Gote_") + id, {senteResolved.value(id), true});
+            result.assets.insert(PieceCatalogMeta::assetKey(id, true), {senteResolved.value(id), true});
             result.autoRotatedGote = true;
         }
     }
@@ -382,7 +249,7 @@ void resolveSourceImages(const QHash<QString, QString>& filesByName, CustomPiece
     };
     static constexpr SourceSuffix kSourceSuffixes[] = {{"png", "png"}, {"jpg", "jpeg"}};
 
-    for (const PieceSpec& spec : kPieceSpecs) {
+    for (const PieceCatalogMeta::Entry& spec : PieceCatalogMeta::entries()) {
         const QString id = QString::fromLatin1(spec.id);
         for (const SourceSuffix& candidate : kSourceSuffixes) {
             const QString fileName = QStringLiteral("source_") + id + QLatin1Char('.') + QLatin1String(candidate.suffix);
@@ -401,81 +268,11 @@ void resolveSourceImages(const QHash<QString, QString>& filesByName, CustomPiece
     }
 }
 
-QString sanitizePackIdFromFolderName(const QString& folderName)
-{
-    QString cleaned;
-    cleaned.reserve(folderName.size());
-    for (const QChar ch : folderName.trimmed()) {
-        if (ch.isLetterOrNumber() || ch == QLatin1Char('_') || ch == QLatin1Char('-')) {
-            cleaned.append(ch);
-        } else if (ch == QLatin1Char(' ')) {
-            cleaned.append(QLatin1Char('_'));
-        }
-    }
-    while (cleaned.startsWith(QLatin1Char('.'))) cleaned.remove(0, 1);
-    while (cleaned.endsWith(QLatin1Char('.'))) cleaned.chop(1);
-    if (cleaned.size() > CustomPiecePack::kMaxPackIdLength - 6) {
-        cleaned.truncate(CustomPiecePack::kMaxPackIdLength - 6);
-    }
-    if (!CustomPiecePack::isSafePackId(cleaned)) cleaned = QStringLiteral("custom_pack");
-    return cleaned;
-}
-
-bool writeTextAtomically(const QString& targetPath, const QByteArray& data, QString* errorOut)
-{
-    if (QFileInfo(targetPath).isSymLink()) {
-        if (errorOut) *errorOut = QStringLiteral("Refusing to overwrite symbolic link: %1").arg(targetPath);
-        return false;
-    }
-    QSaveFile file(targetPath);
-    if (!file.open(QIODevice::WriteOnly)) {
-        if (errorOut) *errorOut = file.errorString();
-        return false;
-    }
-    if (file.write(data) != data.size() || !file.commit()) {
-        if (errorOut) *errorOut = file.errorString();
-        file.cancelWriting();
-        return false;
-    }
-    return true;
-}
-
-QByteArray serializeManifest(const CustomPiecePack::Metadata& metadata)
-{
-    QJsonObject obj;
-    obj[QStringLiteral("schemaVersion")] = CustomPiecePack::kSchemaVersion;
-    if (!metadata.name.trimmed().isEmpty()) obj[QStringLiteral("name")] = metadata.name.trimmed();
-    if (!metadata.author.trimmed().isEmpty()) obj[QStringLiteral("author")] = metadata.author.trimmed();
-    if (!metadata.license.trimmed().isEmpty()) obj[QStringLiteral("license")] = metadata.license.trimmed();
-    if (!metadata.description.trimmed().isEmpty()) obj[QStringLiteral("description")] = metadata.description.trimmed();
-    if (metadata.hasGeneratorRecipe) obj[QStringLiteral("generator")] = metadata.generator;
-    return QJsonDocument(obj).toJson(QJsonDocument::Indented);
-}
-
 QString resolveCustomPackDirectory(const QString& styleId, QString* errorOut)
 {
-    const QString packId = CustomPiecePack::extractPackId(styleId);
-    if (!CustomPiecePack::isSafePackId(packId)) {
-        if (errorOut) *errorOut = QStringLiteral("Invalid custom piece style ID.");
-        return {};
-    }
-    const QString root = PieceStyleCatalog::customPiecesDirectory();
-    if (root.isEmpty() || !isRegularDirectoryNoSymlink(root)) {
-        if (errorOut) *errorOut = QStringLiteral("Custom pieces directory is unavailable.");
-        return {};
-    }
-    const QString canonicalRoot = QFileInfo(root).canonicalFilePath();
-    const QString candidate = QDir(canonicalRoot).filePath(packId);
-    if (!isRegularDirectoryNoSymlink(candidate)) {
-        if (errorOut) *errorOut = QStringLiteral("Custom piece pack directory does not exist.");
-        return {};
-    }
-    const QString canonicalDir = QFileInfo(candidate).canonicalFilePath();
-    if (canonicalDir.isEmpty() || !canonicalDir.startsWith(withTrailingSlash(canonicalRoot))) {
-        if (errorOut) *errorOut = QStringLiteral("Custom piece pack directory escaped base directory.");
-        return {};
-    }
-    return canonicalDir;
+    return SafePackStorage::resolvePackDirectory(
+        PiecePackRepository::instance().customPiecesDirectory(),
+        CustomPiecePack::extractPackId(styleId), errorOut);
 }
 
 /// 元画像を写すか（取り込みは写し、配るための書き出しは写さない）
@@ -500,7 +297,9 @@ bool copyValidatedPackFiles(const CustomPiecePack::ValidationResult& validation,
             if (errorOut) *errorOut = BoundedFile::describe(res, srcFile, CustomPiecePack::kMaxImageBytes);
             return false;
         }
-        if (!writeTextAtomically(destDir.filePath(QFileInfo(srcFile).fileName()), bytes, errorOut)) return false;
+        if (!SafePackStorage::writeBytesAtomically(destDir.filePath(QFileInfo(srcFile).fileName()), bytes, errorOut)) {
+            return false;
+        }
     }
 
     const QString srcManifest = QDir(validation.canonicalDirectory).filePath(QStringLiteral("manifest.json"));
@@ -511,7 +310,9 @@ bool copyValidatedPackFiles(const CustomPiecePack::ValidationResult& validation,
             if (errorOut) *errorOut = BoundedFile::describe(res, srcManifest, CustomPiecePack::kMaxManifestBytes);
             return false;
         }
-        if (!writeTextAtomically(destDir.filePath(QStringLiteral("manifest.json")), bytes, errorOut)) return false;
+        if (!SafePackStorage::writeBytesAtomically(destDir.filePath(QStringLiteral("manifest.json")), bytes, errorOut)) {
+            return false;
+        }
     }
     return true;
 }
@@ -520,10 +321,7 @@ bool copyValidatedPackFiles(const CustomPiecePack::ValidationResult& validation,
 
 QStringList CustomPiecePack::pieceIdentifiers()
 {
-    QStringList list;
-    list.reserve(static_cast<qsizetype>(std::size(kPieceSpecs)));
-    for (const PieceSpec& spec : kPieceSpecs) list.append(QString::fromLatin1(spec.id));
-    return list;
+    return PieceCatalogMeta::identifiers();
 }
 
 bool CustomPiecePack::isCustomStyleId(const QString& styleId)
@@ -533,20 +331,7 @@ bool CustomPiecePack::isCustomStyleId(const QString& styleId)
 
 bool CustomPiecePack::isSafePackId(const QString& packId)
 {
-    if (packId.isEmpty() || packId.size() > kMaxPackIdLength) return false;
-    if (packId == QLatin1String(".") || packId == QLatin1String("..") || packId.contains(QLatin1String(".."))) {
-        return false;
-    }
-    for (const QChar ch : packId) {
-        if (ch == QChar(u'\0') || ch.unicode() < 0x20) return false;
-        switch (ch.unicode()) {
-        case '/': case '\\': case ':': case '<': case '>': case '"': case '|': case '?': case '*':
-            return false;
-        default:
-            break;
-        }
-    }
-    return true;
+    return SafePackStorage::isSafePackId(packId);
 }
 
 QString CustomPiecePack::makeCustomStyleId(const QString& packId)
@@ -562,8 +347,7 @@ QString CustomPiecePack::extractPackId(const QString& styleId)
 
 QString CustomPiecePack::defaultRootDirectory()
 {
-    const QString dataDir = AppPaths::dataDirectory();
-    return dataDir.isEmpty() ? QString() : QDir(dataDir).filePath(QStringLiteral("pieces"));
+    return PiecePackRepository::defaultRootDirectory();
 }
 
 static CustomPiecePack::ValidationResult validateDirectoryImpl(const QString& directoryPath, bool verifyRendering,
@@ -574,13 +358,13 @@ static CustomPiecePack::ValidationResult validateDirectoryImpl(const QString& di
         result.errors.append({QStringLiteral("invalid_directory"), {}, {}, QStringLiteral("Directory path is empty.")});
         return result;
     }
-    const QFileInfo dirInfo(directoryPath);
+    const QFileInfo dirInfo(SafePackStorage::stripTrailingSlashes(directoryPath));
     if (dirInfo.isSymLink()) {
         result.errors.append({QStringLiteral("symlink_rejected"), {}, dirInfo.fileName(),
                               QStringLiteral("Symbolic link directories are not allowed.")});
         return result;
     }
-    if (!isRegularDirectoryNoSymlink(directoryPath)) {
+    if (!SafePackStorage::isRegularDirNoSymlink(directoryPath)) {
         result.errors.append({QStringLiteral("invalid_directory"), {}, {},
                               QStringLiteral("Directory does not exist or is not a regular directory.")});
         return result;
@@ -597,7 +381,11 @@ static CustomPiecePack::ValidationResult validateDirectoryImpl(const QString& di
 
     const QHash<QString, QString> filesByName = collectRegularFiles(canonicalRoot, result);
     if (const auto it = filesByName.constFind(QStringLiteral("manifest.json")); it != filesByName.cend()) {
-        parseManifest(it.value(), result);
+        QList<SafePackStorage::ManifestIssue> manifestIssues;
+        SafePackStorage::parseManifestFile(it.value(), result.metadata, manifestIssues);
+        for (const SafePackStorage::ManifestIssue& issue : std::as_const(manifestIssues)) {
+            result.errors.append({issue.code, {}, QStringLiteral("manifest.json"), issue.message});
+        }
     }
     if (result.metadata.name.trimmed().isEmpty()) result.metadata.name = dirInfo.fileName();
 
@@ -606,7 +394,7 @@ static CustomPiecePack::ValidationResult validateDirectoryImpl(const QString& di
     if (includeSourceImages) {
         resolveSourceImages(filesByName, result);
     }
-    result.valid = result.errors.isEmpty() && result.assets.size() == 30;
+    result.valid = result.errors.isEmpty() && result.assets.size() == PieceCatalogMeta::kPieceCount * 2;
     return result;
 }
 
@@ -679,7 +467,7 @@ QString CustomPiecePack::importFromDirectory(const QString& sourceDir, QStringLi
         return {};
     }
 
-    const QString rootPath = PieceStyleCatalog::customPiecesDirectory();
+    const QString rootPath = PiecePackRepository::instance().customPiecesDirectory();
     if (rootPath.isEmpty()) {
         if (uiErrorsOut) *uiErrorsOut = {tr("カスタム駒フォルダの保存先を決定できませんでした。")};
         return {};
@@ -688,20 +476,19 @@ QString CustomPiecePack::importFromDirectory(const QString& sourceDir, QStringLi
         if (uiErrorsOut) *uiErrorsOut = {tr("カスタム駒フォルダを作成できませんでした: %1").arg(rootPath)};
         return {};
     }
-    if (!isRegularDirectoryNoSymlink(rootPath)) {
+    if (!SafePackStorage::isRegularDirNoSymlink(rootPath)) {
         if (uiErrorsOut) *uiErrorsOut = {tr("カスタム駒フォルダが安全ではありません: %1").arg(rootPath)};
         return {};
     }
 
-    const QDir rootDir(QFileInfo(rootPath).canonicalFilePath());
-    const QString baseId = sanitizePackIdFromFolderName(QFileInfo(validation.canonicalDirectory).fileName());
-    QString packId = baseId;
-    for (int suffix = 2; rootDir.exists(packId); ++suffix) {
-        packId = QStringLiteral("%1-%2").arg(baseId).arg(suffix);
-        if (suffix > 1000) {
-            if (uiErrorsOut) *uiErrorsOut = {tr("保存先のフォルダ名を確保できませんでした。")};
-            return {};
-        }
+    const QDir rootDir(QFileInfo(SafePackStorage::stripTrailingSlashes(rootPath)).canonicalFilePath());
+    const QString baseId = SafePackStorage::sanitizePackId(QFileInfo(validation.canonicalDirectory).fileName(),
+                                                           QStringLiteral("custom_pack"));
+    QString allocError;
+    const QString packId = SafePackStorage::allocateUniquePackId(rootDir, baseId, &allocError);
+    if (packId.isEmpty()) {
+        if (uiErrorsOut) *uiErrorsOut = {allocError};
+        return {};
     }
 
     const QString destPath = rootDir.filePath(packId);
@@ -717,9 +504,10 @@ QString CustomPiecePack::importFromDirectory(const QString& sourceDir, QStringLi
         return {};
     }
 
-    PieceStyleCatalog::reload();
+    const QString styleId = makeCustomStyleId(packId);
+    PiecePackRepository::instance().notifyChanged(PiecePackRepository::ChangeKind::Added, styleId);
     if (displayNameOut) *displayNameOut = validation.metadata.name;
-    return makeCustomStyleId(packId);
+    return styleId;
 }
 
 bool CustomPiecePack::updateMetadata(const QString& styleId, const Metadata& metadata, QString* errorOut)
@@ -748,11 +536,11 @@ bool CustomPiecePack::updateMetadata(const QString& styleId, const Metadata& met
         merged.generator = current.metadata.generator;
     }
 
-    if (!writeTextAtomically(QDir(packDir).filePath(QStringLiteral("manifest.json")),
-                             serializeManifest(merged), errorOut)) {
+    if (!SafePackStorage::writeBytesAtomically(QDir(packDir).filePath(QStringLiteral("manifest.json")),
+                                               SafePackStorage::serializeManifest(merged), errorOut)) {
         return false;
     }
-    PieceStyleCatalog::reload();
+    PiecePackRepository::instance().notifyChanged(PiecePackRepository::ChangeKind::Updated, styleId);
     return true;
 }
 
@@ -760,23 +548,10 @@ bool CustomPiecePack::exportToDirectory(const QString& styleId, const QString& d
 {
     const QString packDir = resolveCustomPackDirectory(styleId, errorOut);
     if (packDir.isEmpty()) return false;
-    if (destDirPath.isEmpty() || destDirPath.contains(QChar(u'\0'))) {
-        if (errorOut) *errorOut = tr("書き出し先のフォルダを指定してください。");
-        return false;
-    }
-    if (QFileInfo(destDirPath).isSymLink()) {
-        if (errorOut) *errorOut = tr("シンボリックリンクには書き出せません。");
-        return false;
-    }
-    if (!QFileInfo::exists(destDirPath) && !QDir().mkpath(destDirPath)) {
-        if (errorOut) *errorOut = tr("書き出し先フォルダを作成できませんでした。");
-        return false;
-    }
-    if (!isRegularDirectoryNoSymlink(destDirPath)) {
-        if (errorOut) *errorOut = tr("書き出し先が通常のフォルダではありません。");
-        return false;
-    }
-    if (QFileInfo(destDirPath).canonicalFilePath() == packDir) {
+
+    QString canonicalDest;
+    if (!SafePackStorage::prepareWritableDirectory(destDirPath, canonicalDest, errorOut)) return false;
+    if (canonicalDest == packDir) {
         if (errorOut) *errorOut = tr("書き出し先に元のフォルダと同じ場所は指定できません。");
         return false;
     }
@@ -786,39 +561,15 @@ bool CustomPiecePack::exportToDirectory(const QString& styleId, const QString& d
         if (errorOut) *errorOut = tr("書き出し元のカスタム駒パックが有効ではありません。");
         return false;
     }
-    return copyValidatedPackFiles(validation, QDir(QFileInfo(destDirPath).canonicalFilePath()), SourceImages::Omit,
-                                  errorOut);
+    return copyValidatedPackFiles(validation, QDir(canonicalDest), SourceImages::Omit, errorOut);
 }
 
 bool CustomPiecePack::removePack(const QString& styleId, QString* errorOut)
 {
     const QString packDirPath = resolveCustomPackDirectory(styleId, errorOut);
     if (packDirPath.isEmpty()) return false;
+    if (!SafePackStorage::removeFlatDirectory(packDirPath, errorOut)) return false;
 
-    QDir dir(packDirPath);
-    const QFileInfoList entries =
-        dir.entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System);
-    for (const QFileInfo& entry : entries) {
-        if (entry.isDir() && !entry.isSymLink()) {
-            if (errorOut) *errorOut = tr("予期しないサブフォルダが含まれているため削除を中止しました。");
-            return false;
-        }
-    }
-    for (const QFileInfo& entry : entries) {
-        if (!QFile::remove(dir.filePath(entry.fileName()))) {
-            if (errorOut) *errorOut = tr("ファイルの削除に失敗しました: %1").arg(entry.fileName());
-            return false;
-        }
-    }
-    if (!QDir().rmdir(packDirPath)) {
-        if (errorOut) *errorOut = tr("フォルダの削除に失敗しました。");
-        return false;
-    }
-
-    const bool wasSelected = (AppearanceSettings::pieceStyle() == styleId);
-    if (wasSelected) {
-        BoardAppearance::instance().setPieceStyle(PieceStyleCatalog::standardId());
-    }
-    PieceStyleCatalog::reload();
+    PiecePackRepository::instance().notifyChanged(PiecePackRepository::ChangeKind::Removed, styleId);
     return true;
 }

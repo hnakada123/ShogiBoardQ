@@ -97,21 +97,20 @@ QJsonArray tableRows(const QAbstractItemModel* model, int maxRows)
 
 // ---- 読み（読めなければ false） ----
 
-bool readColorDialog(QWidget* w, int, QJsonObject& obj)
+bool readColorDialog(QColorDialog* picker, int, QJsonObject& obj)
 {
-    obj[QStringLiteral("color")] = static_cast<QColorDialog*>(w)->currentColor().name(QColor::HexArgb);
+    obj[QStringLiteral("color")] = picker->currentColor().name(QColor::HexArgb);
     return true;
 }
 
-bool readMenu(QWidget* w, int, QJsonObject& obj)
+bool readMenu(QMenu* menu, int, QJsonObject& obj)
 {
-    obj[QStringLiteral("text")] = static_cast<QMenu*>(w)->title();
+    obj[QStringLiteral("text")] = menu->title();
     return true;
 }
 
-bool readGraphicsView(QWidget* w, int maxRows, QJsonObject& obj)
+bool readGraphicsView(QGraphicsView* graphics, int maxRows, QJsonObject& obj)
 {
-    auto* graphics = static_cast<QGraphicsView*>(w);
     QJsonArray nodes;
     if (graphics->scene()) {
         const auto items = graphics->scene()->items(Qt::AscendingOrder);
@@ -127,17 +126,15 @@ bool readGraphicsView(QWidget* w, int maxRows, QJsonObject& obj)
     return true;
 }
 
-bool readDock(QWidget* w, int, QJsonObject& obj)
+bool readDock(QDockWidget* dock, int, QJsonObject& obj)
 {
-    auto* dock = static_cast<QDockWidget*>(w);
     obj[QStringLiteral("text")] = dock->windowTitle();
     obj[QStringLiteral("floating")] = dock->isFloating();
     return true;
 }
 
-bool readBoard(QWidget* w, int, QJsonObject& obj)
+bool readBoard(ShogiView* board, int, QJsonObject& obj)
 {
-    auto* board = static_cast<ShogiView*>(w);
     obj[QStringLiteral("flipped")] = board->flipMode();
     obj[QStringLiteral("square_size")] = board->squareSize();
     if (board->board()) obj[QStringLiteral("board_sfen")] = board->board()->position().boardSfen();
@@ -154,17 +151,15 @@ bool readBoard(QWidget* w, int, QJsonObject& obj)
     return true;
 }
 
-bool readTable(QWidget* w, int maxRows, QJsonObject& obj)
+bool readTable(QTableView* view, int maxRows, QJsonObject& obj)
 {
-    auto* view = static_cast<QTableView*>(w);
     obj[QStringLiteral("rows")] = tableRows(view->model(), maxRows);
     obj[QStringLiteral("row_count")] = view->model() ? view->model()->rowCount() : 0;
     return true;
 }
 
-bool readListWidget(QWidget* w, int maxRows, QJsonObject& obj)
+bool readListWidget(QListWidget* list, int maxRows, QJsonObject& obj)
 {
-    auto* list = static_cast<QListWidget*>(w);
     QJsonArray items;
     for (int i = 0; i < qMin(list->count(), maxRows); ++i) items.append(list->item(i)->text());
     obj[QStringLiteral("items")] = items;
@@ -173,9 +168,8 @@ bool readListWidget(QWidget* w, int maxRows, QJsonObject& obj)
     return true;
 }
 
-bool readTreeWidget(QWidget* w, int maxRows, QJsonObject& obj)
+bool readTreeWidget(QTreeWidget* tree, int maxRows, QJsonObject& obj)
 {
-    auto* tree = static_cast<QTreeWidget*>(w);
     QJsonArray items;
     for (int i = 0; i < qMin(tree->topLevelItemCount(), maxRows); ++i) {
         QStringList cells;
@@ -186,9 +180,8 @@ bool readTreeWidget(QWidget* w, int maxRows, QJsonObject& obj)
     return true;
 }
 
-bool readCombo(QWidget* w, int maxRows, QJsonObject& obj)
+bool readCombo(QComboBox* combo, int maxRows, QJsonObject& obj)
 {
-    auto* combo = static_cast<QComboBox*>(w);
     QJsonArray items;
     for (int i = 0; i < qMin(combo->count(), maxRows); ++i) items.append(combo->itemText(i));
     obj[QStringLiteral("text")] = combo->currentText();
@@ -197,9 +190,8 @@ bool readCombo(QWidget* w, int maxRows, QJsonObject& obj)
     return true;
 }
 
-bool readTabs(QWidget* w, int, QJsonObject& obj)
+bool readTabs(QTabWidget* tabs, int, QJsonObject& obj)
 {
-    auto* tabs = static_cast<QTabWidget*>(w);
     QJsonArray items;
     for (int i = 0; i < tabs->count(); ++i) items.append(tabs->tabText(i));
     obj[QStringLiteral("text")] = tabs->tabText(tabs->currentIndex());
@@ -208,9 +200,8 @@ bool readTabs(QWidget* w, int, QJsonObject& obj)
     return true;
 }
 
-bool readLabel(QWidget* w, int, QJsonObject& obj)
+bool readLabel(QLabel* label, int, QJsonObject& obj)
 {
-    auto* label = static_cast<QLabel*>(w);
     if (AutomationMeta::hasAccessInAncestors(label, AutomationMeta::Access::Sensitive)) {
         obj[QStringLiteral("text")] = QStringLiteral("*****");
         return true;
@@ -222,9 +213,8 @@ bool readLabel(QWidget* w, int, QJsonObject& obj)
     return true;
 }
 
-bool readLineEdit(QWidget* w, int, QJsonObject& obj)
+bool readLineEdit(QLineEdit* edit, int, QJsonObject& obj)
 {
-    auto* edit = static_cast<QLineEdit*>(w);
     const bool sensitive = AutomationMeta::hasAccessInAncestors(edit, AutomationMeta::Access::Sensitive)
                            || edit->echoMode() != QLineEdit::Normal;
     obj[QStringLiteral("text")] = !sensitive ? edit->text() : QStringLiteral("*****");
@@ -232,65 +222,40 @@ bool readLineEdit(QWidget* w, int, QJsonObject& obj)
     return true;
 }
 
-bool readTextEdit(QWidget* w, int, QJsonObject& obj)
+template <typename EditT>
+bool readPlainText(EditT* edit, int, QJsonObject& obj)
 {
-    const bool sensitive = AutomationMeta::hasAccessInAncestors(w, AutomationMeta::Access::Sensitive);
-    obj[QStringLiteral("text")] = !sensitive ? static_cast<QTextEdit*>(w)->toPlainText() : QStringLiteral("*****");
+    const bool sensitive = AutomationMeta::hasAccessInAncestors(edit, AutomationMeta::Access::Sensitive);
+    obj[QStringLiteral("text")] = !sensitive ? edit->toPlainText() : QStringLiteral("*****");
     return true;
 }
 
-bool readPlainTextEdit(QWidget* w, int, QJsonObject& obj)
+template <typename WidgetT>
+bool readValueAndText(WidgetT* widget, int, QJsonObject& obj)
 {
-    const bool sensitive = AutomationMeta::hasAccessInAncestors(w, AutomationMeta::Access::Sensitive);
-    obj[QStringLiteral("text")] = !sensitive ? static_cast<QPlainTextEdit*>(w)->toPlainText() : QStringLiteral("*****");
+    obj[QStringLiteral("value")] = widget->value();
+    obj[QStringLiteral("text")] = widget->text();
     return true;
 }
 
-bool readSpin(QWidget* w, int, QJsonObject& obj)
+bool readSlider(QSlider* slider, int, QJsonObject& obj)
 {
-    auto* spin = static_cast<QSpinBox*>(w);
-    obj[QStringLiteral("value")] = spin->value();
-    obj[QStringLiteral("text")] = spin->text();
-    return true;
-}
-
-bool readDoubleSpin(QWidget* w, int, QJsonObject& obj)
-{
-    auto* spin = static_cast<QDoubleSpinBox*>(w);
-    obj[QStringLiteral("value")] = spin->value();
-    obj[QStringLiteral("text")] = spin->text();
-    return true;
-}
-
-bool readSlider(QWidget* w, int, QJsonObject& obj)
-{
-    auto* slider = static_cast<QSlider*>(w);
     obj[QStringLiteral("value")] = slider->value();
     obj[QStringLiteral("minimum")] = slider->minimum();
     obj[QStringLiteral("maximum")] = slider->maximum();
     return true;
 }
 
-bool readProgress(QWidget* w, int, QJsonObject& obj)
+bool readGroup(QGroupBox* group, int, QJsonObject& obj)
 {
-    auto* progress = static_cast<QProgressBar*>(w);
-    obj[QStringLiteral("value")] = progress->value();
-    obj[QStringLiteral("text")] = progress->text();
-    return true;
-}
-
-bool readGroup(QWidget* w, int, QJsonObject& obj)
-{
-    auto* group = static_cast<QGroupBox*>(w);
     if (group->title().isEmpty()) return false;
     obj[QStringLiteral("text")] = group->title();
     if (group->isCheckable()) obj[QStringLiteral("checked")] = group->isChecked();
     return true;
 }
 
-bool readButton(QWidget* w, int, QJsonObject& obj)
+bool readButton(QAbstractButton* button, int, QJsonObject& obj)
 {
-    auto* button = static_cast<QAbstractButton*>(w);
     obj[QStringLiteral("text")] = button->text();
     if (button->isCheckable()) obj[QStringLiteral("checked")] = button->isChecked();
     return true;
@@ -298,9 +263,8 @@ bool readButton(QWidget* w, int, QJsonObject& obj)
 
 // ---- 書き（受付の検査をして、応答の後に行う操作を返す） ----
 
-Write writeColorDialog(QWidget* w, const QJsonObject& params)
+Write writeColorDialog(QColorDialog* picker, const QJsonObject& params)
 {
-    auto* picker = static_cast<QColorDialog*>(w);
     const QJsonValue value = valueOf(params);
     const QColor color(value.toString());
     if (!value.isString() || !color.isValid())
@@ -308,9 +272,8 @@ Write writeColorDialog(QWidget* w, const QJsonObject& params)
     return [picker, color]() { picker->setCurrentColor(color); };
 }
 
-Write writeCombo(QWidget* w, const QJsonObject& params)
+Write writeCombo(QComboBox* combo, const QJsonObject& params)
 {
-    auto* combo = static_cast<QComboBox*>(w);
     const QJsonValue value = valueOf(params);
     const int index = value.isString() ? combo->findText(value.toString(), Qt::MatchExactly)
                                        : requireIntValue(params, 0, combo->count() - 1);
@@ -339,9 +302,8 @@ Write writeCombo(QWidget* w, const QJsonObject& params)
     };
 }
 
-Write writeLineEdit(QWidget* w, const QJsonObject& params)
+Write writeLineEdit(QLineEdit* lineEdit, const QJsonObject& params)
 {
-    auto* lineEdit = static_cast<QLineEdit*>(w);
     if (lineEdit->isReadOnly()) fail(ErrorKind::InvalidState, QStringLiteral("Text field is read-only or protected"));
     const QString text = requireText(params);
     if (text.size() > lineEdit->maxLength()) fail(ErrorKind::InvalidArgument, QStringLiteral("Text exceeds the field limit"));
@@ -361,33 +323,23 @@ Write writeLineEdit(QWidget* w, const QJsonObject& params)
     };
 }
 
-Write writePlainTextEdit(QWidget* w, const QJsonObject& params)
+template <typename EditT>
+Write writePlainText(EditT* edit, const QJsonObject& params)
 {
-    auto* edit = static_cast<QPlainTextEdit*>(w);
     if (edit->isReadOnly()) fail(ErrorKind::InvalidState, QStringLiteral("Text field is read-only"));
     const QString text = requireText(params);
     return [edit, text]() { edit->setPlainText(text); };
 }
 
-Write writeTextEdit(QWidget* w, const QJsonObject& params)
+Write writeSpin(QSpinBox* spin, const QJsonObject& params)
 {
-    auto* edit = static_cast<QTextEdit*>(w);
-    if (edit->isReadOnly()) fail(ErrorKind::InvalidState, QStringLiteral("Text field is read-only"));
-    const QString text = requireText(params);
-    return [edit, text]() { edit->setPlainText(text); };
-}
-
-Write writeSpin(QWidget* w, const QJsonObject& params)
-{
-    auto* spin = static_cast<QSpinBox*>(w);
     if (spin->isReadOnly()) fail(ErrorKind::InvalidState, QStringLiteral("Spin box is read-only"));
     const int number = requireIntValue(params, spin->minimum(), spin->maximum());
     return [spin, number]() { spin->setValue(number); };
 }
 
-Write writeDoubleSpin(QWidget* w, const QJsonObject& params)
+Write writeDoubleSpin(QDoubleSpinBox* spin, const QJsonObject& params)
 {
-    auto* spin = static_cast<QDoubleSpinBox*>(w);
     if (spin->isReadOnly()) fail(ErrorKind::InvalidState, QStringLiteral("Spin box is read-only"));
     const QJsonValue value = valueOf(params);
     const double number = value.toDouble();
@@ -396,24 +348,22 @@ Write writeDoubleSpin(QWidget* w, const QJsonObject& params)
     return [spin, number]() { spin->setValue(number); };
 }
 
-Write writeSlider(QWidget* w, const QJsonObject& params)
+Write writeSlider(QSlider* slider, const QJsonObject& params)
 {
-    auto* slider = static_cast<QSlider*>(w);
     const int number = requireIntValue(params, slider->minimum(), slider->maximum());
     return [slider, number]() { slider->setValue(number); };
 }
 
-Write writeGroup(QWidget* w, const QJsonObject& params)
+Write writeGroup(QGroupBox* group, const QJsonObject& params)
 {
-    auto* group = static_cast<QGroupBox*>(w);
     if (!group->isCheckable()) fail(ErrorKind::InvalidArgument, QStringLiteral("Unsupported widget type"));
     const bool checked = requireBool(params);
     return [group, checked]() { group->setChecked(checked); };
 }
 
-Write writeListView(QWidget* w, const QJsonObject& params)
+template <typename ListT>
+Write writeListSelection(ListT* list, const QJsonObject& params)
 {
-    auto* list = static_cast<QListView*>(w);
     if (!list->model()) fail(ErrorKind::InvalidArgument, QStringLiteral("Unsupported widget type"));
     const int row = requireIntValue(params, 0, list->model()->rowCount() - 1);
     const QPersistentModelIndex index(list->model()->index(row, 0));
@@ -434,9 +384,8 @@ Write writeListView(QWidget* w, const QJsonObject& params)
     };
 }
 
-Write writeButton(QWidget* w, const QJsonObject& params)
+Write writeButton(QAbstractButton* button, const QJsonObject& params)
 {
-    auto* button = static_cast<QAbstractButton*>(w);
     if (!button->isCheckable()) fail(ErrorKind::InvalidArgument, QStringLiteral("Unsupported widget type"));
     const bool checked = requireBool(params);
     if (!checked && button->autoExclusive())
@@ -444,9 +393,8 @@ Write writeButton(QWidget* w, const QJsonObject& params)
     return [button, checked]() { if (button->isChecked() != checked) button->click(); };
 }
 
-Write writeTabs(QWidget* w, const QJsonObject& params)
+Write writeTabs(QTabWidget* tabs, const QJsonObject& params)
 {
-    auto* tabs = static_cast<QTabWidget*>(w);
     const int index = requireIntValue(params, 0, tabs->count() - 1);
     if (!tabs->isTabEnabled(index) || !tabs->isTabVisible(index))
         fail(ErrorKind::InvalidState, QStringLiteral("Tab is hidden or disabled"));
@@ -457,7 +405,7 @@ Write writeTabs(QWidget* w, const QJsonObject& params)
     };
 }
 
-// ---- 表 ----
+// ---- 型安全なアダプタ表 ----
 
 struct Adapter {
     bool (*matches)(QWidget*);
@@ -465,40 +413,79 @@ struct Adapter {
     Write (*write)(QWidget*, const QJsonObject& params); ///< nullptr なら書けない
 };
 
-template <typename T>
-bool is(QWidget* widget)
+bool isBranchTreeView(QGraphicsView* view)
 {
-    return qobject_cast<T*>(widget) != nullptr;
+    return AutomationMeta::isBranchTreeView(view);
 }
 
-bool isBranchTreeGraphicsView(QWidget* widget)
-{
-    return qobject_cast<QGraphicsView*>(widget) != nullptr && AutomationMeta::isBranchTreeView(widget);
-}
+template <typename T,
+          bool (*ReadFn)(T*, int, QJsonObject&) = nullptr,
+          Write (*WriteFn)(T*, const QJsonObject&) = nullptr,
+          bool (*ExtraPred)(T*) = nullptr>
+struct WidgetAdapter {
+    static bool matches(QWidget* w)
+    {
+        auto* typed = qobject_cast<T*>(w);
+        if (!typed) return false;
+        if constexpr (ExtraPred != nullptr) {
+            return ExtraPred(typed);
+        } else {
+            return true;
+        }
+    }
+
+    static bool read(QWidget* w, int maxRows, QJsonObject& obj)
+    {
+        if constexpr (ReadFn != nullptr) {
+            return ReadFn(static_cast<T*>(w), maxRows, obj);
+        } else {
+            Q_UNUSED(w);
+            Q_UNUSED(maxRows);
+            Q_UNUSED(obj);
+            return false;
+        }
+    }
+
+    static Write write(QWidget* w, const QJsonObject& params)
+    {
+        if constexpr (WriteFn != nullptr) {
+            return WriteFn(static_cast<T*>(w), params);
+        } else {
+            Q_UNUSED(w);
+            Q_UNUSED(params);
+            return {};
+        }
+    }
+
+    static constexpr Adapter entry()
+    {
+        return {&matches, ReadFn != nullptr ? &read : nullptr, WriteFn != nullptr ? &write : nullptr};
+    }
+};
 
 /// 上から順に当てはめる（QListWidget は QListView より先）
 constexpr Adapter kAdapters[] = {
-    {&is<QColorDialog>, &readColorDialog, &writeColorDialog},
-    {&is<QMenu>, &readMenu, nullptr},
-    {&isBranchTreeGraphicsView, &readGraphicsView, nullptr},
-    {&is<QDockWidget>, &readDock, nullptr},
-    {&is<ShogiView>, &readBoard, nullptr},
-    {&is<QTableView>, &readTable, nullptr},
-    {&is<QListWidget>, &readListWidget, &writeListView},
-    {&is<QListView>, nullptr, &writeListView},
-    {&is<QTreeWidget>, &readTreeWidget, nullptr},
-    {&is<QComboBox>, &readCombo, &writeCombo},
-    {&is<QTabWidget>, &readTabs, &writeTabs},
-    {&is<QLabel>, &readLabel, nullptr},
-    {&is<QLineEdit>, &readLineEdit, &writeLineEdit},
-    {&is<QTextEdit>, &readTextEdit, &writeTextEdit},
-    {&is<QPlainTextEdit>, &readPlainTextEdit, &writePlainTextEdit},
-    {&is<QSpinBox>, &readSpin, &writeSpin},
-    {&is<QDoubleSpinBox>, &readDoubleSpin, &writeDoubleSpin},
-    {&is<QSlider>, &readSlider, &writeSlider},
-    {&is<QProgressBar>, &readProgress, nullptr},
-    {&is<QGroupBox>, &readGroup, &writeGroup},
-    {&is<QAbstractButton>, &readButton, &writeButton},
+    WidgetAdapter<QColorDialog, &readColorDialog, &writeColorDialog>::entry(),
+    WidgetAdapter<QMenu, &readMenu>::entry(),
+    WidgetAdapter<QGraphicsView, &readGraphicsView, nullptr, &isBranchTreeView>::entry(),
+    WidgetAdapter<QDockWidget, &readDock>::entry(),
+    WidgetAdapter<ShogiView, &readBoard>::entry(),
+    WidgetAdapter<QTableView, &readTable>::entry(),
+    WidgetAdapter<QListWidget, &readListWidget, &writeListSelection<QListWidget>>::entry(),
+    WidgetAdapter<QListView, nullptr, &writeListSelection<QListView>>::entry(),
+    WidgetAdapter<QTreeWidget, &readTreeWidget>::entry(),
+    WidgetAdapter<QComboBox, &readCombo, &writeCombo>::entry(),
+    WidgetAdapter<QTabWidget, &readTabs, &writeTabs>::entry(),
+    WidgetAdapter<QLabel, &readLabel>::entry(),
+    WidgetAdapter<QLineEdit, &readLineEdit, &writeLineEdit>::entry(),
+    WidgetAdapter<QTextEdit, &readPlainText<QTextEdit>, &writePlainText<QTextEdit>>::entry(),
+    WidgetAdapter<QPlainTextEdit, &readPlainText<QPlainTextEdit>, &writePlainText<QPlainTextEdit>>::entry(),
+    WidgetAdapter<QSpinBox, &readValueAndText<QSpinBox>, &writeSpin>::entry(),
+    WidgetAdapter<QDoubleSpinBox, &readValueAndText<QDoubleSpinBox>, &writeDoubleSpin>::entry(),
+    WidgetAdapter<QSlider, &readSlider, &writeSlider>::entry(),
+    WidgetAdapter<QProgressBar, &readValueAndText<QProgressBar>>::entry(),
+    WidgetAdapter<QGroupBox, &readGroup, &writeGroup>::entry(),
+    WidgetAdapter<QAbstractButton, &readButton, &writeButton>::entry(),
 };
 
 const Adapter* adapterFor(QWidget* widget)

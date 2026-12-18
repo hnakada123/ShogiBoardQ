@@ -74,14 +74,14 @@ std::optional<P2pHistoryInfo> parseInfo(const QByteArray& bytes)
 {
     const std::optional<CborValue> value = P2p::Cbor::decode(bytes);
     if (!value) return std::nullopt;
-    P2p::CborReader r(*value, "SBQ-HISTORY", 7);
+    P2p::CborCursor c(*value, "SBQ-HISTORY", 7);
     P2pHistoryInfo info;
-    info.mySide = static_cast<quint8>(r.uint(2, P2p::kSideWhite));
-    info.opponentDisplayName = r.utf8(3, 96);
-    info.settlement = P2p::settlementFromName(QString::fromLatin1(r.ascii(4, 64))).value_or(P2p::Settlement::None);
-    info.endedAt = r.uint(5, 0xFFFFFFFFFFULL);
-    r.utf8(6, 4096);   // 予約の欄は、形だけ確かめて読み捨てる
-    if (!r.ok() || (info.mySide != P2p::kSideBlack && info.mySide != P2p::kSideWhite)) return std::nullopt;
+    info.mySide = static_cast<quint8>(c.nextUInt(P2p::kSideWhite));
+    info.opponentDisplayName = c.nextUtf8(96);
+    info.settlement = P2p::settlementFromName(QString::fromLatin1(c.nextAscii(64))).value_or(P2p::Settlement::None);
+    info.endedAt = c.nextUInt(0xFFFFFFFFFFULL);
+    (void)c.nextUtf8(4096);   // 予約の欄は、形だけ確かめて読み捨てる
+    if (!c.ok() || (info.mySide != P2p::kSideBlack && info.mySide != P2p::kSideWhite)) return std::nullopt;
     return info;
 }
 

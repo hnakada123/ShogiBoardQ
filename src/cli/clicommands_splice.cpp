@@ -4,6 +4,9 @@
 #include "clicommands.h"
 
 #include "cliargs.h"
+#include "cliasyncjobloop.h"
+#include "clicontrolprotocol.h"
+#include "clieventstream.h"
 #include "clioutput.h"
 #include "clistopwatcher.h"
 #include "fieldspec.h"
@@ -23,39 +26,6 @@
 #include <utility>
 
 namespace {
-
-/// splice-tsume の停止要求・共有抗体受信を橋渡しする受信役
-class SpliceStopBridge : public QObject
-{
-    Q_OBJECT
-public:
-    SpliceStopBridge(std::atomic_bool* stopFlag, TsumeSpliceRunner& runner, bool enableImmune)
-        : m_stopFlag(stopFlag)
-        , m_runner(runner)
-        , m_enableImmune(enableImmune)
-    {
-    }
-
-public slots:
-    void onStopRequested()
-    {
-        if (m_stopFlag) m_stopFlag->store(true, std::memory_order_relaxed);
-    }
-
-    void onControlLine(const QString& line)
-    {
-        if (line.startsWith(QLatin1String("exclude "))) {
-            m_runner.addExcludeLine(line.mid(8).trimmed());
-        } else if (m_enableImmune && line.startsWith(QLatin1String("epitope "))) {
-            m_runner.immuneLibrary().addSerialized(line.mid(8).trimmed());
-        }
-    }
-
-private:
-    std::atomic_bool* m_stopFlag = nullptr;
-    TsumeSpliceRunner& m_runner;
-    bool m_enableImmune;
-};
 
 std::optional<int> parseSpliceConfig(const QJsonObject& params, TsumeSpliceRunner::Config& config,
                                      QString& outputPathOut)
@@ -176,35 +146,29 @@ int CliCommands::spliceTsume(const QJsonObject& params)
     TsumeSpliceRunner runner(std::move(config));
 
     std::atomic_bool stopFlag{false};
-    CliStopWatcher watcher(params.value(QStringLiteral("stdin_control")).toBool());
-    SpliceStopBridge stopBridge(&stopFlag, runner, meta.enableImmuneFilter);
-    QObject::connect(&watcher, &CliStopWatcher::stopRequested, &stopBridge, &SpliceStopBridge::onStopRequested);
-    QObject::connect(&watcher, &CliStopWatcher::lineReceived, &stopBridge, &SpliceStopBridge::onControlLine);
+    CliAsyncJobLoop job(params.value(QStringLiteral("stdin_control")).toBool());
+    CliEventStream stream(job);
+    CliControlProtocol::Handlers controlHandlers;
+    controlHandlers.onStop = [&stopFlag]() { stopFlag.store(true, std::memory_order_relaxed); };
+    controlHandlers.onExclude = [&runner](const QString& line) { runner.addExcludeLine(line); };
+    if (meta.enableImmuneFilter) {
+        controlHandlers.onEpitope = [&runner](const QString& token) { runner.immuneLibrary().addSerialized(token); };
+    }
+    CliControlProtocol control(std::move(controlHandlers));
+    control.bind(job.watcher());
 
-    int ioErrorCode = 0;
     TsumeSpliceRunner::Callbacks cb;
     cb.onPoll = []() { QCoreApplication::processEvents(); };
     cb.onStarted = [&](const TsumeSpliceRunner::IndexSummary& s) {
-        CliOutput::printEvent(QStringLiteral("started"), buildStartedJson(meta, s, outputPath));
+        stream.emitEvent(QStringLiteral("started"), buildStartedJson(meta, s, outputPath));
     };
     cb.onPositionFound = [&](const TsumeSpliceRunner::FoundRecord& rec) {
-        if (appender.isOpen()) {
-            QString ioErr;
-            if (!appender.append(rec.sfen, rec.pv, rec.verified, &ioErr)) {
-                ioErrorCode = CliOutput::failEvent(ErrorKind::FileError,
-                                                   QStringLiteral("Failed to write output file: %1").arg(ioErr));
-                return false;
-            }
-        }
-        CliOutput::printEvent(QStringLiteral("position"), buildPositionJson(rec));
+        if (!stream.appendRecord(&appender, rec.sfen, rec.pv, rec.verified)) return false;
+        stream.emitEvent(QStringLiteral("position"), buildPositionJson(rec));
         return true;
     };
-    cb.onEpitopeLearned = [](const QString& token) {
-        QJsonObject epObj;
-        epObj[QStringLiteral("token")] = token;
-        CliOutput::printEvent(QStringLiteral("epitope"), epObj);
-    };
-    cb.onProgress = [](const TsumeSpliceRunner::Stats& st) {
+    cb.onEpitopeLearned = [&stream](const QString& token) { stream.emitEpitope(token); };
+    cb.onProgress = [&stream](const TsumeSpliceRunner::Stats& st) {
         QJsonObject prog;
         prog[QStringLiteral("generated")] = st.generated;
         prog[QStringLiteral("found")] = st.found;
@@ -214,9 +178,9 @@ int CliCommands::spliceTsume(const QJsonObject& params)
         prog[QStringLiteral("skipped_immune")] = st.skippedImmune;
         prog[QStringLiteral("immune_epitopes")] = st.immuneEpitopes;
         prog[QStringLiteral("elapsed_ms")] = static_cast<double>(st.elapsedMs);
-        CliOutput::printEvent(QStringLiteral("progress"), prog);
+        stream.emitEvent(QStringLiteral("progress"), prog);
     };
-    cb.onRoundFinished = [](const TsumeSpliceRunner::RoundSummary& r) {
+    cb.onRoundFinished = [&stream](const TsumeSpliceRunner::RoundSummary& r) {
         QJsonObject roundObj;
         roundObj[QStringLiteral("round")] = r.round;
         roundObj[QStringLiteral("round_verified")] = r.roundVerified;
@@ -224,11 +188,11 @@ int CliCommands::spliceTsume(const QJsonObject& params)
         roundObj[QStringLiteral("exons")] = r.exons;
         roundObj[QStringLiteral("zero_loss_exons")] = r.zeroLossExons;
         roundObj[QStringLiteral("elapsed_ms")] = static_cast<double>(r.elapsedMs);
-        CliOutput::printEvent(QStringLiteral("round_finished"), roundObj);
+        stream.emitEvent(QStringLiteral("round_finished"), roundObj);
     };
 
     const TsumeSpliceRunner::Stats finStats = runner.run(stopFlag, cb);
-    if (finStats.abortedByCallback) return ioErrorCode;
+    if (finStats.abortedByCallback) return job.exitCode();
 
     QJsonObject fin;
     fin[QStringLiteral("generated")] = finStats.generated;
@@ -240,8 +204,6 @@ int CliCommands::spliceTsume(const QJsonObject& params)
     fin[QStringLiteral("immune_epitopes")] = finStats.immuneEpitopes;
     fin[QStringLiteral("stopped")] = finStats.stopped;
     fin[QStringLiteral("elapsed_ms")] = static_cast<double>(finStats.elapsedMs);
-    CliOutput::printEvent(QStringLiteral("finished"), fin);
+    stream.emitEvent(QStringLiteral("finished"), fin);
     return 0;
 }
-
-#include "clicommands_splice.moc"

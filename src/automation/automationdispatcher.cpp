@@ -17,6 +17,10 @@ void AutomationDispatcher::registerMethod(const OperationSpec& spec, Handler han
     if (spec.name.isEmpty()) {
         throw std::invalid_argument("AutomationDispatcher::registerMethod requires a non-empty OperationSpec name");
     }
+    // 制限モードでは OperationMeta::unrestricted が true のメソッドを登録せず MethodNotFound とする
+    if (m_restricted && spec.meta.unrestricted.value_or(false)) {
+        return;
+    }
     m_handlers.insert(spec.name, Entry{spec, std::move(handler)});
 }
 

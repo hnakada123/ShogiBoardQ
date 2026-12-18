@@ -32,7 +32,6 @@ public:
     TsumeGameSession(TsumeAnalysisService* sharedService, QObject* parent = nullptr);
     ~TsumeGameSession() override;
 
-    void setSharedService(TsumeAnalysisService* sharedService);
     /// 判定器が詰将棋の問題として読める局面か（玉方の玉があり、玉方に王手がかかっていない）。読めたら out に入れる
     static bool readProblem(const QString& sfen, shogi::Position* out = nullptr);
     /// 問題を始める。読めない局面なら、前の問題を続けずに Failed にして InvalidProblem を知らせ、false を返す
@@ -111,10 +110,11 @@ private:
     Phase m_phase = PhaseIdle{};
     int m_remaining = 0;
     int m_timeLimit = 5000;
-    TsumeAnalysisService::Slot m_slot;
+    TsumeAnalysisService* m_ownedService = nullptr; ///< 単体生成時のみ生成（QObject parent 所有）
+    QPointer<TsumeAnalysisService> m_service;
+    TsumeAnalysisService::AnalysisHandle m_handle;
     TsumeReplyBatchEvaluator* m_replyEvaluator = nullptr;
     QString m_enginePath;
-    TsumeEvaluationCache* m_cache = nullptr;
     TsumeProgressRepository* m_repository = nullptr;
     QString m_problemId;
     bool m_attemptRecorded = false;

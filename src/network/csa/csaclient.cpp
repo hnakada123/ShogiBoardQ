@@ -3,7 +3,9 @@
 
 #include "csaclient.h"
 #include "logcategories.h"
+#include "securememory.h"
 
+#include <QPointer>
 #include <QSslSocket>
 #include <type_traits>
 
@@ -184,7 +186,9 @@ void CsaClient::onTransportError(QAbstractSocket::SocketError error, const QStri
 void CsaClient::onTransportLineReceived(const QString& line)
 {
     qCDebug(lcNetwork).noquote() << "Recv:" << line;
+    const QPointer<CsaClient> self(this);
     emit rawMessageReceived(line);
+    if (!self) return;
     applyEffects(m_session.onLineReceived(line));
 }
 
@@ -229,106 +233,123 @@ bool CsaClient::executeWriteLine(const QString& line, bool emitErrorOnSocketFail
     return true;
 }
 
-namespace {
-void wipeString(QString& text)
+void CsaClient::wipeSensitiveEffects(CsaProtocolSession::Effects& effects, std::size_t fromIndex)
 {
-    if (!text.isEmpty()) {
-        auto* bytes = reinterpret_cast<volatile char*>(text.data());
-        const auto byteCount = static_cast<size_t>(text.size()) * sizeof(QChar);
-        for (size_t i = 0; i < byteCount; ++i) {
-            bytes[i] = 0;
+    for (std::size_t i = fromIndex; i < effects.size(); ++i) {
+        if (auto* send = std::get_if<CsaProtocolSession::SendLine>(&effects[i]); send && send->wire != send->display) {
+            SecureMemory::wipe(send->wire);
         }
     }
-    text.clear();
-    text.squeeze();
 }
-} // namespace
 
 bool CsaClient::applyEffects(CsaProtocolSession::Effects effects)
 {
+    if (effects.empty()) return true;
+
+    const QPointer<CsaClient> self(this);
+    std::deque<CsaProtocolSession::Effects> queue;
+    queue.push_back(std::move(effects));
     bool allWritesSucceeded = true;
-    bool abortedByWriteFailure = false;
-    for (auto& effect : effects) {
-        if (abortedByWriteFailure) {
-            if (auto* send = std::get_if<CsaProtocolSession::SendLine>(&effect); send && send->wire != send->display) {
-                wipeString(send->wire);
+
+    while (self && !queue.empty()) {
+        CsaProtocolSession::Effects batch = std::move(queue.front());
+        queue.pop_front();
+        bool batchAborted = false;
+        for (std::size_t i = 0; i < batch.size(); ++i) {
+            if (batchAborted) {
+                wipeSensitiveEffects(batch, i);
+                break;
             }
-            continue;
+            executeEffect(batch[i], queue, allWritesSucceeded, batchAborted);
+            if (!self) {
+                wipeSensitiveEffects(batch, i + 1);
+                for (auto& remaining : queue) wipeSensitiveEffects(remaining);
+                return allWritesSucceeded;
+            }
         }
-        std::visit([this, &allWritesSucceeded, &abortedByWriteFailure](auto& e) {
-            using T = std::decay_t<decltype(e)>;
-            if constexpr (std::is_same_v<T, CsaProtocolSession::ConnectTransport>) {
-                qCInfo(lcNetwork) << "Connecting to" << e.host << ":" << e.port;
-                m_lastSendTimer.invalidate();
-                m_transport->connectToHost(e.host, e.port, e.useTls);
-            } else if constexpr (std::is_same_v<T, CsaProtocolSession::CloseTransport>) {
-                m_transport->closeGracefully();
-            } else if constexpr (std::is_same_v<T, CsaProtocolSession::AbortTransport>) {
-                m_lastSendTimer.invalidate();
-                m_transport->abortSilently();
-            } else if constexpr (std::is_same_v<T, CsaProtocolSession::SendLine>) {
-                const bool sensitive = (e.wire != e.display);
-                const bool ok = executeWriteLine(e.wire, true);
-                if (sensitive) wipeString(e.wire);
-                if (ok) {
-                    emit rawMessageSent(e.display);
-                    qCDebug(lcNetwork).noquote() << "Sent:" << e.display;
-                } else {
-                    allWritesSucceeded = false;
-                    abortedByWriteFailure = true;
-                    applyEffects(m_session.onWriteFailed(e.kind));
-                }
-            } else if constexpr (std::is_same_v<T, CsaProtocolSession::SendKeepAlive>) {
-                qCDebug(lcNetwork) << "Sending keep-alive LF";
-                if (!executeWriteLine(QString(), true)) {
-                    allWritesSucceeded = false;
-                }
-            } else if constexpr (std::is_same_v<T, CsaProtocolSession::ArmLogoutTimer>) {
-                m_logoutTimer->start(kLogoutTimeoutMs);
-            } else if constexpr (std::is_same_v<T, CsaProtocolSession::DisarmLogoutTimer>) {
-                m_logoutTimer->stop();
-            } else if constexpr (std::is_same_v<T, CsaProtocolSession::ArmKeepAlive>) {
-                if (m_keepAliveEnabled) {
-                    m_keepAliveTimer->start();
-                }
-            } else if constexpr (std::is_same_v<T, CsaProtocolSession::DisarmKeepAlive>) {
-                m_keepAliveTimer->stop();
-            } else if constexpr (std::is_same_v<T, CsaProtocolSession::StateChanged>) {
-                if (e.state == CsaProtocolSession::State::Disconnected) {
-                    m_lastSendTimer.invalidate();
-                }
-                emit connectionStateChanged(e.state);
-            } else if constexpr (std::is_same_v<T, CsaProtocolSession::LoginSucceeded>) {
-                qCInfo(lcNetwork) << "Login successful";
-                emit loginSucceeded();
-            } else if constexpr (std::is_same_v<T, CsaProtocolSession::LoginFailed>) {
-                qCWarning(lcNetwork) << "Login failed";
-                emit loginFailed(tr("ユーザー名またはパスワードが正しくありません"));
-            } else if constexpr (std::is_same_v<T, CsaProtocolSession::LogoutCompleted>) {
-                qCInfo(lcNetwork) << "Logout completed";
-                emit logoutCompleted();
-            } else if constexpr (std::is_same_v<T, CsaProtocolSession::GameSummaryReceived>) {
-                emit gameSummaryReceived(e.summary);
-            } else if constexpr (std::is_same_v<T, CsaProtocolSession::GameStarted>) {
-                emit gameStarted(e.gameId);
-            } else if constexpr (std::is_same_v<T, CsaProtocolSession::GameRejected>) {
-                emit gameRejected(e.gameId, e.rejector);
-            } else if constexpr (std::is_same_v<T, CsaProtocolSession::MoveConfirmed>) {
-                emit moveConfirmed(e.move, e.consumedTimeMs);
-            } else if constexpr (std::is_same_v<T, CsaProtocolSession::MoveReceived>) {
-                emit moveReceived(e.move, e.consumedTimeMs);
-            } else if constexpr (std::is_same_v<T, CsaProtocolSession::GameEnded>) {
-                emit gameEnded(e.result, e.cause, e.consumedTimeMs);
-            } else if constexpr (std::is_same_v<T, CsaProtocolSession::GameInterrupted>) {
-                emit gameInterrupted();
-            } else if constexpr (std::is_same_v<T, CsaProtocolSession::CommandRejected>) {
-                emit commandRejected(formatRejectReason(e));
-            } else if constexpr (std::is_same_v<T, CsaProtocolSession::ProtocolError>) {
-                emit errorOccurred(formatError(e));
-            }
-        }, effect);
     }
+
+    for (auto& remaining : queue) wipeSensitiveEffects(remaining);
     return allWritesSucceeded;
+}
+
+void CsaClient::executeEffect(CsaProtocolSession::Effect& effect,
+                              std::deque<CsaProtocolSession::Effects>& pendingQueue,
+                              bool& allWritesSucceeded, bool& batchAborted)
+{
+    std::visit([this, &pendingQueue, &allWritesSucceeded, &batchAborted](auto& e) {
+        using T = std::decay_t<decltype(e)>;
+        if constexpr (std::is_same_v<T, CsaProtocolSession::ConnectTransport>) {
+            qCInfo(lcNetwork) << "Connecting to" << e.host << ":" << e.port;
+            m_lastSendTimer.invalidate();
+            m_transport->connectToHost(e.host, e.port, e.useTls);
+        } else if constexpr (std::is_same_v<T, CsaProtocolSession::CloseTransport>) {
+            m_transport->closeGracefully();
+        } else if constexpr (std::is_same_v<T, CsaProtocolSession::AbortTransport>) {
+            m_lastSendTimer.invalidate();
+            m_transport->abortSilently();
+        } else if constexpr (std::is_same_v<T, CsaProtocolSession::SendLine>) {
+            const bool sensitive = (e.wire != e.display);
+            const QPointer<CsaClient> self(this);
+            const bool ok = executeWriteLine(e.wire, true);
+            if (sensitive) SecureMemory::wipe(e.wire);
+            if (!self) {
+                if (!ok) allWritesSucceeded = false;
+                batchAborted = true;
+                return;
+            }
+            if (ok) {
+                emit rawMessageSent(e.display);
+                qCDebug(lcNetwork).noquote() << "Sent:" << e.display;
+            } else {
+                allWritesSucceeded = false;
+                batchAborted = true;
+                auto recovery = m_session.onWriteFailed(e.kind);
+                if (!recovery.empty()) pendingQueue.push_front(std::move(recovery));
+            }
+        } else if constexpr (std::is_same_v<T, CsaProtocolSession::SendKeepAlive>) {
+            qCDebug(lcNetwork) << "Sending keep-alive LF";
+            if (!executeWriteLine(QString(), true)) allWritesSucceeded = false;
+        } else if constexpr (std::is_same_v<T, CsaProtocolSession::ArmLogoutTimer>) {
+            m_logoutTimer->start(kLogoutTimeoutMs);
+        } else if constexpr (std::is_same_v<T, CsaProtocolSession::DisarmLogoutTimer>) {
+            m_logoutTimer->stop();
+        } else if constexpr (std::is_same_v<T, CsaProtocolSession::ArmKeepAlive>) {
+            if (m_keepAliveEnabled) m_keepAliveTimer->start();
+        } else if constexpr (std::is_same_v<T, CsaProtocolSession::DisarmKeepAlive>) {
+            m_keepAliveTimer->stop();
+        } else if constexpr (std::is_same_v<T, CsaProtocolSession::StateChanged>) {
+            if (e.state == CsaProtocolSession::State::Disconnected) m_lastSendTimer.invalidate();
+            emit connectionStateChanged(e.state);
+        } else if constexpr (std::is_same_v<T, CsaProtocolSession::LoginSucceeded>) {
+            qCInfo(lcNetwork) << "Login successful";
+            emit loginSucceeded();
+        } else if constexpr (std::is_same_v<T, CsaProtocolSession::LoginFailed>) {
+            qCWarning(lcNetwork) << "Login failed";
+            emit loginFailed(tr("ユーザー名またはパスワードが正しくありません"));
+        } else if constexpr (std::is_same_v<T, CsaProtocolSession::LogoutCompleted>) {
+            qCInfo(lcNetwork) << "Logout completed";
+            emit logoutCompleted();
+        } else if constexpr (std::is_same_v<T, CsaProtocolSession::GameSummaryReceived>) {
+            emit gameSummaryReceived(e.summary);
+        } else if constexpr (std::is_same_v<T, CsaProtocolSession::GameStarted>) {
+            emit gameStarted(e.gameId);
+        } else if constexpr (std::is_same_v<T, CsaProtocolSession::GameRejected>) {
+            emit gameRejected(e.gameId, e.rejector);
+        } else if constexpr (std::is_same_v<T, CsaProtocolSession::MoveConfirmed>) {
+            emit moveConfirmed(e.move, e.consumedTimeMs);
+        } else if constexpr (std::is_same_v<T, CsaProtocolSession::MoveReceived>) {
+            emit moveReceived(e.move, e.consumedTimeMs);
+        } else if constexpr (std::is_same_v<T, CsaProtocolSession::GameEnded>) {
+            emit gameEnded(e.result, e.cause, e.consumedTimeMs);
+        } else if constexpr (std::is_same_v<T, CsaProtocolSession::GameInterrupted>) {
+            emit gameInterrupted();
+        } else if constexpr (std::is_same_v<T, CsaProtocolSession::CommandRejected>) {
+            emit commandRejected(formatRejectReason(e));
+        } else if constexpr (std::is_same_v<T, CsaProtocolSession::ProtocolError>) {
+            emit errorOccurred(formatError(e));
+        }
+    }, effect);
 }
 
 QString CsaClient::formatError(const CsaProtocolSession::ProtocolError& error) const

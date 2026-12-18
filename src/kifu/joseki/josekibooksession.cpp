@@ -7,6 +7,7 @@
 
 #include <QFileInfo>
 #include <QPromise>
+#include <QSet>
 
 #include <utility>
 
@@ -172,15 +173,86 @@ JosekiBookSession::~JosekiBookSession()
     m_runner.cancelAndWait();
 }
 
-void JosekiBookSession::syncEditableView()
+const JosekiBookSource *JosekiBookSession::readOnlySource() const
 {
-    m_view = JosekiBookView(m_book);
+    const auto *src = std::get_if<std::shared_ptr<const JosekiBookSource>>(&m_storage);
+    return src ? src->get() : nullptr;
+}
+
+void JosekiBookSession::setEditableBook(JosekiBook book)
+{
+    m_storage.emplace<JosekiBook>(std::move(book));
 }
 
 void JosekiBookSession::setReadOnlySource(std::shared_ptr<const JosekiBookSource> source)
 {
-    m_book.clear();
-    m_view = source ? JosekiBookView(std::move(source)) : JosekiBookView();
+    if (source) {
+        m_storage.emplace<std::shared_ptr<const JosekiBookSource>>(std::move(source));
+    } else {
+        m_storage.emplace<JosekiBook>();
+    }
+}
+
+bool JosekiBookSession::isEmpty() const
+{
+    if (const JosekiBookSource *src = readOnlySource()) return src->isEmpty();
+    return std::get<JosekiBook>(m_storage).isEmpty();
+}
+
+std::optional<int> JosekiBookSession::knownPositionCount() const
+{
+    if (const JosekiBookSource *src = readOnlySource()) return src->positionCount();
+    return std::get<JosekiBook>(m_storage).positionCount();
+}
+
+QList<JosekiMove> JosekiBookSession::movesAt(const QString &sfen) const
+{
+    if (const JosekiBookSource *src = readOnlySource()) return src->movesAt(sfen);
+    return std::get<JosekiBook>(m_storage).movesAt(sfen);
+}
+
+QString JosekiBookSession::registeredSfen(const QString &sfen) const
+{
+    if (const JosekiBookSource *src = readOnlySource()) return src->registeredSfen(sfen);
+    return std::get<JosekiBook>(m_storage).registeredSfen(sfen);
+}
+
+QList<int> JosekiBookSession::registeredPlies(const QString &sfen) const
+{
+    if (const JosekiBookSource *src = readOnlySource()) return src->registeredPlies(sfen);
+    return std::get<JosekiBook>(m_storage).registeredPlies(sfen);
+}
+
+JosekiPositionLookup JosekiBookSession::lookupPosition(const QString &sfen) const
+{
+    if (const JosekiBookSource *src = readOnlySource()) return src->lookupPosition(sfen);
+    return std::get<JosekiBook>(m_storage).lookupPosition(sfen);
+}
+
+bool JosekiBookSession::hasPosition(const QString &sfen) const
+{
+    if (const JosekiBookSource *src = readOnlySource()) return src->contains(sfen);
+    return std::get<JosekiBook>(m_storage).contains(sfen);
+}
+
+bool JosekiBookSession::hasMove(const QString &sfen, const QString &usiMove) const
+{
+    if (const JosekiBookSource *src = readOnlySource()) return src->hasMove(sfen, usiMove);
+    return std::get<JosekiBook>(m_storage).hasMove(sfen, usiMove);
+}
+
+QString JosekiBookSession::leadingMove(const QString &sfen) const
+{
+    if (const JosekiBookSource *src = readOnlySource()) return src->leadingMove(sfen);
+    return std::get<JosekiBook>(m_storage).leadingMove(sfen);
+}
+
+JosekiBookView JosekiBookSession::snapshot() const
+{
+    if (const auto *src = std::get_if<std::shared_ptr<const JosekiBookSource>>(&m_storage)) {
+        return JosekiBookView(*src);
+    }
+    return JosekiBookView(std::get<JosekiBook>(m_storage));
 }
 
 void JosekiBookSession::onProgressRangeChanged(int minimum, int maximum)
@@ -195,123 +267,29 @@ void JosekiBookSession::onProgressValueChanged(int value)
 
 JosekiCapabilities JosekiBookSession::usedCapabilities() const
 {
-    return isReadOnly() ? JosekiCapabilities{} : m_book.usedCapabilities();
+    const JosekiBook *book = editableBook();
+    return book ? book->usedCapabilities() : JosekiCapabilities{};
 }
 
 // ============================================================
 // 定跡データの変更・元に戻す（Undo）
 // ============================================================
 
-namespace {
-constexpr qsizetype kMaxDiffSnapshotPositions = 500;
-} // namespace
-
-void JosekiBookSession::recordPositionUndo(JosekiBook::PositionSnapshot before, const QString &description)
-{
-    if (m_undoGroupDepth > 0) {
-        if (m_groupFullSnapshot) return;
-        if (!m_groupSeenKeys.contains(before.key)) {
-            if (m_groupSnapshots.size() >= kMaxDiffSnapshotPositions) {
-                // グループ途中で差分上限を超えたため、グループ開始前の全件スナップショットへ切り替える
-                JosekiBook beforeGroup = m_book;
-                beforeGroup.restorePositionSnapshot(before);
-                for (const JosekiBook::PositionSnapshot &snap : std::as_const(m_groupSnapshots)) {
-                    beforeGroup.restorePositionSnapshot(snap);
-                }
-                m_groupFullSnapshot = std::move(beforeGroup);
-                m_groupSnapshots.clear();
-                m_groupSeenKeys.clear();
-                return;
-            }
-            m_groupSeenKeys.insert(before.key);
-            m_groupSnapshots.append(std::move(before));
-        }
-        return;
-    }
-    QList<JosekiBook::PositionSnapshot> list;
-    list.append(std::move(before));
-    pushUndoEntry(description, std::move(list));
-}
-
-void JosekiBookSession::pushUndoEntry(QString description,
-                                      std::variant<QList<JosekiBook::PositionSnapshot>, JosekiBook> state)
-{
-    if (m_savedUndoDepth > static_cast<int>(m_undoStack.size())) {
-        // 保存時点より戻った状態から新しい編集分岐を積んだため、以後の Undo 位置は保存済み内容と一致しない
-        m_savedUndoDepth = -1;
-    }
-    m_undoStack.append(UndoEntry{std::move(description), std::move(state)});
-    trimUndoStack();
-    emit undoAvailabilityChanged();
-}
-
-void JosekiBookSession::trimUndoStack()
-{
-    int dropCount = 0;
-    if (m_undoStack.size() > kMaxUndoSteps) {
-        dropCount = static_cast<int>(m_undoStack.size()) - kMaxUndoSteps;
-    }
-
-    int fullCount = 0;
-    for (qsizetype i = m_undoStack.size() - 1; i >= dropCount; --i) {
-        if (!std::holds_alternative<JosekiBook>(m_undoStack.at(i).state)) continue;
-        ++fullCount;
-        if (fullCount > kMaxFullBookUndoSteps) {
-            dropCount = static_cast<int>(i) + 1;
-            break;
-        }
-    }
-
-    if (dropCount <= 0) return;
-    m_undoStack.remove(0, dropCount);
-    if (m_savedUndoDepth >= 0) {
-        m_savedUndoDepth = (m_savedUndoDepth >= dropCount) ? (m_savedUndoDepth - dropCount) : -1;
-    }
-}
-
 void JosekiBookSession::clearUndoHistory()
 {
-    const bool hadUndo = !m_undoStack.isEmpty();
-    m_undoStack.clear();
-    m_savedUndoDepth = 0;
-    m_undoGroupDepth = 0;
-    m_groupUndoDescription.clear();
-    m_groupSnapshots.clear();
-    m_groupSeenKeys.clear();
-    m_groupFullSnapshot.reset();
-    m_groupHadChanges = false;
-    if (hadUndo) emit undoAvailabilityChanged();
+    if (m_undo.clear()) emit undoAvailabilityChanged();
 }
 
 void JosekiBookSession::beginUndoGroup(const QString &description)
 {
-    if (m_undoGroupDepth == 0) {
-        m_groupUndoDescription = description;
-        m_groupSnapshots.clear();
-        m_groupSeenKeys.clear();
-        m_groupFullSnapshot.reset();
-        m_groupHadChanges = false;
-    }
-    ++m_undoGroupDepth;
+    m_undo.beginGroup(description);
 }
 
 void JosekiBookSession::endUndoGroup()
 {
-    if (m_undoGroupDepth <= 0) return;
-    --m_undoGroupDepth;
-    if (m_undoGroupDepth > 0) return;
-    QString desc = std::exchange(m_groupUndoDescription, QString());
-    QList<JosekiBook::PositionSnapshot> snapshots = std::exchange(m_groupSnapshots, {});
-    std::optional<JosekiBook> fullSnapshot = std::exchange(m_groupFullSnapshot, std::nullopt);
-    const bool hadChanges = std::exchange(m_groupHadChanges, false);
-    m_groupSeenKeys.clear();
-    if (fullSnapshot) {
-        pushUndoEntry(std::move(desc), std::move(*fullSnapshot));
-    } else if (!snapshots.isEmpty()) {
-        pushUndoEntry(std::move(desc), std::move(snapshots));
-    }
-    if (hadChanges) {
-        syncEditableView();
+    const JosekiBookUndoHistory::GroupEndResult result = m_undo.endGroup();
+    if (result.pushedUndo) emit undoAvailabilityChanged();
+    if (result.hadChanges) {
         setModified(true);
         emit contentChanged();
     }
@@ -319,22 +297,9 @@ void JosekiBookSession::endUndoGroup()
 
 bool JosekiBookSession::undo()
 {
-    if (!canUndo()) return false;
-    UndoEntry entry = m_undoStack.takeLast();
-    std::visit(
-        [this](auto &&payload) {
-            using T = std::decay_t<decltype(payload)>;
-            if constexpr (std::is_same_v<T, QList<JosekiBook::PositionSnapshot>>) {
-                for (const JosekiBook::PositionSnapshot &snap : payload) {
-                    m_book.restorePositionSnapshot(snap);
-                }
-            } else if constexpr (std::is_same_v<T, JosekiBook>) {
-                m_book = std::move(payload);
-            }
-        },
-        std::move(entry.state));
-    syncEditableView();
-    setModified(static_cast<int>(m_undoStack.size()) != m_savedUndoDepth);
+    JosekiBook *book = editableBook();
+    if (!canUndo() || !book || !m_undo.undo(*book)) return false;
+    setModified(!m_undo.isAtSavedDepth());
     emit undoAvailabilityChanged();
     emit contentChanged();
     return true;
@@ -342,58 +307,63 @@ bool JosekiBookSession::undo()
 
 void JosekiBookSession::commitPositionChange(JosekiBook::PositionSnapshot before, const QString &description)
 {
-    recordPositionUndo(std::move(before), description);
-    if (m_undoGroupDepth > 0) {
-        m_groupHadChanges = true;
-        return;
+    const JosekiBook *book = editableBook();
+    if (!book) return;
+    if (m_undo.recordPositionChange(std::move(before), description, *book)) {
+        emit undoAvailabilityChanged();
     }
-    syncEditableView();
+    if (m_undo.inGroup()) return;
     setModified(true);
     emit contentChanged();
 }
 
 bool JosekiBookSession::addMove(const QString &sfen, const JosekiMove &move)
 {
-    if (!canEdit()) return false;
-    const bool existed = m_book.hasMove(sfen, move.move);
-    JosekiBook::PositionSnapshot before = m_book.takePositionSnapshot(sfen);
-    m_book.putMove(sfen, move);
+    JosekiBook *book = editableBook();
+    if (!canEdit() || !book) return false;
+    const bool existed = book->hasMove(sfen, move.move);
+    JosekiBook::PositionSnapshot before = book->takePositionSnapshot(sfen);
+    book->putMove(sfen, move);
     commitPositionChange(std::move(before), existed ? tr("定跡手の上書き") : tr("定跡手の追加"));
     return true;
 }
 
 bool JosekiBookSession::updateMove(const QString &sfen, const JosekiMove &move, JosekiBook::NextMoveUpdate next)
 {
-    if (!canEdit()) return false;
-    JosekiBook::PositionSnapshot before = m_book.takePositionSnapshot(sfen);
-    if (!m_book.updateMove(sfen, move, next)) return false;
+    JosekiBook *book = editableBook();
+    if (!canEdit() || !book) return false;
+    JosekiBook::PositionSnapshot before = book->takePositionSnapshot(sfen);
+    if (!book->updateMove(sfen, move, next)) return false;
     commitPositionChange(std::move(before), tr("定跡手の編集"));
     return true;
 }
 
 bool JosekiBookSession::removeMove(const QString &sfen, const QString &usiMove)
 {
-    if (!canEdit()) return false;
-    JosekiBook::PositionSnapshot before = m_book.takePositionSnapshot(sfen);
-    if (!m_book.removeMove(sfen, usiMove)) return false;
+    JosekiBook *book = editableBook();
+    if (!canEdit() || !book) return false;
+    JosekiBook::PositionSnapshot before = book->takePositionSnapshot(sfen);
+    if (!book->removeMove(sfen, usiMove)) return false;
     commitPositionChange(std::move(before), tr("定跡手の削除"));
     return true;
 }
 
 bool JosekiBookSession::moveMoveTo(const QString &sfen, const QString &usiMove, int index)
 {
-    if (!canEdit()) return false;
-    JosekiBook::PositionSnapshot before = m_book.takePositionSnapshot(sfen);
-    if (!m_book.moveTo(sfen, usiMove, index)) return false;
+    JosekiBook *book = editableBook();
+    if (!canEdit() || !book) return false;
+    JosekiBook::PositionSnapshot before = book->takePositionSnapshot(sfen);
+    if (!book->moveTo(sfen, usiMove, index)) return false;
     commitPositionChange(std::move(before), tr("定跡手の並べ替え"));
     return true;
 }
 
 bool JosekiBookSession::sortMoves(const QString &sfen, JosekiBook::SortKey key)
 {
-    if (!canEdit()) return false;
-    JosekiBook::PositionSnapshot before = m_book.takePositionSnapshot(sfen);
-    if (!m_book.sortMoves(sfen, key)) return false;
+    JosekiBook *book = editableBook();
+    if (!canEdit() || !book) return false;
+    JosekiBook::PositionSnapshot before = book->takePositionSnapshot(sfen);
+    if (!book->sortMoves(sfen, key)) return false;
     commitPositionChange(std::move(before), tr("定跡手のソート"));
     return true;
 }
@@ -401,7 +371,8 @@ bool JosekiBookSession::sortMoves(const QString &sfen, JosekiBook::SortKey key)
 JosekiBookSession::ImportStats JosekiBookSession::importMoves(const QList<JosekiImport::Move> &moves)
 {
     ImportStats stats;
-    if (!canEdit() || moves.isEmpty()) return stats;
+    JosekiBook *book = editableBook();
+    if (!canEdit() || !book || moves.isEmpty()) return stats;
 
     QSet<QByteArray> seenKeys;
     QList<JosekiBook::PositionSnapshot> snapshots;
@@ -410,23 +381,23 @@ JosekiBookSession::ImportStats JosekiBookSession::importMoves(const QList<Joseki
         const QByteArray key = JosekiBook::positionKeyOf(move.sfen);
         if (seenKeys.contains(key)) continue;
         seenKeys.insert(key);
-        if (seenKeys.size() > kMaxDiffSnapshotPositions) {
+        if (seenKeys.size() > JosekiBookUndoHistory::kMaxDiffSnapshotPositions) {
             useFullSnapshot = true;
             snapshots.clear();
             break;
         }
-        snapshots.append(m_book.takePositionSnapshot(move.sfen));
+        snapshots.append(book->takePositionSnapshot(move.sfen));
     }
     std::optional<JosekiBook> fullBefore;
-    if (useFullSnapshot) fullBefore = m_book;
+    if (useFullSnapshot) fullBefore = *book;
 
     for (const JosekiImport::Move &move : moves) {
-        if (m_book.addPlayedMove(move.sfen, move.usiMove, move.count, move.comment)) ++stats.added;
+        if (book->addPlayedMove(move.sfen, move.usiMove, move.count, move.comment)) ++stats.added;
         else ++stats.updated;
     }
-    syncEditableView();
-    if (useFullSnapshot) pushUndoEntry(tr("棋譜からの登録"), std::move(*fullBefore));
-    else pushUndoEntry(tr("棋譜からの登録"), std::move(snapshots));
+    if (useFullSnapshot) m_undo.pushFullSnapshot(tr("棋譜からの登録"), std::move(*fullBefore));
+    else m_undo.pushDiffSnapshots(tr("棋譜からの登録"), std::move(snapshots));
+    emit undoAvailabilityChanged();
     setModified(true);
     emit contentChanged();
     return stats;
@@ -445,15 +416,18 @@ int JosekiBookSession::valueOf(const UsiScore &score)
 JosekiBookSession::EngineRegistration JosekiBookSession::registerEnginePv(const QString &sfen, const QStringList &pv,
                                                                           const UsiScore &score, int depth)
 {
-    if (!canEdit() || sfen.isEmpty() || pv.isEmpty() || pv.constFirst().isEmpty()) return EngineRegistration::Invalid;
-    const EnginePvPatch patch = buildEnginePvPatch(m_book.movesAt(sfen), pv, score, depth);
-    JosekiBook::PositionSnapshot before = m_book.takePositionSnapshot(sfen);
+    JosekiBook *book = editableBook();
+    if (!canEdit() || !book || sfen.isEmpty() || pv.isEmpty() || pv.constFirst().isEmpty()) {
+        return EngineRegistration::Invalid;
+    }
+    const EnginePvPatch patch = buildEnginePvPatch(book->movesAt(sfen), pv, score, depth);
+    JosekiBook::PositionSnapshot before = book->takePositionSnapshot(sfen);
     if (patch.isUpdate) {
-        if (!m_book.updateMove(sfen, patch.move, patch.nextUpdate)) return EngineRegistration::Invalid;
+        if (!book->updateMove(sfen, patch.move, patch.nextUpdate)) return EngineRegistration::Invalid;
         commitPositionChange(std::move(before), tr("読み筋の登録"));
         return EngineRegistration::Updated;
     }
-    m_book.putMove(sfen, patch.move);
+    book->putMove(sfen, patch.move);
     commitPositionChange(std::move(before), tr("読み筋の登録"));
     return EngineRegistration::Added;
 }
@@ -529,9 +503,8 @@ void JosekiBookSession::newBook()
     if (isBusy()) return;
     cancelDeferredLoad();
     const bool wasReadOnly = isReadOnly();
-    m_book.clear();
+    setEditableBook(JosekiBook{});
     clearUndoHistory();
-    syncEditableView();
     m_filePath.clear();
     setModified(false);
     m_history.save(m_filePath);
@@ -545,7 +518,7 @@ void JosekiBookSession::markSaved(const QString &filePath)
     cancelDeferredLoad();
     const bool changed = m_filePath != filePath;
     m_filePath = filePath;
-    m_savedUndoDepth = static_cast<int>(m_undoStack.size());
+    m_undo.markSaved();
     addRecentFile(filePath);
     setModified(false);
     if (changed) emit filePathChanged();
@@ -563,19 +536,20 @@ void JosekiBookSession::setActivity(Activity activity)
     m_activity = activity;
     if (wasBusy != isBusy()) {
         emit busyChanged(isBusy());
-        if (!m_undoStack.isEmpty()) emit undoAvailabilityChanged();
+        if (!m_undo.isEmpty()) emit undoAvailabilityChanged();
     }
 }
 
 bool JosekiBookSession::save(const QString &filePath, QString *errorMessage)
 {
-    if (isBusy() || isReadOnly()) {
+    const JosekiBook *book = editableBook();
+    if (isBusy() || !book) {
         if (isReadOnly() && errorMessage) {
             *errorMessage = tr("読み取り専用の定跡ファイルは保存できません。");
         }
         return false;
     }
-    const JosekiSaveResult result = JosekiBookFile::save(filePath, m_book);
+    const JosekiSaveResult result = JosekiBookFile::save(filePath, *book);
     if (!result.success) {
         if (errorMessage) *errorMessage = result.errorMessage;
         return false;
@@ -586,10 +560,11 @@ bool JosekiBookSession::save(const QString &filePath, QString *errorMessage)
 
 bool JosekiBookSession::startMergeBook(const QString &filePath, const JosekiBook::MergeOptions &options)
 {
-    if (!canEdit()) return false;
+    const JosekiBook *book = editableBook();
+    if (!canEdit() || !book) return false;
     m_pendingFilePath = filePath;
     setActivity(Activity::Merging);
-    const JosekiBook copy = m_book;
+    const JosekiBook copy = *book;
     m_runner.start(
         [copy, filePath, options](const CancelFlag &cancel) {
             return runMergeBookFile(copy, filePath, options, cancel);
@@ -639,10 +614,11 @@ bool JosekiBookSession::startLoad(const QString &filePath)
 
 bool JosekiBookSession::startSave(const QString &filePath)
 {
-    if (isBusy() || isReadOnly()) return false;
+    const JosekiBook *book = editableBook();
+    if (isBusy() || !book) return false;
     m_pendingFilePath = filePath;
     setActivity(Activity::Saving);
-    const JosekiBook copy = m_book;
+    const JosekiBook copy = *book;
     m_runner.start(
         [filePath, copy](const CancelFlag &cancel) {
             return std::make_shared<SessionJobPayload>(JosekiBookFile::save(filePath, copy, cancel));
@@ -695,10 +671,12 @@ void JosekiBookSession::finishMergeBook(JosekiBookMergeResult result, const QStr
         emit bookMergeFailed(result.errorMessage);
         return;
     }
-    JosekiBook previous = std::move(m_book);
-    m_book = std::move(result.book);
-    syncEditableView();
-    pushUndoEntry(tr("定跡ファイルのマージ"), std::move(previous));
+    JosekiBook *book = editableBook();
+    if (!book) return;
+    JosekiBook previous = std::move(*book);
+    setEditableBook(std::move(result.book));
+    m_undo.pushFullSnapshot(tr("定跡ファイルのマージ"), std::move(previous));
+    emit undoAvailabilityChanged();
     setModified(true);
     emit contentChanged();
     emit bookMerged(filePath, result.stats);
@@ -716,8 +694,7 @@ void JosekiBookSession::finishLoad(JosekiLoadResult result, const QString &fileP
     if (result.readOnlySource) {
         setReadOnlySource(std::move(result.readOnlySource));
     } else {
-        m_book = std::move(result.book);
-        syncEditableView();
+        setEditableBook(std::move(result.book));
     }
     m_filePath = filePath;
     addRecentFile(filePath);

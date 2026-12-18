@@ -302,6 +302,11 @@ std::string encodeRelativeToken(const QString& moveStr, const UsiMove& parsed, i
 
 } // namespace
 
+int countImmediateMates(const shogi::Position& pos)
+{
+    return countImmediateMatesInPos(pos);
+}
+
 int countImmediateMates(const QString& sfen)
 {
     shogi::Position pos;
@@ -311,13 +316,22 @@ int countImmediateMates(const QString& sfen)
 
 std::optional<Metrics> analyzeLine(const QString& sfen, const QStringList& pv)
 {
-    // 生成できる手数より長い手順は扱わない（種局面・除外・途中保存の手順は外から来る。長い手順を指していくと
-    // Shidare の局面の履歴が伸び、解放の再帰でスタックを使い切る）
     if (pv.isEmpty() || pv.size() % 2 == 0 || pv.size() > TsumeGeneratorLimits::kMaxTargetMoves) {
         return std::nullopt;
     }
     shogi::Position pos;
     if (!pos.set_sfen(sfen.toStdString(), true)) return std::nullopt;
+    return analyzeLine(pos, pv);
+}
+
+std::optional<Metrics> analyzeLine(const shogi::Position& startPos, const QStringList& pv)
+{
+    // 生成できる手数より長い手順は扱わない（種局面・除外・途中保存の手順は外から来る。長い手順を指していくと
+    // Shidare の局面の履歴が伸び、解放の再帰でスタックを使い切る）
+    if (pv.isEmpty() || pv.size() % 2 == 0 || pv.size() > TsumeGeneratorLimits::kMaxTargetMoves) {
+        return std::nullopt;
+    }
+    shogi::Position pos = startPos;
     if (pos.side_to_move() != Color::Black || pos.is_in_check(Color::White)) return std::nullopt;
     const int initialKing = pos.find_king(Color::White);
     if (initialKing < 0 || pos.find_king(Color::Black) >= 0) return std::nullopt;

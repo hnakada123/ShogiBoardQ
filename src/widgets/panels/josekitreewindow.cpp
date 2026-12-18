@@ -194,11 +194,16 @@ QWidget *JosekiTreeWindow::buildNavigationBar()
     flow->addWidget(branchBox);
     flow->addWidget(plyBox);
 
+    m_stepButtons->back10Button()->setProperty("stepDelta", -10);
+    m_stepButtons->prevButton()->setProperty("stepDelta", -1);
+    m_stepButtons->nextButton()->setProperty("stepDelta", 1);
+    m_stepButtons->fwd10Button()->setProperty("stepDelta", 10);
+
     connect(m_stepButtons->firstButton(), &QPushButton::clicked, this, &JosekiTreeWindow::navigateFirstRequested);
-    connect(m_stepButtons->back10Button(), &QPushButton::clicked, this, &JosekiTreeWindow::navigateBack10Requested);
-    connect(m_stepButtons->prevButton(), &QPushButton::clicked, this, &JosekiTreeWindow::navigatePrevRequested);
-    connect(m_stepButtons->nextButton(), &QPushButton::clicked, this, &JosekiTreeWindow::navigateNextRequested);
-    connect(m_stepButtons->fwd10Button(), &QPushButton::clicked, this, &JosekiTreeWindow::navigateFwd10Requested);
+    connect(m_stepButtons->back10Button(), &QPushButton::clicked, this, &JosekiTreeWindow::onStepButtonClicked);
+    connect(m_stepButtons->prevButton(), &QPushButton::clicked, this, &JosekiTreeWindow::onStepButtonClicked);
+    connect(m_stepButtons->nextButton(), &QPushButton::clicked, this, &JosekiTreeWindow::onStepButtonClicked);
+    connect(m_stepButtons->fwd10Button(), &QPushButton::clicked, this, &JosekiTreeWindow::onStepButtonClicked);
     connect(m_stepButtons->lastButton(), &QPushButton::clicked, this, &JosekiTreeWindow::navigateLastRequested);
     connect(m_prevBranchButton, &QPushButton::clicked, this, &JosekiTreeWindow::navigatePrevBranchRequested);
     connect(m_nextBranchButton, &QPushButton::clicked, this, &JosekiTreeWindow::navigateNextBranchRequested);
@@ -753,6 +758,15 @@ void JosekiTreeWindow::onBreadcrumbButtonClicked()
     bool ok = false;
     const int ply = btn->property("breadcrumbPly").toInt(&ok);
     if (ok) emit breadcrumbPlyRequested(ply);
+}
+
+void JosekiTreeWindow::onStepButtonClicked()
+{
+    auto *btn = qobject_cast<QPushButton *>(sender());
+    if (!btn) return;
+    bool ok = false;
+    const int delta = btn->property("stepDelta").toInt(&ok);
+    if (ok && delta != 0) emit navigateStepRequested(delta);
 }
 
 void JosekiTreeWindow::onPlySpinValueChanged(int value)

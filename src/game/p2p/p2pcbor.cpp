@@ -181,6 +181,12 @@ private:
     QString m_error;
 };
 
+const QByteArray& emptyBytes()
+{
+    static const QByteArray bytes;
+    return bytes;
+}
+
 const CborValue& emptyValue()
 {
     static const CborValue value;
@@ -205,16 +211,14 @@ bool isPrintableAscii(const QByteArray& bytes)
 CborValue CborValue::uint(quint64 value)
 {
     CborValue v;
-    v.m_type = Type::Unsigned;
-    v.m_uint = value;
+    v.m_storage = value;
     return v;
 }
 
 CborValue CborValue::bytes(const QByteArray& value)
 {
     CborValue v;
-    v.m_type = Type::Bytes;
-    v.m_data = value;
+    v.m_storage = Bytes{value};
     return v;
 }
 
@@ -222,29 +226,33 @@ CborValue CborValue::text(const QByteArray& utf8)
 {
     Q_ASSERT(Cbor::isValidUtf8(utf8));
     CborValue v;
-    v.m_type = Type::Text;
-    v.m_data = utf8;
+    v.m_storage = Text{utf8};
     return v;
 }
 
 CborValue CborValue::array(std::vector<CborValue> items)
 {
     CborValue v;
-    v.m_type = Type::Array;
-    v.m_items = std::move(items);
+    v.m_storage = std::move(items);
     return v;
+}
+
+const QByteArray& CborValue::data() const
+{
+    if (const auto* b = std::get_if<Bytes>(&m_storage)) return b->value;
+    if (const auto* t = std::get_if<Text>(&m_storage)) return t->value;
+    return emptyBytes();
+}
+
+const std::vector<CborValue>& CborValue::items() const
+{
+    if (const auto* arr = std::get_if<std::vector<CborValue>>(&m_storage)) return *arr;
+    return emptyItems();
 }
 
 bool operator==(const CborValue& a, const CborValue& b)
 {
-    if (a.m_type != b.m_type) return false;
-    switch (a.m_type) {
-    case CborValue::Type::Unsigned: return a.m_uint == b.m_uint;
-    case CborValue::Type::Bytes:
-    case CborValue::Type::Text: return a.m_data == b.m_data;
-    case CborValue::Type::Array: return a.m_items == b.m_items;
-    }
-    return false;
+    return a.m_storage == b.m_storage;
 }
 
 // ---------------------------------------------------------------- Cbor
@@ -336,105 +344,6 @@ bool Cbor::isValidUtf8(QByteArrayView bytes)
     return true;
 }
 
-// ---------------------------------------------------------------- CborReader
-
-CborReader::CborReader(const CborValue& value, const char* label, std::size_t count)
-    : m_value(value)
-{
-    if (!value.isArray() || value.items().size() != count) {
-        m_ok = false;
-        return;
-    }
-    if (label) {
-        if (count < 2 || !expectText(0, label) || uint(1, 1) != 1) m_ok = false;
-    }
-}
-
-const CborValue* CborReader::at(std::size_t index)
-{
-    if (!m_ok || !m_value.isArray() || index >= m_value.items().size()) {
-        m_ok = false;
-        return nullptr;
-    }
-    return &m_value.items()[index];
-}
-
-quint64 CborReader::uint(std::size_t index, quint64 maximum)
-{
-    const CborValue* v = at(index);
-    if (!v || !v->isUInt() || v->toUInt() > maximum) {
-        m_ok = false;
-        return 0;
-    }
-    return v->toUInt();
-}
-
-QByteArray CborReader::bytes(std::size_t index, int exactLength)
-{
-    const CborValue* v = at(index);
-    if (!v || !v->isBytes() || v->data().size() != exactLength) {
-        m_ok = false;
-        return {};
-    }
-    return v->data();
-}
-
-QByteArray CborReader::bytesUpTo(std::size_t index, int maxLength)
-{
-    const CborValue* v = at(index);
-    if (!v || !v->isBytes() || v->data().size() > maxLength) {
-        m_ok = false;
-        return {};
-    }
-    return v->data();
-}
-
-QByteArray CborReader::ascii(std::size_t index, int maxLength)
-{
-    const CborValue* v = at(index);
-    if (!v || !v->isText() || v->data().size() > maxLength || !isPrintableAscii(v->data())) {
-        m_ok = false;
-        return {};
-    }
-    return v->data();
-}
-
-QString CborReader::utf8(std::size_t index, int maxBytes)
-{
-    const CborValue* v = at(index);
-    if (!v || !v->isText() || v->data().size() > maxBytes) {
-        m_ok = false;
-        return {};
-    }
-    return v->toText();
-}
-
-const std::vector<CborValue>& CborReader::array(std::size_t index, std::size_t maxCount)
-{
-    const CborValue* v = at(index);
-    if (!v || !v->isArray() || v->items().size() > maxCount) {
-        m_ok = false;
-        return emptyItems();
-    }
-    return v->items();
-}
-
-const CborValue& CborReader::item(std::size_t index)
-{
-    const CborValue* v = at(index);
-    return v ? *v : emptyValue();
-}
-
-bool CborReader::expectText(std::size_t index, const char* label)
-{
-    const CborValue* v = at(index);
-    if (!v || !v->isText() || v->data() != QByteArray(label)) {
-        m_ok = false;
-        return false;
-    }
-    return true;
-}
-
 // ---------------------------------------------------------------- CborCursor
 
 CborCursor::CborCursor(const CborValue& value, const char* label, std::size_t count, quint64 expectedVersion)
@@ -499,6 +408,16 @@ QByteArray CborCursor::nextAscii(int maxLength)
         return {};
     }
     return v->data();
+}
+
+QString CborCursor::nextUtf8(int maxBytes)
+{
+    const CborValue* v = advance();
+    if (!v || !v->isText() || v->data().size() > maxBytes) {
+        m_ok = false;
+        return {};
+    }
+    return v->toText();
 }
 
 const std::vector<CborValue>& CborCursor::nextArray(std::size_t maxCount)

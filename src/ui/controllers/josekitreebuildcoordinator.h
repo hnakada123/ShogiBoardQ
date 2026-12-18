@@ -10,6 +10,7 @@
 #include <QSet>
 #include <QString>
 #include <QTimer>
+#include <functional>
 #include <optional>
 
 #include "asynctaskrunner.h"
@@ -33,6 +34,7 @@ public:
         const QAction *josekiDisplay = nullptr;
         const JosekiTreeKifuBridge *kifu = nullptr;
         const JosekiTreeWindow *window = nullptr;
+        std::function<bool()> isActive; ///< 非設定時は常にアクティブ扱い
     };
 
     explicit JosekiTreeBuildCoordinator(const Deps &deps, QObject *parent = nullptr);
@@ -44,20 +46,8 @@ public:
     /// 予約中デバウンスと実行中バックグラウンド構築を停止する
     void cancel();
 
-    /// ピン留めの切替（ON のときは現在解決される起点を固定）
-    void setPinned(bool pinned);
-
     /// ツリー上の任意ノードを起点としてピン留めする
     void pinNodeAsRoot(int nodeId);
-
-    /// オンデマンド展開状態をすべてリセットする
-    void resetExpansions();
-
-    /// 指定ノードからさらに規定手数だけ深く展開する
-    void expandBranch(int nodeId);
-
-    /// 指定ノード配下で省略されている全候補手を表示する
-    void showAllMoves(int parentNodeId);
 
     /// 合流ノードの配下をこの枝にも展開する
     void expandTransposition(const QString &pathKey);
@@ -65,6 +55,23 @@ public:
     /// ツリー上で選択中のノード ID を通知する（別分岐選択時の前方移動・手数上限に反映）
     void setSelectedNodeId(int nodeId);
 
+    bool isPinned() const { return m_pinnedRoot.has_value(); }
+    bool isBrowsing() const { return !m_browseTrail.isEmpty(); }
+    JosekiTreeWindow::NavigationState currentNavigationState() const;
+    const JosekiTree::Snapshot &snapshot() const { return m_snapshot; }
+    const JosekiTreeRootSpec &activeRoot() const { return m_activeRoot; }
+
+public slots:
+    /// デバウンス付き再構築を予約する（非アクティブ時は何もしない）
+    void scheduleDeferredRebuild();
+    /// ピン留めの切替（ON のときは現在解決される起点を固定）
+    void setPinned(bool pinned);
+    /// オンデマンド展開状態をすべてリセットする
+    void resetExpansions();
+    /// 指定ノードからさらに規定手数だけ深く展開する
+    void expandBranch(int nodeId);
+    /// 指定ノード配下で省略されている全候補手を表示する
+    void showAllMoves(int parentNodeId);
     /// 定跡ツリー内だけで起点を移動する（棋譜・メイン盤面は変更しない）
     void navigateFirst();
     void navigateStep(int delta);
@@ -73,17 +80,11 @@ public:
     void navigateNextBranch();
     void navigateToPly(int ply);
 
-    bool isPinned() const { return m_pinnedRoot.has_value(); }
-    bool isBrowsing() const { return !m_browseTrail.isEmpty(); }
-    JosekiTreeWindow::NavigationState currentNavigationState() const;
-    const JosekiTree::Snapshot &snapshot() const { return m_snapshot; }
-    const JosekiTreeRootSpec &activeRoot() const { return m_activeRoot; }
-
 signals:
     void buildingChanged(bool building);
     void clearCollapsedStateRequested();
     void resetSelectionKeyRequested();
-    void breadcrumbsReady(const QList<JosekiTreeWindow::BreadcrumbItem> &items);
+    void breadcrumbsReady(const QList<JosekiTreeWindow::BreadcrumbItem> &items, bool followsKifu);
     void navigationStateChanged(const JosekiTreeWindow::NavigationState &state);
     void pinnedStateChanged(bool pinned, const QString &description);
     void emptyStateReady(const QString &message, const QString &status);
@@ -120,6 +121,7 @@ private:
         bool canceled = false;
     };
 
+    bool isActive() const { return !m_deps.isActive || m_deps.isActive(); }
     bool isDisplayEnabled() const;
     JosekiTreeRootSpec resolveBaseRoot() const;
     JosekiTreeRootSpec buildEffectiveRoot(const JosekiTreeRootSpec &baseRoot,

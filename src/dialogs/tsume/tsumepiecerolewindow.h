@@ -4,11 +4,17 @@
 /// @file tsumepiecerolewindow.h
 /// @brief 詰将棋を解く画面の「この駒の働きを調べる」: 開始局面の駒1枚を除いた局面と比べた結果を出す
 
+#include "pvtext.h"
 #include "tsumepiecerole.h"
 #include "tsumepiecerolemodel.h"
 
 #include "appdialog.h"
+#include <QHash>
+#include <QList>
+#include <QPair>
 #include <QPointer>
+
+#include <limits>
 
 class QLabel;
 class QModelIndex;
@@ -40,9 +46,13 @@ private slots:
     void fitColumnsToRows();
 
 private:
+    using FindingKey = QPair<int, QString>;
+
+    void syncReportCache();
+    TsumePieceRoleModel::Row formatFindingRow(const TsumePieceRole::Finding& finding) const;
     QString summaryText() const;
     QString statusText() const;
-    QList<TsumePieceRoleModel::Row> rows() const;
+    QList<TsumePieceRoleModel::Row> rows();
     /// 正解手順の ply 手目の手の表記（「同」も付ける）
     QString solutionMoveText(int ply) const;
 
@@ -52,6 +62,12 @@ private:
     QLabel* m_summary = nullptr;
     QTableView* m_table = nullptr;
     QLabel* m_status = nullptr;
+
+    quint64 m_cachedReportRevision = std::numeric_limits<quint64>::max();
+    quint64 m_cachedFindingsRevision = std::numeric_limits<quint64>::max();
+    PvText m_solutionPv;
+    QList<BoardSquare> m_solutionDestAtPly;
+    QHash<FindingKey, TsumePieceRoleModel::Row> m_rowCache;
 };
 
 #endif

@@ -11,6 +11,9 @@
 #include <QString>
 #include <QTimer>
 
+#include <cstddef>
+#include <deque>
+
 #include "csagamesummary.h"
 #include "csaprotocolsession.h"
 #include "linesockettransport.h"
@@ -110,7 +113,11 @@ private slots:
     void onKeepAliveTimeout();
 
 private:
+    static void wipeSensitiveEffects(CsaProtocolSession::Effects& effects, std::size_t fromIndex = 0);
     bool applyEffects(CsaProtocolSession::Effects effects);
+    void executeEffect(CsaProtocolSession::Effect& effect,
+                       std::deque<CsaProtocolSession::Effects>& pendingQueue,
+                       bool& allWritesSucceeded, bool& batchAborted);
     bool executeWriteLine(const QString& line, bool emitErrorOnSocketFailure);
     QString formatError(const CsaProtocolSession::ProtocolError& error) const;
     QString formatRejectReason(const CsaProtocolSession::CommandRejected& rejected) const;

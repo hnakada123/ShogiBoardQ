@@ -13,6 +13,7 @@
 #include <QString>
 #include <QStringList>
 #include <QTimer>
+#include <functional>
 #include <optional>
 
 #include "usiprotocolmachine.h"
@@ -75,11 +76,18 @@ public:
     std::optional<EngineOption> reportedOption(const QString& name) const { return m_machine.reportedOption(name); }
 
     // --- 探索・同期・コマンド ---
+    using UsiSearchResolver = std::function<std::optional<UsiSearchRequest>()>;
+
     /**
      * @brief 探索を頼む（最後に頼んだものだけを行う）
      * @return 局面が空、またはセッションが未起動・失敗状態なら false
      */
     bool search(const UsiSearchRequest& request);
+    /**
+     * @brief Ready 到達直前に最新の探索依頼（持ち時間・期限等）を解決して開始する
+     * @return resolver が空、またはセッションが未起動・失敗状態なら false
+     */
+    bool searchDeferred(UsiSearchResolver resolver);
     /// 最後に頼んだ探索をできるだけ早く終わらせる（結果は届く）。まだ始めていなければ、始めてすぐ stop を送る
     void stop();
     /// 最後に頼んだ探索を取りやめる（結果は知らせない。探索中なら stop を送り、結果を捨てる）
@@ -101,9 +109,8 @@ public:
     /// テスト用: OS プロセス無しで Ready 状態へ直接遷移する
     void simulateReadyForTesting()
     {
-        m_launchFailurePending = false;
         m_recoveryFailurePending = false;
-        m_pendingInit = {};
+        m_deferredSearch.reset();
         m_phaseTimer.stop();
         m_machine.forceReadyForTesting();
     }
@@ -143,27 +150,24 @@ private slots:
     void reportRecoveryFailure();
 
 private:
-    /// 初期化中に依頼された操作（状態機械の外側で保持し、ready 時に消化する）
-    struct PendingInitOps {
-        QList<QPair<QString, QString>> options;
-        QStringList consoleCommands;
-        std::optional<UsiQueuedSearch> search;
+    /// Ready 到達直前に解決する遅延探索スロット（last-request-wins で常に最大 1 件）
+    struct DeferredSearchSlot {
+        quint64 id = 0;
+        UsiSearchResolver resolver;
     };
 
     void launch(const QString& enginePath, bool probeOnly);
     void executeEffects(UsiEffects effects);
     void executeEffect(UsiEffect&& effect, const QPointer<UsiEngineSession>& guard);
-    void startQueuedSearch(UsiQueuedSearch&& queued);
+    void startQueuedSearch(UsiQueuedSearch&& queued, const QPointer<UsiEngineSession>& guard);
 
     EngineProcessManager* m_process = nullptr; ///< QObject parent 所有
     UsiProtocolMachine m_machine;
-    PendingInitOps m_pendingInit;
+    std::optional<DeferredSearchSlot> m_deferredSearch;
+    quint64 m_nextDeferredId = 0;
     QTimer m_phaseTimer;
     QElapsedTimer m_clock;
     int m_initializationTimeoutMs = 5000;
-    bool m_launching = false;
-    QString m_launchErrorMessage;
-    bool m_launchFailurePending = false;
     bool m_recoveryFailurePending = false;
 };
 

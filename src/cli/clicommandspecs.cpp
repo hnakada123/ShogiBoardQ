@@ -15,6 +15,7 @@
 #include <QRegularExpression>
 
 #include <cmath>
+#include <cstring>
 
 using namespace ParamSpecs;
 using Type = ParamSpec::Type;
@@ -256,11 +257,9 @@ QString optionHelp(const ParamSpec& spec)
     if (!notes.isEmpty()) text += QStringLiteral(" (") + notes.join(QStringLiteral(", ")) + QLatin1Char(')');
     return text;
 }
-} // namespace
-
-const QList<OperationSpec>& CliCommandSpecs::all()
+QList<OperationSpec> buildBasicSpecs()
 {
-    static const QList<OperationSpec> table = {
+    return {
         {QStringLiteral("version"), QStringLiteral("Print the application version"), {}, {}, {}},
         {QStringLiteral("describe"), QStringLiteral("Print the parameters of every command and automation method as JSON Schema"), {}, {}, {}},
         {QStringLiteral("environment"),
@@ -303,6 +302,12 @@ const QList<OperationSpec>& CliCommandSpecs::all()
                     {QStringLiteral("height"), outField(QStringLiteral("integer"))}},
                    {QStringLiteral("output_path"), QStringLiteral("width"), QStringLiteral("height")}),
          {}},
+    };
+}
+
+QList<OperationSpec> buildEngineAndTsumeSpecs()
+{
+    return {
         {QStringLiteral("analyze"), QStringLiteral("Analyse a position with a registered engine (JSON Lines)"),
          {engine(), sfen(false), moves(), stdinControl(), seconds(QStringLiteral("Thinking time in seconds."), 10),
           integer(QStringLiteral("multipv"), QStringLiteral("Number of candidate lines."),
@@ -355,6 +360,70 @@ const QList<OperationSpec>& CliCommandSpecs::all()
          QStringLiteral("Validate a custom piece pack directory against ShogiBoardQ piece pack specification (v1)"),
          {path(QStringLiteral("directory"), QStringLiteral("Custom piece pack directory path.")).require()}, {}, {}},
     };
+}
+
+constexpr std::array<CliCommandMeta, CliCommandSpecs::kCommandCount> kCommandMeta = {{
+    {CliCommandId::Version, "version", CliOutputMode::Json, false},
+    {CliCommandId::Describe, "describe", CliOutputMode::Json, false},
+    {CliCommandId::Environment, "environment", CliOutputMode::Json, false},
+    {CliCommandId::ListEngines, "list-engines", CliOutputMode::Json, false},
+    {CliCommandId::ValidateSfen, "validate-sfen", CliOutputMode::Json, false},
+    {CliCommandId::ConvertKifu, "convert-kifu", CliOutputMode::Json, false},
+    {CliCommandId::RenderBoard, "render-board", CliOutputMode::Json, true},
+    {CliCommandId::Analyze, "analyze", CliOutputMode::Events, false},
+    {CliCommandId::AnalyzeKifu, "analyze-kifu", CliOutputMode::Events, false},
+    {CliCommandId::Mate, "mate", CliOutputMode::Events, false},
+    {CliCommandId::GenerateTsume, "generate-tsume", CliOutputMode::Events, false},
+    {CliCommandId::GrowTsume, "grow-tsume", CliOutputMode::Events, false},
+    {CliCommandId::SpliceTsume, "splice-tsume", CliOutputMode::Events, false},
+    {CliCommandId::VerifyTsume, "verify-tsume", CliOutputMode::Json, false},
+    {CliCommandId::VerifyMatch, "verify-match", CliOutputMode::Json, false},
+    {CliCommandId::ValidatePieces, "validate-pieces", CliOutputMode::Json, true},
+}};
+
+constexpr bool commandMetaOrderIsValid()
+{
+    for (std::size_t i = 0; i < kCommandMeta.size(); ++i) {
+        if (static_cast<std::size_t>(kCommandMeta[i].id) != i) return false;
+    }
+    return true;
+}
+static_assert(commandMetaOrderIsValid(), "kCommandMeta must match CliCommandId order");
+} // namespace
+
+const std::array<CliCommandMeta, CliCommandSpecs::kCommandCount>& CliCommandSpecs::meta()
+{
+    return kCommandMeta;
+}
+
+const CliCommandMeta* CliCommandSpecs::findMeta(const char* name)
+{
+    if (!name) return nullptr;
+    for (const CliCommandMeta& entry : kCommandMeta) {
+        if (std::strcmp(entry.name, name) == 0) return &entry;
+    }
+    return nullptr;
+}
+
+const CliCommandMeta* CliCommandSpecs::findMeta(const QString& name)
+{
+    for (const CliCommandMeta& entry : kCommandMeta) {
+        if (name == QLatin1String(entry.name)) return &entry;
+    }
+    return nullptr;
+}
+
+const QList<OperationSpec>& CliCommandSpecs::all()
+{
+    static const QList<OperationSpec> table = []() {
+        QList<OperationSpec> list = buildBasicSpecs();
+        list.append(buildEngineAndTsumeSpecs());
+        Q_ASSERT(static_cast<std::size_t>(list.size()) == kCommandMeta.size());
+        for (std::size_t i = 0; i < kCommandMeta.size(); ++i) {
+            Q_ASSERT(list.at(static_cast<qsizetype>(i)).name == QLatin1String(kCommandMeta[i].name));
+        }
+        return list;
+    }();
     return table;
 }
 

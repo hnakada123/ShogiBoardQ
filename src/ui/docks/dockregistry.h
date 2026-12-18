@@ -60,6 +60,8 @@ public:
 
     /// 作ったドック（作っていなければ nullptr）
     QDockWidget* dock(DockId id) const;
+    /// objectName から作ったドックを引く（見つからなければ nullptr）
+    QDockWidget* findByObjectName(const QString& objectName) const;
     /// 作ったドックすべて（表の順）
     QList<QDockWidget*> docks() const;
     /// 指定ドックの設定グループ名（未登録なら空文字列）

@@ -5,8 +5,6 @@
 
 #include "tsumecomputescheduler.h"
 
-#include <QtConcurrentRun>
-
 namespace {
 
 shogi::TsumeDetailLevel toShogiDetailLevel(TsumeEvaluation::DetailLevel level)
@@ -54,24 +52,12 @@ TsumeEvaluation toTsumeEvaluation(const shogi::Position& root, const shogi::Tsum
     return eval;
 }
 
-void discardWatcher(QFutureWatcher<TsumeEvaluation>*& watcher, QObject* receiver)
-{
-    if (!watcher) return;
-    QFutureWatcher<TsumeEvaluation>* old = watcher;
-    watcher = nullptr;
-    QObject::disconnect(old, nullptr, receiver, nullptr);
-    if (old->isFinished()) {
-        old->deleteLater();
-    } else {
-        QObject::connect(old, &QFutureWatcherBase::finished, old, &QObject::deleteLater);
-    }
-}
-
 } // namespace
 
 TsumeSolutionSearch::TsumeSolutionSearch(QObject* parent)
     : QObject(parent)
 {
+    m_runner.connectFinished(this, &TsumeSolutionSearch::onSearchFinished);
 }
 
 TsumeSolutionSearch::~TsumeSolutionSearch()
@@ -81,46 +67,30 @@ TsumeSolutionSearch::~TsumeSolutionSearch()
 
 void TsumeSolutionSearch::cancel()
 {
-    if (m_stop) m_stop->store(true, std::memory_order_relaxed);
-    m_stop.reset();
-    discardWatcher(m_watcher, this);
+    m_runner.cancel();
 }
 
 void TsumeSolutionSearch::start(const shogi::Position& position, int timeLimitMs,
                                 TsumeEvaluation::DetailLevel detailLevel)
 {
-    cancel();
-    m_stop = makeCancelFlag();
-
-    const CancelFlag stop = m_stop;
     const int normalizedLimitMs = timeLimitMs > 0 ? timeLimitMs : 0;
     const shogi::TsumeDetailLevel shogiDetail = toShogiDetailLevel(detailLevel);
     const auto scheduler = TsumeComputeScheduler::shared();
     const auto proofPool = scheduler->proofPool();
 
-    m_watcher = new QFutureWatcher<TsumeEvaluation>(this);
-    connect(m_watcher, &QFutureWatcherBase::finished, this, &TsumeSolutionSearch::onSearchFinished);
-    m_watcher->setFuture(QtConcurrent::run(
+    m_runner.start(
         scheduler->taskPool(),
-        [position, normalizedLimitMs, detailLevel, shogiDetail, stop, proofPool]() {
-            try {
-                const shogi::TsumeSolution solution = shogi::solve_tsume(
-                    position, normalizedLimitMs, *stop, 0, kExactSearchGraceMs, false, proofPool.get(),
-                    shogiDetail);
-                return toTsumeEvaluation(position, solution, detailLevel);
-            } catch (...) {
-                return TsumeEvaluation{};
-            }
-        }));
+        [position, normalizedLimitMs, detailLevel, shogiDetail, proofPool](const CancelFlag& stop) {
+            const shogi::TsumeSolution solution = shogi::solve_tsume(
+                position, normalizedLimitMs, *stop, 0, kExactSearchGraceMs, false, proofPool.get(), shogiDetail);
+            return toTsumeEvaluation(position, solution, detailLevel);
+        },
+        []() { return TsumeEvaluation{}; });
 }
 
 void TsumeSolutionSearch::onSearchFinished()
 {
-    QFutureWatcher<TsumeEvaluation>* watcher = m_watcher;
-    if (!watcher || sender() != watcher) return;
-    m_watcher = nullptr;
-    m_stop.reset();
-    const TsumeEvaluation result = watcher->result();
-    watcher->deleteLater();
-    emit finished(result);
+    const std::optional<TsumeEvaluation> result = m_runner.takeResult();
+    if (!result) return;
+    emit finished(*result);
 }

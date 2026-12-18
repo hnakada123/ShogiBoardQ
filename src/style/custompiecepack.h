@@ -4,6 +4,8 @@
 /// @file custompiecepack.h
 /// @brief カスタム駒パック（公開仕様 v1）の検証・取り込み・管理・テンプレート書き出し
 
+#include "safepackstorage.h"
+
 #include <QCoreApplication>
 #include <QHash>
 #include <QJsonObject>
@@ -24,14 +26,14 @@ class CustomPiecePack
     Q_DECLARE_TR_FUNCTIONS(CustomPiecePack)
 
 public:
-    static constexpr int kSchemaVersion = 1;
+    static constexpr int kSchemaVersion = SafePackStorage::kSchemaVersion;
     static constexpr qint64 kMaxImageBytes = 2LL * 1024 * 1024;       ///< 画像 1 ファイル上限（2 MiB）
-    static constexpr qint64 kMaxManifestBytes = 64LL * 1024;          ///< manifest.json 上限（64 KiB）
+    static constexpr qint64 kMaxManifestBytes = SafePackStorage::kMaxManifestBytes; ///< manifest.json 上限（64 KiB）
     static constexpr qint64 kMaxPackTotalBytes = 32LL * 1024 * 1024;  ///< パック総容量上限（32 MiB）
     static constexpr int kMaxRasterDimension = 2048;                  ///< ラスター画像縦横上限（2048 px）
-    static constexpr int kMaxPackIdLength = 64;
-    static constexpr int kMaxMetadataFieldLength = 120;
-    static constexpr int kMaxDescriptionLength = 500;
+    static constexpr int kMaxPackIdLength = SafePackStorage::kMaxPackIdLength;
+    static constexpr int kMaxMetadataFieldLength = SafePackStorage::kMaxMetadataFieldLength;
+    static constexpr int kMaxDescriptionLength = SafePackStorage::kMaxDescriptionLength;
     static constexpr int kPngTemplateSize = 512;
 
     enum class TemplateFormat {
@@ -39,14 +41,7 @@ public:
         Png,
     };
 
-    struct Metadata {
-        QString name;
-        QString author;
-        QString license;
-        QString description;
-        bool hasGeneratorRecipe = false;
-        QJsonObject generator;
-    };
+    using Metadata = SafePackStorage::Manifest;
 
     struct ResolvedAsset {
         QString filePath;     ///< 正規化済みの実ファイルパス

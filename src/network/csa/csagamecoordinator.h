@@ -17,6 +17,7 @@
 #include "matchautosave.h"
 #include "networkengineplayer.h"
 #include "recordline.h"
+#include "securememory.h"
 #include "usimatchhandler.h"
 #include "usimove.h"
 
@@ -223,6 +224,7 @@ private:
     CsaGameSeries* m_series;
     CsaVerdictWait* m_verdict;
     StartOptions m_options;
+    SecureMemory::SecureBytes m_password;
     CsaGameProgress m_progress;
     RecordLine m_initialRecord;                ///< 同意前に検証した開始局面・再開手順（開始時に m_driver へ渡す）
 

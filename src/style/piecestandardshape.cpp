@@ -3,7 +3,7 @@
 
 #include "piecestandardshape.h"
 
-#include "piecesetrecipe.h"
+#include "piececatalogmeta.h"
 
 #include <QFile>
 #include <QRegularExpression>
@@ -42,8 +42,7 @@ QTransform parseSvgTransform(const QString& attr)
 
 bool readStandardShape(const QString& pieceId, bool gote, PieceStandardShape& out)
 {
-    const QString side = gote ? QStringLiteral("Gote_") : QStringLiteral("Sente_");
-    QFile file(QStringLiteral(":/pieces/") + side + pieceId + QStringLiteral("45.svg"));
+    QFile file(PieceCatalogMeta::standardResourcePath(pieceId, gote));
     if (!file.open(QIODevice::ReadOnly)) return false;
 
     QXmlStreamReader xml(&file);
@@ -84,12 +83,12 @@ bool readStandardShape(const QString& pieceId, bool gote, PieceStandardShape& ou
 
 const PieceStandardShape* PieceStandardShape::forPiece(int pieceIndex, bool gote)
 {
-    static std::array<std::optional<PieceStandardShape>, PieceSetRecipe::kPieceCount * 2> s_cache;
-    if (pieceIndex < 0 || pieceIndex >= PieceSetRecipe::kPieceCount) return nullptr;
+    static std::array<std::optional<PieceStandardShape>, PieceCatalogMeta::kPieceCount * 2> s_cache;
+    if (pieceIndex < 0 || pieceIndex >= PieceCatalogMeta::kPieceCount) return nullptr;
     const std::size_t slot = static_cast<std::size_t>(pieceIndex * 2 + (gote ? 1 : 0));
     if (!s_cache[slot].has_value()) {
         PieceStandardShape shape;
-        if (!readStandardShape(PieceSetRecipe::pieceId(pieceIndex), gote, shape)) return nullptr;
+        if (!readStandardShape(PieceCatalogMeta::pieceId(pieceIndex), gote, shape)) return nullptr;
         s_cache[slot] = shape;
     }
     return &(*s_cache[slot]);

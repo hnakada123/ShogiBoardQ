@@ -10,7 +10,7 @@
 TsumeVerificationRunner::TsumeVerificationRunner(QObject* parent)
     : QObject(parent)
     , m_client(new TsumeMateEngineClient(this))
-    , m_backend(new ExternalUsiBackend(m_client, false, this))
+    , m_backend(new MateEngineClientBackend(m_client, false, this))
     , m_driver(new AsyncMateQueryDriver(m_backend, this))
 {
     connect(m_client, &TsumeMateEngineClient::ready, this, &TsumeVerificationRunner::onReady);

@@ -18,8 +18,7 @@ class QComboBox;
 class QLabel;
 class QPushButton;
 class QRadioButton;
-class QSlider;
-class QSpinBox;
+class SliderSpinBox;
 
 /**
  * @brief 駒を1種類選び、画像を割り当てて、位置・大きさ・入れ方・重ねる文字を決める
@@ -105,12 +104,10 @@ private:
     QLabel* m_fixedNote = nullptr;
     QRadioButton* m_coverRadio = nullptr;
     QRadioButton* m_surfaceRadio = nullptr;
-    QSlider* m_scaleSlider = nullptr;
-    QSpinBox* m_scaleSpin = nullptr;
+    SliderSpinBox* m_scale = nullptr;
     QPushButton* m_resetButton = nullptr;
     QComboBox* m_labelCombo = nullptr;
-    QSlider* m_labelSizeSlider = nullptr;
-    QSpinBox* m_labelSizeSpin = nullptr;
+    SliderSpinBox* m_labelSize = nullptr;
     QCheckBox* m_uprightCheck = nullptr;
 };
 

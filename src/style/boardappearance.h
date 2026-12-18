@@ -7,6 +7,7 @@
 #include "appearancestate.h"
 #include "boardcolors.h"
 #include "boardvisuals.h"
+#include "piecepackrepository.h"
 #include <QObject>
 #include <QString>
 
@@ -45,7 +46,8 @@ signals:
     void visualsChanged();
 
 private:
-    BoardAppearance() = default;
+    BoardAppearance();
+    void onPacksChanged(PiecePackRepository::ChangeKind kind, const QString& styleId);
 
     mutable bool m_pieceStyleCached = false;
     mutable quint64 m_pieceStyleSettingsGen = 0;

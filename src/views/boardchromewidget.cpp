@@ -4,7 +4,6 @@
 #include "boardchromewidget.h"
 #include "boardappearance.h"
 #include "elidelabel.h"
-#include "logcategories.h"
 #include "playercardlayout.h"
 
 #include <QButtonGroup>

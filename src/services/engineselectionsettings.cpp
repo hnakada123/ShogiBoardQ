@@ -3,7 +3,7 @@
 
 #include "engineselectionsettings.h"
 
-#include "settingscommon.h"
+#include "settingsstore.h"
 
 #include <QSettings>
 
@@ -43,7 +43,7 @@ EngineSelectionSettings::SelectionKeys EngineSelectionSettings::tsumeCollectionS
 
 std::optional<QString> EngineSelectionSettings::savedSelectionName(const SelectionKeys& keys)
 {
-    const QSettings& settings = SettingsCommon::openSettings();
+    const QSettings& settings = SettingsStore::readView();
     if (!keys.name) return std::nullopt;
     if (settings.contains(keys.name)) return settings.value(keys.name).toString();
     if (keys.legacyPath && keys.legacyBuiltinPath
@@ -55,7 +55,7 @@ std::optional<QString> EngineSelectionSettings::savedSelectionName(const Selecti
 
 int EngineSelectionSettings::restoreSelection(const SelectionKeys& keys, const RegisteredEngines& engines)
 {
-    const QSettings& settings = SettingsCommon::openSettings();
+    const QSettings& settings = SettingsStore::readView();
     if (keys.name) {
         const int byName = engines.indexOfName(settings.value(keys.name).toString());
         if (byName >= 0) return byName;
@@ -81,8 +81,9 @@ int EngineSelectionSettings::restorePlayerEngine(const QString& savedName, const
 
 void EngineSelectionSettings::saveSelection(const SelectionKeys& keys, const QString& engineName)
 {
-    QSettings& settings = SettingsCommon::openSettings();
-    if (keys.name) settings.setValue(keys.name, engineName);
-    if (keys.legacyIndex) settings.remove(keys.legacyIndex);
-    if (keys.legacyPath) settings.remove(keys.legacyPath);
+    SettingsStore::withWriteAccess([&](QSettings& settings) {
+        if (keys.name) settings.setValue(keys.name, engineName);
+        if (keys.legacyIndex) settings.remove(keys.legacyIndex);
+        if (keys.legacyPath) settings.remove(keys.legacyPath);
+    });
 }

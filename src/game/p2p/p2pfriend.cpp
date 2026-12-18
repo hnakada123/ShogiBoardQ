@@ -186,11 +186,11 @@ std::optional<Presence> open(const QByteArray& networkId, const QByteArray& pair
     const std::optional<CborValue> value = Cbor::decode(plain);
     wipeBytes(plain);
     if (!value) return std::nullopt;
-    CborReader reader(*value, "SBQ-PRESENCE", 4);
+    CborCursor cursor(*value, "SBQ-PRESENCE", 4);
     Presence presence;
-    presence.expiresAt = reader.uint(2, ~quint64(0));
-    presence.body = reader.bytesUpTo(3, kMaxBodySize);
-    if (!reader.ok() || presence.body.isEmpty()) return std::nullopt;
+    presence.expiresAt = cursor.nextUInt(~quint64(0));
+    presence.body = cursor.nextBytesUpTo(kMaxBodySize);
+    if (!cursor.ok() || presence.body.isEmpty()) return std::nullopt;
     return presence;
 }
 

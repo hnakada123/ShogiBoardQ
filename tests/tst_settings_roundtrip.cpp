@@ -21,12 +21,15 @@
 #include "networksettings.h"
 #include "tsumeshogisettings.h"
 #include "appearancesettings.h"
+#include "boardappearance.h"
+#include "engineprofilestore.h"
 #include "engineselectionsettings.h"
 #include "josekitablemodel.h"
 #include "kifuanalysislistmodel.h"
 #include "settingscommon.h"
 #include "settingsmigrator.h"
 #include "settingsnotifier.h"
+#include "settingsstore.h"
 #include "shogienginethinkingmodel.h"
 #include "uisettingsmigrator.h"
 #include <QSettings>
@@ -1084,9 +1087,51 @@ private slots:
 
         QVERIFY(SettingsCommon::resetAllSettings());
         QCOMPARE(GameSettings::jishogiScoreFontSize(), GameSettings::jishogiScoreFontSize.defaultValue());
+        QVERIFY(!changedSpy.isEmpty());
+        QCOMPARE(changedSpy.last().at(0).toString(), QString());
 
         if (previousHome.isEmpty()) qunsetenv("SHOGIBOARDQ_CONFIG_HOME");
         else qputenv("SHOGIBOARDQ_CONFIG_HOME", previousHome);
+    }
+
+    /// 読み取り専用操作（StructSetting・ListSetting・BoardAppearance・EngineProfileStore・DockSettings）が
+    /// SettingsStore::generation() を進めないことを検証する
+    void readOnlyAccessPreservesCacheGeneration()
+    {
+        // 初回初期化を完了させて世代を安定させる
+        (void)AppearanceSettings::boardVisuals();
+        (void)BoardAppearance::instance().state();
+        (void)EngineProfileStore::loadEngines();
+        (void)DockSettings::dockState(QStringLiteral("TestDock"), true);
+
+        const quint64 genBefore = SettingsStore::generation();
+
+        // StructSetting / ListSetting / StructListSetting の読み取り
+        (void)AppearanceSettings::boardVisuals();
+        (void)SoundSettings::pieceSoundTone();
+        (void)AnalysisSettings::kifuAnalysisColumnWidths()();
+        (void)NetworkSettings::csaServerHistory();
+
+        // BoardAppearance::state()（pieceStyle / colors / visuals）の連続読み取り
+        (void)BoardAppearance::instance().state();
+        (void)BoardAppearance::instance().state();
+
+        // EngineProfileStore / EngineSelectionSettings / DockSettings の読み取り
+        (void)EngineProfileStore::loadEngines();
+        (void)EngineProfileStore::loadOptions(QStringLiteral("NonExistentEngine"));
+        (void)EngineSelectionSettings::savedSelectionName(EngineSelectionSettings::tsumeSearchSelection());
+        (void)DockSettings::dockState(QStringLiteral("TestDock"), true);
+        (void)DockSettings::dockLocked(QStringLiteral("TestDock"), false);
+        (void)DockSettings::savedDockLayoutNames();
+        (void)DockSettings::loadDockLayout(QStringLiteral("NoSuchLayout"));
+
+        QCOMPARE(SettingsStore::generation(), genBefore);
+
+        // 書き込み時は世代が確実に進む
+        BoardVisuals visuals = AppearanceSettings::boardVisuals();
+        visuals.woodGrain = !visuals.woodGrain;
+        AppearanceSettings::setBoardVisuals(visuals);
+        QVERIFY(SettingsStore::generation() > genBefore);
     }
 };
 

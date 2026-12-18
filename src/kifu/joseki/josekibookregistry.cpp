@@ -22,6 +22,10 @@ class YaneuraouDbCodecAdapter final : public JosekiBookCodec
 public:
     QString id() const override { return QStringLiteral("db"); }
     QString suffix() const override { return QStringLiteral(".db"); }
+    QString fileDialogFilter() const override
+    {
+        return QCoreApplication::translate("JosekiBookFile", "やねうら王定跡ファイル (*.db)");
+    }
     QString saveLossDialogTitle() const override { return {}; }
     JosekiCapabilities capabilities() const override { return JosekiCapability::All; }
     bool canLoadInMemory() const override { return true; }
@@ -50,6 +54,10 @@ class YaneuraouYbbCodecAdapter final : public JosekiBookCodec
 public:
     QString id() const override { return QStringLiteral("ybb"); }
     QString suffix() const override { return QStringLiteral(".ybb"); }
+    QString fileDialogFilter() const override
+    {
+        return QCoreApplication::translate("JosekiBookFile", "やねうら王バイナリ定跡ファイル (*.ybb)");
+    }
     QString saveLossDialogTitle() const override
     {
         return QCoreApplication::translate("JosekiFileController", "バイナリ定跡形式で保存");
@@ -90,6 +98,10 @@ class ShogiGuiSbkCodecAdapter final : public JosekiBookCodec
 public:
     QString id() const override { return QStringLiteral("sbk"); }
     QString suffix() const override { return QStringLiteral(".sbk"); }
+    QString fileDialogFilter() const override
+    {
+        return QCoreApplication::translate("JosekiBookFile", "ShogiGUI定跡ファイル (*.sbk)");
+    }
     QString saveLossDialogTitle() const override
     {
         return QCoreApplication::translate("JosekiFileController", "ShogiGUI定跡形式で保存");
@@ -122,6 +134,10 @@ class AperyBinCodecAdapter final : public JosekiBookCodec
 public:
     QString id() const override { return QStringLiteral("bin"); }
     QString suffix() const override { return QStringLiteral(".bin"); }
+    QString fileDialogFilter() const override
+    {
+        return QCoreApplication::translate("JosekiBookFile", "Apery定跡ファイル (*.bin)");
+    }
     QString saveLossDialogTitle() const override { return {}; }
     JosekiCapabilities capabilities() const override
     {
@@ -168,11 +184,11 @@ public:
 
 JosekiBookFormatRegistry::JosekiBookFormatRegistry()
 {
-    static const AperyBinCodecAdapter kBinCodec;
+    static const YaneuraouDbCodecAdapter kDbCodec;
     static const YaneuraouYbbCodecAdapter kYbbCodec;
     static const ShogiGuiSbkCodecAdapter kSbkCodec;
-    static const YaneuraouDbCodecAdapter kDbCodec;
-    m_codecs = {&kBinCodec, &kYbbCodec, &kSbkCodec, &kDbCodec};
+    static const AperyBinCodecAdapter kBinCodec;
+    m_codecs = {&kDbCodec, &kYbbCodec, &kSbkCodec, &kBinCodec};
     m_defaultCodec = &kDbCodec;
 }
 

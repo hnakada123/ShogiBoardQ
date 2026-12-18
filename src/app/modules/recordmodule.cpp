@@ -2,6 +2,7 @@
 /// @brief 棋譜サブシステムモジュールの実装
 
 #include "recordmodule.h"
+#include "appcoreservices.h"
 #include "ui_mainwindow.h"
 
 #include <QMainWindow>
@@ -12,6 +13,7 @@
 #include "branchtreeview.h"
 #include "commentcontroller.h"
 #include "commenteditorpanel.h"
+#include "gameboard.h"
 #include "gameinfopane.h"
 #include "kifubranchlistmodel.h"
 #include "kifubranchtree.h"
@@ -28,16 +30,17 @@
 #include "pendingdocumenteditors.h"
 #include "recordpane.h"
 
-RecordModule::RecordModule(QMainWindow& window, QStatusBar* statusBar)
+RecordModule::RecordModule(QMainWindow& window, QStatusBar* statusBar, AppCoreServices& core)
     : QObject(nullptr)
+    , m_core(core)
 {
-    m_document = std::make_unique<KifuDocument>();
-    m_branchTree = m_document->tree();
-    m_navState = std::make_unique<KifuNavigationState>(m_branchTree);
-    m_liveGameSession = std::make_unique<LiveGameSession>(m_branchTree, m_navState.get());
+    KifuBranchTree* branchTree = m_core.branchTree();
+    KifuNavigationState* navState = m_core.navState();
+    KifuDocument* document = m_core.document();
+    OperationPolicy* policy = m_core.operationPolicy();
 
-    m_kifuRecord = std::make_unique<KifuRecordListModel>(m_branchTree);
-    m_kifuBranch = std::make_unique<KifuBranchListModel>(m_branchTree);
+    m_kifuRecord = std::make_unique<KifuRecordListModel>(branchTree);
+    m_kifuBranch = std::make_unique<KifuBranchListModel>(branchTree);
 
     m_recordPane = new RecordPane(&window);
     m_recordPane->setModels(m_kifuRecord.get(), m_kifuBranch.get());
@@ -46,8 +49,8 @@ RecordModule::RecordModule(QMainWindow& window, QStatusBar* statusBar)
     m_gameInfoPane = new GameInfoPane(&window);
 
     KifuDisplayPresenter::Deps dd;
-    dd.navState = m_navState.get();
-    dd.liveSession = m_liveGameSession.get();
+    dd.navState = navState;
+    dd.liveSession = m_core.liveGameSession();
     dd.recordModel = m_kifuRecord.get();
     dd.branchModel = m_kifuBranch.get();
     dd.recordView = m_recordPane->kifuView();
@@ -56,31 +59,22 @@ RecordModule::RecordModule(QMainWindow& window, QStatusBar* statusBar)
 
     CommentController::Deps cd;
     cd.editor = m_commentEditor;
-    cd.navState = m_navState.get();
-    cd.document = m_document.get();
+    cd.navState = navState;
+    cd.document = document;
     cd.parentWidget = &window;
     cd.statusBar = statusBar;
     m_commentController = std::make_unique<CommentController>(cd);
 
-    m_kifuLoader = std::make_unique<KifuLoader>(m_document.get());
-}
+    m_kifuLoader = std::make_unique<KifuLoader>(document);
 
-RecordModule::~RecordModule()
-{
-    if (m_branchTreeView) m_branchTreeView->setTree(nullptr);
-}
-
-void RecordModule::setupControllers(QMainWindow& window, OperationPolicy* policy, AppActivityState* activity,
-                                    PendingDocumentEditors* pendingEditors, ShogiBoard* board)
-{
     KifuNavigationController::Guards navGuards;
     navGuards.canBrowse = std::bind(&OperationPolicy::canBrowseRecord, policy);
     navGuards.leaveGuards.append(std::bind(&CommentController::confirmLeaveEditingMove, m_commentController.get()));
-    m_kifuNavController = std::make_unique<KifuNavigationController>(m_navState.get(), std::move(navGuards));
+    m_kifuNavController = std::make_unique<KifuNavigationController>(navState, std::move(navGuards));
 
     BranchTreeEditController::Deps ed;
-    ed.tree = m_branchTree;
-    ed.navState = m_navState.get();
+    ed.tree = branchTree;
+    ed.navState = navState;
     ed.navController = m_kifuNavController.get();
     ed.policy = policy;
     ed.parentWidget = &window;
@@ -88,18 +82,23 @@ void RecordModule::setupControllers(QMainWindow& window, OperationPolicy* policy
 
     KifuFileController::Deps fd;
     fd.parentWidget = &window;
-    fd.document = m_document.get();
+    fd.document = document;
     fd.loader = m_kifuLoader.get();
-    fd.activity = activity;
+    fd.activity = &m_core.activity();
     fd.operationPolicy = policy;
-    fd.pendingEditors = pendingEditors;
+    fd.pendingEditors = &m_core.pendingEditors();
     m_kifuFileController = std::make_unique<KifuFileController>(fd);
 
     m_kifuClipboard = std::make_unique<KifuClipboardController>(
-        KifuClipboardController::Deps{m_document.get(), board, m_navState.get(), pendingEditors});
+        KifuClipboardController::Deps{document, m_core.gameBoard()->board(), navState, &m_core.pendingEditors()});
 }
 
-void RecordModule::wireInternal(PendingDocumentEditors& pendingEditors, QStatusBar* statusBar)
+RecordModule::~RecordModule()
+{
+    if (m_branchTreeView) m_branchTreeView->setTree(nullptr);
+}
+
+void RecordModule::wireInternal(QStatusBar* statusBar)
 {
     KifuNavigationController* nav = m_kifuNavController.get();
     nav->bindButtons(m_recordPane->stepButtons());
@@ -119,12 +118,13 @@ void RecordModule::wireInternal(PendingDocumentEditors& pendingEditors, QStatusB
     connect(m_recordPane, &RecordPane::bookmarkEditRequested,
             m_commentController.get(), &CommentController::onBookmarkEditRequested);
 
-    KifuDocument* doc = m_document.get();
+    KifuDocument* doc = m_core.document();
     connect(doc, &KifuDocument::commentChanged, m_kifuRecord.get(), &KifuRecordListModel::refreshNode);
     connect(doc, &KifuDocument::commentChanged, m_branchTreeView, &BranchTreeView::refreshNode);
     connect(doc, &KifuDocument::bookmarkChanged, m_kifuRecord.get(), &KifuRecordListModel::refreshNode);
 
     GameInfoPane* gameInfo = m_gameInfoPane;
+    PendingDocumentEditors& pendingEditors = m_core.pendingEditors();
     pendingEditors.add(gameInfo, std::bind(&GameInfoPane::commitPendingEditor, gameInfo),
                        std::bind(&GameInfoPane::hasPendingEditor, gameInfo));
     pendingEditors.add(m_commentController.get(),
@@ -162,7 +162,7 @@ void RecordModule::wireMenuActions(Ui::MainWindow& ui)
 
 void RecordModule::initializeDisplay()
 {
-    m_gameInfoPane->setGameInfo(m_document->header(), true);
+    m_gameInfoPane->setGameInfo(m_core.document()->header(), true);
     m_kifuDisplay->refresh();
 }
 
@@ -171,6 +171,10 @@ bool RecordModule::confirmClose()
     return !m_kifuFileController || m_kifuFileController->confirmDiscardUnsaved();
 }
 
+KifuDocument* RecordModule::document() const { return m_core.document(); }
+KifuBranchTree* RecordModule::branchTree() const { return m_core.branchTree(); }
+KifuNavigationState* RecordModule::navState() const { return m_core.navState(); }
+LiveGameSession* RecordModule::liveGameSession() const { return m_core.liveGameSession(); }
 RecordPane* RecordModule::recordPane() const { return m_recordPane; }
 BranchTreeView* RecordModule::branchTreeView() const { return m_branchTreeView; }
 CommentEditorPanel* RecordModule::commentEditor() const { return m_commentEditor; }

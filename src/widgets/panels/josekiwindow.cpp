@@ -152,10 +152,10 @@ void JosekiWindow::applyFontSize()
     m_copySfenButton->setFixedHeight(qMax(24, fm.height() + 6));
 
     const int smallSize = qMax(fontSize - 1, 6);
-    m_noticeLabel->setStyleSheet(QStringLiteral("color: #cc6600; font-size: %1pt;").arg(smallSize));
-    QFont sfenFont = font;
-    sfenFont.setPointSize(smallSize);
-    m_sfenLabel->setFont(sfenFont);
+    QFont smallFont = font;
+    smallFont.setPointSize(smallSize);
+    m_noticeLabel->setFont(smallFont);
+    m_sfenLabel->setFont(smallFont);
     updateJosekiDisplay();
 }
 

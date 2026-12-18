@@ -466,6 +466,11 @@ bool isMateEnding(const QString& sfen)
     return TsumePositionOps::isMateEnding(sfen);
 }
 
+bool hasImmediatePromotionZeroMode(const shogi::Position& pos, const QString& attackUsi)
+{
+    return isImmediatePromotionZeroMode(pos, attackUsi);
+}
+
 bool hasImmediatePromotionZeroMode(const QString& sfen, const QString& attackUsi)
 {
     shogi::Position pos;
@@ -487,9 +492,10 @@ QString normalizeProblemSfen(const QString& sfen, bool addRemainingToDefenderHan
     return toSfenMoveOne(pos);
 }
 
-QStringList generateMateEndings(const Limits& limits, int count, std::mt19937_64& rng)
+QList<EndingSeed> generateEndingSeeds(const Limits& limits, int count, std::mt19937_64& rng)
 {
-    QStringList results;
+    QList<EndingSeed> results;
+    results.reserve(std::max(0, count));
     QSet<QString> seen;
     const int maxAttempts = std::max(count * 80, 200);
 
@@ -499,20 +505,38 @@ QStringList generateMateEndings(const Limits& limits, int count, std::mt19937_64
         const QString sfen = toSfenMoveOne(pos);
         if (seen.contains(sfen)) continue;
 
-        const auto reversed = reverseFromMateEnding(sfen, limits, 6, rng);
+        QList<Candidate> reversed;
+        QSet<QString> revSeen;
+        unwindAttackCheck(pos, pos, QString(), QStringLiteral("ending"), limits, 6, rng, revSeen, reversed);
         if (reversed.isEmpty()) continue;
+
+        EndingSeed seed;
+        seed.endingSfen = sfen;
+        seed.onePlyCandidates.reserve(reversed.size());
         bool hasUniqueOnePly = false;
-        for (const auto& cand : reversed) {
-            if (TsumeLineMetrics::countImmediateMates(cand.sfen) == 1) {
-                hasUniqueOnePly = true;
-                break;
-            }
+        for (Candidate& cand : reversed) {
+            shogi::Position candPos;
+            const bool unique = loadSingleKingProblem(cand.sfen, candPos)
+                && candPos.side_to_move() == Color::Black
+                && !candPos.is_in_check(Color::White)
+                && TsumePositionOps::findImmediateMates(candPos, 2).size() == 1;
+            if (unique) hasUniqueOnePly = true;
+            seed.onePlyCandidates.append(EndingOnePlyCandidate{std::move(cand), unique});
         }
         if (!hasUniqueOnePly && attempt < maxAttempts / 2) continue;
 
         seen.insert(sfen);
-        results.append(sfen);
+        results.append(std::move(seed));
     }
+    return results;
+}
+
+QStringList generateMateEndings(const Limits& limits, int count, std::mt19937_64& rng)
+{
+    const QList<EndingSeed> seeds = generateEndingSeeds(limits, count, rng);
+    QStringList results;
+    results.reserve(seeds.size());
+    for (const EndingSeed& seed : seeds) results.append(seed.endingSfen);
     return results;
 }
 

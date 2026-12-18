@@ -2,9 +2,11 @@
 /// @brief 解析・検討・詰み探索・通信ログモジュールの実装
 
 #include "analysismodule.h"
+#include "appcoreservices.h"
 #include "ui_mainwindow.h"
 
 #include <QMainWindow>
+#include <QTimer>
 
 #include "analysisresultspanel.h"
 #include "analysissession.h"
@@ -13,21 +15,37 @@
 #include "considerationuicontroller.h"
 #include "csalogpanel.h"
 #include "enginedisplaypresenter.h"
+#include "engineslots.h"
 #include "enginestatusmodel.h"
 #include "evaluationchartwidget.h"
 #include "evaluationgraphpresenter.h"
 #include "kifuanalysiscontroller.h"
 #include "kifuanalysislistmodel.h"
 #include "kifuanalysissession.h"
+#include "kifunavigationstate.h"
+#include "logcategories.h"
+#include "matesearchposition.h"
+#include "notificationpresenter.h"
 #include "pvboardcontroller.h"
 #include "shogienginethinkingmodel.h"
 #include "thinkingpanel.h"
-#include "tsumesearchuicontroller.h"
-#include "usicommandcontroller.h"
+#include "tsumeshogisearchdialog.h"
+#include "usi.h"
 #include "usilogpanel.h"
 
-AnalysisModule::AnalysisModule(QMainWindow& window, BoardArrowActions* boardArrows)
+AnalysisModule::AnalysisModule(QMainWindow& window, AppCoreServices& core, BoardArrowActions* boardArrows,
+                               ShogiView* shogiView, KifuNavigationController* navController)
     : QObject(nullptr)
+    , m_window(window)
+    , m_core(core)
+{
+    createPanels(window, boardArrows);
+    createControllers(window, shogiView, navController);
+}
+
+AnalysisModule::~AnalysisModule() = default;
+
+void AnalysisModule::createPanels(QMainWindow& window, BoardArrowActions* boardArrows)
 {
     m_commLog1 = std::make_unique<EngineStatusModel>();
     m_commLog2 = std::make_unique<EngineStatusModel>();
@@ -47,12 +65,14 @@ AnalysisModule::AnalysisModule(QMainWindow& window, BoardArrowActions* boardArro
     m_analysisResults = new AnalysisResultsPanel(&window);
 }
 
-AnalysisModule::~AnalysisModule() = default;
-
-void AnalysisModule::setupSessions(QMainWindow& window, EngineSlots* engines, AppActivityState* activity,
-                                   KifuDocument* document, KifuNavigationState* navState,
-                                   LiveGameSession* liveSession, ShogiView* shogiView)
+void AnalysisModule::createControllers(QMainWindow& window, ShogiView* shogiView,
+                                       KifuNavigationController* navController)
 {
+    EngineSlots* engines = m_core.engines();
+    AppActivityState* activity = &m_core.activity();
+    KifuDocument* document = m_core.document();
+    KifuNavigationState* navState = m_core.navState();
+
     AnalysisSession::Deps sd;
     sd.engines = engines;
     sd.activity = activity;
@@ -63,7 +83,7 @@ void AnalysisModule::setupSessions(QMainWindow& window, EngineSlots* engines, Ap
         KifuAnalysisSession::Deps{engines, activity, nullptr});
 
     m_evalGraph = std::make_unique<EvaluationGraphPresenter>(
-        EvaluationGraphPresenter::Deps{m_evalChart, navState, liveSession});
+        EvaluationGraphPresenter::Deps{m_evalChart, navState, m_core.liveGameSession()});
 
     EngineDisplayPresenter::Deps ed;
     ed.engines = engines;
@@ -98,25 +118,22 @@ void AnalysisModule::setupSessions(QMainWindow& window, EngineSlots* engines, Ap
     cw.navState = navState;
     m_considerationUi = std::make_unique<ConsiderationUiController>(cw);
 
-    m_usiCommands = std::make_unique<UsiCommandController>(UsiCommandController::Deps{engines, m_usiLog});
-    m_tsumeSearchUi = std::make_unique<TsumeSearchUiController>(
-        TsumeSearchUiController::Deps{&window, navState, m_analysisSession.get()});
-}
-
-void AnalysisModule::setupKifuAnalysis(QMainWindow& window, QDockWidget* resultsDock,
-                                       KifuNavigationState* navState, KifuNavigationController* navController)
-{
     KifuAnalysisController::Deps kd;
     kd.parentWidget = &window;
     kd.session = m_kifuAnalysisSession.get();
     kd.analysisModel = m_model.get();
     kd.resultsPanel = m_analysisResults;
-    kd.resultsDock = resultsDock;
+    kd.resultsDock = nullptr;
     kd.navState = navState;
     kd.pvBoards = m_pvBoardController.get();
     kd.navController = navController;
     kd.evalGraph = m_evalGraph.get();
     m_kifuAnalysis = std::make_unique<KifuAnalysisController>(kd);
+}
+
+void AnalysisModule::attachResultsDock(QDockWidget* resultsDock)
+{
+    if (m_kifuAnalysis) m_kifuAnalysis->attachDock(resultsDock);
 }
 
 void AnalysisModule::wireInternal()
@@ -127,15 +144,91 @@ void AnalysisModule::wireInternal()
     connect(pv, &PvBoardController::pvDialogClosed, m_thinkingPanel, &ThinkingPanel::clearSelection);
     connect(pv, &PvBoardController::pvDialogClosed, m_considerationTab, &ConsiderationPanel::clearViewSelection);
 
-    connect(m_usiLog, &UsiLogPanel::usiCommandRequested, m_usiCommands.get(), &UsiCommandController::sendCommand);
+    connect(m_usiLog, &UsiLogPanel::usiCommandRequested, this, &AnalysisModule::sendUsiCommand);
 }
 
 void AnalysisModule::wireMenuActions(Ui::MainWindow& ui)
 {
     connect(ui.actionAnalyzeKifu, &QAction::triggered, m_kifuAnalysis.get(), &KifuAnalysisController::showDialogAndStart);
     connect(ui.actionCancelAnalyzeKifu, &QAction::triggered, m_kifuAnalysis.get(), &KifuAnalysisController::stop);
-    connect(ui.actionTsumeShogiSearch, &QAction::triggered, m_tsumeSearchUi.get(), &TsumeSearchUiController::startTsumeSearch);
+    connect(ui.actionTsumeShogiSearch, &QAction::triggered, this, &AnalysisModule::startTsumeSearch);
     connect(ui.actionStopTsumeSearch, &QAction::triggered, m_analysisSession.get(), &AnalysisSession::stop);
+}
+
+void AnalysisModule::sendUsiCommand(int target, const QString& command)
+{
+    qCDebug(lcUi).noquote() << "sendUsiCommand: target=" << target << "command=" << command;
+
+    EngineSlots* engines = m_core.engines();
+    Usi* usi1 = engines ? engines->engineInSlot(1) : nullptr;
+    Usi* usi2 = engines ? engines->engineInSlot(2) : nullptr;
+
+    const auto sendIfReady = [this, &command](Usi* engine, const QString& label) {
+        if (engine && engine->isRunning()) {
+            engine->sendConsoleCommand(command);
+            qCDebug(lcUi).noquote() << "Sent to" << label << ":" << command;
+        } else {
+            qCDebug(lcUi).noquote() << label << "is not available or not running";
+            if (m_usiLog) {
+                m_usiLog->appendStatus(tr("%1: エンジンが起動していません").arg(label));
+            }
+        }
+    };
+
+    if (target == 0 || target == 2) sendIfReady(usi1, QStringLiteral("E1"));
+    if (target == 1 || target == 2) sendIfReady(usi2, QStringLiteral("E2"));
+}
+
+std::optional<UsiPosition> AnalysisModule::positionForMate() const
+{
+    const KifuNavigationState* navState = m_core.navState();
+    if (!navState) return std::nullopt;
+    return MateSearchPosition::forLine(navState->currentRecordLine(), navState->currentSfen());
+}
+
+void AnalysisModule::startTsumeSearch()
+{
+    if (m_pendingTsume.has_value()) return;
+    const std::optional<UsiPosition> position = positionForMate();
+    if (!position) {
+        NotificationPresenter::warning(
+            &m_window,
+            tr("詰み探索"),
+            tr("詰み探索用の局面（SFEN）が取得できません。棋譜を読み込むか局面を指定してください。"));
+        return;
+    }
+
+    AnalysisOptions options;
+    {
+        TsumeShogiSearchDialog dialog(&m_window);
+        if (dialog.exec() != QDialog::Accepted) return;
+        const std::optional<EngineEntry> engine = dialog.engine();
+        if (!engine) {
+            NotificationPresenter::warning(
+                &m_window,
+                tr("詰み探索"),
+                tr("詰み探索エンジンの選択が不正です。"));
+            return;
+        }
+        options.mode = AnalysisOptions::Mode::Tsume;
+        options.enginePath = engine->path;
+        options.engineName = engine->name;
+        options.position = *position;
+        options.byoyomiMs = dialog.timeLimitMs();
+    }
+    m_pendingTsume = std::move(options);
+    QTimer::singleShot(0, this, &AnalysisModule::startPendingTsumeSearch);
+}
+
+void AnalysisModule::startPendingTsumeSearch()
+{
+    if (!m_pendingTsume.has_value()) return;
+    AnalysisOptions options = std::move(*m_pendingTsume);
+    m_pendingTsume.reset();
+    if (const std::optional<UsiPosition> livePosition = positionForMate()) {
+        options.position = *livePosition;
+    }
+    if (m_analysisSession) m_analysisSession->start(options);
 }
 
 ThinkingPanel* AnalysisModule::thinkingPanel() const { return m_thinkingPanel; }

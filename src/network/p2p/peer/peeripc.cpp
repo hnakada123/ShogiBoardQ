@@ -176,9 +176,105 @@ constexpr Word<InviteRejection> kInviteRejections[] = {
     {S::ErrorCodes::kInviteNoNode, InviteRejection::NoNode},
 };
 
-/// 構文検証済み JSON バイト列に重複キーを含むオブジェクトが存在するか（QJsonDocument の無音上書きを防ぐ）
+std::optional<quint16> parseHex4(QByteArrayView json, qsizetype pos)
+{
+    if (pos + 4 > json.size()) return std::nullopt;
+    quint16 value = 0;
+    for (qsizetype k = 0; k < 4; ++k) {
+        const char c = json.at(pos + k);
+        quint16 digit = 0;
+        if (c >= '0' && c <= '9') digit = static_cast<quint16>(c - '0');
+        else if (c >= 'a' && c <= 'f') digit = static_cast<quint16>(10 + (c - 'a'));
+        else if (c >= 'A' && c <= 'F') digit = static_cast<quint16>(10 + (c - 'A'));
+        else return std::nullopt;
+        value = static_cast<quint16>((value << 4) | digit);
+    }
+    return value;
+}
+
+bool skipJsonString(QByteArrayView json, qsizetype& pos)
+{
+    const qsizetype n = json.size();
+    ++pos;
+    while (pos < n) {
+        const char c = json.at(pos);
+        if (c == '\\') {
+            pos += 2;
+            continue;
+        }
+        if (c == '"') return true;
+        ++pos;
+    }
+    return false;
+}
+
+/// 開始 '"' の位置 pos からキー文字列を単一パスでデコードし、終了 '"' の位置へ進める
+std::optional<QString> decodeJsonKey(QByteArrayView json, qsizetype& pos)
+{
+    const qsizetype n = json.size();
+    ++pos;
+    qsizetype segStart = pos;
+    QString out;
+    bool hasEscape = false;
+    while (pos < n) {
+        const char c = json.at(pos);
+        if (c == '"') {
+            const QByteArrayView tail = json.sliced(segStart, pos - segStart);
+            if (!hasEscape) return QString::fromUtf8(tail);
+            if (!tail.isEmpty()) out.append(QString::fromUtf8(tail));
+            return out;
+        }
+        if (c != '\\') {
+            ++pos;
+            continue;
+        }
+        hasEscape = true;
+        if (pos > segStart) out.append(QString::fromUtf8(json.sliced(segStart, pos - segStart)));
+        if (++pos >= n) return std::nullopt;
+        const char esc = json.at(pos++);
+        switch (esc) {
+        case '"': out.append(QLatin1Char('"')); break;
+        case '\\': out.append(QLatin1Char('\\')); break;
+        case '/': out.append(QLatin1Char('/')); break;
+        case 'b': out.append(QLatin1Char('\b')); break;
+        case 'f': out.append(QLatin1Char('\f')); break;
+        case 'n': out.append(QLatin1Char('\n')); break;
+        case 'r': out.append(QLatin1Char('\r')); break;
+        case 't': out.append(QLatin1Char('\t')); break;
+        case 'u': {
+            const std::optional<quint16> u1 = parseHex4(json, pos);
+            if (!u1) return std::nullopt;
+            pos += 4;
+            if (*u1 >= 0xD800u && *u1 <= 0xDBFFu) {
+                if (pos + 6 <= n && json.at(pos) == '\\' && json.at(pos + 1) == 'u') {
+                    if (const std::optional<quint16> u2 = parseHex4(json, pos + 2);
+                        u2 && *u2 >= 0xDC00u && *u2 <= 0xDFFFu) {
+                        out.append(QChar(*u1));
+                        out.append(QChar(*u2));
+                        pos += 6;
+                        break;
+                    }
+                }
+                out.append(QChar(QChar::ReplacementCharacter));
+            } else if (*u1 >= 0xDC00u && *u1 <= 0xDFFFu) {
+                out.append(QChar(QChar::ReplacementCharacter));
+            } else {
+                out.append(QChar(*u1));
+            }
+            break;
+        }
+        default:
+            return std::nullopt;
+        }
+        segStart = pos;
+    }
+    return std::nullopt;
+}
+
+/// 構文検証済み JSON バイト列に重複キーを含むオブジェクトが存在するか（単一パス走査・QJsonDocument 無音上書き防止）
 bool hasDuplicateJsonKeys(QByteArrayView json)
 {
+    constexpr std::size_t kMaxDepth = 128;
     struct Scope {
         bool isObject = false;
         bool expectKey = false;
@@ -189,50 +285,28 @@ bool hasDuplicateJsonKeys(QByteArrayView json)
     for (qsizetype i = 0; i < n; ++i) {
         const char ch = json.at(i);
         if (ch == '"') {
-            const qsizetype start = i;
-            bool hasEscape = false;
-            ++i;
-            while (i < n) {
-                const char c = json.at(i);
-                if (c == '\\') {
-                    hasEscape = true;
-                    i += 2;
-                    continue;
-                }
-                if (c == '"') break;
-                ++i;
-            }
-            if (i >= n) return true;
             if (!stack.empty() && stack.back().isObject && stack.back().expectKey) {
-                QString key;
-                if (!hasEscape) {
-                    key = QString::fromUtf8(json.sliced(start + 1, i - start - 1));
-                } else {
-                    QByteArray wrapped;
-                    wrapped.reserve((i - start + 1) + 2);
-                    wrapped.append('[');
-                    wrapped.append(json.sliced(start, i - start + 1));
-                    wrapped.append(']');
-                    const QJsonDocument d = QJsonDocument::fromJson(wrapped);
-                    if (!d.isArray() || d.array().isEmpty() || !d.array().first().isString()) return true;
-                    key = d.array().first().toString();
-                }
-                if (stack.back().keys.contains(key)) return true;
-                stack.back().keys.insert(key);
+                const std::optional<QString> key = decodeJsonKey(json, i);
+                if (!key || stack.back().keys.contains(*key)) return true;
+                stack.back().keys.insert(*key);
                 stack.back().expectKey = false;
+            } else if (!skipJsonString(json, i)) {
+                return true;
             }
         } else if (ch == '{') {
+            if (stack.size() >= kMaxDepth) return true;
             stack.push_back(Scope{true, true, {}});
         } else if (ch == '[') {
+            if (stack.size() >= kMaxDepth) return true;
             stack.push_back(Scope{false, false, {}});
         } else if (ch == '}' || ch == ']') {
-            if (stack.empty()) return true;
+            if (stack.empty() || stack.back().isObject != (ch == '}')) return true;
             stack.pop_back();
         } else if (ch == ',') {
             if (!stack.empty() && stack.back().isObject) stack.back().expectKey = true;
         }
     }
-    return false;
+    return !stack.empty();
 }
 
 } // namespace

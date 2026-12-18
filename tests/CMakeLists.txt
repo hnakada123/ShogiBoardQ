@@ -512,7 +512,6 @@ add_executable(tst_tsumeshogi_verification
     ${SRC}/tsume/gen/tsumeshogigenerator.cpp
     ${CMAKE_CURRENT_BINARY_DIR}/tsumeshogi_stubbed/mateoracle.cpp
     ${SRC}/engine/mateoracle.h
-    ${SRC}/engine/matequeryloop.cpp
     ${SRC}/tsume/gen/tsumeshogipositiongenerator.cpp
     ${SRC}/services/builtinengines.cpp
     ${SRC}/services/engineprofilestore.cpp
@@ -751,6 +750,10 @@ target_link_libraries(tst_service_initialization PRIVATE sbq_gui)
 add_shogi_test(tst_automation_security tst_automation_security.cpp)
 target_link_libraries(tst_automation_security PRIVATE sbq_gui)
 target_compile_definitions(tst_automation_security PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+set_target_properties(tst_automation_security PROPERTIES
+    AUTOUIC ON
+    AUTOUIC_SEARCH_PATHS "${SRC}/app"
+)
 
 # 局面集ファイル
 add_shogi_test(tst_position_collection_file tst_position_collection_file.cpp)

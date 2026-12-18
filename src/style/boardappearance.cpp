@@ -6,6 +6,12 @@
 #include "piecestylecatalog.h"
 #include "settingsstore.h"
 
+BoardAppearance::BoardAppearance()
+{
+    connect(&PiecePackRepository::instance(), &PiecePackRepository::packsChanged,
+            this, &BoardAppearance::onPacksChanged);
+}
+
 BoardAppearance& BoardAppearance::instance()
 {
     static BoardAppearance appearance;
@@ -94,5 +100,43 @@ void BoardAppearance::apply(const AppearanceState& state)
 
 void BoardAppearance::notifyPieceStyleReloaded()
 {
+    m_pieceStyleCached = false;
     emit pieceStyleChanged();
+}
+
+void BoardAppearance::onPacksChanged(PiecePackRepository::ChangeKind kind, const QString& styleId)
+{
+    switch (kind) {
+    case PiecePackRepository::ChangeKind::Added:
+        m_pieceStyleCached = false;
+        break;
+    case PiecePackRepository::ChangeKind::Updated: {
+        const QString current = m_pieceStyleCached ? m_pieceStyle : AppearanceSettings::rawPieceStyle();
+        m_pieceStyleCached = false;
+        if (!styleId.isEmpty() && current == styleId) {
+            emit pieceStyleChanged();
+        }
+        break;
+    }
+    case PiecePackRepository::ChangeKind::Removed: {
+        const bool wasSelected = (m_pieceStyleCached && m_pieceStyle == styleId)
+            || (!styleId.isEmpty() && AppearanceSettings::rawPieceStyle() == styleId);
+        if (wasSelected) {
+            const QString stdId = PieceStyleCatalog::standardId();
+            AppearanceSettings::setPieceStyle(stdId);
+            m_pieceStyle = stdId;
+            m_pieceStyleSettingsGen = SettingsStore::generation();
+            m_pieceStyleCatalogGen = PieceStyleCatalog::generation();
+            m_pieceStyleCached = true;
+            emit pieceStyleChanged();
+        } else {
+            m_pieceStyleCached = false;
+        }
+        break;
+    }
+    case PiecePackRepository::ChangeKind::Reloaded:
+        m_pieceStyleCached = false;
+        emit pieceStyleChanged();
+        break;
+    }
 }

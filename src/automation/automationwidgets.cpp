@@ -23,10 +23,16 @@
 
 namespace {
 
-QString widgetActionName(QWidget* widget)
+QAction* widgetAction(QWidget* widget)
 {
     if (auto* button = qobject_cast<QToolButton*>(widget); button && button->defaultAction())
-        return button->defaultAction()->objectName();
+        return button->defaultAction();
+    return qobject_cast<QAction*>(AutomationMeta::boundAction(widget));
+}
+
+QString widgetActionName(QWidget* widget)
+{
+    if (QAction* action = widgetAction(widget)) return action->objectName();
     return AutomationMeta::actionName(widget);
 }
 
@@ -195,8 +201,10 @@ void AutomationWidgets::requireInteractive(QWidget* widget, bool allowPopup, boo
     if (isSensitive(widget) && !(allowSensitiveWrite && qobject_cast<QLineEdit*>(widget)))
         throw AutomationError(ErrorKind::NotAllowed, QStringLiteral("Sensitive controls are not accessible through automation"));
     if (widget) {
-        const QString action = widgetActionName(widget);
-        if (!action.isEmpty() && !AutomationActionPolicy::isAllowed(action))
+        QAction* action = widgetAction(widget);
+        const QString actionName = widgetActionName(widget);
+        const bool bound = AutomationMeta::boundAction(widget) != nullptr;
+        if ((bound || !actionName.isEmpty()) && !AutomationActionPolicy::isAllowed(action))
             throw AutomationError(ErrorKind::NotAllowed, QStringLiteral("Menu button action is not allowed"));
     }
     QWidget* modal = QApplication::activeModalWidget();

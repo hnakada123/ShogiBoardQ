@@ -6,9 +6,20 @@
 #include <QSignalBlocker>
 #include <algorithm>
 
+#include "enginemovevalidator.h"
 #include "gameboard.h"
 #include "logcategories.h"
 #include "shogiboard.h"
+
+namespace {
+
+SennichiteDetector::PositionEntry makeSennichiteEntry(const Position& position)
+{
+    const Turn side = position.sideToMove();
+    return {position.positionKey(), side, EngineMoveValidator::isInCheck(position, side), true};
+}
+
+} // namespace
 
 LiveMatchDriver::StartParams LiveMatchDriver::StartParams::forLocal(
     RecordLine record, const TimeControl& tc, bool enforceTimeout,
@@ -96,9 +107,49 @@ bool LiveMatchDriver::isLegalMove(const UsiMove& move) const
     return m_gameBoard && m_gameBoard->isLegal(move);
 }
 
+SennichiteDetector::Result LiveMatchDriver::checkSennichite() const
+{
+    if (!m_record.isEmpty() && m_sennichiteHistory.size() == m_record.moveCount() + 1) {
+        return SennichiteDetector::check(m_sennichiteHistory);
+    }
+    return SennichiteDetector::check(m_record.sfens());
+}
+
+void LiveMatchDriver::rebuildDerivedState()
+{
+    m_usiPosition.reset();
+    m_sennichiteHistory.clear();
+    if (m_record.isEmpty()) return;
+
+    std::optional<UsiPosition> pos = UsiPosition::fromSfen(m_record.startSfen);
+    if (!pos) return;
+
+    m_sennichiteHistory.reserve(m_record.moveCount() + 1);
+    m_sennichiteHistory.append(makeSennichiteEntry(pos->position()));
+    for (const RecordEntry& entry : std::as_const(m_record.entries)) {
+        if (!pos->applyMove(entry.move.move)) {
+            m_sennichiteHistory.clear();
+            return;
+        }
+        m_sennichiteHistory.append(makeSennichiteEntry(pos->position()));
+    }
+    m_usiPosition = std::move(pos);
+}
+
+void LiveMatchDriver::appendDerivedMove(const UsiMove& move)
+{
+    if (m_usiPosition && m_usiPosition->applyMove(move)) {
+        m_sennichiteHistory.append(makeSennichiteEntry(m_usiPosition->position()));
+        return;
+    }
+    m_usiPosition.reset();
+    m_sennichiteHistory.clear();
+}
+
 void LiveMatchDriver::beginMatch(const StartParams& params)
 {
     m_record = params.initialRecord;
+    rebuildDerivedState();
     m_spentTotalMs = {0, 0};
     m_recordFinished = false;
 
@@ -169,6 +220,7 @@ std::optional<RecordEntry> LiveMatchDriver::commitLocalMove(RecordEntry played,
         m_clock->setCurrentPlayer(sideToMove());
     }
     m_record.entries.append(played);
+    appendDerivedMove(played.move.move);
     if (m_sink) m_sink->appendRecord(played);
     if (m_clock) m_clock->notifyTimeUpdated();
     return played;
@@ -191,6 +243,7 @@ std::optional<RecordEntry> LiveMatchDriver::commitMirrorMove(const MirrorMovePar
 
     syncMirrorClock(params.clock, /*notifyNow=*/false);
     m_record.entries.append(*played);
+    appendDerivedMove(played->move.move);
     if (m_sink) m_sink->appendRecord(*played);
     if (m_clock) m_clock->notifyTimeUpdated();
     if (params.notifyPieceSound) m_gameBoard->notifyPiecePlaced(mover, currentPly());
@@ -262,6 +315,7 @@ bool LiveMatchDriver::undoPlies(int count)
         const int targetPly = currentPly() - count;
         m_gameBoard->board()->setSfen(m_record.sfenAt(targetPly));
         m_record.entries.resize(targetPly);
+        rebuildDerivedState();
         if (m_clock) m_clock->undoPlies(count);
         if (m_sink) m_sink->undoRecords(count);
     }
@@ -290,6 +344,8 @@ void LiveMatchDriver::reset()
 {
     m_activityLease.reset();
     m_record = RecordLine{};
+    m_usiPosition.reset();
+    m_sennichiteHistory.clear();
     m_spentTotalMs = {0, 0};
     m_recordFinished = false;
 }

@@ -92,7 +92,8 @@ void BoardViewerWidget::buildNavigation(ButtonLabels labels)
     m_positionLabel->setObjectName(QStringLiteral("boardViewerPosition"));
     m_positionLabel->setWordWrap(true);
     m_positionLabel->setAlignment(Qt::AlignCenter);
-    m_positionLabel->setStyleSheet(QStringLiteral("QLabel { font-weight: bold; padding: 4px; }"));
+    AppTheme::setRole(m_positionLabel, AppTheme::Role::BoldText);
+    m_positionLabel->setMargin(4);
     mainLayout->addWidget(m_positionLabel);
 
     // ⏮⏭ は多くの日本語フォントに無く、代替フォントで小さく（環境によっては絵文字で）描かれるため、

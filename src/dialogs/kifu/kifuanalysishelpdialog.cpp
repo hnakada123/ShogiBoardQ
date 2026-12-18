@@ -13,6 +13,7 @@
 #include <QVBoxLayout>
 
 #include "analysissettings.h"
+#include "apptheme.h"
 #include "dialogfontscale.h"
 #include "dialogutils.h"
 #include "kifuanalysislistmodel.h"
@@ -193,6 +194,64 @@ KifuAnalysisBadge* badge(KifuAnalysisRow::Verdict verdict, QWidget* parent)
     widget->setVerdict(verdict);
     return widget;
 }
+
+void addAdvantageLevelsSection(QVBoxLayout* layout, QWidget* page)
+{
+    layout->addSpacing(6);
+    layout->addWidget(heading(KifuAnalysisHelpDialog::tr("形勢"), page));
+    layout->addWidget(paragraph(KifuAnalysisHelpDialog::tr("評価値の大きさで5段階に分けます。棒は中央から有利な側へ伸びます。"), page));
+    layout->addWidget(new BalanceScale(page));
+    QGridLayout* levels = table();
+    const auto& limits = KifuAnalysisListModel::kAdvantageLimits;
+    addRow(levels, boldKey(KifuAnalysisListModel::advantageName(0), page),
+           KifuAnalysisHelpDialog::tr("-%1 〜 +%1 点").arg(number(limits[0])), page);
+    for (int level = 1; level < KifuAnalysisListModel::kAdvantageLevels - 1; ++level) {
+        addRow(levels, boldKey(KifuAnalysisListModel::advantageName(level), page),
+               KifuAnalysisHelpDialog::tr("%1 〜 %2 点").arg(number(limits[level - 1] + 1), number(limits[level])), page);
+    }
+    addRow(levels, boldKey(KifuAnalysisListModel::advantageName(KifuAnalysisListModel::kAdvantageLevels - 1), page),
+           KifuAnalysisHelpDialog::tr("%1 点以上").arg(number(limits[KifuAnalysisListModel::kAdvantageLevels - 2] + 1)), page);
+    addRow(levels, boldKey(KifuAnalysisHelpDialog::tr("勝ち"), page),
+           KifuAnalysisHelpDialog::tr("詰みまでの手順が見えている（先手勝ち・後手勝ち）"), page);
+    layout->addLayout(levels);
+}
+
+void addLossAndVerdictsSection(QVBoxLayout* layout, QWidget* page)
+{
+    layout->addSpacing(6);
+    layout->addWidget(heading(KifuAnalysisHelpDialog::tr("損失"), page));
+    layout->addWidget(paragraph(KifuAnalysisHelpDialog::tr("その手を指した側から見て、指す前より評価値が何点下がったかです。大きいほど悪い手です。"
+                                                           "評価値が上がった手と、エンジンの最善手と同じ手は 0 とします。"), page));
+    auto* example = new QFrame(page);
+    example->setObjectName(QStringLiteral("kifuAnalysisHelpExample"));
+    AppTheme::setRole(example, AppTheme::Role::SubtleBox);
+    auto* exampleLayout = new QVBoxLayout(example);
+    exampleLayout->setContentsMargins(12, 8, 12, 8);
+    exampleLayout->setSpacing(2);
+    exampleLayout->addWidget(boldKey(KifuAnalysisHelpDialog::tr("例：後手の手"), example));
+    exampleLayout->addWidget(paragraph(KifuAnalysisHelpDialog::tr("指す前 +64（互角）→ 指した後 +422（先手：やや有利）"), example));
+    exampleLayout->addWidget(paragraph(KifuAnalysisHelpDialog::tr("後手から見て 358 点の損失なので、疑問手です。"), example));
+    layout->addWidget(example);
+
+    layout->addSpacing(6);
+    layout->addWidget(heading(KifuAnalysisHelpDialog::tr("判定"), page));
+    QGridLayout* verdicts = table();
+    for (const KifuAnalysisRow::Verdict verdict : {KifuAnalysisRow::Verdict::Inaccuracy, KifuAnalysisRow::Verdict::Mistake,
+                                                   KifuAnalysisRow::Verdict::Blunder, KifuAnalysisRow::Verdict::Best,
+                                                   KifuAnalysisRow::Verdict::Book}) {
+        QString text = KifuAnalysisListModel::verdictCriterion(verdict);
+        switch (verdict) {
+        case KifuAnalysisRow::Verdict::Inaccuracy: text = KifuAnalysisHelpDialog::tr("%1。少し損をした手").arg(text); break;
+        case KifuAnalysisRow::Verdict::Mistake: text = KifuAnalysisHelpDialog::tr("%1。はっきり損をした手").arg(text); break;
+        case KifuAnalysisRow::Verdict::Blunder: text = KifuAnalysisHelpDialog::tr("%1。形勢を大きく損ねた手").arg(text); break;
+        case KifuAnalysisRow::Verdict::Best: text = KifuAnalysisHelpDialog::tr("%1。判定はしません").arg(text); break;
+        default: break;
+        }
+        addRow(verdicts, badge(verdict, page), text, page);
+    }
+    layout->addLayout(verdicts);
+    layout->addWidget(note(KifuAnalysisHelpDialog::tr("損失が %1 点未満の手には判定を付けません。").arg(KifuAnalysisRow::kInaccuracyLoss), page));
+}
 } // namespace
 
 KifuAnalysisHelpDialog::KifuAnalysisHelpDialog(QWidget* parent)
@@ -213,59 +272,8 @@ KifuAnalysisHelpDialog::KifuAnalysisHelpDialog(QWidget* parent)
     layout->addWidget(paragraph(tr("先手から見た点数です。＋なら先手、−なら後手が有利です。"
                                    "目安として、歩1枚の得がおよそ 100 点です（エンジンによって違います）。"), page));
 
-    // 形勢
-    layout->addSpacing(6);
-    layout->addWidget(heading(tr("形勢"), page));
-    layout->addWidget(paragraph(tr("評価値の大きさで5段階に分けます。棒は中央から有利な側へ伸びます。"), page));
-    layout->addWidget(new BalanceScale(page));
-    QGridLayout* levels = table();
-    const auto& limits = KifuAnalysisListModel::kAdvantageLimits;
-    addRow(levels, boldKey(KifuAnalysisListModel::advantageName(0), page),
-           tr("-%1 〜 +%1 点").arg(number(limits[0])), page);
-    for (int level = 1; level < KifuAnalysisListModel::kAdvantageLevels - 1; ++level) {
-        addRow(levels, boldKey(KifuAnalysisListModel::advantageName(level), page),
-               tr("%1 〜 %2 点").arg(number(limits[level - 1] + 1), number(limits[level])), page);
-    }
-    addRow(levels, boldKey(KifuAnalysisListModel::advantageName(KifuAnalysisListModel::kAdvantageLevels - 1), page),
-           tr("%1 点以上").arg(number(limits[KifuAnalysisListModel::kAdvantageLevels - 2] + 1)), page);
-    addRow(levels, boldKey(tr("勝ち"), page), tr("詰みまでの手順が見えている（先手勝ち・後手勝ち）"), page);
-    layout->addLayout(levels);
-
-    // 損失
-    layout->addSpacing(6);
-    layout->addWidget(heading(tr("損失"), page));
-    layout->addWidget(paragraph(tr("その手を指した側から見て、指す前より評価値が何点下がったかです。大きいほど悪い手です。"
-                                   "評価値が上がった手と、エンジンの最善手と同じ手は 0 とします。"), page));
-    auto* example = new QFrame(page);
-    example->setObjectName(QStringLiteral("kifuAnalysisHelpExample"));
-    example->setStyleSheet(QStringLiteral("QFrame#kifuAnalysisHelpExample { background: #F6F7F9; border-radius: 6px; }"));
-    auto* exampleLayout = new QVBoxLayout(example);
-    exampleLayout->setContentsMargins(12, 8, 12, 8);
-    exampleLayout->setSpacing(2);
-    exampleLayout->addWidget(boldKey(tr("例：後手の手"), example));
-    exampleLayout->addWidget(paragraph(tr("指す前 +64（互角）→ 指した後 +422（先手：やや有利）"), example));
-    exampleLayout->addWidget(paragraph(tr("後手から見て 358 点の損失なので、疑問手です。"), example));
-    layout->addWidget(example);
-
-    // 判定
-    layout->addSpacing(6);
-    layout->addWidget(heading(tr("判定"), page));
-    QGridLayout* verdicts = table();
-    for (const KifuAnalysisRow::Verdict verdict : {KifuAnalysisRow::Verdict::Inaccuracy, KifuAnalysisRow::Verdict::Mistake,
-                                                   KifuAnalysisRow::Verdict::Blunder, KifuAnalysisRow::Verdict::Best,
-                                                   KifuAnalysisRow::Verdict::Book}) {
-        QString text = KifuAnalysisListModel::verdictCriterion(verdict);
-        switch (verdict) {
-        case KifuAnalysisRow::Verdict::Inaccuracy: text = tr("%1。少し損をした手").arg(text); break;
-        case KifuAnalysisRow::Verdict::Mistake: text = tr("%1。はっきり損をした手").arg(text); break;
-        case KifuAnalysisRow::Verdict::Blunder: text = tr("%1。形勢を大きく損ねた手").arg(text); break;
-        case KifuAnalysisRow::Verdict::Best: text = tr("%1。判定はしません").arg(text); break;
-        default: break;
-        }
-        addRow(verdicts, badge(verdict, page), text, page);
-    }
-    layout->addLayout(verdicts);
-    layout->addWidget(note(tr("損失が %1 点未満の手には判定を付けません。").arg(KifuAnalysisRow::kInaccuracyLoss), page));
+    addAdvantageLevelsSection(layout, page);
+    addLossAndVerdictsSection(layout, page);
 
     // まとめの数値
     layout->addSpacing(6);
@@ -296,7 +304,5 @@ KifuAnalysisHelpDialog::KifuAnalysisHelpDialog(QWidget* parent)
     root->addWidget(scroll, 1);
     root->addWidget(buttons);
 
-    DialogFontScale::Options fontOptions;
-    fontOptions.size = AnalysisSettings::kifuAnalysisHelpDialogSize;
-    setupFontScale(AnalysisSettings::kifuAnalysisHelpDialogFontSize, fontOptions);
+    setupFontScale(AnalysisSettings::kifuAnalysisHelpDialogFontSize, {AnalysisSettings::kifuAnalysisHelpDialogSize});
 }

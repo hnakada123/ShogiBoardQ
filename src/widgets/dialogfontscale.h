@@ -8,6 +8,7 @@
 #include <functional>
 #include <optional>
 
+#include "dialoglayout.h"
 #include "setting.h"
 
 class FontSizeControl;
@@ -70,7 +71,6 @@ private:
     void scheduleLayoutUpdate();
     void updateLayout();
     bool attachToLayout();
-    void ensureContentFits();
 
     struct CustomSizeEntry {
         QPointer<QWidget> widget;
@@ -90,8 +90,7 @@ private:
     bool m_fontInheritancePrepared = false;
     bool m_layoutUpdatePending = false;   ///< updateLayout を予約してある
     QList<CustomSizeEntry> m_customSizes; ///< 元の文字サイズを基準から変えていた子部品だけの差分記録
-    QSize m_minimumFloor;      ///< ダイアログが明示した最小の大きさ（配置に要る大きさがそれより大きければそちらにする）
-    QSize m_appliedMinimum;    ///< この部品が最後に入れた最小の大きさ（違えば、ダイアログが決め直した）
+    DialogUtils::DialogSizeGuard m_sizeGuard;
 };
 
 #endif // DIALOGFONTSCALE_H

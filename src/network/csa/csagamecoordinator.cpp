@@ -9,23 +9,9 @@
 #include "gameboard.h"
 #include "logcategories.h"
 #include "matchrecordsink.h"
+#include "securememory.h"
 #include "shogiboard.h"
 #include "shogiclock.h"
-
-namespace {
-void wipeString(QString& text)
-{
-    if (!text.isEmpty()) {
-        auto* bytes = reinterpret_cast<volatile char*>(text.data());
-        const auto byteCount = static_cast<size_t>(text.size()) * sizeof(QChar);
-        for (size_t i = 0; i < byteCount; ++i) {
-            bytes[i] = 0;
-        }
-    }
-    text.clear();
-    text.squeeze();
-}
-} // namespace
 
 CsaGameCoordinator::CsaGameCoordinator(const Deps& deps, QObject* parent)
     : QObject(parent)
@@ -81,6 +67,8 @@ void CsaGameCoordinator::startGame(const StartOptions& options)
 
     cleanup();
     m_options = options;
+    m_password = SecureMemory::SecureBytes::fromUtf8(m_options.password);
+    SecureMemory::wipe(m_options.password);
     m_options.thinkingMarginMs = qMax(0, options.thinkingMarginMs);
     m_series->begin(options.gameLimit, options.reconnectAfterGame);
     m_client->setKeepAliveEnabled(options.keepAliveEnabled);
@@ -273,11 +261,14 @@ void CsaGameCoordinator::onConnectionStateChanged(CsaClient::ConnectionState sta
 {
     emit connectionStateChanged(isConnected());
     switch (state) {
-    case CsaClient::ConnectionState::Connected:
+    case CsaClient::ConnectionState::Connected: {
         emit logMessage(tr("接続完了。ログイン中..."));
         publishGameState();
-        m_client->login(m_options.username, m_options.password);
+        QString password = m_password.toUtf8String();
+        m_client->login(m_options.username, password);
+        SecureMemory::wipe(password);
         return;
+    }
     case CsaClient::ConnectionState::Disconnected:
         switch (m_phase) {
         case Phase::Playing:
@@ -321,7 +312,7 @@ void CsaGameCoordinator::onCommandRejected(const QString& reason)
 void CsaGameCoordinator::onLoginSucceeded()
 {
     if (!m_options.reconnectAfterGame) {
-        wipeString(m_options.password);
+        m_password.clear();
     }
     emit logMessage(tr("ログイン成功。対局待ち中..."));
     ensureEngineStarted();
@@ -329,7 +320,7 @@ void CsaGameCoordinator::onLoginSucceeded()
 
 void CsaGameCoordinator::onLoginFailed(const QString& reason)
 {
-    wipeString(m_options.password);
+    m_password.clear();
     emit logMessage(tr("ログイン失敗: %1").arg(reason), true);
     setPhase(Phase::Failed);
     m_client->disconnectFromServer();
@@ -676,7 +667,7 @@ void CsaGameCoordinator::endGame(CsaClient::GameResult result, CsaClient::GameEn
 void CsaGameCoordinator::handleGameCountAfterEnd()
 {
     if (!moreGamesWanted()) {
-        wipeString(m_options.password);
+        m_password.clear();
         emit logMessage(tr("予定の対局数（%1局）を終えたのでログアウトします").arg(m_series->completedGames()));
         m_client->disconnectFromServer();
         return;
@@ -748,7 +739,7 @@ void CsaGameCoordinator::onEngineError(const QString& message)
 
 void CsaGameCoordinator::failGame(const QString& message)
 {
-    wipeString(m_options.password);
+    m_password.clear();
     const bool inGame = (m_phase == Phase::Playing);
     if (!inGame) setPhase(Phase::Failed);
     m_client->disconnectFromServer();
@@ -767,5 +758,6 @@ void CsaGameCoordinator::cleanup()
     m_client->disconnectFromServer();
     m_driver.reset();
     m_initialRecord = {};
-    wipeString(m_options.password);
+    m_password.clear();
+    SecureMemory::wipe(m_options.password);
 }

@@ -7,8 +7,11 @@
 #include <QPushButton>
 #include <QSettings>
 #include <QTemporaryDir>
+#include <QTranslator>
+#include <cstring>
 
 #include "changeenginesettingsdialog.h"
+#include "engineoptiondescriptions.h"
 #include "engineselectionsettings.h"
 #include "engineprofilestore.h"
 #include "engine_profile_format_helper.h"
@@ -288,6 +291,60 @@ private slots:
         settings.endArray();
         // 2回目は何も移さない
         QCOMPARE(EngineProfileStore::migrateLegacyOptionGroups(), 0);
+    }
+
+    /// EngineOptionDescriptions が起動後の言語切替（QTranslator 差し替え）に即時追従し、
+    /// YaneuraOu / Gikou / Shidare / 未登録エンジンの説明・カテゴリを正しく返すことを検証する
+    void optionDescriptionsFollowRuntimeTranslatorChanges()
+    {
+        class TestOptionTranslator final : public QTranslator
+        {
+        public:
+            bool isEmpty() const override { return false; }
+            QString translate(const char* context, const char* sourceText, const char* disambiguation,
+                              int n) const override
+            {
+                Q_UNUSED(disambiguation);
+                Q_UNUSED(n);
+                if (context && std::strcmp(context, "EngineOptionDescriptions") == 0
+                    && sourceText && std::strcmp(sourceText, "探索に使用するスレッド数") == 0) {
+                    return QStringLiteral("Number of search threads");
+                }
+                return {};
+            }
+        };
+
+        // 既定言語での取得
+        const QString jaThreads = EngineOptionDescriptions::description(QStringLiteral("YaneuraOu 8.0"), QStringLiteral("Threads"));
+        QCOMPARE(jaThreads, QStringLiteral("探索に使用するスレッド数"));
+        QCOMPARE(EngineOptionDescriptions::category(QStringLiteral("YaneuraOu 8.0"), QStringLiteral("DepthLimit")),
+                 EngineOptionCategory::Thinking);
+        QCOMPARE(EngineOptionDescriptions::category(QStringLiteral("Gikou 2"), QStringLiteral("DepthLimit")),
+                 EngineOptionCategory::Basic);
+        QCOMPARE(EngineOptionDescriptions::description(QStringLiteral("Gikou 2"), QStringLiteral("MultiPV")),
+                 QStringLiteral("候補手の数"));
+        QCOMPARE(EngineOptionDescriptions::description(QStringLiteral("Shidare 1.0"), QStringLiteral("Threads")),
+                 QStringLiteral("探索に使用するスレッド数"));
+        QCOMPARE(EngineOptionDescriptions::description(QStringLiteral("Shidare 1.0"), QStringLiteral("Hash")),
+                 QStringLiteral("置換表サイズ(MB)"));
+        QVERIFY(EngineOptionDescriptions::description(QStringLiteral("UnknownEngine"), QStringLiteral("Threads")).isEmpty());
+        QCOMPARE(EngineOptionDescriptions::category(QStringLiteral("UnknownEngine"), QStringLiteral("Threads")),
+                 EngineOptionCategory::Other);
+
+        // ランタイム言語切替（翻訳機インストール後に再取得すると新言語になる）
+        TestOptionTranslator translator;
+        QCoreApplication::installTranslator(&translator);
+        QCOMPARE(EngineOptionDescriptions::description(QStringLiteral("YaneuraOu 8.0"), QStringLiteral("Threads")),
+                 QStringLiteral("Number of search threads"));
+        QCOMPARE(EngineOptionDescriptions::description(QStringLiteral("Shidare 1.0"), QStringLiteral("Threads")),
+                 QStringLiteral("Number of search threads"));
+        QCOMPARE(EngineOptionDescriptions::description(QStringLiteral("Gikou 2"), QStringLiteral("Threads")),
+                 QStringLiteral("Number of search threads"));
+
+        // 翻訳機を外すと元の言語へ戻る
+        QCoreApplication::removeTranslator(&translator);
+        QCOMPARE(EngineOptionDescriptions::description(QStringLiteral("YaneuraOu 8.0"), QStringLiteral("Threads")),
+                 jaThreads);
     }
 };
 

@@ -305,9 +305,11 @@ void LogPanel::onFontSizeChanged(int /*size*/)
 
 void LogPanel::onSettingChanged(const QString& key)
 {
-    if (key == QLatin1String(m_fontSizeSetting.key())) {
+    const bool resetAll = key.isEmpty();
+    if (resetAll || key == QLatin1String(m_fontSizeSetting.key())) {
         m_fontSize.syncFontSize(m_fontSizeSetting());
-    } else if (key == QLatin1String(m_wrapLines.key())) {
+    }
+    if (resetAll || key == QLatin1String(m_wrapLines.key())) {
         const bool wrap = m_wrapLines();
         if (m_wrapAction->isChecked() != wrap) {
             const QSignalBlocker blocker(m_wrapAction);

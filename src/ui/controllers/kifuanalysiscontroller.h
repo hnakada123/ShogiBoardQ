@@ -61,6 +61,9 @@ public:
     explicit KifuAnalysisController(const Deps& deps, QObject* parent = nullptr);
     ~KifuAnalysisController() override;
 
+    /// 解析結果パネルを収めるドックを後から結び付ける（ドック生成後に 1 回呼ぶ）
+    void attachDock(QDockWidget* resultsDock);
+
     /// 解析を始める（前の解析は止める）。始められなければ知らせて false
     bool start(KifuAnalysisRequest request, const LineInfo& lineInfo);
     bool start(KifuAnalysisRequest request) { return start(std::move(request), LineInfo()); }
@@ -104,6 +107,7 @@ private:
 
     Deps m_deps;
     QPointer<AnalysisResultsPanel> m_resultsPanel;
+    QPointer<QDockWidget> m_resultsDock;
     QPointer<KifuAnalysisHelpDialog> m_help;   ///< 判定の基準と用語（開いている間だけ）
     std::unique_ptr<KifuAnalysisRowPresenter> m_rows;   ///< 解析1回分の結果を表の行にする
     /// 解析を終えた局面の評価値（先手から見た値）。次の局面に移るときにグラフに足す

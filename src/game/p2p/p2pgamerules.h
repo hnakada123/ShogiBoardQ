@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "p2pprotocol.h"
+#include "sennichitedetector.h"
 #include "shogitypes.h"
 #include "usimove.h"
 
@@ -85,7 +86,7 @@ public:
     std::optional<Terminal> append(const GameState& state, const Position& position);
 
 private:
-    QStringList m_sfens;
+    QList<SennichiteDetector::PositionEntry> m_history;
     QHash<QString, int> m_occurrences;
 };
 

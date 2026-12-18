@@ -8,6 +8,7 @@
 #include "josekitablemodel.h"
 #include "kifuanalysislistmodel.h"
 #include "settingscommon.h"
+#include "settingsstore.h"
 #include "shogienginethinkingmodel.h"
 
 #include <QSettings>
@@ -28,14 +29,15 @@ constexpr int kLegacyCandidateColumn = 1;
 
 void migrateThinkingViewColumnWidths()
 {
-    QSettings& settings = SettingsCommon::openSettings();
     const QString legacyKey = QString::fromLatin1(kLegacySecondEngineColumnWidths);
     const ListSetting<int> matchWidths = AnalysisSettings::thinkingViewColumnWidths(AnalysisSettings::ThinkingTable::Match);
-    if (settings.contains(legacyKey + QStringLiteral("/size"))) {
+    if (SettingsStore::readView().contains(legacyKey + QStringLiteral("/size"))) {
         if (matchWidths().isEmpty()) {
             matchWidths.set(ListSetting<int>{legacyKey, matchWidths.itemKey()}());
         }
-        settings.remove(legacyKey);
+        SettingsStore::withWriteAccess([&](QSettings& settings) {
+            settings.remove(legacyKey);
+        });
     }
 
     // 上下限の列を足す前の保存（列が1つ少ない）は、上下限の列に 0 を入れて盤面・読み筋の位置をずらす
@@ -53,16 +55,17 @@ void migrateKifuAnalysisColumnWidths()
 {
     const ListSetting<int> widths = AnalysisSettings::kifuAnalysisColumnWidths();
     const QString& key = widths.arrayKey();
-    QSettings& s = SettingsCommon::openSettings();
 
     // 以前の版は同じキーに1つの値（QVariantList）で保存していた。配列に置き換える
-    const QVariant legacy = s.value(key);
+    const QVariant legacy = SettingsStore::readView().value(key);
     if (legacy.isValid()) {
         QList<int> values;
         const QVariantList list = legacy.toList();
         values.reserve(list.size());
         for (const QVariant& value : list) values.append(qMax(0, value.toInt()));
-        s.remove(key);
+        SettingsStore::withWriteAccess([&](QSettings& s) {
+            s.remove(key);
+        });
         widths.set(values);
     }
 

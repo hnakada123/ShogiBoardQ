@@ -33,11 +33,10 @@
 TsumeCollectionDialog::TsumeCollectionDialog(QWidget* parent)
     : AppDialog(parent)
     , m_analysisService(new TsumeAnalysisService(this))
-    , m_session(new TsumeCollectionSession(this))
+    , m_session(new TsumeCollectionSession(m_analysisService, this))
 {
     setObjectName(QStringLiteral("tsumeCollectionDialog"));
     setWindowTitle(tr("詰将棋問題一覧"));
-    m_session->setSharedService(m_analysisService);
     connect(m_session, &TsumeCollectionSession::evaluationChanged, this, &TsumeCollectionDialog::updateCards);
     connect(m_session, &TsumeCollectionSession::evaluationItemChanged,
             this, &TsumeCollectionDialog::updateCardForProblem);

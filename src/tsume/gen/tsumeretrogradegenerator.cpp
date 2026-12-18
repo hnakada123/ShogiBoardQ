@@ -198,7 +198,9 @@ bool TsumeRetrogradeGenerator::ingestInputs(StateIngesting& ingest)
                     const QString norm = TsumeRetrogradeOps::normalizeProblemSfen(
                         parsed->sfen, m_settings.addRemainingToDefenderHand);
                     if (!norm.isEmpty()) {
-                        m_beam.addDonorLine(norm + QStringLiteral(" moves ") + parsed->pv.join(QLatin1Char(' ')));
+                        if (const auto donor = TsumeProblemLine::fromSfenAndPv(norm, parsed->pv)) {
+                            m_beam.addDonorLine(*donor);
+                        }
                     }
                 }
                 break;
@@ -808,9 +810,9 @@ TsumeRetrogradeGenerator::Progress TsumeRetrogradeGenerator::progress() const
 {
     Progress p;
     if (std::holds_alternative<StateIngesting>(m_state)) {
-        p.phase = QStringLiteral("loading");
+        p.phase = Progress::Phase::Loading;
     } else if (const auto* cert = std::get_if<StateCertifying>(&m_state)) {
-        p.phase = QStringLiteral("certifying");
+        p.phase = Progress::Phase::Certifying;
         if (cert->certifier) {
             p.certifierStage = TsumeCertificationPipeline::stageName(cert->certifier->stage());
             p.certifierQueries = cert->certifier->queries();
@@ -818,11 +820,11 @@ TsumeRetrogradeGenerator::Progress TsumeRetrogradeGenerator::progress() const
             p.trimTotal = cert->certifier->trimTotal();
         }
     } else if (std::holds_alternative<StateFirstMoveChecking>(m_state)) {
-        p.phase = QStringLiteral("checking_first");
+        p.phase = Progress::Phase::CheckingFirst;
     } else if (const auto* eval = std::get_if<StateEvaluating>(&m_state); eval && eval->item.fromRepair) {
-        p.phase = QStringLiteral("repairing");
+        p.phase = Progress::Phase::Repairing;
     } else {
-        p.phase = QStringLiteral("growing");
+        p.phase = Progress::Phase::Growing;
     }
     const TsumeRetrogradeBeam::Stats& stats = m_beam.stats();
     p.maxPliesReached = stats.maxPliesReached;

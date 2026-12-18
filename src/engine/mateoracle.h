@@ -105,7 +105,6 @@ private slots:
     void onTimedOut();
     void onRecovered(bool ok);
     void onError(const QString& message);
-    void deliverCancelledAnswer();
     void deliverRecoveryFailure();
 
 private:
@@ -115,7 +114,6 @@ private:
     bool m_ownsSession = false;
     bool m_started = false;
     bool m_asking = false;
-    bool m_cancelDeliveryPending = false;
     bool m_recoveryFailurePending = false;
 };
 

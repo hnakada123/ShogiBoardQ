@@ -299,7 +299,7 @@ QList<OperationSpec> buildUiMethodSpecs()
          QStringLiteral("State of a queued UI operation: pending, running, done, failed (with error) or cancelled."),
          {integer(QStringLiteral("id"), QStringLiteral("The interaction number returned by the queued operation."), 1,
                   2147483647).require()},
-         {}, {}},
+         {}, kUnrestrictedReadOnly},
     };
 }
 

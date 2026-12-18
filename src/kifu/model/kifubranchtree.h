@@ -258,6 +258,8 @@ private:
     };
 
     std::unique_ptr<KifuBranchNode> createNode();
+    static void walkLineWithResolvedSfen(const QList<KifuBranchNode*>& nodes,
+                                         const std::function<void(const KifuBranchNode*, const QString&)>& visitor);
     void forgetSubtree(const KifuBranchNode* node);
     bool moveChildSilently(KifuBranchNode* child, int index);
     void collectLines() const;

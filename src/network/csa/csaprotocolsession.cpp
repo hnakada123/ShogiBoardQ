@@ -2,6 +2,7 @@
 /// @brief CSA サーバープロトコル V1.2.1 の純粋 Sans-I/O 状態機械の実装
 
 #include "csaprotocolsession.h"
+#include "securememory.h"
 #include "logcategories.h"
 
 #include <QRegularExpression>
@@ -218,10 +219,7 @@ CsaProtocolSession::Effects CsaProtocolSession::requestLogin(
     }
     QString cmd = QStringLiteral("LOGIN %1 %2").arg(username, password);
     if (Csa::containsInvalidLineChars(cmd)) {
-        auto* bytes = reinterpret_cast<volatile char*>(cmd.data());
-        const auto byteCount = static_cast<size_t>(cmd.size()) * sizeof(QChar);
-        for (size_t i = 0; i < byteCount; ++i) bytes[i] = 0;
-        cmd.clear();
+        SecureMemory::wipe(cmd);
         return {ProtocolError{ErrorKind::InvalidLineChars, {}, 0}};
     }
     const QString redacted = redactSensitiveCommand(cmd);

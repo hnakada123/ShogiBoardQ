@@ -4,19 +4,15 @@
 #include "piecestylecatalog.h"
 #include "custompiecepack.h"
 #include "executabledirectory.h"
+#include "piececatalogmeta.h"
+#include "piecepackrepository.h"
+#include "safepackstorage.h"
 
 #include <QDir>
-#include <QFile>
 #include <QFileInfo>
 #include <QHash>
 #include <algorithm>
-#include <cstdlib>
-#include <cstring>
 #include <optional>
-
-#ifndef Q_OS_WIN
-#include <sys/stat.h>
-#endif
 
 using Family = PieceStyleCatalog::Family;
 
@@ -29,11 +25,6 @@ struct BundledDef {
     /// 画像の置き方。false は Sente_|Gote_<駒ID>45.svg の30枚、true は駒パックの形（sente_|gote_<駒ID>.png など。
     /// カスタム駒と同じ検証で読む）
     bool pack = false;
-};
-
-constexpr const char* kPieceFileNames[] = {
-    "fu", "kyou", "kei", "gin", "kin", "kaku", "hi", "ou",
-    "gyoku", "to", "narikyou", "narikei", "narigin", "uma", "ryuu",
 };
 
 const QList<BundledDef>& allBundledDefinitions()
@@ -117,83 +108,15 @@ const BundledDef* findBundledDef(const QString& id)
     return nullptr;
 }
 
-bool isSafeRelativeName(const QString& name)
-{
-    if (name.isEmpty() || name == QLatin1String(".") || name == QLatin1String("..")) return false;
-    for (const QChar ch : name) {
-        if (ch == QChar(u'\0') || ch == QLatin1Char('/') || ch == QLatin1Char('\\') || ch.unicode() < 0x20) {
-            return false;
-        }
-    }
-    return !name.contains(QLatin1String(".."));
-}
-
-QString withTrailingSlash(const QString& dirPath)
-{
-    if (dirPath.isEmpty()) return {};
-    return dirPath.endsWith(QLatin1Char('/')) ? dirPath : dirPath + QLatin1Char('/');
-}
-
-bool isSafeRegularDirectoryWithin(const QString& candidatePath, const QString& canonicalBase, QString& canonicalOut)
-{
-    canonicalOut.clear();
-    if (candidatePath.isEmpty() || canonicalBase.isEmpty() || candidatePath.contains(QChar(u'\0'))) return false;
-    const QFileInfo info(candidatePath);
-    if (info.isSymLink() || !info.exists() || !info.isDir()) return false;
-#ifndef Q_OS_WIN
-    struct stat st {};
-    if (::lstat(QFile::encodeName(candidatePath).constData(), &st) != 0 || !S_ISDIR(st.st_mode)) return false;
-#endif
-    const QString canonical = info.canonicalFilePath();
-    const QString basePrefix = withTrailingSlash(canonicalBase);
-    if (canonical.isEmpty() || !canonical.startsWith(basePrefix)) return false;
-    canonicalOut = canonical;
-    return true;
-}
-
-bool isSafeRegularFileWithin(const QString& candidatePath, const QString& canonicalBase, qint64 maxBytes,
-                             QString& canonicalOut)
-{
-    canonicalOut.clear();
-    if (candidatePath.isEmpty() || canonicalBase.isEmpty() || candidatePath.contains(QChar(u'\0'))) return false;
-#ifndef Q_OS_WIN
-    struct stat st {};
-    if (::lstat(QFile::encodeName(candidatePath).constData(), &st) != 0 || !S_ISREG(st.st_mode)) return false;
-    if (st.st_size <= 0 || st.st_size > maxBytes) return false;
-    const QString basePrefix = withTrailingSlash(canonicalBase);
-    if (candidatePath.startsWith(basePrefix)) {
-        const QStringView tail = QStringView(candidatePath).sliced(basePrefix.size());
-        if (!tail.isEmpty() && !tail.contains(QLatin1Char('/')) && tail != u"." && tail != u"..") {
-            canonicalOut = candidatePath;
-            return true;
-        }
-    }
-    const QString canonical = QFileInfo(candidatePath).canonicalFilePath();
-    if (canonical.isEmpty() || !canonical.startsWith(basePrefix)) return false;
-    canonicalOut = canonical;
-    return true;
-#else
-    const QFileInfo info(candidatePath);
-    if (info.isSymLink() || !info.exists() || !info.isFile()) return false;
-    const qint64 fileSize = info.size();
-    if (fileSize <= 0 || fileSize > maxBytes) return false;
-    const QString canonical = info.canonicalFilePath();
-    const QString basePrefix = withTrailingSlash(canonicalBase);
-    if (canonical.isEmpty() || !canonical.startsWith(basePrefix)) return false;
-    canonicalOut = canonical;
-    return true;
-#endif
-}
-
 bool hasAllBundledPieceFiles(const QString& canonicalStyleDir)
 {
-    const QString basePrefix = withTrailingSlash(canonicalStyleDir);
+    const QString basePrefix = SafePackStorage::withTrailingSlash(canonicalStyleDir);
     for (const char* side : {"Sente_", "Gote_"}) {
-        for (const char* piece : kPieceFileNames) {
-            const QString path = basePrefix + QLatin1String(side) + QLatin1String(piece) + QStringLiteral("45.svg");
+        for (const PieceCatalogMeta::Entry& piece : PieceCatalogMeta::entries()) {
+            const QString path = basePrefix + QLatin1String(side) + QLatin1String(piece.id) + QStringLiteral("45.svg");
             QString canonicalFile;
-            if (!isSafeRegularFileWithin(path, canonicalStyleDir, PieceStyleCatalog::kMaxPieceImageBytes,
-                                         canonicalFile)) {
+            if (!SafePackStorage::isRegularFileWithin(
+                    path, canonicalStyleDir, canonicalFile, nullptr, PieceStyleCatalog::kMaxPieceImageBytes)) {
                 return false;
             }
         }
@@ -207,8 +130,8 @@ bool resolveBundledStyle(const BundledDef& def, const QString& bundledDir, QStri
 {
     assetsOut.clear();
     if (bundledDir.isEmpty()) return false;
-    if (!isSafeRegularDirectoryWithin(QDir(bundledDir).filePath(QString::fromLatin1(def.id)), bundledDir,
-                                      canonicalStyleDirOut)) {
+    if (!SafePackStorage::isRegularDirWithin(
+            QDir(bundledDir).filePath(QString::fromLatin1(def.id)), bundledDir, canonicalStyleDirOut)) {
         return false;
     }
     if (!def.pack) return hasAllBundledPieceFiles(canonicalStyleDirOut);
@@ -218,20 +141,6 @@ bool resolveBundledStyle(const BundledDef& def, const QString& bundledDir, QStri
     if (!validation.valid || validation.autoRotatedGote || validation.gyokuFallsBackToOu) return false;
     assetsOut = validation.assets;
     return true;
-}
-
-bool envEquals(const char* name, const QByteArray& cached)
-{
-    const char* raw = std::getenv(name);
-    if (!raw || raw[0] == '\0') return cached.isEmpty();
-    return std::strlen(raw) == static_cast<size_t>(cached.size())
-        && std::memcmp(raw, cached.constData(), static_cast<size_t>(cached.size())) == 0;
-}
-
-QByteArray readEnvBytes(const char* name)
-{
-    const char* raw = std::getenv(name);
-    return raw ? QByteArray(raw) : QByteArray();
 }
 
 const PieceStyleCatalog::Entry& standardEntry()
@@ -250,7 +159,7 @@ const PieceStyleCatalog::Entry& standardEntry()
 QString resolveExistingDirectory(const QString& candidate)
 {
     if (candidate.isEmpty() || candidate.contains(QChar(u'\0'))) return {};
-    const QFileInfo info(candidate);
+    const QFileInfo info(SafePackStorage::stripTrailingSlashes(candidate));
     if (!info.exists() || !info.isDir()) return {};
     const QString canonical = info.canonicalFilePath();
     return canonical.isEmpty() ? info.absoluteFilePath() : canonical;
@@ -275,19 +184,12 @@ QString discoverBundledPiecesDirectory()
 }
 
 struct CatalogState {
-    bool envSynced = false;
     bool rootsLoaded = false;
     bool fullLoaded = false;
-    quint64 generation = 1;
+    quint64 syncedRepoGeneration = 0;
     std::optional<QString> bundledOverride;
-    std::optional<QString> customOverride;
     QString bundledDir;
-    QString loadedCustomRoot;
     QString canonicalCustomRoot;
-    bool loadedCustomFromOverride = false;
-    QByteArray loadedDataHomeEnv;
-    QByteArray loadedXdgDataHomeEnv;
-    QString loadedAppName;
     QList<PieceStyleCatalog::Entry> availableEntries;
     QHash<QString, qsizetype> entryIndexById;
     QHash<QString, std::optional<PieceStyleCatalog::Entry>> singleEntries;
@@ -300,13 +202,6 @@ CatalogState& state()
 {
     static CatalogState s;
     return s;
-}
-
-QString configuredCustomRoot()
-{
-    const CatalogState& s = state();
-    if (s.customOverride.has_value()) return *s.customOverride;
-    return CustomPiecePack::defaultRootDirectory();
 }
 
 void clearCaches(CatalogState& s)
@@ -322,46 +217,28 @@ void clearCaches(CatalogState& s)
     s.packAssets.clear();
 }
 
-void syncEnvAndOverrides()
+void syncWithRepository()
 {
     CatalogState& s = state();
-    if (s.envSynced) {
-        if (s.customOverride.has_value()) {
-            if (s.loadedCustomFromOverride && *s.customOverride == s.loadedCustomRoot) return;
-        } else if (!s.loadedCustomFromOverride
-                   && envEquals("SHOGIBOARDQ_DATA_HOME", s.loadedDataHomeEnv)
-                   && envEquals("XDG_DATA_HOME", s.loadedXdgDataHomeEnv)
-                   && QCoreApplication::applicationName() == s.loadedAppName) {
-            return;
-        }
-    }
-    const QString currentCustomRoot = configuredCustomRoot();
-    const bool rootChanged = s.envSynced && currentCustomRoot != s.loadedCustomRoot;
-    s.envSynced = true;
-    s.loadedCustomFromOverride = s.customOverride.has_value();
-    s.loadedDataHomeEnv = readEnvBytes("SHOGIBOARDQ_DATA_HOME");
-    s.loadedXdgDataHomeEnv = readEnvBytes("XDG_DATA_HOME");
-    s.loadedAppName = QCoreApplication::applicationName();
-    if (rootChanged) {
-        s.loadedCustomRoot = currentCustomRoot;
-        ++s.generation;
+    const quint64 repoGen = PiecePackRepository::instance().generation();
+    if (s.syncedRepoGeneration != repoGen) {
         clearCaches(s);
-    } else if (s.loadedCustomRoot.isEmpty()) {
-        s.loadedCustomRoot = currentCustomRoot;
+        s.syncedRepoGeneration = repoGen;
     }
 }
 
 void ensureRootsResolved()
 {
-    syncEnvAndOverrides();
+    syncWithRepository();
     CatalogState& s = state();
     if (s.rootsLoaded) return;
     s.rootsLoaded = true;
     s.bundledDir = s.bundledOverride.has_value()
         ? resolveExistingDirectory(*s.bundledOverride)
         : discoverBundledPiecesDirectory();
-    if (!s.loadedCustomRoot.isEmpty() && !QFileInfo(s.loadedCustomRoot).isSymLink()) {
-        s.canonicalCustomRoot = resolveExistingDirectory(s.loadedCustomRoot);
+    const QString customRoot = PiecePackRepository::instance().customPiecesDirectory();
+    if (!customRoot.isEmpty() && !QFileInfo(SafePackStorage::stripTrailingSlashes(customRoot)).isSymLink()) {
+        s.canonicalCustomRoot = resolveExistingDirectory(customRoot);
     } else {
         s.canonicalCustomRoot.clear();
     }
@@ -373,7 +250,7 @@ std::optional<PieceStyleCatalog::Entry> loadCustomPackEntry(const QString& packI
 {
     if (canonicalCustomRoot.isEmpty() || !CustomPiecePack::isSafePackId(packId)) return std::nullopt;
     const QDir customBase(canonicalCustomRoot);
-    if (!isSafeRegularDirectoryWithin(customBase.filePath(packId), canonicalCustomRoot, canonicalPackDirOut)) {
+    if (!SafePackStorage::isRegularDirWithin(customBase.filePath(packId), canonicalCustomRoot, canonicalPackDirOut)) {
         return std::nullopt;
     }
     const CustomPiecePack::ValidationResult validation = CustomPiecePack::validateDirectoryForCatalog(canonicalPackDirOut);
@@ -458,7 +335,7 @@ void ensureFullLoaded()
 const PieceStyleCatalog::Entry* findAvailable(const QString& id)
 {
     if (id == QLatin1String("standard")) return &standardEntry();
-    syncEnvAndOverrides();
+    syncWithRepository();
     CatalogState& s = state();
     if (s.fullLoaded) {
         const auto it = s.entryIndexById.constFind(id);
@@ -587,12 +464,12 @@ QString PieceStyleCatalog::resourcePrefix(const QString& id)
     if (id == QLatin1String("standard") || !findAvailable(id)) return QStringLiteral(":/pieces/");
     const auto it = state().styleDirs.constFind(id);
     if (it == state().styleDirs.cend()) return QStringLiteral(":/pieces/");
-    return withTrailingSlash(it.value());
+    return SafePackStorage::withTrailingSlash(it.value());
 }
 
 QString PieceStyleCatalog::resolvePieceFile(const QString& id, const QString& fileName)
 {
-    if (!isSafeRelativeName(fileName)) return {};
+    if (!SafePackStorage::isSafeRelativeName(fileName)) return {};
     const QString fallback = QStringLiteral(":/pieces/") + fileName;
     if (id == QLatin1String("standard") || !findAvailable(id)) return fallback;
     const auto it = state().styleDirs.constFind(id);
@@ -600,8 +477,8 @@ QString PieceStyleCatalog::resolvePieceFile(const QString& id, const QString& fi
 
     const QString& canonicalStyleDir = it.value();
     QString canonicalFile;
-    if (isSafeRegularFileWithin(withTrailingSlash(canonicalStyleDir) + fileName, canonicalStyleDir,
-                                kMaxPieceImageBytes, canonicalFile)) {
+    if (SafePackStorage::isRegularFileWithin(SafePackStorage::withTrailingSlash(canonicalStyleDir) + fileName,
+                                             canonicalStyleDir, canonicalFile, nullptr, kMaxPieceImageBytes)) {
         return canonicalFile;
     }
     return fallback;
@@ -609,26 +486,25 @@ QString PieceStyleCatalog::resolvePieceFile(const QString& id, const QString& fi
 
 PieceStyleCatalog::ResolvedPiece PieceStyleCatalog::resolvePiece(const QString& id, const QString& pieceName, bool gote)
 {
-    if (!isSafeRelativeName(pieceName)) return {};
-    const QString side = gote ? QStringLiteral("Gote_") : QStringLiteral("Sente_");
-    const QString fallbackPath = QStringLiteral(":/pieces/") + side + pieceName + QStringLiteral("45.svg");
+    if (!SafePackStorage::isSafeRelativeName(pieceName)) return {};
+    const QString fallbackPath = PieceCatalogMeta::standardResourcePath(pieceName, gote);
     if (id == QLatin1String("standard") || !findAvailable(id)) return {fallbackPath, false};
 
     const auto packIt = state().packAssets.constFind(id);
     if (packIt != state().packAssets.cend()) {
-        const auto assetIt = packIt.value().constFind(side + pieceName);
+        const auto assetIt = packIt.value().constFind(PieceCatalogMeta::assetKey(pieceName, gote));
         const auto dirIt = state().styleDirs.constFind(id);
         if (assetIt != packIt.value().cend() && dirIt != state().styleDirs.cend()) {
             QString canonicalFile;
-            if (isSafeRegularFileWithin(assetIt.value().filePath, dirIt.value(),
-                                        kMaxPieceImageBytes, canonicalFile)) {
+            if (SafePackStorage::isRegularFileWithin(
+                    assetIt.value().filePath, dirIt.value(), canonicalFile, nullptr, kMaxPieceImageBytes)) {
                 return {canonicalFile, assetIt.value().rotate180};
             }
         }
         return {fallbackPath, false};
     }
 
-    const QString fileName = side + pieceName + QStringLiteral("45.svg");
+    const QString fileName = PieceCatalogMeta::assetKey(pieceName, gote) + QStringLiteral("45.svg");
     return {resolvePieceFile(id, fileName), false};
 }
 
@@ -640,7 +516,7 @@ QString PieceStyleCatalog::bundledPiecesDirectory()
 
 QString PieceStyleCatalog::customPiecesDirectory()
 {
-    return configuredCustomRoot();
+    return PiecePackRepository::instance().customPiecesDirectory();
 }
 
 void PieceStyleCatalog::setBundledPiecesDirectoryOverride(const QString& directory)
@@ -657,27 +533,23 @@ void PieceStyleCatalog::clearBundledPiecesDirectoryOverride()
 
 void PieceStyleCatalog::setCustomPiecesDirectoryOverride(const QString& directory)
 {
-    state().customOverride = directory;
-    reload();
+    clearCaches(state());
+    PiecePackRepository::instance().setCustomPiecesDirectoryOverride(directory);
 }
 
 void PieceStyleCatalog::clearCustomPiecesDirectoryOverride()
 {
-    state().customOverride.reset();
-    reload();
+    clearCaches(state());
+    PiecePackRepository::instance().clearCustomPiecesDirectoryOverride();
 }
 
 void PieceStyleCatalog::reload()
 {
-    CatalogState& s = state();
-    s.envSynced = false;
-    s.loadedCustomRoot.clear();
-    clearCaches(s);
-    ++s.generation;
+    clearCaches(state());
+    PiecePackRepository::instance().reload();
 }
 
 quint64 PieceStyleCatalog::generation()
 {
-    syncEnvAndOverrides();
-    return state().generation;
+    return PiecePackRepository::instance().generation();
 }

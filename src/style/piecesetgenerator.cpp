@@ -3,17 +3,17 @@
 
 #include "piecesetgenerator.h"
 
-#include "boardappearance.h"
 #include "boundedfile.h"
 #include "piecebundledfont.h"
+#include "piececatalogmeta.h"
 #include "piecegraingenerator.h"
 #include "pieceimageface.h"
-#include "pieceimageprovider.h"
 #include "pieceimagesource.h"
 #include "piecelettering.h"
+#include "piecepackrepository.h"
 #include "piecestandardshape.h"
-#include "piecestylecatalog.h"
 #include "piecesurfacepainter.h"
+#include "safepackstorage.h"
 
 #include <QBuffer>
 #include <QDateTime>
@@ -22,7 +22,6 @@
 #include <QFileInfo>
 #include <QFont>
 #include <QImageReader>
-#include <QJsonDocument>
 #include <QMutex>
 #include <QMutexLocker>
 #include <QPainter>
@@ -30,43 +29,14 @@
 #include <QPen>
 #include <QPixmap>
 #include <QRawFont>
-#include <QSaveFile>
 #include <QTemporaryDir>
 #include <QTextStream>
 
 #include <cmath>
 
-#ifndef Q_OS_WIN
-#include <sys/stat.h>
-#endif
-
 namespace {
 
 using StandardShape = PieceStandardShape;
-
-bool isRegularFileNoSymlink(const QString& path)
-{
-    if (path.isEmpty() || path.contains(QChar(u'\0'))) return false;
-    const QFileInfo info(path);
-    if (info.isSymLink() || !info.exists() || !info.isFile()) return false;
-#ifndef Q_OS_WIN
-    struct stat st {};
-    if (::lstat(QFile::encodeName(path).constData(), &st) != 0 || !S_ISREG(st.st_mode)) return false;
-#endif
-    return true;
-}
-
-bool isRegularDirNoSymlink(const QString& path)
-{
-    if (path.isEmpty() || path.contains(QChar(u'\0'))) return false;
-    const QFileInfo info(path);
-    if (info.isSymLink() || !info.exists() || !info.isDir()) return false;
-#ifndef Q_OS_WIN
-    struct stat st {};
-    if (::lstat(QFile::encodeName(path).constData(), &st) != 0 || !S_ISDIR(st.st_mode)) return false;
-#endif
-    return true;
-}
 
 QRawFont resolveRawFont(const PieceSetRecipe& recipe, QString* errorOut)
 {
@@ -91,7 +61,7 @@ QRawFont resolveRawFont(const PieceSetRecipe& recipe, QString* errorOut)
             }
             return {};
         }
-        if (!isRegularFileNoSymlink(path)) {
+        if (!SafePackStorage::isRegularFileNoSymlink(path)) {
             if (errorOut) {
                 *errorOut = PieceSetGenerator::tr("フォントファイルを読み込めません（存在しないかシンボリックリンクです）。");
             }
@@ -323,71 +293,6 @@ QByteArray serializeSvgPiece(const PieceSetRecipe& recipe, const StandardShape& 
     return data;
 }
 
-bool writeBytesAtomically(const QString& targetPath, const QByteArray& bytes, QString* errorOut)
-{
-    if (QFileInfo(targetPath).isSymLink()) {
-        if (errorOut) *errorOut = PieceSetGenerator::tr("シンボリックリンクには書き込めません: %1").arg(targetPath);
-        return false;
-    }
-    QSaveFile file(targetPath);
-    if (!file.open(QIODevice::WriteOnly)) {
-        if (errorOut) *errorOut = file.errorString();
-        return false;
-    }
-    if (file.write(bytes) != bytes.size() || !file.commit()) {
-        if (errorOut) *errorOut = file.errorString();
-        file.cancelWriting();
-        return false;
-    }
-    return true;
-}
-
-QByteArray serializeManifestBytes(const PieceSetRecipe& recipe)
-{
-    QJsonObject obj;
-    obj[QStringLiteral("schemaVersion")] = CustomPiecePack::kSchemaVersion;
-    obj[QStringLiteral("name")] = recipe.name.trimmed();
-    if (!recipe.author.trimmed().isEmpty()) obj[QStringLiteral("author")] = recipe.author.trimmed();
-    if (!recipe.license.trimmed().isEmpty()) obj[QStringLiteral("license")] = recipe.license.trimmed();
-    if (!recipe.description.trimmed().isEmpty()) obj[QStringLiteral("description")] = recipe.description.trimmed();
-    obj[QStringLiteral("generator")] = recipe.toGeneratorJson();
-    return QJsonDocument(obj).toJson(QJsonDocument::Indented);
-}
-
-QString sanitizePackIdFromName(const QString& name)
-{
-    QString out;
-    out.reserve(qMin(name.size(), CustomPiecePack::kMaxPackIdLength));
-    for (const QChar ch : name.trimmed()) {
-        const ushort u = ch.unicode();
-        if ((u >= 'a' && u <= 'z') || (u >= 'A' && u <= 'Z') || (u >= '0' && u <= '9')
-            || ch == QLatin1Char('-') || ch == QLatin1Char('_')) {
-            out.append(ch.toLower());
-        } else if (ch.isSpace()) {
-            if (!out.isEmpty() && !out.endsWith(QLatin1Char('_'))) out.append(QLatin1Char('_'));
-        }
-        if (out.size() >= CustomPiecePack::kMaxPackIdLength - 6) break;
-    }
-    while (out.startsWith(QLatin1Char('_')) || out.startsWith(QLatin1Char('-'))) out.remove(0, 1);
-    while (out.endsWith(QLatin1Char('_')) || out.endsWith(QLatin1Char('-'))) out.chop(1);
-    if (!CustomPiecePack::isSafePackId(out)) out = QStringLiteral("custom_piece");
-    return out;
-}
-
-QString allocateNewPackId(const QDir& rootDir, const QString& name, QString* errorOut)
-{
-    const QString baseId = sanitizePackIdFromName(name);
-    QString packId = baseId;
-    for (int suffix = 2; rootDir.exists(packId); ++suffix) {
-        packId = QStringLiteral("%1-%2").arg(baseId).arg(suffix);
-        if (suffix > 1000) {
-            if (errorOut) *errorOut = PieceSetGenerator::tr("保存先のフォルダ名を確保できませんでした。");
-            return {};
-        }
-    }
-    return packId;
-}
-
 QByteArray pngBytes(const QImage& image)
 {
     QByteArray bytes;
@@ -426,7 +331,7 @@ bool writeTextPiece(const PieceSetRecipe& recipe, const PieceLettering& letterin
         const QByteArray svg = serializeSvgPiece(recipe, *shape, glyphPath, pieceIndex, gote);
         const QString fileName = (gote ? QStringLiteral("gote_") : QStringLiteral("sente_"))
             + pieceId + QStringLiteral(".svg");
-        if (!writeBytesAtomically(targetDir.filePath(fileName), svg, errorOut)) return false;
+        if (!SafePackStorage::writeBytesAtomically(targetDir.filePath(fileName), svg, errorOut)) return false;
     }
     return true;
 }
@@ -453,7 +358,7 @@ bool writeImagePiece(const PieceSetRecipe& recipe, const PieceLettering& letteri
         }
         const QString fileName = (gote ? QStringLiteral("gote_") : QStringLiteral("sente_"))
             + pieceId + QStringLiteral(".png");
-        if (!writeBytesAtomically(targetDir.filePath(fileName), png, errorOut)) return false;
+        if (!SafePackStorage::writeBytesAtomically(targetDir.filePath(fileName), png, errorOut)) return false;
     }
     if (face.source.isNull()) return true;
 
@@ -465,8 +370,8 @@ bool writeImagePiece(const PieceSetRecipe& recipe, const PieceLettering& letteri
         }
         return false;
     }
-    return writeBytesAtomically(targetDir.filePath(PieceImageSource::storedFileName(pieceId, face.source)), source,
-                                errorOut);
+    return SafePackStorage::writeBytesAtomically(
+        targetDir.filePath(PieceImageSource::storedFileName(pieceId, face.source)), source, errorOut);
 }
 
 bool writeAllPackFilesToDir(const PieceSetRecipe& recipe, const PieceLettering& lettering,
@@ -478,8 +383,8 @@ bool writeAllPackFilesToDir(const PieceSetRecipe& recipe, const PieceLettering& 
             : writeTextPiece(recipe, lettering, i, targetDir, errorOut);
         if (!written) return false;
     }
-    return writeBytesAtomically(targetDir.filePath(QStringLiteral("manifest.json")),
-                                serializeManifestBytes(recipe), errorOut);
+    return SafePackStorage::writeBytesAtomically(targetDir.filePath(QStringLiteral("manifest.json")),
+                                                 SafePackStorage::serializeManifest(recipe.toMetadata()), errorOut);
 }
 
 /// 上書き保存で、生成器が書く名前のうち今回書かなかったファイルを消す。駒の画像は .svg を .png より先に
@@ -564,25 +469,9 @@ QString resolvePackDirForReadOrWrite(const QString& styleId, QString* errorOut)
         if (errorOut) *errorOut = PieceSetGenerator::tr("カスタム駒ではありません。");
         return {};
     }
-    const QString packId = CustomPiecePack::extractPackId(styleId);
-    const QString root = PieceStyleCatalog::customPiecesDirectory();
-    if (!CustomPiecePack::isSafePackId(packId) || !isRegularDirNoSymlink(root)) {
-        if (errorOut) *errorOut = PieceSetGenerator::tr("カスタム駒フォルダが見つかりません。");
-        return {};
-    }
-    const QString canonicalRoot = QFileInfo(root).canonicalFilePath();
-    const QString candidate = QDir(canonicalRoot).filePath(packId);
-    if (!isRegularDirNoSymlink(candidate)) {
-        if (errorOut) *errorOut = PieceSetGenerator::tr("対象のカスタム駒フォルダが見つかりません。");
-        return {};
-    }
-    const QString canonicalPack = QFileInfo(candidate).canonicalFilePath();
-    const QString prefix = canonicalRoot.endsWith(QLatin1Char('/')) ? canonicalRoot : canonicalRoot + QLatin1Char('/');
-    if (!canonicalPack.startsWith(prefix)) {
-        if (errorOut) *errorOut = PieceSetGenerator::tr("対象パスがカスタム駒フォルダ外を指しています。");
-        return {};
-    }
-    return canonicalPack;
+    return SafePackStorage::resolvePackDirectory(
+        PiecePackRepository::instance().customPiecesDirectory(),
+        CustomPiecePack::extractPackId(styleId), errorOut);
 }
 
 bool validateRecipeBeforeSave(const PieceSetRecipe& recipe, QString* errorOut)
@@ -631,14 +520,7 @@ bool validateRecipeBeforeSave(const PieceSetRecipe& recipe, QString* errorOut)
 QIcon PieceSetGenerator::PreviewSet::iconFor(Piece piece, bool flipped) const
 {
     if (!valid || piece == Piece::None) return {};
-    static constexpr const char* kNames[kPieceKindCount] = {
-        "fu", "kyou", "kei", "gin", "kin", "kaku", "hi", "ou",
-        "to", "narikyou", "narikei", "narigin", "uma", "ryuu"};
-    const PieceKind kind = pieceKind(piece);
-    const QString id = (kind == PieceKind::King && isWhitePiece(piece))
-        ? QStringLiteral("gyoku")
-        : QString::fromLatin1(kNames[static_cast<int>(kind)]);
-    const int idx = PieceSetRecipe::indexOfPieceId(id);
+    const int idx = PieceCatalogMeta::indexForPiece(piece);
     if (idx < 0) return {};
     const bool isGote = (isBlackPiece(piece) == flipped);
     return isGote ? gote[static_cast<std::size_t>(idx)] : sente[static_cast<std::size_t>(idx)];
@@ -761,14 +643,15 @@ QString PieceSetGenerator::savePack(const PieceSetRecipe& recipe, const QString&
         if (targetDirPath.isEmpty()) return {};
         resultStyleId = overwriteStyleId;
     } else {
-        const QString rootPath = PieceStyleCatalog::customPiecesDirectory();
+        const QString rootPath = PiecePackRepository::instance().customPiecesDirectory();
         if (rootPath.isEmpty() || (!QFileInfo::exists(rootPath) && !QDir().mkpath(rootPath))
-            || !isRegularDirNoSymlink(rootPath)) {
+            || !SafePackStorage::isRegularDirNoSymlink(rootPath)) {
             if (errorOut) *errorOut = tr("カスタム駒フォルダを準備できませんでした。");
             return {};
         }
-        const QDir rootDir(QFileInfo(rootPath).canonicalFilePath());
-        const QString packId = allocateNewPackId(rootDir, recipe.name.trimmed(), errorOut);
+        const QDir rootDir(QFileInfo(SafePackStorage::stripTrailingSlashes(rootPath)).canonicalFilePath());
+        const QString baseId = SafePackStorage::sanitizePackId(recipe.name.trimmed(), QStringLiteral("custom_piece"));
+        const QString packId = SafePackStorage::allocateUniquePackId(rootDir, baseId, errorOut);
         if (packId.isEmpty()) return {};
         if (!rootDir.mkdir(packId)) {
             if (errorOut) *errorOut = tr("保存先フォルダを作成できませんでした。");
@@ -785,18 +668,16 @@ QString PieceSetGenerator::savePack(const PieceSetRecipe& recipe, const QString&
     for (const QString& fileName : files) {
         QFile src(stagingDir.filePath(fileName));
         if (!src.open(QIODevice::ReadOnly)
-            || !writeBytesAtomically(destDir.filePath(fileName), src.readAll(), errorOut)) {
+            || !SafePackStorage::writeBytesAtomically(destDir.filePath(fileName), src.readAll(), errorOut)) {
             if (createdNewDir) QDir(targetDirPath).removeRecursively();
             return {};
         }
     }
     if (!createdNewDir && !removeStaleGeneratedFiles(destDir, files, errorOut)) return {};
 
-    PieceStyleCatalog::reload();
-    PieceImageProvider::instance().clearCache();
-    if (!overwriteStyleId.isEmpty() && BoardAppearance::instance().pieceStyle() == resultStyleId) {
-        BoardAppearance::instance().notifyPieceStyleReloaded();
-    }
+    PiecePackRepository::instance().notifyChanged(
+        overwriteStyleId.isEmpty() ? PiecePackRepository::ChangeKind::Added : PiecePackRepository::ChangeKind::Updated,
+        resultStyleId);
     return resultStyleId;
 }
 

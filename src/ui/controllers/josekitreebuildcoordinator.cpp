@@ -69,6 +69,12 @@ JosekiTreeBuildCoordinator::~JosekiTreeBuildCoordinator()
     cancel();
 }
 
+void JosekiTreeBuildCoordinator::scheduleDeferredRebuild()
+{
+    if (!isActive()) return;
+    scheduleRebuild(false);
+}
+
 void JosekiTreeBuildCoordinator::scheduleRebuild(bool immediate)
 {
     if (immediate) {
@@ -104,6 +110,7 @@ void JosekiTreeBuildCoordinator::setPinned(bool pinned)
 
 void JosekiTreeBuildCoordinator::pinNodeAsRoot(int nodeId)
 {
+    if (!isActive()) return;
     const JosekiTree::Node *node = m_snapshot.nodeAt(nodeId);
     if (!node) return;
 
@@ -169,6 +176,7 @@ void JosekiTreeBuildCoordinator::resetExpansions()
 
 void JosekiTreeBuildCoordinator::expandBranch(int nodeId)
 {
+    if (!isActive()) return;
     const JosekiTree::Node *node = m_snapshot.nodeAt(nodeId);
     if (!node || !m_deps.window) return;
     const int currentLimit = qMax(m_deps.window->filterSettings().maxDepth,
@@ -181,6 +189,7 @@ void JosekiTreeBuildCoordinator::expandBranch(int nodeId)
 
 void JosekiTreeBuildCoordinator::showAllMoves(int parentNodeId)
 {
+    if (!isActive()) return;
     const JosekiTree::Node *node = m_snapshot.nodeAt(parentNodeId);
     if (!node) return;
     m_showAllMovesPaths.insert(node->pathKey);
@@ -189,6 +198,7 @@ void JosekiTreeBuildCoordinator::showAllMoves(int parentNodeId)
 
 void JosekiTreeBuildCoordinator::expandTransposition(const QString &pathKey)
 {
+    if (!isActive()) return;
     m_expandTranspositionPaths.insert(pathKey);
     scheduleRebuild(true);
 }
@@ -202,24 +212,26 @@ void JosekiTreeBuildCoordinator::setSelectedNodeId(int nodeId)
 
 void JosekiTreeBuildCoordinator::navigateFirst()
 {
+    if (!isActive()) return;
     navigateToOffset(0, false, true);
 }
 
 void JosekiTreeBuildCoordinator::navigateStep(int delta)
 {
-    if (delta == 0) return;
+    if (!isActive() || delta == 0) return;
     const int curOffset = static_cast<int>(m_browseTrail.size());
     navigateToOffset(qMax(0, curOffset + delta), false, false);
 }
 
 void JosekiTreeBuildCoordinator::navigateLast()
 {
+    if (!isActive()) return;
     navigateToOffset(0, true, true);
 }
 
 void JosekiTreeBuildCoordinator::navigatePrevBranch()
 {
-    if (!m_bookAvailable || !m_deps.window) return;
+    if (!isActive() || !m_bookAvailable || !m_deps.window) return;
     const int curOffset = static_cast<int>(m_browseTrail.size());
     if (curOffset <= 0) return;
 
@@ -235,7 +247,7 @@ void JosekiTreeBuildCoordinator::navigatePrevBranch()
 
 void JosekiTreeBuildCoordinator::navigateNextBranch()
 {
-    if (!m_bookAvailable || !m_deps.window) return;
+    if (!isActive() || !m_bookAvailable || !m_deps.window) return;
     const int curOffset = static_cast<int>(m_browseTrail.size());
     const QList<JosekiTree::LineStep> branchSteps = stepsFromRootToSelectedNode();
     const bool onCurrentForward = matchesForwardLinePrefix(branchSteps);
@@ -274,6 +286,7 @@ void JosekiTreeBuildCoordinator::navigateNextBranch()
 
 void JosekiTreeBuildCoordinator::navigateToPly(int ply)
 {
+    if (!isActive()) return;
     const int targetOffset = qMax(0, ply - m_baseRoot.ply);
     navigateToOffset(targetOffset, false, true);
 }
@@ -413,7 +426,7 @@ void JosekiTreeBuildCoordinator::navigateToOffset(int targetOffset, bool toEnd, 
         m_selectedNodeId = 0;
         m_runner.cancel();
         emit navigationStateChanged(currentNavigationState());
-        emit breadcrumbsReady(buildBreadcrumbs());
+        emit breadcrumbsReady(buildBreadcrumbs(), !isBrowsing());
         scheduleRebuild(immediate);
         return;
     }
@@ -434,7 +447,7 @@ void JosekiTreeBuildCoordinator::navigateToOffset(int targetOffset, bool toEnd, 
         m_selectedNodeId = 0;
         m_runner.cancel();
         emit navigationStateChanged(currentNavigationState());
-        emit breadcrumbsReady(buildBreadcrumbs());
+        emit breadcrumbsReady(buildBreadcrumbs(), !isBrowsing());
         scheduleRebuild(immediate);
         return;
     }
@@ -450,7 +463,7 @@ void JosekiTreeBuildCoordinator::navigateToOffset(int targetOffset, bool toEnd, 
         m_selectedNodeId = 0;
         m_runner.cancel();
         emit navigationStateChanged(currentNavigationState());
-        emit breadcrumbsReady(buildBreadcrumbs());
+        emit breadcrumbsReady(buildBreadcrumbs(), !isBrowsing());
         scheduleRebuild(immediate);
         return;
     }
@@ -643,7 +656,7 @@ void JosekiTreeBuildCoordinator::startBuild()
         emit resetSelectionKeyRequested();
     }
 
-    emit breadcrumbsReady(buildBreadcrumbs());
+    emit breadcrumbsReady(buildBreadcrumbs(), !isBrowsing());
     m_pendingRoot = root;
 
     const JosekiBookView snapshotBook = m_deps.book->snapshot();
@@ -683,7 +696,7 @@ void JosekiTreeBuildCoordinator::onBuildFinished()
     if (!m_browseTrail.isEmpty()) m_browseTrail.last().isBranchPoint = m_snapshot.rootIsBranchPoint;
 
     emit navigationStateChanged(currentNavigationState());
-    emit breadcrumbsReady(buildBreadcrumbs());
+    emit breadcrumbsReady(buildBreadcrumbs(), !isBrowsing());
 
     const QString status = buildStatusText(m_snapshot);
     const QString emptyMsg = m_snapshot.moveNodeCount() == 0

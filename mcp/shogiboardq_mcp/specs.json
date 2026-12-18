@@ -509,6 +509,10 @@
    "screenshot.capture": {
     "unrestricted": true
    },
+   "ui.interaction": {
+    "read_only": true,
+    "unrestricted": true
+   },
    "widget.click": {
     "queued": true,
     "unrestricted": true

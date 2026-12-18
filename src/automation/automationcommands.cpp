@@ -43,26 +43,34 @@ QString AutomationCommands::currentSfen(const AutomationContext& context)
     return context.board ? context.board->toSfen() : QString();
 }
 
+namespace {
+
+void registerCommands(AutomationDispatcher& dispatcher, const AutomationContext& context, bool restricted)
+{
+    dispatcher.setRestricted(restricted);
+    AutomationCommands::registerAppCommands(dispatcher, context, restricted);
+    AutomationCommands::registerPositionCommands(dispatcher, context);
+    AutomationCommands::registerKifuCommands(dispatcher, context, restricted);
+    AutomationCommands::registerBoardCommands(dispatcher, context);
+    AutomationCommands::registerBranchCommands(dispatcher, context);
+    AutomationCommands::registerMenuCommands(dispatcher, context);
+    AutomationCommands::registerActionCommands(dispatcher, context);
+    AutomationCommands::registerDialogCommands(dispatcher, context);
+    AutomationCommands::registerWidgetCommands(dispatcher, context);
+    AutomationCommands::registerDockCommands(dispatcher, context);
+    AutomationCommands::registerScreenshotCommands(dispatcher, context);
+    AutomationCommands::registerClipboardCommands(dispatcher, context);
+    AutomationCommands::registerUiCommands(dispatcher, context);
+}
+
+} // namespace
+
 void AutomationCommands::registerAll(AutomationDispatcher& dispatcher, const AutomationContext& context)
 {
-    registerAppCommands(dispatcher, context, false);
-    registerPositionCommands(dispatcher, context);
-    registerKifuCommands(dispatcher, context, false);
-    registerBoardCommands(dispatcher, context);
-    registerBranchCommands(dispatcher, context);
-    registerMenuCommands(dispatcher, context);
-    registerActionCommands(dispatcher, context);
-    registerDialogCommands(dispatcher, context);
-    registerWidgetCommands(dispatcher, context);
-    registerDockCommands(dispatcher, context);
-    registerScreenshotCommands(dispatcher, context);
-    registerClipboardCommands(dispatcher, context);
-    registerUiCommands(dispatcher, context);
+    registerCommands(dispatcher, context, false);
 }
 
 void AutomationCommands::registerRestricted(AutomationDispatcher& dispatcher, const AutomationContext& context)
 {
-    registerAppCommands(dispatcher, context, true);
-    registerPositionCommands(dispatcher, context);
-    registerKifuCommands(dispatcher, context, true);
+    registerCommands(dispatcher, context, true);
 }

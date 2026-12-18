@@ -300,7 +300,7 @@ private slots:
         auto* retroGen = dialog.findChild<TsumeRetrogradeGenerator*>();
         QVERIFY(retroGen != nullptr);
         TsumeRetrogradeGenerator::Progress prog;
-        prog.phase = QStringLiteral("growing");
+        prog.phase = TsumeRetrogradeProgress::Phase::Growing;
         prog.maxPliesReached = 15;
         prog.frontierNodes = 12;
         prog.generatedCandidates = 345;

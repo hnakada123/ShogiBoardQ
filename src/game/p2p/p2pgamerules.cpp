@@ -133,9 +133,9 @@ std::optional<Terminal> TerminalJudge::append(const GameState& state)
 {
     const std::optional<Position> position = positionOf(state);
     if (!position) {
-        const QString sfen = QString::fromLatin1(state.sfen);
-        m_sfens.append(sfen);
-        ++m_occurrences[SfenUtils::normalizeSfenKey(sfen)];
+        const QString key = SfenUtils::normalizeSfenKey(QString::fromLatin1(state.sfen));
+        m_history.append({key, Turn::Black, false, false});
+        ++m_occurrences[key];
         return std::nullopt;
     }
     return append(state, *position);
@@ -143,18 +143,21 @@ std::optional<Terminal> TerminalJudge::append(const GameState& state)
 
 std::optional<Terminal> TerminalJudge::append(const GameState& state, const Position& position)
 {
-    const QString sfen = QString::fromLatin1(state.sfen);
-    m_sfens.append(sfen);
-    const int occurrences = ++m_occurrences[SfenUtils::normalizeSfenKey(sfen)];
+    const QString key = position.positionKey();
+    const int occurrences = ++m_occurrences[key];
 
     // 合法手のない手番側の負け（王手がかかっていなくても詰みとして扱う）
     const EngineMoveValidator::Context ctx = EngineMoveValidator::load(position);
+    const bool inCheck = EngineMoveValidator::checkCount(ctx) > 0;
+    m_history.append({key, position.sideToMove(), inCheck, true});
+
     if (state.ply > 0 && !EngineMoveValidator::hasLegalMove(ctx)) {
         return Terminal{winnerOutcome(opponent(position.sideToMove())), Cause::Checkmate};
     }
 
     const SennichiteDetector::Result repetition =
-        occurrences >= SennichiteDetector::kRepetitions ? SennichiteDetector::check(m_sfens) : SennichiteDetector::Result::None;
+        occurrences >= SennichiteDetector::kRepetitions ? SennichiteDetector::check(m_history)
+                                                        : SennichiteDetector::Result::None;
     switch (repetition) {
     case SennichiteDetector::Result::ContinuousCheckByBlack:
         return Terminal{Outcome::WhiteWins, Cause::PerpetualCheck};

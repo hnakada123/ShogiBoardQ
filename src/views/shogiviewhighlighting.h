@@ -4,7 +4,6 @@
 /// @file shogiviewhighlighting.h
 /// @brief 将棋盤面のハイライト・矢印の責務を担うクラスの定義
 
-#include <QColor>
 #include <QList>
 #include <QObject>
 #include <QRect>
@@ -16,7 +15,6 @@
 #include "shogitypes.h"
 
 class BoardGeometry;
-class QPainter;
 class QRegion;
 class QVariant;
 class QVariantAnimation;
@@ -53,11 +51,6 @@ public:
     // ──────────────── 矢印管理 ────────────────
     void setArrows(const QList<Arrow>& arrows);
     const QList<Arrow>& arrows() const { return m_arrows; }
-
-    // ──────────────── 描画 ────────────────
-    /// dirty（再描画範囲）に掛からないマスは描かない。
-    void drawHighlights(QPainter& painter, const QRegion& dirty);
-    void drawArrows(QPainter& painter);
 
 private slots:
     /// ヒントの光の明るさを進め、ヒントのマスだけを描き直す

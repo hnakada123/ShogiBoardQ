@@ -91,12 +91,12 @@ private slots:
     void onConnectTimeout();
 
 private:
-    QSslSocket* ensureSocket() const;
+    QSslSocket* ensureSocket();
     void clearReceiveBuffer();
     void applySocketOptions();
     void rejectOversizedInput();
 
-    mutable QSslSocket* m_socket = nullptr;
+    QSslSocket* m_socket = nullptr;
     QTimer* m_connectTimer;
     QByteArray m_receiveBuffer;
     qsizetype m_receiveOffset = 0;

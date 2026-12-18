@@ -5,6 +5,7 @@
 
 #include "cliargs.h"
 #include "cliasyncjobloop.h"
+#include "clieventstream.h"
 #include "clioutput.h"
 #include "engineanalysisrunner.h"
 #include "kifuconversionservice.h"
@@ -52,28 +53,29 @@ class AnalyzeReporter : public QObject
     Q_OBJECT
 public:
     explicit AnalyzeReporter(EngineAnalysisRunner* runner, CliAsyncJobLoop* job)
-        : m_runner(runner), m_job(job) {}
+        : m_runner(runner), m_stream(*job), m_job(job) {}
 
 public slots:
-    void onLine(const UsiInfo& line) { CliOutput::printEvent(QStringLiteral("info"), line.toJson()); }
+    void onLine(const UsiInfo& line) { m_stream.emitEvent(QStringLiteral("info"), line.toJson()); }
     void onPositionFinished(const PlyAnalysis& /*result*/, const UsiBestMove& bestMove)
     {
         m_reported = true;
-        CliOutput::printEvent(QStringLiteral("result"), analysisResult(*m_runner, bestMove));
+        m_stream.emitEvent(QStringLiteral("result"), analysisResult(*m_runner, bestMove));
     }
     void onFinished(bool /*stopped*/)
     {
         // 初期化の前に止めたときも結果を1つ出す（bestmove は空）
-        if (!m_reported) CliOutput::printEvent(QStringLiteral("result"), analysisResult(*m_runner, UsiBestMove{}));
-        m_job->quit();
+        if (!m_reported) m_stream.emitResultAndQuit(analysisResult(*m_runner, UsiBestMove{}));
+        else m_job->quit();
     }
     void onError(EngineAnalysisRunner::ErrorKind /*kind*/, const QString& message)
     {
-        m_job->failEventAndQuit(ErrorKind::EngineError, message);
+        m_stream.failEventAndQuit(ErrorKind::EngineError, message);
     }
 
 private:
     EngineAnalysisRunner* m_runner;
+    CliEventStream m_stream;
     CliAsyncJobLoop* m_job;
     bool m_reported = false;
 };
@@ -89,7 +91,7 @@ public:
     };
 
     KifuAnalyzeReporter(EngineAnalysisRunner* runner, CliAsyncJobLoop* job, Plan plan)
-        : m_runner(runner), m_job(job), m_plan(std::move(plan)) {}
+        : m_runner(runner), m_stream(*job), m_plan(std::move(plan)) {}
 
 public slots:
     void onPositionStarted(int ply)
@@ -97,7 +99,7 @@ public slots:
         QJsonObject obj;
         obj[QStringLiteral("current_ply")] = ply;
         obj[QStringLiteral("completed")] = ply - m_plan.fromPly;
-        CliOutput::printEvent(QStringLiteral("progress"), obj);
+        m_stream.emitEvent(QStringLiteral("progress"), obj);
     }
     void onPositionFinished(const PlyAnalysis& result, const UsiBestMove& bestMove)
     {
@@ -113,24 +115,22 @@ public slots:
         if (score.isCp()) obj[QStringLiteral("score_cp_black")] = score.value;
         if (score.isMate()) obj[QStringLiteral("score_mate_black")] = score.value;
         m_completed = index + 1;
-        CliOutput::printEvent(QStringLiteral("position"), obj);
+        m_stream.emitEvent(QStringLiteral("position"), obj);
     }
     void onFinished(bool stopped)
     {
         QJsonObject obj;
         obj[QStringLiteral("completed")] = m_completed;
-        obj[QStringLiteral("stopped")] = stopped;
-        CliOutput::printEvent(QStringLiteral("finished"), obj);
-        m_job->quit();
+        m_stream.emitFinishedAndQuit(std::move(obj), stopped);
     }
     void onError(EngineAnalysisRunner::ErrorKind /*kind*/, const QString& message)
     {
-        m_job->failEventAndQuit(ErrorKind::EngineError, message);
+        m_stream.failEventAndQuit(ErrorKind::EngineError, message);
     }
 
 private:
     EngineAnalysisRunner* m_runner;
-    CliAsyncJobLoop* m_job;
+    CliEventStream m_stream;
     Plan m_plan;
     int m_completed = 0;
 };
@@ -141,7 +141,7 @@ class MateReporter : public QObject
     Q_OBJECT
 public:
     explicit MateReporter(MateSearchRunner* runner, CliAsyncJobLoop* job)
-        : m_runner(runner), m_job(job) {}
+        : m_runner(runner), m_stream(*job) {}
 
 public slots:
     void onFinished(const MateAnswer& answer)
@@ -151,14 +151,13 @@ public slots:
         obj[QStringLiteral("pv")] = QJsonArray::fromStringList(answer.pv);
         obj[QStringLiteral("plies")] = static_cast<int>(answer.pv.size());
         obj[QStringLiteral("elapsed_ms")] = static_cast<double>(m_runner->elapsedMs());
-        CliOutput::printEvent(QStringLiteral("result"), obj);
-        m_job->quit();
+        m_stream.emitResultAndQuit(obj);
     }
-    void onError(const QString& message) { m_job->failEventAndQuit(ErrorKind::EngineError, message); }
+    void onError(const QString& message) { m_stream.failEventAndQuit(ErrorKind::EngineError, message); }
 
 private:
     MateSearchRunner* m_runner;
-    CliAsyncJobLoop* m_job;
+    CliEventStream m_stream;
 };
 
 } // namespace

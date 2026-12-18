@@ -16,13 +16,63 @@
 
 #include <type_traits>
 
+namespace detail {
+
+/// SettingKey / Setting 共通の読み書き操作（CRTP・空基底により trivially destructible を維持）
+template <typename Derived, typename T>
+class SettingOps
+{
+public:
+    T value() const { return valueOr(derived().defaultValue()); }
+    T operator()() const { return value(); }
+
+    T valueOr(const T& fallback) const
+    {
+        return SettingsStore::readVariant(derived().keyView(), QVariant::fromValue(fallback)).template value<T>();
+    }
+
+    void set(const T& v) const
+    {
+        SettingsStore::writeVariant(derived().keyView(), QVariant::fromValue(v));
+    }
+
+    bool isSaved() const { return SettingsStore::contains(derived().keyView()); }
+    void remove() const { SettingsStore::remove(derived().keyView()); }
+
+private:
+    const Derived& derived() const noexcept { return static_cast<const Derived&>(*this); }
+};
+
+/// BoundedSettingKey / BoundedSetting 共通の範囲制約付き操作（コンポジション・空基底）
+template <typename Derived, typename T>
+class BoundedSettingOps
+{
+public:
+    T value() const { return qBound(derived().minimum(), derived().inner().value(), derived().maximum()); }
+    T operator()() const { return value(); }
+
+    T valueOr(const T& fallback) const
+    {
+        return qBound(derived().minimum(), derived().inner().valueOr(fallback), derived().maximum());
+    }
+
+    void set(const T& v) const { derived().inner().set(qBound(derived().minimum(), v, derived().maximum())); }
+    bool isSaved() const { return derived().inner().isSaved(); }
+    void remove() const { derived().inner().remove(); }
+
+private:
+    const Derived& derived() const noexcept { return static_cast<const Derived&>(*this); }
+};
+
+} // namespace detail
+
 /**
  * @brief コンパイル時定数（constexpr）として宣言できる設定キー（int / bool / double / QSize 等）
  *
  * 静的コンストラクタ・静的デストラクタを生成せず、Setting<T> と同一の読み書き API を提供する。
  */
 template <typename T>
-class SettingKey
+class SettingKey : public detail::SettingOps<SettingKey<T>, T>
 {
 public:
     constexpr SettingKey(const char* key, T defaultValue) noexcept
@@ -30,23 +80,8 @@ public:
     {
     }
 
-    T value() const { return valueOr(m_default); }
-    T operator()() const { return value(); }
-
-    T valueOr(const T& fallback) const
-    {
-        return SettingsStore::readVariant(QLatin1StringView(m_key), QVariant::fromValue(fallback)).template value<T>();
-    }
-
-    void set(const T& v) const
-    {
-        SettingsStore::writeVariant(QLatin1StringView(m_key), QVariant::fromValue(v));
-    }
-
-    bool isSaved() const { return SettingsStore::contains(QLatin1StringView(m_key)); }
-    void remove() const { SettingsStore::remove(QLatin1StringView(m_key)); }
-
     constexpr const char* key() const noexcept { return m_key; }
+    constexpr QLatin1StringView keyView() const noexcept { return QLatin1StringView(m_key); }
     constexpr const T& defaultValue() const noexcept { return m_default; }
 
 private:
@@ -56,7 +91,7 @@ private:
 
 /// QString 向け特殊化（UTF-8 リテラルを保持し、静的初期化をゼロに保つ）
 template <>
-class SettingKey<QString>
+class SettingKey<QString> : public detail::SettingOps<SettingKey<QString>, QString>
 {
 public:
     constexpr explicit SettingKey(const char* key, const char* defaultUtf8 = "") noexcept
@@ -64,23 +99,8 @@ public:
     {
     }
 
-    QString value() const { return valueOr(defaultValue()); }
-    QString operator()() const { return value(); }
-
-    QString valueOr(const QString& fallback) const
-    {
-        return SettingsStore::readVariant(QLatin1StringView(m_key), QVariant::fromValue(fallback)).toString();
-    }
-
-    void set(const QString& v) const
-    {
-        SettingsStore::writeVariant(QLatin1StringView(m_key), QVariant::fromValue(v));
-    }
-
-    bool isSaved() const { return SettingsStore::contains(QLatin1StringView(m_key)); }
-    void remove() const { SettingsStore::remove(QLatin1StringView(m_key)); }
-
     constexpr const char* key() const noexcept { return m_key; }
+    constexpr QLatin1StringView keyView() const noexcept { return QLatin1StringView(m_key); }
     QString defaultValue() const
     {
         return (m_defaultUtf8 && m_defaultUtf8[0] != '\0') ? QString::fromUtf8(m_defaultUtf8) : QString();
@@ -93,28 +113,13 @@ private:
 
 /// QStringList 向け特殊化（既定値は空リスト、静的初期化ゼロ）
 template <>
-class SettingKey<QStringList>
+class SettingKey<QStringList> : public detail::SettingOps<SettingKey<QStringList>, QStringList>
 {
 public:
     constexpr explicit SettingKey(const char* key) noexcept : m_key(key) {}
 
-    QStringList value() const { return valueOr(QStringList{}); }
-    QStringList operator()() const { return value(); }
-
-    QStringList valueOr(const QStringList& fallback) const
-    {
-        return SettingsStore::readVariant(QLatin1StringView(m_key), QVariant::fromValue(fallback)).toStringList();
-    }
-
-    void set(const QStringList& v) const
-    {
-        SettingsStore::writeVariant(QLatin1StringView(m_key), QVariant::fromValue(v));
-    }
-
-    bool isSaved() const { return SettingsStore::contains(QLatin1StringView(m_key)); }
-    void remove() const { SettingsStore::remove(QLatin1StringView(m_key)); }
-
     constexpr const char* key() const noexcept { return m_key; }
+    constexpr QLatin1StringView keyView() const noexcept { return QLatin1StringView(m_key); }
     QStringList defaultValue() const { return {}; }
 
 private:
@@ -123,28 +128,13 @@ private:
 
 /// QByteArray 向け特殊化（既定値は空バイト列、静的初期化ゼロ）
 template <>
-class SettingKey<QByteArray>
+class SettingKey<QByteArray> : public detail::SettingOps<SettingKey<QByteArray>, QByteArray>
 {
 public:
     constexpr explicit SettingKey(const char* key) noexcept : m_key(key) {}
 
-    QByteArray value() const { return valueOr(QByteArray{}); }
-    QByteArray operator()() const { return value(); }
-
-    QByteArray valueOr(const QByteArray& fallback) const
-    {
-        return SettingsStore::readVariant(QLatin1StringView(m_key), QVariant::fromValue(fallback)).toByteArray();
-    }
-
-    void set(const QByteArray& v) const
-    {
-        SettingsStore::writeVariant(QLatin1StringView(m_key), QVariant::fromValue(v));
-    }
-
-    bool isSaved() const { return SettingsStore::contains(QLatin1StringView(m_key)); }
-    void remove() const { SettingsStore::remove(QLatin1StringView(m_key)); }
-
     constexpr const char* key() const noexcept { return m_key; }
+    constexpr QLatin1StringView keyView() const noexcept { return QLatin1StringView(m_key); }
     QByteArray defaultValue() const { return {}; }
 
 private:
@@ -155,7 +145,7 @@ private:
  * @brief 範囲付き constexpr 設定キー（読み書き時に qBound で範囲へ収める）
  */
 template <typename T>
-class BoundedSettingKey final
+class BoundedSettingKey final : public detail::BoundedSettingOps<BoundedSettingKey<T>, T>
 {
 public:
     constexpr BoundedSettingKey(const char* key, T defaultValue, T minimum, T maximum) noexcept
@@ -163,19 +153,15 @@ public:
     {
     }
 
-    T value() const { return qBound(m_min, m_inner.value(), m_max); }
-    T operator()() const { return value(); }
-    T valueOr(const T& fallback) const { return qBound(m_min, m_inner.valueOr(fallback), m_max); }
-    void set(const T& v) const { m_inner.set(qBound(m_min, v, m_max)); }
-    bool isSaved() const { return m_inner.isSaved(); }
-    void remove() const { m_inner.remove(); }
-
     constexpr const char* key() const noexcept { return m_inner.key(); }
     constexpr const T& defaultValue() const noexcept { return m_inner.defaultValue(); }
     constexpr const T& minimum() const noexcept { return m_min; }
     constexpr const T& maximum() const noexcept { return m_max; }
 
 private:
+    friend class detail::BoundedSettingOps<BoundedSettingKey<T>, T>;
+    const SettingKey<T>& inner() const noexcept { return m_inner; }
+
     SettingKey<T> m_inner;
     T m_min;
     T m_max;

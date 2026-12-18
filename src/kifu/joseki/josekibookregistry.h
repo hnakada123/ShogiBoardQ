@@ -23,6 +23,10 @@ public:
     virtual QString id() const = 0;
     /// 拡張子（".db", ".ybb", ".sbk", ".bin"）
     virtual QString suffix() const = 0;
+    /// ファイルダイアログ用の個別フィルタ表記（例: "やねうら王定跡ファイル (*.db)"）
+    virtual QString fileDialogFilter() const = 0;
+    /// ファイルダイアログ用のグロブ（例: "*.db"）
+    QString globPattern() const { return QLatin1Char('*') + suffix(); }
     /// 保存時の欠落確認ダイアログ題名（全機能保持または保存非対応なら空）
     virtual QString saveLossDialogTitle() const = 0;
     /// この形式が保存・表現できる情報項目の集合
@@ -64,6 +68,10 @@ class JosekiBookFormatRegistry
 public:
     static const JosekiBookFormatRegistry &instance();
 
+    /// 登録されている全コーデック一覧（ファイルダイアログの表示順）
+    const QList<const JosekiBookCodec *> &codecs() const { return m_codecs; }
+    /// 既定コーデック（.db）
+    const JosekiBookCodec &defaultCodec() const { return *m_defaultCodec; }
     /// 読み込み対象ファイルに適したコーデックを返す（拡張子→マジックバイトの順で判別し、既定は .db）
     const JosekiBookCodec &codecForLoad(const QString &filePath) const;
     /// 保存対象ファイルパスに適したコーデックを返す（拡張子で判別し、既定は .db）

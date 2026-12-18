@@ -2,13 +2,13 @@
 #define RECORDMODULE_H
 
 /// @file recordmodule.h
-/// @brief 棋譜サブシステム（正本・モデル・棋譜系パネル・ナビゲーション・編集・入出力）のモジュール
+/// @brief 棋譜サブシステム（モデル・棋譜系パネル・ナビゲーション・編集・入出力）のモジュール
 
 #include <QObject>
 #include <QPointer>
 #include <memory>
 
-class AppActivityState;
+class AppCoreServices;
 class BranchTreeEditController;
 class BranchTreeView;
 class CommentController;
@@ -25,37 +25,29 @@ class KifuNavigationController;
 class KifuNavigationState;
 class KifuRecordListModel;
 class LiveGameSession;
-class OperationPolicy;
-class PendingDocumentEditors;
 class QMainWindow;
 class QStatusBar;
 class RecordPane;
-class ShogiBoard;
 
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
 QT_END_NAMESPACE
 
 /**
- * @brief 棋譜の正本・表示・編集・ファイル入出力を束ねる自己完結モジュール
+ * @brief 棋譜の表示・ナビゲーション・編集・ファイル入出力を束ねる自己完結モジュール（Layer 2 / 順位 1）
  *
- * 所有する非ウィジェット部品は std::unique_ptr で宣言順（低層→高層）に保持し、
- * C++ の逆順破棄（LIFO）で安全に解放する。
+ * AppCoreServices（Layer 1）のみに依存し、単一コンストラクタで全コントローラを生成する。
  */
 class RecordModule : public QObject
 {
     Q_OBJECT
 
 public:
-    RecordModule(QMainWindow& window, QStatusBar* statusBar);
+    RecordModule(QMainWindow& window, QStatusBar* statusBar, AppCoreServices& core);
     ~RecordModule() override;
 
-    /// OperationPolicy・盤面・共有基盤の生成後に操作コントローラを構築する
-    void setupControllers(QMainWindow& window, OperationPolicy* policy, AppActivityState* activity,
-                          PendingDocumentEditors* pendingEditors, ShogiBoard* board);
-
     /// モジュール内部のシグナル接続と未確定エディタ登録
-    void wireInternal(PendingDocumentEditors& pendingEditors, QStatusBar* statusBar);
+    void wireInternal(QStatusBar* statusBar);
 
     /// 棋譜関連のメニュー項目を接続する
     void wireMenuActions(Ui::MainWindow& ui);
@@ -66,10 +58,12 @@ public:
     /// 未保存の棋譜について閉じてよいか確認する
     [[nodiscard]] bool confirmClose();
 
-    KifuDocument* document() const { return m_document.get(); }
-    KifuBranchTree* branchTree() const { return m_branchTree; }
-    KifuNavigationState* navState() const { return m_navState.get(); }
-    LiveGameSession* liveGameSession() const { return m_liveGameSession.get(); }
+    // AppCoreServices への委譲アクセサ（既存呼び出し元互換）
+    KifuDocument* document() const;
+    KifuBranchTree* branchTree() const;
+    KifuNavigationState* navState() const;
+    LiveGameSession* liveGameSession() const;
+
     KifuNavigationController* kifuNavController() const { return m_kifuNavController.get(); }
     KifuRecordListModel* kifuRecord() const { return m_kifuRecord.get(); }
     KifuBranchListModel* kifuBranch() const { return m_kifuBranch.get(); }
@@ -84,6 +78,8 @@ public:
     KifuFileController* kifuFileController() const { return m_kifuFileController.get(); }
 
 private:
+    AppCoreServices& m_core;
+
     // パネル（QMainWindow / ドックが所有）
     QPointer<RecordPane> m_recordPane;
     QPointer<BranchTreeView> m_branchTreeView;
@@ -91,10 +87,6 @@ private:
     QPointer<GameInfoPane> m_gameInfoPane;
 
     // 依存順（破棄は逆順 LIFO）
-    std::unique_ptr<KifuDocument> m_document;
-    KifuBranchTree* m_branchTree = nullptr; ///< m_document が所有
-    std::unique_ptr<KifuNavigationState> m_navState;
-    std::unique_ptr<LiveGameSession> m_liveGameSession;
     std::unique_ptr<KifuRecordListModel> m_kifuRecord;
     std::unique_ptr<KifuBranchListModel> m_kifuBranch;
     std::unique_ptr<KifuDisplayPresenter> m_kifuDisplay;

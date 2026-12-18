@@ -50,8 +50,7 @@ void UsiEngineSession::probeAsync(const QString& enginePath)
 
 void UsiEngineSession::launch(const QString& enginePath, bool probeOnly)
 {
-    m_launchErrorMessage.clear();
-    m_pendingInit = {};
+    m_deferredSearch.reset();
     if (enginePath.isEmpty()) {
         executeEffects(m_machine.onLaunchFailed(
             UsiErrorKind::LaunchFailed,
@@ -60,31 +59,25 @@ void UsiEngineSession::launch(const QString& enginePath, bool probeOnly)
     }
 
     executeEffects(m_machine.beginStartup(m_initializationTimeoutMs, probeOnly));
-    m_launching = true;
-    const bool accepted = m_process->startProcessAsync(enginePath);
-    m_launching = false;
-    if (!accepted || !m_launchErrorMessage.isEmpty()) {
+    if (!m_process->startProcessAsync(enginePath)) {
         const QString displayName = QFileInfo(enginePath).fileName();
-        const QString msg = m_launchErrorMessage.isEmpty()
-            ? QCoreApplication::translate("Usi", "Failed to start engine: %1").arg(displayName)
-            : m_launchErrorMessage;
-        executeEffects(m_machine.onLaunchFailed(UsiErrorKind::LaunchFailed, msg));
+        executeEffects(m_machine.onLaunchFailed(
+            UsiErrorKind::LaunchFailed,
+            QCoreApplication::translate("Usi", "Failed to start engine: %1").arg(displayName)));
     }
 }
 
 void UsiEngineSession::quit()
 {
-    m_launchFailurePending = false;
     m_recoveryFailurePending = false;
-    m_pendingInit = {};
+    m_deferredSearch.reset();
     executeEffects(m_machine.quit());
 }
 
 void UsiEngineSession::finishGame(GameOverResult result)
 {
-    m_launchFailurePending = false;
     m_recoveryFailurePending = false;
-    m_pendingInit = {};
+    m_deferredSearch.reset();
     executeEffects(m_machine.finishGame(result));
 }
 
@@ -99,43 +92,39 @@ bool UsiEngineSession::isRunning() const
 
 bool UsiEngineSession::search(const UsiSearchRequest& request)
 {
-    if (request.position.isEmpty()) {
-        qCWarning(lcEngine) << "search rejected: no position";
-        return false;
-    }
-    if (m_machine.isInitializing()) {
-        m_pendingInit.search = UsiQueuedSearch{request, false};
-        return true;
-    }
     UsiEffects effects;
     if (!m_machine.requestSearch(request, m_clock.elapsed(), effects)) return false;
+    m_deferredSearch.reset();
+    executeEffects(std::move(effects));
+    return true;
+}
+
+bool UsiEngineSession::searchDeferred(UsiSearchResolver resolver)
+{
+    if (!resolver) return false;
+    const quint64 deferredId = ++m_nextDeferredId;
+    UsiEffects effects;
+    if (!m_machine.requestDeferredSearch(deferredId, effects)) return false;
+    m_deferredSearch = DeferredSearchSlot{deferredId, std::move(resolver)};
     executeEffects(std::move(effects));
     return true;
 }
 
 void UsiEngineSession::stop()
 {
-    if (m_machine.isInitializing()) {
-        if (m_pendingInit.search) m_pendingInit.search->stopImmediately = true;
-        return;
-    }
     executeEffects(m_machine.stop());
 }
 
 void UsiEngineSession::cancelSearch()
 {
-    if (m_machine.isInitializing()) {
-        m_pendingInit.search.reset();
-        return;
-    }
+    m_deferredSearch.reset();
     executeEffects(m_machine.cancelSearch());
 }
 
 void UsiEngineSession::cancelCurrentOperation()
 {
-    m_launchFailurePending = false;
     m_recoveryFailurePending = false;
-    m_pendingInit = {};
+    m_deferredSearch.reset();
     executeEffects(m_machine.cancelCurrentOperation());
 }
 
@@ -150,26 +139,17 @@ bool UsiEngineSession::sendPonderHit(int replyTimeoutMs)
 void UsiEngineSession::recoverAfterTimeoutAsync(int stopTimeoutMs, int readyTimeoutMs, bool sendUsiNewGame)
 {
     m_recoveryFailurePending = false;
+    m_deferredSearch.reset();
     executeEffects(m_machine.recoverAfterTimeout(stopTimeoutMs, readyTimeoutMs, sendUsiNewGame));
 }
 
 void UsiEngineSession::sendSetOption(const QString& name, const QString& value)
 {
-    if (m_machine.isInitializing()) {
-        if (UsiProtocolMachine::formatSetOption(name, value)) {
-            m_pendingInit.options.append({name, value});
-        }
-        return;
-    }
     executeEffects(m_machine.sendSetOption(name, value));
 }
 
 void UsiEngineSession::sendConsoleCommand(const QString& command)
 {
-    if (m_machine.isInitializing()) {
-        m_pendingInit.consoleCommands.append(command);
-        return;
-    }
     executeEffects(m_machine.sendConsoleCommand(command));
 }
 
@@ -213,12 +193,10 @@ void UsiEngineSession::onProcessExited()
 
 void UsiEngineSession::onProcessError(QProcess::ProcessError error, const QString& message)
 {
-    Q_UNUSED(error)
-    if (m_launching) {
-        m_launchErrorMessage = message;
-        return;
-    }
-    executeEffects(m_machine.onProcessError(UsiErrorKind::ProcessCrashed, message));
+    const UsiErrorKind kind = (error == QProcess::FailedToStart)
+        ? UsiErrorKind::LaunchFailed
+        : UsiErrorKind::ProcessCrashed;
+    executeEffects(m_machine.onProcessError(kind, message));
 }
 
 void UsiEngineSession::onPhaseTimerTimeout()
@@ -228,7 +206,6 @@ void UsiEngineSession::onPhaseTimerTimeout()
 
 void UsiEngineSession::reportLaunchFailure()
 {
-    if (!std::exchange(m_launchFailurePending, false)) return;
     executeEffects(m_machine.deliverLaunchFailure());
 }
 
@@ -263,25 +240,12 @@ void UsiEngineSession::executeEffect(UsiEffect&& effect, const QPointer<UsiEngin
             if (e.timeoutMs > 0) m_phaseTimer.start(e.timeoutMs);
             else m_phaseTimer.stop();
         } else if constexpr (std::is_same_v<T, UsiEffectScheduleLaunchFailure>) {
-            m_launchFailurePending = true;
             QMetaObject::invokeMethod(this, &UsiEngineSession::reportLaunchFailure, Qt::QueuedConnection);
         } else if constexpr (std::is_same_v<T, UsiEffectScheduleRecoveryFailure>) {
             m_recoveryFailurePending = true;
             QMetaObject::invokeMethod(this, &UsiEngineSession::reportRecoveryFailure, Qt::QueuedConnection);
         } else if constexpr (std::is_same_v<T, UsiEffectEmitReady>) {
-            PendingInitOps pending = std::exchange(m_pendingInit, {});
-            for (const auto& opt : std::as_const(pending.options)) {
-                if (const auto cmd = UsiProtocolMachine::formatSetOption(opt.first, opt.second)) {
-                    m_process->sendCommand(*cmd);
-                }
-            }
-            for (const QString& cmd : std::as_const(pending.consoleCommands)) {
-                m_process->sendCommand(cmd);
-            }
-            emit ready();
-            if (guard && m_machine.isReady() && pending.search) {
-                startQueuedSearch(std::move(*pending.search));
-            }
+            if (m_machine.isReady()) emit ready();
         } else if constexpr (std::is_same_v<T, UsiEffectEmitPositionChanged>) {
             emit positionChanged(e.position);
         } else if constexpr (std::is_same_v<T, UsiEffectEmitSearchStarted>) {
@@ -301,19 +265,35 @@ void UsiEngineSession::executeEffect(UsiEffect&& effect, const QPointer<UsiEngin
         } else if constexpr (std::is_same_v<T, UsiEffectEmitRecoveryFinished>) {
             emit recoveryFinished(e.ok);
         } else if constexpr (std::is_same_v<T, UsiEffectEmitError>) {
-            m_pendingInit = {};
+            m_deferredSearch.reset();
             qCWarning(lcEngine) << "UsiEngineSession error:" << e.message;
             emit errorOccurred(e.message);
         } else if constexpr (std::is_same_v<T, UsiEffectStartQueuedSearch>) {
-            if (guard && m_machine.isReady()) startQueuedSearch(std::move(e.queued));
+            startQueuedSearch(std::move(e.queued), guard);
         }
     }, std::move(effect));
 }
 
-void UsiEngineSession::startQueuedSearch(UsiQueuedSearch&& queued)
+void UsiEngineSession::startQueuedSearch(UsiQueuedSearch&& queued, const QPointer<UsiEngineSession>& guard)
 {
+    if (!guard) return;
+    const std::optional<bool> stopImmediately = m_machine.takePendingStart(queued.token);
+    if (!stopImmediately) return;
+
+    UsiSearchRequest request;
+    if (queued.deferredId != 0) {
+        if (!m_deferredSearch || m_deferredSearch->id != queued.deferredId) return;
+        UsiSearchResolver resolver = std::move(m_deferredSearch->resolver);
+        m_deferredSearch.reset();
+        const std::optional<UsiSearchRequest> resolved = resolver();
+        if (!guard || !resolved || resolved->position.isEmpty()) return;
+        request = *resolved;
+    } else {
+        request = std::move(queued.request);
+    }
+
     UsiEffects effects;
-    if (m_machine.startSearch(queued.request, queued.stopImmediately, m_clock.elapsed(), effects)) {
+    if (m_machine.startSearch(request, *stopImmediately, m_clock.elapsed(), effects)) {
         executeEffects(std::move(effects));
     }
 }

@@ -6,6 +6,9 @@
 #include <QDateTime>
 #include <QTimer>
 
+#include <algorithm>
+#include <limits>
+
 #include "p2pidentitystore.h"
 #include "p2pknownpeers.h"
 #include "p2plobbyservice.h"
@@ -55,23 +58,11 @@ P2pFriendPresence::P2pFriendPresence(P2pLobbyService* lobby, P2pGameCoordinator*
     , m_game(game)
     , m_knownPeers(knownPeers)
     , m_identity(identity)
-    , m_depositTimer(new QTimer(this))
-    , m_watchTimer(new QTimer(this))
-    , m_stepTimer(new QTimer(this))
-    , m_expireTimer(new QTimer(this))
-    , m_retryTimer(new QTimer(this))
+    , m_timer(new QTimer(this))
 {
-    m_retryTimer->setSingleShot(true);
-    m_retryTimer->setInterval(kRetryMs);
-    connect(m_retryTimer, &QTimer::timeout, this, &P2pFriendPresence::startDepositRound);
-    m_depositTimer->setInterval(kDepositIntervalSeconds * 1000);
-    m_watchTimer->setInterval(kWatchIntervalSeconds * 1000);
-    m_stepTimer->setInterval(kStepMs);
-    m_expireTimer->setInterval(kExpireMs);
-    connect(m_depositTimer, &QTimer::timeout, this, &P2pFriendPresence::startDepositRound);
-    connect(m_watchTimer, &QTimer::timeout, this, &P2pFriendPresence::startWatchRound);
-    connect(m_stepTimer, &QTimer::timeout, this, &P2pFriendPresence::step);
-    connect(m_expireTimer, &QTimer::timeout, this, &P2pFriendPresence::expire);
+    m_clock.start();
+    m_timer->setSingleShot(true);
+    connect(m_timer, &QTimer::timeout, this, &P2pFriendPresence::onTick);
     if (m_lobby) {
         connect(m_lobby, &P2pLobbyService::statusChanged, this, &P2pFriendPresence::onLobbyChanged);
         connect(m_lobby, &P2pLobbyService::networkStatusChanged, this, &P2pFriendPresence::onLobbyChanged);
@@ -131,13 +122,13 @@ bool P2pFriendPresence::canWatch() const
 
 bool P2pFriendPresence::tooManyPending() const
 {
-    return m_pendingDeposits + m_pendingGets >= kMaxPendingRequests;
+    return m_deposit.pending + m_watch.pending >= kMaxPendingRequests;
 }
 
 bool P2pFriendPresence::isOnline(const QByteArray& playerKey) const
 {
-    const auto it = m_online.constFind(playerKey);
-    return it != m_online.constEnd() && it->presence.expiresAt > nowSeconds();
+    const auto it = m_watch.online.constFind(playerKey);
+    return it != m_watch.online.constEnd() && it->presence.expiresAt > nowSeconds();
 }
 
 void P2pFriendPresence::setSharing(bool sharing)
@@ -149,21 +140,12 @@ void P2pFriendPresence::setSharing(bool sharing)
         startWatchRound();
     } else {
         // 作った知らせを無効にする（協力ノードに残った分は、3分で消える。そのトークンでは、もうつなげない）
-        m_depositTimer->stop();
-        m_retryTimer->stop();
-        m_stepTimer->stop();
-        m_depositQueue.clear();
-        ++m_depositGeneration;
-        m_pendingDeposits = 0;
-        m_created.clear();
+        m_deposit.reset();
         if (m_lobby) m_lobby->cancelPresence();
         // 自分が知らせていない間は、友だちの在席も調べない（調べた結果・進行中要求も消す）
-        m_watchTimer->stop();
-        m_watchQueue.clear();
-        ++m_watchGeneration;
-        m_pendingGets = 0;
-        const bool hadOnline = !m_online.isEmpty();
-        m_online.clear();
+        const bool hadOnline = m_watch.reset();
+        m_nextStepMs.reset();
+        rescheduleTimer();
         if (hadOnline) emit presenceChanged();
     }
 }
@@ -175,8 +157,10 @@ void P2pFriendPresence::setWatching(bool watching)
     if (watching) {
         startWatchRound();
     } else {
-        m_watchTimer->stop();
-        m_watchQueue.clear();
+        m_watch.nextRoundMs.reset();
+        m_watch.queue.clear();
+        if (m_deposit.queue.isEmpty()) m_nextStepMs.reset();
+        rescheduleTimer();
     }
 }
 
@@ -189,11 +173,11 @@ void P2pFriendPresence::reloadFriends()
         for (const P2pKnownPeer& peer : peers) friends.append(peer.playerKey);
     }
     bool changed = false;
-    for (auto it = m_online.begin(); it != m_online.end();) {
+    for (auto it = m_watch.online.begin(); it != m_watch.online.end();) {
         if (friends.contains(it.key())) {
             ++it;
         } else {
-            it = m_online.erase(it);
+            it = m_watch.online.erase(it);
             changed = true;
         }
     }
@@ -205,14 +189,12 @@ void P2pFriendPresence::reloadFriends()
         }
     }
     if (m_sharing && isAvailable()) {
-        m_created.clear();
-        ++m_depositGeneration;
-        m_pendingDeposits = 0;
-        m_retryTimer->stop();
+        m_deposit.reset();
         if (m_lobby) m_lobby->cancelPresence();
         startDepositRound();
     }
     if (m_watching) startWatchRound();
+    rescheduleTimer();
     if (changed) emit presenceChanged();
 }
 
@@ -222,9 +204,10 @@ void P2pFriendPresence::onLobbyChanged()
     if (available == m_wasAvailable) return;
     m_wasAvailable = available;
     if (available) {
-        m_expireTimer->start();
+        m_nextExpireMs = m_clock.elapsed() + kExpireMs;
         startDepositRound();
         startWatchRound();
+        rescheduleTimer();
     } else {
         clearState();
     }
@@ -233,75 +216,145 @@ void P2pFriendPresence::onLobbyChanged()
 
 void P2pFriendPresence::clearState()
 {
-    m_depositTimer->stop();
-    m_watchTimer->stop();
-    m_stepTimer->stop();
-    m_expireTimer->stop();
-    m_retryTimer->stop();
-    m_depositQueue.clear();
-    m_watchQueue.clear();
-    ++m_depositGeneration;
-    ++m_watchGeneration;
-    m_pendingDeposits = 0;
-    m_pendingGets = 0;
-    m_created.clear();
-    m_online.clear();
+    m_timer->stop();
+    m_nextStepMs.reset();
+    m_nextExpireMs.reset();
+    m_deposit.reset();
+    m_watch.reset();
     m_lastApplication.clear();
     // プレイヤー鍵は接続を終えるとメモリから消える。秘密も保護付きメモリごと解放する
     m_pairSecrets.clear();
 }
 
+void P2pFriendPresence::armRetry()
+{
+    if (!m_deposit.retryAtMs) {
+        m_deposit.retryAtMs = m_clock.elapsed() + kRetryMs;
+        rescheduleTimer();
+    }
+}
+
+void P2pFriendPresence::rescheduleTimer()
+{
+    std::optional<qint64> earliest;
+    const auto consider = [&earliest](const std::optional<qint64>& deadline) {
+        if (deadline && (!earliest || *deadline < *earliest)) earliest = *deadline;
+    };
+    consider(m_deposit.nextRoundMs);
+    consider(m_deposit.retryAtMs);
+    consider(m_watch.nextRoundMs);
+    consider(m_nextStepMs);
+    consider(m_nextExpireMs);
+    if (!earliest) {
+        m_timer->stop();
+        return;
+    }
+    const qint64 delay = std::clamp<qint64>(*earliest - m_clock.elapsed(), 0, std::numeric_limits<int>::max());
+    m_timer->start(static_cast<int>(delay));
+}
+
+void P2pFriendPresence::onTick()
+{
+    const QPointer<P2pFriendPresence> self(this);
+    const qint64 now = m_clock.elapsed();
+
+    if (m_nextExpireMs && *m_nextExpireMs <= now) {
+        m_nextExpireMs = isAvailable() ? std::optional<qint64>(now + kExpireMs) : std::nullopt;
+        expire();
+        if (!self) return;
+    }
+
+    const bool depositRoundDue = m_deposit.nextRoundMs && *m_deposit.nextRoundMs <= now;
+    const bool depositRetryDue = m_deposit.retryAtMs && *m_deposit.retryAtMs <= now;
+    if (depositRoundDue || depositRetryDue) {
+        if (depositRoundDue) m_deposit.nextRoundMs.reset();
+        if (depositRetryDue) m_deposit.retryAtMs.reset();
+        if (canDeposit()) {
+            startDepositRound();
+        } else if (m_sharing && isAvailable()) {
+            m_deposit.nextRoundMs = now + static_cast<qint64>(kDepositIntervalSeconds) * 1000;
+        }
+    }
+
+    if (m_watch.nextRoundMs && *m_watch.nextRoundMs <= now) {
+        m_watch.nextRoundMs.reset();
+        startWatchRound();
+    }
+
+    if (m_nextStepMs && *m_nextStepMs <= now) {
+        m_nextStepMs.reset();
+        step();
+    }
+
+    if (self) rescheduleTimer();
+}
+
 void P2pFriendPresence::startDepositRound()
 {
     if (!canDeposit() || !m_knownPeers) return;
-    m_depositQueue.clear();
+    m_deposit.queue.clear();
+    m_deposit.retryAtMs.reset();
     const QList<P2pKnownPeer> friends = m_knownPeers->friends();
-    for (const P2pKnownPeer& peer : friends) m_depositQueue.append(peer.playerKey);
-    m_depositTimer->start();
-    if (!m_depositQueue.isEmpty() && !m_stepTimer->isActive()) m_stepTimer->start();
+    for (const P2pKnownPeer& peer : friends) m_deposit.queue.append(peer.playerKey);
+    const qint64 now = m_clock.elapsed();
+    m_deposit.nextRoundMs = now + static_cast<qint64>(kDepositIntervalSeconds) * 1000;
+    if (!m_deposit.queue.isEmpty() && !m_nextStepMs) m_nextStepMs = now + kStepMs;
+    rescheduleTimer();
 }
 
 void P2pFriendPresence::startWatchRound()
 {
     if (!canWatch() || !m_knownPeers) return;
-    m_watchQueue.clear();
+    m_watch.queue.clear();
     const QList<P2pKnownPeer> friends = m_knownPeers->friends();
-    for (const P2pKnownPeer& peer : friends) m_watchQueue.append(peer.playerKey);
-    m_watchTimer->start();
-    if (!m_watchQueue.isEmpty() && !m_stepTimer->isActive()) m_stepTimer->start();
+    for (const P2pKnownPeer& peer : friends) m_watch.queue.append(peer.playerKey);
+    const qint64 now = m_clock.elapsed();
+    m_watch.nextRoundMs = now + static_cast<qint64>(kWatchIntervalSeconds) * 1000;
+    if (!m_watch.queue.isEmpty() && !m_nextStepMs) m_nextStepMs = now + kStepMs;
+    rescheduleTimer();
 }
 
 void P2pFriendPresence::step()
 {
     if (!isAvailable()) {
-        m_stepTimer->stop();
+        m_nextStepMs.reset();
+        rescheduleTimer();
         return;
     }
     // 通信プロセスが答えないまま待ちが増えたら、答えが届くまで送らない
-    if (tooManyPending()) return;
+    if (tooManyPending()) {
+        m_nextStepMs = m_clock.elapsed() + kStepMs;
+        rescheduleTimer();
+        return;
+    }
     // 1回に1つだけ送る。預けるのを先にする（知らせを作らせ、応答が届いたら暗号化して預ける）
-    if (!m_depositQueue.isEmpty()) {
-        const QByteArray playerKey = m_depositQueue.takeFirst();
+    if (!m_deposit.queue.isEmpty()) {
+        const QByteArray playerKey = m_deposit.queue.takeFirst();
         if (canDeposit() && pairSecretFor(playerKey) != nullptr) {
-            const quint64 gen = m_depositGeneration;
+            const quint64 gen = m_deposit.generation;
             const QPointer<P2pFriendPresence> self(this);
             const bool sent = m_lobby->createPresence(
                 [self, playerKey, gen](const PeerIpc::CreatedPresence& presence) {
-                    if (!self || self->m_depositGeneration != gen) return;
-                    self->m_pendingDeposits = qMax(0, self->m_pendingDeposits - 1);
+                    if (!self || self->m_deposit.generation != gen) return;
+                    self->m_deposit.pending = qMax(0, self->m_deposit.pending - 1);
                     self->handlePresenceCreated(playerKey, presence, gen);
                 },
                 [self, gen]() {
-                    if (!self || self->m_depositGeneration != gen) return;
-                    self->m_pendingDeposits = qMax(0, self->m_pendingDeposits - 1);
+                    if (!self || self->m_deposit.generation != gen) return;
+                    self->m_deposit.pending = qMax(0, self->m_deposit.pending - 1);
                 });
-            if (sent) ++m_pendingDeposits;
+            if (sent) ++m_deposit.pending;
         }
-    } else if (!m_watchQueue.isEmpty()) {
-        const QByteArray playerKey = m_watchQueue.takeFirst();
+    } else if (!m_watch.queue.isEmpty()) {
+        const QByteArray playerKey = m_watch.queue.takeFirst();
         if (canWatch()) fetch(PendingGet{playerKey, epochsToTry(nowSeconds())});
     }
-    if (m_depositQueue.isEmpty() && m_watchQueue.isEmpty()) m_stepTimer->stop();
+    if (!m_deposit.queue.isEmpty() || !m_watch.queue.isEmpty()) {
+        m_nextStepMs = m_clock.elapsed() + kStepMs;
+    } else {
+        m_nextStepMs.reset();
+    }
+    rescheduleTimer();
 }
 
 void P2pFriendPresence::fetch(const PendingGet& get)
@@ -314,23 +367,23 @@ void P2pFriendPresence::fetch(const PendingGet& get)
     if (!secret || tooManyPending()) return;
     // 友だちが預けた知らせの番号（預ける側は友だち）
     const QByteArray slot = P2p::Friend::slot(m_lobby->networkId(), *secret, get.playerKey, get.epochs.first());
-    const quint64 gen = m_watchGeneration;
+    const quint64 gen = m_watch.generation;
     const QPointer<P2pFriendPresence> self(this);
     const QByteArray playerKey = get.playerKey;
     const bool sent = m_lobby->meetGet(
         slot,
         [self, get, gen](const QList<QByteArray>& blobs) mutable {
-            if (!self || self->m_watchGeneration != gen) return;
-            self->m_pendingGets = qMax(0, self->m_pendingGets - 1);
+            if (!self || self->m_watch.generation != gen) return;
+            self->m_watch.pending = qMax(0, self->m_watch.pending - 1);
             self->handleMeetFetched(std::move(get), blobs, gen);
         },
         [self, playerKey, gen]() {
-            if (!self || self->m_watchGeneration != gen) return;
-            self->m_pendingGets = qMax(0, self->m_pendingGets - 1);
+            if (!self || self->m_watch.generation != gen) return;
+            self->m_watch.pending = qMax(0, self->m_watch.pending - 1);
             // 調べられなかった友だちは、前に読めた知らせのままオンラインと出さない（監査 2026-11-21 I-8）
             self->setOnline(playerKey, std::nullopt);
         });
-    if (sent) ++m_pendingGets;
+    if (sent) ++m_watch.pending;
 }
 
 void P2pFriendPresence::handlePresenceCreated(const QByteArray& playerKey, const PeerIpc::CreatedPresence& presence,
@@ -340,7 +393,7 @@ void P2pFriendPresence::handlePresenceCreated(const QByteArray& playerKey, const
     // 接続先の入っていない知らせでは、友だちはつなげない（協力ノードの中継の予約がまだ取れていないなど）。
     // 次の回（75秒後）を待たずに、少し後で作り直す
     if (presence.addressCount <= 0) {
-        if (!m_retryTimer->isActive()) m_retryTimer->start();
+        armRetry();
         return;
     }
     const P2p::SecureBytes* secret = pairSecretFor(playerKey);
@@ -350,32 +403,32 @@ void P2pFriendPresence::handlePresenceCreated(const QByteArray& playerKey, const
     const QByteArray blob = P2p::Friend::seal(m_lobby->networkId(), *secret, mine, epoch,
                                               P2p::Friend::Presence{presence.expiresAt, presence.body});
     if (blob.isEmpty()) return;
-    m_created.insert(presence.id, Created{playerKey, presence.expiresAt});
+    m_deposit.created.insert(presence.id, Created{playerKey, presence.expiresAt});
     const QPointer<P2pFriendPresence> self(this);
     const bool sent = m_lobby->meetPut(
         P2p::Friend::slot(m_lobby->networkId(), *secret, mine, epoch), blob, kDepositTtlSeconds,
         [self, depositGeneration](int stored) {
-            if (!self || self->m_depositGeneration != depositGeneration) return;
-            self->m_pendingDeposits = qMax(0, self->m_pendingDeposits - 1);
+            if (!self || self->m_deposit.generation != depositGeneration) return;
+            self->m_deposit.pending = qMax(0, self->m_deposit.pending - 1);
             self->handleMeetStored(stored);
         },
         [self, depositGeneration]() {
-            if (!self || self->m_depositGeneration != depositGeneration) return;
-            self->m_pendingDeposits = qMax(0, self->m_pendingDeposits - 1);
-            if (self->canDeposit() && !self->m_retryTimer->isActive()) self->m_retryTimer->start();
+            if (!self || self->m_deposit.generation != depositGeneration) return;
+            self->m_deposit.pending = qMax(0, self->m_deposit.pending - 1);
+            if (self->canDeposit()) self->armRetry();
         });
-    if (sent) ++m_pendingDeposits;
+    if (sent) ++m_deposit.pending;
 }
 
 void P2pFriendPresence::handleMeetStored(int stored)
 {
     // どの協力ノードも預からなかった（応答がない・上限）。次の回（75秒後）を待たずに、少し後で預け直す
-    if (stored <= 0 && canDeposit() && !m_retryTimer->isActive()) m_retryTimer->start();
+    if (stored <= 0 && canDeposit()) armRetry();
 }
 
 void P2pFriendPresence::handleMeetFetched(PendingGet get, const QList<QByteArray>& blobs, quint64 watchGeneration)
 {
-    if (!m_sharing || watchGeneration != m_watchGeneration || get.epochs.isEmpty()) return;
+    if (!m_sharing || watchGeneration != m_watch.generation || get.epochs.isEmpty()) return;
     const P2p::SecureBytes* secret = pairSecretFor(get.playerKey);
     if (!secret) return;
     const quint64 now = nowSeconds();
@@ -399,9 +452,9 @@ void P2pFriendPresence::setOnline(const QByteArray& playerKey, const std::option
         // 期限は友だちが書いた値。通信プロセスの知らせのトークンより長くは信じない（監査 2026-11-21 I-8）
         P2p::Friend::Presence capped = *presence;
         capped.expiresAt = qMin(capped.expiresAt, nowSeconds() + static_cast<quint64>(kPresenceLifetimeSeconds));
-        m_online.insert(playerKey, Online{capped});
+        m_watch.online.insert(playerKey, Online{capped});
     } else {
-        m_online.remove(playerKey);
+        m_watch.online.remove(playerKey);
     }
     if (was != isOnline(playerKey)) emit presenceChanged();
 }
@@ -410,17 +463,17 @@ void P2pFriendPresence::expire()
 {
     const quint64 now = nowSeconds();
     bool changed = false;
-    for (auto it = m_online.begin(); it != m_online.end();) {
+    for (auto it = m_watch.online.begin(); it != m_watch.online.end();) {
         if (it->presence.expiresAt > now) {
             ++it;
         } else {
-            it = m_online.erase(it);
+            it = m_watch.online.erase(it);
             changed = true;
         }
     }
-    for (auto it = m_created.begin(); it != m_created.end();) {
+    for (auto it = m_deposit.created.begin(); it != m_deposit.created.end();) {
         if (it->expiresAt > now) ++it;
-        else it = m_created.erase(it);
+        else it = m_deposit.created.erase(it);
     }
     if (changed) emit presenceChanged();
 }
@@ -430,8 +483,8 @@ P2pFriendPresence::ApplyResult P2pFriendPresence::apply(const QByteArray& player
 {
     if (!isAvailable()) return ApplyResult::Unavailable;
     if (m_game && m_game->isBusy()) return ApplyResult::Busy;
-    const auto it = m_online.constFind(playerKey);
-    if (it == m_online.constEnd() || it->presence.expiresAt <= nowSeconds()) return ApplyResult::NotOnline;
+    const auto it = m_watch.online.constFind(playerKey);
+    if (it == m_watch.online.constEnd() || it->presence.expiresAt <= nowSeconds()) return ApplyResult::NotOnline;
     P2pGameCoordinator::NegotiationRequest request;
     request.mine = mine.asApplicant();
     // 相手は、この友だちのプレイヤーID を名乗らなければならない
@@ -441,8 +494,8 @@ P2pFriendPresence::ApplyResult P2pFriendPresence::apply(const QByteArray& player
 
 std::optional<P2pGameCoordinator::NegotiationRequest> P2pFriendPresence::acceptApplication(quint64 presenceId)
 {
-    const auto it = m_created.constFind(presenceId);
-    if (!m_sharing || it == m_created.constEnd() || it->expiresAt <= nowSeconds()) return std::nullopt;
+    const auto it = m_deposit.created.constFind(presenceId);
+    if (!m_sharing || it == m_deposit.created.constEnd() || it->expiresAt <= nowSeconds()) return std::nullopt;
     const QByteArray playerKey = it->playerKey;
     // 知らせを預けた後で、友だちから外した・ブロックした相手の申し込みは受けない
     const P2pKnownPeer* peer = m_knownPeers ? m_knownPeers->find(playerKey) : nullptr;

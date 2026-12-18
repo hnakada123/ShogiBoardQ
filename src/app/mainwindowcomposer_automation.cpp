@@ -47,14 +47,14 @@ void MainWindowComposer::startAutomationServer(const QString& socketPath, bool r
     ctx.mainWindow = &m_window;
     ctx.board = m_board->gameBoard()->board();
     ctx.shogiView = m_board->shogiView();
-    ctx.branchTree = m_record->branchTree();
-    ctx.activity = &m_activity;
-    ctx.document = m_record->document();
+    ctx.branchTree = m_core->branchTree();
+    ctx.activity = &m_core->activity();
+    ctx.document = m_core->document();
     ctx.analysis = m_analysis->analysisSession();
-    ctx.navState = m_record->navState();
+    ctx.navState = m_core->navState();
     ctx.navigationController = m_record->kifuNavController();
-    ctx.operationPolicy = m_match->operationPolicy();
-    ctx.pendingEditors = &m_pendingEditors;
+    ctx.operationPolicy = m_core->operationPolicy();
+    ctx.pendingEditors = &m_core->pendingEditors();
     ctx.kifuFileController = m_record->kifuFileController();
     ctx.csaStatus = [csa = m_match->csaGame()]() -> std::optional<QJsonObject> {
         if (!csa || csa->gameState() == CsaGameCoordinator::GameState::Idle) return std::nullopt;
@@ -71,6 +71,7 @@ void MainWindowComposer::startAutomationServer(const QString& socketPath, bool r
     };
     ctx.interactions = &server->interactions();
     ctx.selectorRegistry = &server->selectorRegistry();
+    ctx.dockRegistry = m_shell->dockRegistry();
     ctx.menuFavorites = [this]() { return m_shell->menuWindowController()->menuWindow()->favorites(); };
     ctx.availableMenuActions = [this]() { return m_shell->menuWindowController()->menuWindow()->availableActions(); };
     ctx.setMenuFavorites = [this](const QStringList& names) {

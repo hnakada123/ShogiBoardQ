@@ -4,12 +4,12 @@
 /// @file tsumemateengineclient.h
 /// @brief 詰将棋外部エンジン1台との共通クライアント（状態機械・ソフト復旧・プローブ・最短手数検証）
 
+#include "asynctaskrunner.h"
 #include "engineoption.h"
 #include "mateoracle.h"
 #include "threadtypes.h"
 
 #include <QElapsedTimer>
-#include <QFutureWatcher>
 #include <QList>
 #include <QObject>
 #include <QPair>
@@ -136,6 +136,7 @@ public:
     bool isBuiltin() const { return m_config.useBuiltinSolver; }
     bool isReady() const { return m_state == State::Ready; }
     bool isQuerying() const { return m_state == State::Querying; }
+    MateOracle* oracle() const { return m_oracle; }
     const Config& config() const { return m_config; }
     const QString& lastQuerySfen() const { return m_lastQuerySfen; }
     bool lastQueryWasStrict() const { return m_lastQueryWasStrict; }
@@ -180,10 +181,7 @@ private:
     Config m_config;
     MateOracle* m_oracle = nullptr;  ///< 起動・再起動ごとに生成（QObject parent 所有）
     std::shared_ptr<TsumeLocalSolver> m_localSolver;
-    CancelFlag m_localCancel;
-    QFutureWatcher<LocalQueryResult> m_localWatcher;
-    std::uint64_t m_sessionGen = 0;
-    std::uint64_t m_localQueryGen = 0;
+    AsyncTaskRunner<LocalQueryResult> m_localTask;
     State m_state = State::Stopped;
     bool m_lastQueryWasStrict = false;
     bool m_hashDirty = false;

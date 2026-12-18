@@ -292,6 +292,8 @@ set(SRC_COMMON
     src/common/privatefileio.cpp
     src/common/privatefileio.h
     src/common/recentfilelist.h
+    src/common/securememory.cpp
+    src/common/securememory.h
     src/common/systemspec.cpp
     src/common/systemspec.h
     src/common/threadtypes.h
@@ -444,6 +446,7 @@ set(SRC_KIFU
     src/kifu/formats/usitosfenconverter.h
     src/kifu/joseki/aperybookcodec.cpp
     src/kifu/joseki/aperybookcodec.h
+    src/kifu/joseki/cachedontheflybooksource.h
     src/kifu/joseki/enginebookencoding.h
     src/kifu/joseki/josekibook.cpp
     src/kifu/joseki/josekibook.h
@@ -458,6 +461,8 @@ set(SRC_KIFU
     src/kifu/joseki/josekibooksession.h
     src/kifu/joseki/josekibooksource.cpp
     src/kifu/joseki/josekibooksource.h
+    src/kifu/joseki/josekibookundohistory.cpp
+    src/kifu/joseki/josekibookundohistory.h
     src/kifu/joseki/josekibookview.cpp
     src/kifu/joseki/josekibookview.h
     src/kifu/joseki/josekiimport.cpp
@@ -482,6 +487,10 @@ set(SRC_KIFU
     src/kifu/joseki/yaneuraoubinbookcodec.h
     src/kifu/joseki/yaneuraoubookcodec.cpp
     src/kifu/joseki/yaneuraoubookcodec.h
+    src/kifu/joseki/yaneuraoubookonthefly.cpp
+    src/kifu/joseki/yaneuraoubookonthefly.h
+    src/kifu/joseki/yaneuraoubookparser.cpp
+    src/kifu/joseki/yaneuraoubookparser.h
     src/kifu/model/gameinfo.cpp
     src/kifu/model/gameinfo.h
     src/kifu/model/gameinfokeys.h
@@ -548,7 +557,6 @@ set(SRC_ENGINE
     src/engine/matchtimesource.h
     src/engine/mateoracle.cpp
     src/engine/mateoracle.h
-    src/engine/matequeryloop.cpp
     src/engine/matequeryloop.h
     src/engine/thinkinginfoformatter.cpp
     src/engine/thinkinginfoformatter.h
@@ -689,6 +697,9 @@ set(SRC_TSUME_PLAY
 set(SRC_TSUME_GEN
     src/tsume/gen/tsumecollectionwriter.cpp
     src/tsume/gen/tsumecollectionwriter.h
+    src/tsume/gen/retrogradefrontier.cpp
+    src/tsume/gen/retrogradefrontier.h
+    src/tsume/gen/retrogradevisitedset.h
     src/tsume/gen/tsumediversityregistry.cpp
     src/tsume/gen/tsumediversityregistry.h
     src/tsume/gen/tsumeeditboard.cpp
@@ -710,6 +721,8 @@ set(SRC_TSUME_GEN
     src/tsume/gen/tsumemutationpatterns.h
     src/tsume/gen/tsumepositionedits.cpp
     src/tsume/gen/tsumepositionedits.h
+    src/tsume/gen/tsumeproblemline.cpp
+    src/tsume/gen/tsumeproblemline.h
     src/tsume/gen/tsumeretrogradebeam.cpp
     src/tsume/gen/tsumeretrogradebeam.h
     src/tsume/gen/tsumeretrogradebeamserializer.cpp
@@ -822,6 +835,8 @@ set(SRC_STYLE
     src/style/movefont.h
     src/style/piecebundledfont.cpp
     src/style/piecebundledfont.h
+    src/style/piececatalogmeta.cpp
+    src/style/piececatalogmeta.h
     src/style/piecegraingenerator.cpp
     src/style/piecegraingenerator.h
     src/style/pieceimageface.cpp
@@ -832,6 +847,8 @@ set(SRC_STYLE
     src/style/pieceimagesource.h
     src/style/piecelettering.cpp
     src/style/piecelettering.h
+    src/style/piecepackrepository.cpp
+    src/style/piecepackrepository.h
     src/style/piecesetgenerator.cpp
     src/style/piecesetgenerator.h
     src/style/piecesetrecipe.cpp
@@ -844,6 +861,8 @@ set(SRC_STYLE
     src/style/piecesurfacepainter.h
     src/style/plaintooltip.cpp
     src/style/plaintooltip.h
+    src/style/safepackstorage.cpp
+    src/style/safepackstorage.h
     src/style/screenshotservice.cpp
     src/style/screenshotservice.h
     src/style/tablestyles.h
@@ -895,6 +914,8 @@ set(SRC_WIDGETS
     src/widgets/boardicon.h
     src/widgets/collapsiblegroupbox.cpp
     src/widgets/collapsiblegroupbox.h
+    src/widgets/colorswatchbutton.cpp
+    src/widgets/colorswatchbutton.h
     src/widgets/columnwidthmemory.cpp
     src/widgets/columnwidthmemory.h
     src/widgets/countspinbox.cpp
@@ -942,6 +963,8 @@ set(SRC_WIDGETS
     src/widgets/recentfilesmenu.h
     src/widgets/settingsformbinding.cpp
     src/widgets/settingsformbinding.h
+    src/widgets/sliderspinbox.cpp
+    src/widgets/sliderspinbox.h
     src/widgets/soundequalizerbox.cpp
     src/widgets/soundequalizerbox.h
     src/widgets/stepbuttons.cpp
@@ -1127,12 +1150,18 @@ set(SRC_DIALOGS
     src/dialogs/match/playersetupwidget.h
     src/dialogs/match/startgamedialog.cpp
     src/dialogs/match/startgamedialog.h
+    src/dialogs/settings/appearancedetailstab.cpp
+    src/dialogs/settings/appearancedetailstab.h
+    src/dialogs/settings/appearancepiecetab.cpp
+    src/dialogs/settings/appearancepiecetab.h
     src/dialogs/settings/boardappearancedialog.cpp
     src/dialogs/settings/boardappearancedialog.h
     src/dialogs/settings/boardappearancepreview.cpp
     src/dialogs/settings/boardappearancepreview.h
     src/dialogs/settings/boardappearancesamples.cpp
     src/dialogs/settings/boardappearancesamples.h
+    src/dialogs/settings/boardpreviewpane.cpp
+    src/dialogs/settings/boardpreviewpane.h
     src/dialogs/settings/byoyomisoundsettingsdialog.cpp
     src/dialogs/settings/byoyomisoundsettingsdialog.h
     src/dialogs/settings/custompiecemetadatadialog.cpp
@@ -1141,8 +1170,12 @@ set(SRC_DIALOGS
     src/dialogs/settings/evaluationchartsettingsdialog.h
     src/dialogs/settings/fontsettingsdialog.cpp
     src/dialogs/settings/fontsettingsdialog.h
+    src/dialogs/settings/piececreatorbasictab.cpp
+    src/dialogs/settings/piececreatorbasictab.h
     src/dialogs/settings/piececreatordialog.cpp
     src/dialogs/settings/piececreatordialog.h
+    src/dialogs/settings/piececreatorsurfacetab.cpp
+    src/dialogs/settings/piececreatorsurfacetab.h
     src/dialogs/settings/pieceimagepanel.cpp
     src/dialogs/settings/pieceimagepanel.h
     src/dialogs/settings/pieceimageplacementview.cpp
@@ -1201,8 +1234,6 @@ set(SRC_UI
     src/ui/controllers/considerationuicontroller.h
     src/ui/controllers/csagameuicontroller.cpp
     src/ui/controllers/csagameuicontroller.h
-    src/ui/controllers/debugscreenshotshortcut.cpp
-    src/ui/controllers/debugscreenshotshortcut.h
     src/ui/controllers/dialoglauncher.cpp
     src/ui/controllers/dialoglauncher.h
     src/ui/controllers/imageexportcontroller.cpp
@@ -1233,8 +1264,6 @@ set(SRC_UI
     src/ui/controllers/languagecontroller.h
     src/ui/controllers/localgameuicontroller.cpp
     src/ui/controllers/localgameuicontroller.h
-    src/ui/controllers/mainwindowactions.cpp
-    src/ui/controllers/mainwindowactions.h
     src/ui/controllers/mainwindowappearancecontroller.cpp
     src/ui/controllers/mainwindowappearancecontroller.h
     src/ui/controllers/matchcommandcontroller.cpp
@@ -1250,12 +1279,8 @@ set(SRC_UI
     src/ui/controllers/sessionresetcoordinator.h
     src/ui/controllers/settingsresetcontroller.cpp
     src/ui/controllers/settingsresetcontroller.h
-    src/ui/controllers/tsumesearchuicontroller.cpp
-    src/ui/controllers/tsumesearchuicontroller.h
     src/ui/controllers/uisettingsmigrator.cpp
     src/ui/controllers/uisettingsmigrator.h
-    src/ui/controllers/usicommandcontroller.cpp
-    src/ui/controllers/usicommandcontroller.h
     src/ui/docks/docklayoutmanager.cpp
     src/ui/docks/docklayoutmanager.h
     src/ui/docks/dockregistry.cpp
@@ -1265,6 +1290,8 @@ set(SRC_UI
     src/ui/docks/floatingdockwidget.cpp
     src/ui/docks/floatingdockwidget.h
     src/ui/policy/appcapabilities.h
+    src/ui/policy/mainwindowactionpolicy.cpp
+    src/ui/policy/mainwindowactionpolicy.h
     src/ui/policy/operationpolicy.cpp
     src/ui/policy/operationpolicy.h
     src/ui/policy/uistatepolicymanager.cpp
@@ -1339,6 +1366,8 @@ set(SRC_APP
     src/app/mainwindowcomposer_automation.cpp
     src/app/modules/analysismodule.cpp
     src/app/modules/analysismodule.h
+    src/app/modules/appcoreservices.cpp
+    src/app/modules/appcoreservices.h
     src/app/modules/boardmodule.cpp
     src/app/modules/boardmodule.h
     src/app/modules/josekimodule.cpp
@@ -1365,6 +1394,9 @@ set(SRC_CLI
     src/cli/clicommands_tsume.cpp
     src/cli/clicommandspecs.cpp
     src/cli/clicommandspecs.h
+    src/cli/clicontrolprotocol.cpp
+    src/cli/clicontrolprotocol.h
+    src/cli/clieventstream.h
     src/cli/clioutput.cpp
     src/cli/clioutput.h
     src/cli/clistopwatcher.cpp

@@ -243,6 +243,41 @@ private slots:
         QCOMPARE(sink.records.size(), 0);
         QCOMPARE(sink.undoneCount, 2);
         QCOMPARE(board.board()->position().toSfen(board.board()->currentPlayer(), 1), SfenUtils::hirateSfen());
+        QVERIFY(driver.usiPosition().has_value());
+        QCOMPARE(driver.usiPosition()->moves(), QStringList());
+        QCOMPARE(driver.checkSennichite(), SennichiteDetector::Result::None);
+    }
+
+    /// インクリメンタル保持している UsiPosition と千日手履歴が commit / undo を通じて RecordLine と完全一致する
+    void incrementalUsiPositionAndSennichiteTrackMoves()
+    {
+        GameBoard board;
+        LiveMatchDriver driver({&board, nullptr, nullptr, this});
+
+        LiveMatchDriver::StartParams start;
+        start.initialRecord.startSfen = SfenUtils::hirateSfen();
+        driver.beginMatch(start);
+
+        const QStringList cycle = {
+            QStringLiteral("2h3h"), QStringLiteral("8b7b"),
+            QStringLiteral("3h2h"), QStringLiteral("7b8b"),
+        };
+        for (int rep = 0; rep < 3; ++rep) {
+            for (const QString& token : cycle) {
+                const auto mv = UsiMove::parse(token);
+                QVERIFY(mv.has_value());
+                const auto entry = board.applyMove(*mv, driver.lastMoveDestination());
+                QVERIFY(entry && driver.commitLocalMove(*entry));
+                QCOMPARE(driver.usiPosition(), driver.record().usiPosition(driver.currentPly()));
+            }
+        }
+        // 3 サイクル（12 手）で開始局面が 4 回目 → 通常千日手
+        QCOMPARE(driver.checkSennichite(), SennichiteDetector::Result::Draw);
+
+        // 1 手戻すと千日手解消、UsiPosition も一致
+        QVERIFY(driver.undoPlies(1));
+        QCOMPARE(driver.usiPosition(), driver.record().usiPosition(driver.currentPly()));
+        QCOMPARE(driver.checkSennichite(), SennichiteDetector::Result::None);
     }
 };
 

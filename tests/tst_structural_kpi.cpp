@@ -632,7 +632,7 @@ private slots:
     void longFunctionMonitor()
     {
         constexpr int kFunctionLengthWarning = 100;
-        constexpr int kMaxLongFunctionsOver100 = 14; // 実測値: 14 (2026-12-10、ブレース深さ追跡・フリー関数含む)
+        constexpr int kMaxLongFunctionsOver100 = 11; // 実測値: 11 (2026-12-18、KifuAnalysisHelpDialog 等分割で 12 -> 11 へ削減)
 
         const QString sourceDir = QStringLiteral(SOURCE_DIR);
         const QString srcPath = sourceDir + QStringLiteral("/src");

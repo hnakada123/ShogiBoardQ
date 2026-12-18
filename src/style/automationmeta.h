@@ -8,6 +8,7 @@
 /// アクセス制御・公開メニュー・アクション紐付け・省略前全文・分岐ツリー識別を宣言するための共通ヘッダ。
 
 #include <QObject>
+#include <QPointer>
 #include <QString>
 #include <QVariant>
 
@@ -22,10 +23,19 @@ enum class Access {
     Forbidden = 2,  ///< 完全禁止（読み取り・書き込みともに不可。任意ファイル指定・エンジンコマンド・実行ファイル登録など）
 };
 
+/// QAction の自動化 API からの実行可否（未設定は既定で Denied）
+enum class ActionAccess {
+    Denied = 0,         ///< 実行不可（既定）
+    Allowed = 1,        ///< 実行可
+    P2pDocsLabOnly = 2, ///< 撮影用ビルド＋明示環境変数のときのみ実行可
+};
+
 namespace detail {
 inline constexpr char kAccessProp[] = "_sbqAutomationAccess";
+inline constexpr char kActionAccessProp[] = "_sbqAutomationActionAccess";
 inline constexpr char kMenuExposedProp[] = "_sbqAutomationMenu";
 inline constexpr char kActionNameProp[] = "_sbqAutomationAction";
+inline constexpr char kBoundActionProp[] = "_sbqAutomationBoundAction";
 inline constexpr char kFullTextProp[] = "_sbqAutomationFullText";
 inline constexpr char kBranchTreeViewProp[] = "_sbqAutomationBranchTree";
 } // namespace detail
@@ -62,6 +72,32 @@ inline bool hasAccessInAncestors(const WidgetT* widget, Access target)
     return false;
 }
 
+/// QAction の自動化実行可否を設定する
+inline void setActionAccess(QObject* action, ActionAccess access)
+{
+    if (!action) return;
+    action->setProperty(detail::kActionAccessProp, static_cast<int>(access));
+}
+
+/// QAction の自動化実行を許可する
+inline void allowAction(QObject* action)
+{
+    setActionAccess(action, ActionAccess::Allowed);
+}
+
+/// QAction の自動化実行可否を取得する（未設定は ActionAccess::Denied）
+inline ActionAccess actionAccess(const QObject* action)
+{
+    if (!action) return ActionAccess::Denied;
+    const QVariant value = action->property(detail::kActionAccessProp);
+    if (!value.isValid()) return ActionAccess::Denied;
+    switch (value.toInt()) {
+    case static_cast<int>(ActionAccess::Allowed): return ActionAccess::Allowed;
+    case static_cast<int>(ActionAccess::P2pDocsLabOnly): return ActionAccess::P2pDocsLabOnly;
+    default: return ActionAccess::Denied;
+    }
+}
+
 /// 動的メニューを自動化 API へ明示公開する
 inline void exposeMenu(QObject* menu)
 {
@@ -73,6 +109,23 @@ inline void exposeMenu(QObject* menu)
 inline bool isMenuExposed(const QObject* object)
 {
     return object && object->property(detail::kMenuExposedProp).toBool();
+}
+
+/// メニューウィンドウのボタン等に、対応する QAction とその objectName を紐付ける
+inline void bindAction(QObject* object, QObject* action)
+{
+    if (!object) return;
+    object->setProperty(detail::kBoundActionProp, QVariant::fromValue(QPointer<QObject>(action)));
+    object->setProperty(detail::kActionNameProp, action ? action->objectName() : QString());
+}
+
+/// 紐付けられた QAction（QObject として返す。未設定または破棄済みなら nullptr）
+inline QObject* boundAction(const QObject* object)
+{
+    if (!object) return nullptr;
+    const QVariant value = object->property(detail::kBoundActionProp);
+    if (!value.isValid()) return nullptr;
+    return value.value<QPointer<QObject>>().data();
 }
 
 /// メニューウィンドウのボタン等に、対応する QAction の objectName を紐付ける

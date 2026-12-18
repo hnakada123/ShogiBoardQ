@@ -4,11 +4,13 @@
 #include "boardappearancesamples.h"
 
 #include "boardsurfacepainter.h"
+#include "colorswatchbutton.h"
 #include "pieceimageprovider.h"
 #include "piecepainter.h"
 
 #include <QApplication>
 #include <QCoreApplication>
+#include <QEvent>
 #include <QListWidget>
 #include <QPainter>
 #include <QPixmap>
@@ -34,6 +36,34 @@ QPixmap blankSample()
     image.fill(Qt::transparent);
     return image;
 }
+class ResponsiveGridFilter final : public QObject
+{
+public:
+    explicit ResponsiveGridFilter(QListWidget* list)
+        : QObject(list)
+        , m_list(list)
+    {
+    }
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        if (m_list && (event->type() == QEvent::Resize || event->type() == QEvent::FontChange)) {
+            if (auto* viewport = qobject_cast<QWidget*>(watched)) {
+                // 言語に依存しないセル最小幅（既定サイズでは 164px、文字拡大時は行高に比例して広げる）
+                const int cellWidth = qMax(164, m_list->fontMetrics().height() * 8 + 32);
+                const int columns = qMax(1, viewport->width() / cellWidth);
+                const int cellHeight = m_list->iconSize().height() + m_list->fontMetrics().lineSpacing() * 2 + 24;
+                m_list->setGridSize(QSize(viewport->width() / columns - 2 * m_list->spacing(), cellHeight));
+            }
+        }
+        return QObject::eventFilter(watched, event);
+    }
+
+private:
+    QListWidget* m_list = nullptr;
+};
+
 } // namespace
 
 QListWidget* createGallery(QWidget* parent, const QString& objectName)
@@ -56,6 +86,12 @@ QListWidget* createGallery(QWidget* parent, const QString& objectName)
         "QListWidget::item:selected { border: 2px solid palette(highlight); background: palette(alternate-base); color: palette(text); }"
         "QListWidget::item:hover { border-color: palette(highlight); }"));
     return list;
+}
+
+void installResponsiveGrid(QListWidget* list)
+{
+    if (!list || !list->viewport()) return;
+    list->viewport()->installEventFilter(new ResponsiveGridFilter(list));
 }
 
 QIcon placeholder()
@@ -152,17 +188,7 @@ QIcon paletteSample(const BoardColors& colors, const QString& style, const Board
 
 QIcon colorSwatch(const QColor& color, const QColor& frame)
 {
-    QPixmap swatch(36, 22);
-    swatch.fill(Qt::white);
-    QPainter painter(&swatch);
-    for (int y = 0; y < swatch.height(); y += 6)
-        for (int x = 0; x < swatch.width(); x += 6)
-            if ((x / 6 + y / 6) % 2 == 0) painter.fillRect(x, y, 6, 6, QColor(210, 210, 210));
-    painter.fillRect(swatch.rect(), color);
-    painter.setPen(frame);
-    painter.drawRect(swatch.rect().adjusted(0, 0, -1, -1));
-    painter.end();
-    return QIcon(swatch);
+    return ColorSwatchButton::renderSwatch(color, frame, QSize(36, 22));
 }
 
 LazySampleDelegate::LazySampleDelegate(Render render, QObject* parent)

@@ -394,11 +394,25 @@ private slots:
         QVERIFY(!PeerIpc::parse(json(R"({"protocolVersion":6,"processGeneration":"3","requestId":"17",)"
                                      R"("error":{"code":"c","message":"m","extra":"e"}})")));
         QVERIFY(!PeerIpc::parse(json(R"([1,2])")));
-        // 重複キーは外枠・ネストともに厳格に拒否する
+        // 重複キーは外枠・ネスト・エスケープ・サロゲートペア混在ともに厳格に拒否する
         QVERIFY(!PeerIpc::parse(json(R"({"protocolVersion":6,"protocolVersion":6,"processGeneration":"3","requestId":"17","result":{}})")));
         QVERIFY(!PeerIpc::parse(json(R"({"protocolVersion":6,"processGeneration":"3","requestId":"17","result":{"a":1,"a":2}})")));
         QVERIFY(!PeerIpc::parse(json(R"({"protocolVersion":6,"processGeneration":"3","requestId":"17","result":{"a\u0062":1,"ab":2}})")));
-        QVERIFY(PeerIpc::parse(json(R"({"protocolVersion":6,"processGeneration":"3","requestId":"17","result":{"a":{"k":1},"b":{"k":2}}})")));
+        QVERIFY(!PeerIpc::parse(json(R"({"protocolVersion":6,"processGeneration":"3","requestId":"17","result":{"a\/b":1,"a/b":2}})")));
+        QVERIFY(!PeerIpc::parse(QByteArray("{\"protocolVersion\":6,\"processGeneration\":\"3\",\"requestId\":\"17\",\"result\":{\"\\\"\":1,\"\\u0022\":2}}")));
+        QVERIFY(!PeerIpc::parse(QByteArray("{\"protocolVersion\":6,\"processGeneration\":\"3\",\"requestId\":\"17\",\"result\":{\"\xE3\x81\x82\\u0062\":1,\"\xE3\x81\x82" "b\":2}}")));
+        QVERIFY(!PeerIpc::parse(QByteArray("{\"protocolVersion\":6,\"processGeneration\":\"3\",\"requestId\":\"17\",\"result\":{\"\\uD83D\\uDE00\":1,\"\xF0\x9F\x98\x80\":2}}")));
+        QVERIFY(!PeerIpc::parse(json(R"({"protocolVersion":6,"processGeneration":"3","requestId":"17","result":{"a":[{"k":1,"k":2}]}})")));
+        QVERIFY(PeerIpc::parse(QByteArray("{\"protocolVersion\":6,\"processGeneration\":\"3\",\"requestId\":\"17\",\"result\":{\"a\":{\"k\":1},\"b\":{\"k\":2},\"s\":\"{\\\"k\\\":1,\\\"k\\\":2}\"}}")));
+        // CborValue の std::variant 異型アクセサが安全に既定値を返すこと
+        const CborValue num = CborValue::uint(42);
+        QCOMPARE(num.toUInt(), quint64(42));
+        QVERIFY(num.data().isEmpty());
+        QVERIFY(num.items().empty());
+        const CborValue txt = CborValue::text("hello");
+        QCOMPARE(txt.toUInt(), quint64(0));
+        QCOMPARE(txt.toText(), QStringLiteral("hello"));
+        QVERIFY(txt.items().empty());
         QCOMPARE(PeerIpc::parseU64(QJsonValue(QStringLiteral("18446744073709551615"))), std::optional<quint64>(~0ULL));
         QVERIFY(!PeerIpc::parseU64(QJsonValue(QStringLiteral("18446744073709551616"))));
 

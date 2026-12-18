@@ -22,6 +22,7 @@
  */
 class PieceImageProvider : public QObject
 {
+    Q_OBJECT
 public:
     static PieceImageProvider& instance();
 
@@ -40,7 +41,7 @@ private:
         std::array<bool, 32> flippedLoaded{};
     };
 
-    PieceImageProvider() = default;
+    PieceImageProvider();
     mutable quint64 m_catalogGeneration = 0;
     mutable QHash<QString, QIcon> m_icons;
     mutable QHash<QString, StyleIcons> m_styleCache;

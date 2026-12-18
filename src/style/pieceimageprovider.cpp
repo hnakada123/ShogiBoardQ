@@ -3,7 +3,10 @@
 
 #include "pieceimageprovider.h"
 #include "boardappearance.h"
+#include "piececatalogmeta.h"
+#include "piecepackrepository.h"
 #include "piecestylecatalog.h"
+#include "safepackstorage.h"
 
 #include <QCoreApplication>
 #include <QIconEngine>
@@ -13,21 +16,6 @@
 #include <QtMath>
 
 namespace {
-
-bool hasVisiblePixels(const QImage& image)
-{
-    if (image.isNull()) return false;
-    const bool directArgb = (image.format() == QImage::Format_ARGB32
-                             || image.format() == QImage::Format_ARGB32_Premultiplied);
-    const QImage argb = directArgb ? image : image.convertToFormat(QImage::Format_ARGB32_Premultiplied);
-    for (int y = 0; y < argb.height(); ++y) {
-        const auto* line = reinterpret_cast<const QRgb*>(argb.constScanLine(y));
-        for (int x = 0; x < argb.width(); ++x) {
-            if (qAlpha(line[x]) > 0) return true;
-        }
-    }
-    return false;
-}
 
 /// 先手用アイコンを任意サイズ・高 DPI でも劣化させずに 180° 回転描画する QIconEngine
 class RotatedIconEngine final : public QIconEngine
@@ -87,6 +75,12 @@ private:
 
 } // namespace
 
+PieceImageProvider::PieceImageProvider()
+{
+    connect(&PiecePackRepository::instance(), &PiecePackRepository::packsInvalidated,
+            this, &PieceImageProvider::clearCache);
+}
+
 PieceImageProvider& PieceImageProvider::instance()
 {
     // SVGアイコンのキャッシュはGUI基盤より先に破棄する。
@@ -141,12 +135,8 @@ QIcon PieceImageProvider::iconForStyle(Piece piece, const QString& currentStyle,
     auto& iconSlots = flipped ? bucket->flipped : bucket->normal;
     if (loaded[pieceIdx]) return iconSlots[pieceIdx];
 
-    // 画像のファイル名（PieceKind の順。玉は先手が「王」、後手が「玉」）
-    static constexpr const char* kNames[kPieceKindCount] = {
-        "fu", "kyou", "kei", "gin", "kin", "kaku", "hi", "ou",
-        "to", "narikyou", "narikei", "narigin", "uma", "ryuu"};
-    const PieceKind kind = pieceKind(piece);
-    const char* name = (kind == PieceKind::King && isWhitePiece(piece)) ? "gyoku" : kNames[static_cast<int>(kind)];
+    const char* name = PieceCatalogMeta::idForPiece(piece);
+    if (!name) return {};
 
     const bool gote = (isBlackPiece(piece) == flipped);
     const PieceStyleCatalog::ResolvedPiece resolved =
@@ -164,9 +154,8 @@ QIcon PieceImageProvider::iconForStyle(Piece piece, const QString& currentStyle,
         // 外部ファイルの破損等で描画できない場合は標準の駒へ安全にフォールバックする。
         if (!resolved.filePath.startsWith(QLatin1String(":/"))) {
             const QPixmap probe = baseIcon.pixmap(45, 45);
-            if (probe.isNull() || !hasVisiblePixels(probe.toImage())) {
-                const QString side = gote ? QStringLiteral("Gote_") : QStringLiteral("Sente_");
-                const QString fallbackPath = QStringLiteral(":/pieces/") + side + QLatin1String(name) + QStringLiteral("45.svg");
+            if (probe.isNull() || !SafePackStorage::hasVisiblePixels(probe.toImage())) {
+                const QString fallbackPath = PieceCatalogMeta::standardResourcePath(QString::fromLatin1(name), gote);
                 auto fallbackIt = m_icons.constFind(fallbackPath);
                 if (fallbackIt != m_icons.constEnd()) {
                     result = fallbackIt.value();

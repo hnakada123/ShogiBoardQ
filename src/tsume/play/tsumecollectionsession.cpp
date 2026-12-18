@@ -16,11 +16,19 @@ bool TsumeCollectionSession::isMateEngine(const EngineEntry& engine)
 }
 
 TsumeCollectionSession::TsumeCollectionSession(QObject* parent)
+    : TsumeCollectionSession(nullptr, parent)
+{
+}
+
+TsumeCollectionSession::TsumeCollectionSession(TsumeAnalysisService* sharedService, QObject* parent)
     : QObject(parent)
     , m_repository(std::make_unique<TsumeProgressRepository>())
     , m_cache(std::make_unique<TsumeEvaluationCache>())
+    , m_ownedService(sharedService ? nullptr : new TsumeAnalysisService(this))
+    , m_service(sharedService ? sharedService : m_ownedService)
 {
     if (m_repository->open()) m_cache->open();
+    if (m_service) m_service->configure(m_enginePath, m_cache.get());
     m_evaluationTimer.setSingleShot(true);
     connect(&m_evaluationTimer, &QTimer::timeout, this, &TsumeCollectionSession::evaluateNext);
     connect(m_repository.get(), &TsumeProgressRepository::progressChanged,
@@ -29,13 +37,9 @@ TsumeCollectionSession::TsumeCollectionSession(QObject* parent)
             this, &TsumeCollectionSession::onRepositoryProgressReset);
 }
 
-TsumeCollectionSession::~TsumeCollectionSession() = default;
-
-void TsumeCollectionSession::setSharedService(TsumeAnalysisService* sharedService)
+TsumeCollectionSession::~TsumeCollectionSession()
 {
     cancelEvaluation();
-    m_slot.setSharedService(sharedService);
-    m_slot.configure(m_enginePath, m_cache.get());
 }
 
 // ============================================================
@@ -154,7 +158,7 @@ void TsumeCollectionSession::setEngine(const QString& enginePath)
 {
     cancelEvaluation();
     m_enginePath = enginePath;
-    m_slot.configure(enginePath, m_cache.get());
+    if (m_service) m_service->configure(enginePath, m_cache.get());
     m_results.clear();
     emit evaluationChanged();
 }
@@ -172,8 +176,9 @@ void TsumeCollectionSession::evaluate(const QList<int>& indexes)
         missingIds.append(id);
     }
     if (!missingIds.isEmpty()) {
+        const QString engineKey = m_service ? m_service->engineKey() : QString();
         const QHash<QString, TsumeEvaluation> cachedBatch =
-            m_cache->validatedCachedBatch(missingIds, m_slot.engineKey(), usesEngine());
+            m_cache->validatedCachedBatch(missingIds, engineKey, usesEngine());
         for (int index : std::as_const(missingIndexes)) {
             const QString& id = m_ids.at(index);
             if (const auto it = cachedBatch.constFind(id); it != cachedBatch.cend()) {
@@ -203,7 +208,8 @@ void TsumeCollectionSession::reevaluate(const QList<int>& indexes)
             m_queue.append(index);
         }
     }
-    m_cache->removeCachedBatch(idsToRemove, m_slot.engineKey());
+    const QString engineKey = m_service ? m_service->engineKey() : QString();
+    m_cache->removeCachedBatch(idsToRemove, engineKey);
     emit evaluationChanged();
     if (!m_paused && !m_queue.isEmpty()) m_evaluationTimer.start(0);
 }
@@ -211,7 +217,8 @@ void TsumeCollectionSession::reevaluate(const QList<int>& indexes)
 void TsumeCollectionSession::cancelEvaluation()
 {
     m_evaluationTimer.stop();
-    m_slot.cancel();
+    m_handle.cancel();
+    if (m_ownedService) m_ownedService->cancelAll();
     m_pending = -1;
     m_queue.clear();
     m_queuedSet.clear();
@@ -224,7 +231,8 @@ void TsumeCollectionSession::setPaused(bool paused)
     if (paused) {
         // 待ち行列を破棄せず進行中のみ中断して先頭に戻し、再開時に途中から続けられるようにする
         m_evaluationTimer.stop();
-        m_slot.cancel();
+        m_handle.cancel();
+        if (m_ownedService) m_ownedService->cancelAll();
         if (m_pending >= 0) {
             const int prevPending = m_pending;
             if (!m_queuedSet.contains(prevPending)) {
@@ -260,9 +268,15 @@ void TsumeCollectionSession::evaluateNext()
         if (m_results.contains(m_ids.at(index))) continue;
         m_pending = index;
         emit evaluationItemChanged(index);
-        m_slot.evaluate(m_problems.at(index).sfen, m_timeoutMs, TsumeEvaluation::DetailLevel::LengthOnly,
-                        TsumeAnalysisService::Priority::Background,
-                        [this](const TsumeEvaluation& result) { onEvaluated(result); });
+        if (m_service) {
+            m_handle = m_service->submitHandled(
+                m_problems.at(index).sfen, m_timeoutMs, TsumeEvaluation::DetailLevel::LengthOnly,
+                TsumeAnalysisService::Priority::Background,
+                [this](const TsumeEvaluation& result) {
+                    m_handle.detach();
+                    onEvaluated(result);
+                });
+        }
         return;
     }
 }

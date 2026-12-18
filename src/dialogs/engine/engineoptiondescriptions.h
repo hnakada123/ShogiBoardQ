@@ -6,9 +6,8 @@
 
 
 #include <QCoreApplication>
-#include <QString>
-#include <QHash>
 #include <QList>
+#include <QString>
 
 /**
  * @brief エンジンオプションのカテゴリ分類
@@ -28,7 +27,7 @@ enum class EngineOptionCategory {
  *
  * エンジン名に基づいて適切な説明を返す。
  * 対応エンジン: YaneuraOu系、Gikou系、Shidare（旧 Hayanagi 系を含む）。
- *
+ * 翻訳文は呼び出し時に tr() で評価されるため、実行時の言語切替に即時追従する。
  */
 class EngineOptionDescriptions
 {
@@ -54,9 +53,6 @@ public:
     static QList<EngineOptionCategory> allCategories();
 
 private:
-    static void initializeDescriptions();
-    static void initializeCategories();
-
     /// エンジン名がYaneuraOu系かどうかを判定する（大文字小文字を区別しない）
     static bool isYaneuraOuEngine(const QString& engineName);
 
@@ -65,14 +61,6 @@ private:
 
     /// エンジン名がShidare系（旧 Hayanagi 系を含む）かどうかを判定する
     static bool isShidareEngine(const QString& engineName);
-
-    static QHash<QString, QString> s_yaneuraouDescriptions;             ///< YaneuraOu用オプション説明マップ
-    static QHash<QString, EngineOptionCategory> s_yaneuraouCategories;  ///< YaneuraOu用カテゴリマップ
-    static QHash<QString, QString> s_gikouDescriptions;                 ///< Gikou用オプション説明マップ
-    static QHash<QString, EngineOptionCategory> s_gikouCategories;      ///< Gikou用カテゴリマップ
-    static QHash<QString, QString> s_shidareDescriptions;               ///< Shidare用オプション説明マップ
-    static QHash<QString, EngineOptionCategory> s_shidareCategories;    ///< Shidare用カテゴリマップ
-    static bool s_initialized;                                          ///< 初期化済みフラグ
 };
 
 #endif // ENGINEOPTIONDESCRIPTIONS_H

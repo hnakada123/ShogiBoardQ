@@ -3,7 +3,7 @@
 
 #include "aperybookcodec.h"
 
-#include "boundedcache.h"
+#include "cachedontheflybooksource.h"
 #include "enginebookencoding.h"
 #include "josekibookio.h"
 #include "logcategories.h"
@@ -13,8 +13,6 @@
 
 #include <QCoreApplication>
 #include <QFile>
-#include <QMutex>
-#include <QMutexLocker>
 #include <QSet>
 
 #include <algorithm>
@@ -97,13 +95,12 @@ bool validateAperyRecord(const unsigned char *rec, bool hasPrev, std::uint64_t &
     return true;
 }
 
-class AperyBinBookSource final : public JosekiBookSource
+class AperyBinBookSource final : public CachedOnTheFlyBookSource<std::uint64_t, QList<JosekiMove>>
 {
 public:
     AperyBinBookSource(std::unique_ptr<QFile> file, qint64 entryCount)
-        : m_file(std::move(file))
+        : CachedOnTheFlyBookSource(std::move(file))
         , m_entryCount(entryCount)
-        , m_cache(JosekiBookLimits::kOnTheFlyCacheCapacity)
     {
     }
 
@@ -154,20 +151,19 @@ public:
 private:
     QList<JosekiMove> lookupByKey(std::uint64_t key) const
     {
-        if (m_entryCount <= 0 || !m_file) return {};
+        if (m_entryCount <= 0) return {};
+        return lookupCached(key);
+    }
 
-        QMutexLocker locker(&m_mutex);
-        if (const QList<JosekiMove> *cached = m_cache.find(key)) {
-            return *cached;
-        }
-
+    QList<JosekiMove> loadEntryLocked(QFile &file, const std::uint64_t &key) const override
+    {
         // lower_bound 二分探索（昇順の 64bit Zobrist キーで最初に key 以上になる位置）
         qint64 lo = 0;
         qint64 hi = m_entryCount;
         std::array<unsigned char, kAperyEntrySize> buf{};
         while (lo < hi) {
             const qint64 mid = lo + (hi - lo) / 2;
-            if (!JosekiRegularFile::readExactAt(*m_file, mid * kAperyEntrySize,
+            if (!JosekiRegularFile::readExactAt(file, mid * kAperyEntrySize,
                                                 reinterpret_cast<char *>(buf.data()), 8)) {
                 return {};
             }
@@ -184,7 +180,7 @@ private:
             qint64 scanned = 0;
             while (idx < m_entryCount && moves.size() < kMaxMovesPerKey && scanned < kMaxScanEntriesPerKey) {
                 const qint64 count = std::min({kBatch, m_entryCount - idx, kMaxScanEntriesPerKey - scanned});
-                if (!JosekiRegularFile::readExactAt(*m_file, idx * kAperyEntrySize,
+                if (!JosekiRegularFile::readExactAt(file, idx * kAperyEntrySize,
                                                     reinterpret_cast<char *>(batch.data()),
                                                     count * kAperyEntrySize)) {
                     break;
@@ -217,14 +213,10 @@ private:
             }
         }
 
-        m_cache.put(key, moves);
         return moves;
     }
 
-    mutable QMutex m_mutex;
-    mutable std::unique_ptr<QFile> m_file;
     qint64 m_entryCount = 0;
-    mutable BoundedCache<std::uint64_t, QList<JosekiMove>, CacheEvictionPolicy::Lru> m_cache;
 };
 
 } // namespace

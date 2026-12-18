@@ -4,7 +4,6 @@
 /// @file boardchromewidget.h
 /// @brief 盤の周りの対局者カード（名前・時計・手番の札）と編集用ボタンを表示するウィジェットの定義
 
-#include <QColor>
 #include <QRect>
 #include <QRegion>
 #include <QSize>

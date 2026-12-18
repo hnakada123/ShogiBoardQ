@@ -157,14 +157,14 @@ std::shared_ptr<P2p::SecureBytes> P2pIdentityCodec::decryptFileWithSecret(const 
     // 合言葉なしの形は上で読んだ（ここに来るのは形の合わないファイル）
     if (scheme == 0) return fail(Failure::CorruptFile);
 
-    P2p::CborReader r(*value, "SBQ-IDENTITY", 8);
-    r.uint(2, 1);
-    const quint64 opsLimit = r.uint(3, 0xFFFFFFFFULL);
-    const quint64 memLimit = r.uint(4, 0xFFFFFFFFFFFFULL);
-    const QByteArray salt = r.bytes(5, kSaltSize);
-    const QByteArray nonce = r.bytes(6, kNonceSize);
-    const QByteArray box = r.bytes(7, kBoxSize);
-    if (!r.ok()) return fail(Failure::CorruptFile);
+    P2p::CborCursor c(*value, "SBQ-IDENTITY", 8);
+    const quint64 storedScheme = c.nextUInt(1);
+    const quint64 opsLimit = c.nextUInt(0xFFFFFFFFULL);
+    const quint64 memLimit = c.nextUInt(0xFFFFFFFFFFFFULL);
+    const QByteArray salt = c.nextBytes(kSaltSize);
+    const QByteArray nonce = c.nextBytes(kNonceSize);
+    const QByteArray box = c.nextBytes(kBoxSize);
+    if (!c.ok() || storedScheme != 1) return fail(Failure::CorruptFile);
     // 範囲外のパラメータは、鍵の導出を始める前に断る
     if (opsLimit < kMinOpsLimit || opsLimit > kMaxOpsLimit || memLimit < kMinMemLimitBytes
         || memLimit > kMaxMemLimitBytes) {

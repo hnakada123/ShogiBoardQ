@@ -92,8 +92,8 @@ void SfenCollectionDialog::buildUi()
     m_fileLabel->setObjectName(QStringLiteral("collectionFileLabel"));
     m_fileLabel->setWordWrap(true);
     m_fileLabel->setTextFormat(Qt::PlainText);
-    m_fileLabel->setStyleSheet(QStringLiteral(
-        "QLabel { color: #555; padding: 4px; }"));
+    AppTheme::setRole(m_fileLabel, AppTheme::Role::MutedText);
+    m_fileLabel->setMargin(4);
     fileLayout->addWidget(m_fileLabel, 1);
 
     mainLayout->addLayout(fileLayout);

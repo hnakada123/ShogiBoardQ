@@ -200,10 +200,10 @@ const P2pIdentityStore::Info& P2pIdentityStore::cachedInfo() const
     if (const std::optional<QByteArray> raw = P2pOwnerFile::readRegularOwnerFile(infoPath(), 256)) {
         const std::optional<P2p::CborValue> value = P2p::Cbor::decode(*raw);
         if (value) {
-            P2p::CborReader r(*value, "SBQ-IDENTITY-INFO", 4);
-            const quint64 storedMethod = r.uint(2, 3);
-            const QByteArray storedKey = r.bytes(3, P2p::kPublicKeySize);
-            if (r.ok() && storedMethod != 0) {
+            P2p::CborCursor c(*value, "SBQ-IDENTITY-INFO", 4);
+            const quint64 storedMethod = c.nextUInt(3);
+            const QByteArray storedKey = c.nextBytes(P2p::kPublicKeySize);
+            if (c.ok() && storedMethod != 0) {
                 info.method = static_cast<Method>(storedMethod);
                 info.publicKey = storedKey;
             }

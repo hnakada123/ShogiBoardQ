@@ -120,7 +120,7 @@ void MenuButtonWidget::setupUi()
     m_mainLayout->setContentsMargins(2, 2, 2, 2);
 
     m_mainButton = new QPushButton(this);
-    AutomationMeta::bindActionName(m_mainButton, actionName());
+    AutomationMeta::bindAction(m_mainButton, m_action);
     m_mainButton->setFlat(true);
     AppTheme::setRole(m_mainButton, AppTheme::Role::MenuMain);
     m_mainButton->installEventFilter(this);

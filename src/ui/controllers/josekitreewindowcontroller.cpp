@@ -82,90 +82,63 @@ JosekiTreeWindowController::JosekiTreeWindowController(const Deps &deps, QObject
     m_previewBoard->setFlipped(JosekiSettings::josekiTreePreviewFlipped());
     m_window->setPreviewWidget(m_previewBoard);
 
-    m_builder = std::make_unique<JosekiTreeBuildCoordinator>(
-        JosekiTreeBuildCoordinator::Deps{m_deps.book, m_deps.josekiDisplay, &m_kifuBridge, m_window});
+    m_builder = std::make_unique<JosekiTreeBuildCoordinator>(JosekiTreeBuildCoordinator::Deps{
+        m_deps.book, m_deps.josekiDisplay, &m_kifuBridge, m_window,
+        [this]() { return isDockActive(); }});
 
-    connect(m_builder.get(), &JosekiTreeBuildCoordinator::buildingChanged,
-            this, &JosekiTreeWindowController::onBuildingChanged);
-    connect(m_builder.get(), &JosekiTreeBuildCoordinator::clearCollapsedStateRequested,
-            this, &JosekiTreeWindowController::onClearCollapsedStateRequested);
-    connect(m_builder.get(), &JosekiTreeBuildCoordinator::resetSelectionKeyRequested,
-            this, &JosekiTreeWindowController::onResetSelectionKeyRequested);
-    connect(m_builder.get(), &JosekiTreeBuildCoordinator::breadcrumbsReady,
-            this, &JosekiTreeWindowController::onBreadcrumbsReady);
-    connect(m_builder.get(), &JosekiTreeBuildCoordinator::navigationStateChanged,
-            this, &JosekiTreeWindowController::onNavigationStateChanged);
-    connect(m_builder.get(), &JosekiTreeBuildCoordinator::pinnedStateChanged,
-            this, &JosekiTreeWindowController::onPinnedStateChanged);
-    connect(m_builder.get(), &JosekiTreeBuildCoordinator::emptyStateReady,
-            this, &JosekiTreeWindowController::onEmptyStateReady);
-    connect(m_builder.get(), &JosekiTreeBuildCoordinator::snapshotReady,
-            this, &JosekiTreeWindowController::onSnapshotReady);
+    connectSignals();
+    onUndoAvailabilityChanged();
+}
 
+void JosekiTreeWindowController::connectSignals()
+{
+    JosekiTreeBuildCoordinator *builder = m_builder.get();
     JosekiTreeView *view = m_window->treeView();
-    connect(m_window, &JosekiTreeWindow::filterSettingsChanged,
-            this, &JosekiTreeWindowController::onFilterSettingsChanged);
-    connect(m_window, &JosekiTreeWindow::pinToggled, this, &JosekiTreeWindowController::onPinToggled);
-    connect(m_window, &JosekiTreeWindow::resetExpansionsRequested,
-            this, &JosekiTreeWindowController::onResetExpansionsRequested);
-    connect(m_window, &JosekiTreeWindow::undoRequested,
-            this, &JosekiTreeWindowController::onUndoRequested);
-    connect(m_window, &JosekiTreeWindow::breadcrumbPlyRequested,
-            this, &JosekiTreeWindowController::onBreadcrumbPlyRequested);
-    connect(m_window, &JosekiTreeWindow::navigateFirstRequested,
-            this, &JosekiTreeWindowController::onNavigateFirstRequested);
-    connect(m_window, &JosekiTreeWindow::navigateBack10Requested,
-            this, &JosekiTreeWindowController::onNavigateBack10Requested);
-    connect(m_window, &JosekiTreeWindow::navigatePrevRequested,
-            this, &JosekiTreeWindowController::onNavigatePrevRequested);
-    connect(m_window, &JosekiTreeWindow::navigateNextRequested,
-            this, &JosekiTreeWindowController::onNavigateNextRequested);
-    connect(m_window, &JosekiTreeWindow::navigateFwd10Requested,
-            this, &JosekiTreeWindowController::onNavigateFwd10Requested);
-    connect(m_window, &JosekiTreeWindow::navigateLastRequested,
-            this, &JosekiTreeWindowController::onNavigateLastRequested);
-    connect(m_window, &JosekiTreeWindow::navigatePrevBranchRequested,
-            this, &JosekiTreeWindowController::onNavigatePrevBranchRequested);
-    connect(m_window, &JosekiTreeWindow::navigateNextBranchRequested,
-            this, &JosekiTreeWindowController::onNavigateNextBranchRequested);
-    connect(m_window, &JosekiTreeWindow::navigateToPlyRequested,
-            this, &JosekiTreeWindowController::onNavigateToPlyRequested);
-    connect(m_window, &JosekiTreeWindow::activateSelectedRequested,
-            this, &JosekiTreeWindowController::onActivateSelectedRequested);
-    connect(m_window, &JosekiTreeWindow::previewFlipRequested,
-            m_previewBoard, &ScaledBoardPreviewWidget::toggleFlip);
-    connect(m_window, &JosekiTreeWindow::previewVisibilityChanged,
-            this, &JosekiTreeWindowController::onPreviewVisibilityChanged);
 
+    // Builder -> Window / View（直接接続）
+    connect(builder, &JosekiTreeBuildCoordinator::buildingChanged, m_window, &JosekiTreeWindow::setBuilding);
+    connect(builder, &JosekiTreeBuildCoordinator::clearCollapsedStateRequested, view, &JosekiTreeView::clearCollapsedState);
+    connect(builder, &JosekiTreeBuildCoordinator::resetSelectionKeyRequested, view, &JosekiTreeView::resetSelectionKey);
+    connect(builder, &JosekiTreeBuildCoordinator::breadcrumbsReady, m_window, &JosekiTreeWindow::setBreadcrumbs);
+    connect(builder, &JosekiTreeBuildCoordinator::navigationStateChanged, m_window, &JosekiTreeWindow::setNavigationState);
+    connect(builder, &JosekiTreeBuildCoordinator::pinnedStateChanged, m_window, &JosekiTreeWindow::setPinned);
+    connect(builder, &JosekiTreeBuildCoordinator::emptyStateReady, this, &JosekiTreeWindowController::onEmptyStateReady);
+    connect(builder, &JosekiTreeBuildCoordinator::snapshotReady, m_window, &JosekiTreeWindow::setSnapshot);
+
+    // Window / View -> Builder（直接接続）
+    connect(m_window, &JosekiTreeWindow::filterSettingsChanged, builder, &JosekiTreeBuildCoordinator::scheduleDeferredRebuild);
+    connect(m_window, &JosekiTreeWindow::pinToggled, builder, &JosekiTreeBuildCoordinator::setPinned);
+    connect(m_window, &JosekiTreeWindow::resetExpansionsRequested, builder, &JosekiTreeBuildCoordinator::resetExpansions);
+    connect(m_window, &JosekiTreeWindow::navigateFirstRequested, builder, &JosekiTreeBuildCoordinator::navigateFirst);
+    connect(m_window, &JosekiTreeWindow::navigateStepRequested, builder, &JosekiTreeBuildCoordinator::navigateStep);
+    connect(m_window, &JosekiTreeWindow::navigateLastRequested, builder, &JosekiTreeBuildCoordinator::navigateLast);
+    connect(m_window, &JosekiTreeWindow::navigatePrevBranchRequested, builder, &JosekiTreeBuildCoordinator::navigatePrevBranch);
+    connect(m_window, &JosekiTreeWindow::navigateNextBranchRequested, builder, &JosekiTreeBuildCoordinator::navigateNextBranch);
+    connect(m_window, &JosekiTreeWindow::navigateToPlyRequested, builder, &JosekiTreeBuildCoordinator::navigateToPly);
+    connect(view, &JosekiTreeView::expandBranchRequested, builder, &JosekiTreeBuildCoordinator::expandBranch);
+    connect(view, &JosekiTreeView::showAllMovesRequested, builder, &JosekiTreeBuildCoordinator::showAllMoves);
+
+    // Window / View / Preview -> Controller
+    connect(m_window, &JosekiTreeWindow::undoRequested, this, &JosekiTreeWindowController::onUndoRequested);
+    connect(m_window, &JosekiTreeWindow::breadcrumbPlyRequested, this, &JosekiTreeWindowController::onBreadcrumbPlyRequested);
+    connect(m_window, &JosekiTreeWindow::activateSelectedRequested, this, &JosekiTreeWindowController::onActivateSelectedRequested);
+    connect(m_window, &JosekiTreeWindow::previewFlipRequested, m_previewBoard, &ScaledBoardPreviewWidget::toggleFlip);
+    connect(m_window, &JosekiTreeWindow::previewVisibilityChanged, this, &JosekiTreeWindowController::onPreviewVisibilityChanged);
     connect(view, &JosekiTreeView::nodeSelected, this, &JosekiTreeWindowController::onNodeSelected);
     connect(view, &JosekiTreeView::nodeActivated, this, &JosekiTreeWindowController::onNodeActivated);
-    connect(view, &JosekiTreeView::expandBranchRequested,
-            this, &JosekiTreeWindowController::onExpandBranchRequested);
-    connect(view, &JosekiTreeView::showAllMovesRequested,
-            this, &JosekiTreeWindowController::onShowAllMovesRequested);
-    connect(view, &JosekiTreeView::nodeContextMenuAboutToShow,
-            this, &JosekiTreeWindowController::onNodeContextMenuAboutToShow);
+    connect(view, &JosekiTreeView::nodeContextMenuAboutToShow, this, &JosekiTreeWindowController::onNodeContextMenuAboutToShow);
+    connect(m_previewBoard, &ScaledBoardPreviewWidget::flipToggled, this, &JosekiTreeWindowController::onPreviewFlipToggled);
+    connect(m_previewBoard, &ScaledBoardPreviewWidget::doubleClicked, this, &JosekiTreeWindowController::onActivateSelectedRequested);
 
-    connect(m_previewBoard, &ScaledBoardPreviewWidget::flipToggled,
-            this, &JosekiTreeWindowController::onPreviewFlipToggled);
-    connect(m_previewBoard, &ScaledBoardPreviewWidget::doubleClicked,
-            this, &JosekiTreeWindowController::onActivateSelectedRequested);
-
-    connect(m_deps.navState, &KifuNavigationState::changed,
-            this, &JosekiTreeWindowController::onNavigationOrActivityChanged);
-    connect(m_deps.activity, &AppActivityState::changed,
-            this, &JosekiTreeWindowController::onNavigationOrActivityChanged);
-    connect(m_deps.book, &JosekiBookSession::contentChanged,
-            this, &JosekiTreeWindowController::onBookContentChanged);
-    connect(m_deps.book, &JosekiBookSession::busyChanged,
-            this, &JosekiTreeWindowController::onBookContentChanged);
-    connect(m_deps.book, &JosekiBookSession::undoAvailabilityChanged,
-            this, &JosekiTreeWindowController::onUndoAvailabilityChanged);
+    // ドメイン変化 -> Builder（直接接続）
+    connect(m_deps.navState, &KifuNavigationState::changed, builder, &JosekiTreeBuildCoordinator::scheduleDeferredRebuild);
+    connect(m_deps.activity, &AppActivityState::changed, builder, &JosekiTreeBuildCoordinator::scheduleDeferredRebuild);
+    connect(m_deps.book, &JosekiBookSession::contentChanged, builder, &JosekiTreeBuildCoordinator::scheduleDeferredRebuild);
+    connect(m_deps.book, &JosekiBookSession::busyChanged, builder, &JosekiTreeBuildCoordinator::scheduleDeferredRebuild);
+    connect(m_deps.book, &JosekiBookSession::undoAvailabilityChanged, this, &JosekiTreeWindowController::onUndoAvailabilityChanged);
     if (m_deps.josekiDisplay) {
-        connect(m_deps.josekiDisplay, &QAction::toggled,
-                this, &JosekiTreeWindowController::onNavigationOrActivityChanged);
+        connect(m_deps.josekiDisplay, &QAction::toggled, builder, &JosekiTreeBuildCoordinator::scheduleDeferredRebuild);
     }
-    onUndoAvailabilityChanged();
 }
 
 JosekiTreeWindowController::~JosekiTreeWindowController() = default;
@@ -227,31 +200,6 @@ void JosekiTreeWindowController::onDockVisibilityChanged(bool visible)
     }
 }
 
-void JosekiTreeWindowController::onNavigationOrActivityChanged()
-{
-    scheduleRebuild(false);
-}
-
-void JosekiTreeWindowController::onBookContentChanged()
-{
-    scheduleRebuild(false);
-}
-
-void JosekiTreeWindowController::onFilterSettingsChanged()
-{
-    scheduleRebuild(false);
-}
-
-void JosekiTreeWindowController::onPinToggled(bool pinned)
-{
-    m_builder->setPinned(pinned);
-}
-
-void JosekiTreeWindowController::onResetExpansionsRequested()
-{
-    m_builder->resetExpansions();
-}
-
 void JosekiTreeWindowController::onUndoRequested()
 {
     if (!m_deps.book->canUndo()) return;
@@ -273,94 +221,10 @@ void JosekiTreeWindowController::onUndoAvailabilityChanged()
 void JosekiTreeWindowController::onBreadcrumbPlyRequested(int ply)
 {
     if (m_builder->isBrowsing()) {
-        if (isDockActive()) m_builder->navigateToPly(ply);
+        m_builder->navigateToPly(ply);
         return;
     }
     m_kifuBridge.selectPly(ply);
-}
-
-void JosekiTreeWindowController::onNavigateFirstRequested()
-{
-    if (!isDockActive()) return;
-    m_builder->navigateFirst();
-}
-
-void JosekiTreeWindowController::onNavigateBack10Requested()
-{
-    if (!isDockActive()) return;
-    m_builder->navigateStep(-10);
-}
-
-void JosekiTreeWindowController::onNavigatePrevRequested()
-{
-    if (!isDockActive()) return;
-    m_builder->navigateStep(-1);
-}
-
-void JosekiTreeWindowController::onNavigateNextRequested()
-{
-    if (!isDockActive()) return;
-    m_builder->navigateStep(1);
-}
-
-void JosekiTreeWindowController::onNavigateFwd10Requested()
-{
-    if (!isDockActive()) return;
-    m_builder->navigateStep(10);
-}
-
-void JosekiTreeWindowController::onNavigateLastRequested()
-{
-    if (!isDockActive()) return;
-    m_builder->navigateLast();
-}
-
-void JosekiTreeWindowController::onNavigatePrevBranchRequested()
-{
-    if (!isDockActive()) return;
-    m_builder->navigatePrevBranch();
-}
-
-void JosekiTreeWindowController::onNavigateNextBranchRequested()
-{
-    if (!isDockActive()) return;
-    m_builder->navigateNextBranch();
-}
-
-void JosekiTreeWindowController::onNavigateToPlyRequested(int ply)
-{
-    if (!isDockActive()) return;
-    m_builder->navigateToPly(ply);
-}
-
-void JosekiTreeWindowController::onBuildingChanged(bool building)
-{
-    if (m_window) m_window->setBuilding(building);
-}
-
-void JosekiTreeWindowController::onClearCollapsedStateRequested()
-{
-    if (m_window) m_window->treeView()->clearCollapsedState();
-}
-
-void JosekiTreeWindowController::onResetSelectionKeyRequested()
-{
-    if (m_window) m_window->treeView()->resetSelectionKey();
-}
-
-void JosekiTreeWindowController::onBreadcrumbsReady(const QList<JosekiTreeWindow::BreadcrumbItem> &items)
-{
-    if (m_window) m_window->setBreadcrumbs(items, !m_builder->isBrowsing());
-}
-
-void JosekiTreeWindowController::onNavigationStateChanged(const JosekiTreeWindow::NavigationState &state)
-{
-    if (m_window) m_window->setNavigationState(state);
-}
-
-void JosekiTreeWindowController::onPinnedStateChanged(bool pinned, const QString &description)
-{
-    if (m_window) m_window->setPinned(pinned, description);
 }
 
 void JosekiTreeWindowController::onEmptyStateReady(const QString &message, const QString &status)
@@ -371,15 +235,6 @@ void JosekiTreeWindowController::onEmptyStateReady(const QString &message, const
     m_window->setSnapshot(m_builder->snapshot(), QString(), status, message);
     m_window->setSelectionDetail(QString(), tr("局面プレビュー"), false, tr("この局面へ移動"));
     if (m_previewBoard) m_previewBoard->clearPosition();
-}
-
-void JosekiTreeWindowController::onSnapshotReady(const JosekiTree::Snapshot &snapshot,
-                                                 const QString &rootLabel,
-                                                 const QString &status,
-                                                 const QString &emptyMessage)
-{
-    if (!m_window) return;
-    m_window->setSnapshot(snapshot, rootLabel, status, emptyMessage);
 }
 
 // ============================================================
@@ -441,18 +296,6 @@ void JosekiTreeWindowController::onActivateSelectedRequested()
     if (!m_window) return;
     m_kifuBridge.activateNode(m_builder->activeRoot(), m_builder->snapshot(),
                               m_window->treeView()->selectedNodeId());
-}
-
-void JosekiTreeWindowController::onExpandBranchRequested(int nodeId)
-{
-    if (!isDockActive()) return;
-    m_builder->expandBranch(nodeId);
-}
-
-void JosekiTreeWindowController::onShowAllMovesRequested(int parentNodeId)
-{
-    if (!isDockActive()) return;
-    m_builder->showAllMoves(parentNodeId);
 }
 
 // ============================================================
@@ -534,19 +377,19 @@ void JosekiTreeWindowController::onContextActionTriggered(QAction *action)
         m_kifuBridge.activateNode(m_builder->activeRoot(), snapshot, node->id);
         break;
     case ContextAction::ExpandMore:
-        onExpandBranchRequested(node->id);
+        m_builder->expandBranch(node->id);
         break;
     case ContextAction::ShowAllMoves:
-        onShowAllMovesRequested(node->id);
+        m_builder->showAllMoves(node->id);
         break;
     case ContextAction::ExpandTransposition:
-        if (isDockActive()) m_builder->expandTransposition(node->pathKey);
+        m_builder->expandTransposition(node->pathKey);
         break;
     case ContextAction::JumpToTransposition:
         if (node->transpositionTargetId >= 0) m_window->treeView()->jumpToNode(node->transpositionTargetId);
         break;
     case ContextAction::PinThisPosition:
-        if (isDockActive()) m_builder->pinNodeAsRoot(node->id);
+        m_builder->pinNodeAsRoot(node->id);
         break;
     case ContextAction::ApplyLineToKifu:
         m_kifuBridge.applyToKifu(m_builder->activeRoot(), snapshot, node->id, false);

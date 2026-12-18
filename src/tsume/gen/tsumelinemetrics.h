@@ -4,6 +4,8 @@
 /// @file tsumelinemetrics.h
 /// @brief 詰将棋の局面と詰み手順の評価（手順の特徴・ビームの優先度・類似作の判定キー）
 
+#include <position.h>
+
 #include <QString>
 #include <QStringList>
 
@@ -52,6 +54,7 @@ int collectiveVariableBin(const Metrics& metrics);
 
 /// 局面と PV を辿り、終端詰み・連続王手・合法性を確認した上でメトリクスを返す。
 /// 生成できる手数（TsumeGeneratorLimits::kMaxTargetMoves）より長い PV は nullopt。
+std::optional<Metrics> analyzeLine(const shogi::Position& startPos, const QStringList& pv);
 std::optional<Metrics> analyzeLine(const QString& sfen, const QStringList& pv);
 
 /// 長手数向けヒューリスティック（案B）によるビームノード優先スコア。
@@ -65,6 +68,7 @@ double scoreNode(const Metrics& metrics, int targetMoves, int expansionCount,
 double expansionPenalty(int expansionCount);
 
 /// 攻方手番局面における 1 手詰（即詰）の攻手数を数える（打ち歩詰め除外、成・不成は別手）。
+int countImmediateMates(const shogi::Position& pos);
 int countImmediateMates(const QString& sfen);
 
 /// ビームの多様性維持用の系統キー（玉位置・先頭手順の移動先と打ち駒種）。

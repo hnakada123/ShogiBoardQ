@@ -161,6 +161,16 @@ private slots:
         QVERIFY(!css.isEmpty());
         QVERIFY2(!css.contains(QStringLiteral("color: ;")), "empty color declaration in AppTheme QSS");
         QVERIFY2(!css.contains(QStringLiteral("border-style: dashed")), "panel focus border must not be clobbered by dashed");
+        QVERIFY2(!css.contains(QStringLiteral("{{")), "unexpanded opening token in AppTheme QSS");
+        QVERIFY2(!css.contains(QStringLiteral("}}")), "unexpanded closing token in AppTheme QSS");
+        QVERIFY2(!css.contains(QStringLiteral("%1")), "unexpanded positional placeholder in AppTheme QSS");
+        for (int r = static_cast<int>(AppTheme::Role::PrimaryAction);
+             r <= static_cast<int>(AppTheme::Role::EnginePill); ++r) {
+            const QLatin1StringView name = AppTheme::roleName(static_cast<AppTheme::Role>(r));
+            QVERIFY2(!name.isEmpty(), "empty roleName for non-None Role");
+            const QString selector = QStringLiteral("sbqRole=\"%1\"").arg(QString(name));
+            QVERIFY2(css.contains(selector), qPrintable(QStringLiteral("Missing QSS rule for ") + selector));
+        }
 
         QPushButton button;
         QCOMPARE(AppTheme::roleOf(&button), AppTheme::Role::None);

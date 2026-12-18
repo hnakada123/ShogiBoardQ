@@ -132,9 +132,12 @@ private slots:
     // --- セキュリティ回帰テスト（監査 2026-12-10） ---
     void securityRegressions_limitsDeadSquaresSymlinkAndIntMin();
 
-    // --- 元に戻す（Undo） ---
+    // --- 元に戻す（Undo）・単独所有（CoW 退化防止）・.db UTF-8 境界・フィルタ ---
     void session_undoRestoresEditsDeletesAndCleanState();
     void session_undoPastSavedDepthInvalidatesCleanPointAndGroupDefersSignals();
+    void session_editingKeepsBookDetachedWithoutFullCopy();
+    void db_onTheFlyMultibyteCommentMatchesInMemoryWithoutReplacementChar();
+    void josekiBookFile_filtersAndSuffixesFollowRegistry();
 };
 
 const QString TestJosekiBook::kHirateSfen =
@@ -3147,6 +3150,118 @@ void TestJosekiBook::session_undoPastSavedDepthInvalidatesCleanPointAndGroupDefe
     QCOMPARE(session.movesAt(kHirateSfenWithPly).size(), 3);
     QVERIFY(session.undo());
     QCOMPARE(session.movesAt(kHirateSfenWithPly).size(), 1);
+}
+
+void TestJosekiBook::session_editingKeepsBookDetachedWithoutFullCopy()
+{
+    JosekiBookSession session;
+    QVERIFY(session.addMove(kHirateSfenWithPly, makeMove(QStringLiteral("7g7f"), 10, 12, 3)));
+    QVERIFY(session.isEditableBookDetachedForTesting());
+
+    QVERIFY(session.addMove(kHirateSfenWithPly, makeMove(QStringLiteral("2g2f"), 25, 14, 2)));
+    QVERIFY(session.isEditableBookDetachedForTesting());
+
+    QVERIFY(session.updateMove(kHirateSfenWithPly, makeMove(QStringLiteral("7g7f"), 15, 16, 4)));
+    QVERIFY(session.isEditableBookDetachedForTesting());
+
+    QVERIFY(session.moveMoveTo(kHirateSfenWithPly, QStringLiteral("2g2f"), 0));
+    QVERIFY(session.isEditableBookDetachedForTesting());
+
+    QVERIFY(session.sortMoves(kHirateSfenWithPly, JosekiBook::SortKey::Frequency));
+    QVERIFY(session.isEditableBookDetachedForTesting());
+
+    QVERIFY(session.removeMove(kHirateSfenWithPly, QStringLiteral("2g2f")));
+    QVERIFY(session.isEditableBookDetachedForTesting());
+
+    QVERIFY(session.undo());
+    QVERIFY(session.isEditableBookDetachedForTesting());
+
+    // snapshot() 生存中のみ一時的に CoW 共有し、破棄後は単独所有（detached）へ戻る
+    {
+        const JosekiBookView view = session.snapshot();
+        QCOMPARE(view.movesAt(kHirateSfenWithPly).size(), 2);
+        QVERIFY(!session.isEditableBookDetachedForTesting());
+    }
+    QVERIFY(session.isEditableBookDetachedForTesting());
+}
+
+void TestJosekiBook::db_onTheFlyMultibyteCommentMatchesInMemoryWithoutReplacementChar()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString dbPath = dir.filePath(QStringLiteral("multibyte_comment.db"));
+
+    // 1 行目コメントで上限付近まで埋め、2 行目の長い 3 バイト日本語コメントで境界切断を誘発する
+    const QString headComment(JosekiBookLimits::kMaxCommentChars - 4, QChar(u'あ'));
+    const QString tailComment(200, QChar(u'漢'));
+    {
+        QFile file(dbPath);
+        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        QByteArray content;
+        content += "#YANEURAOU-DB2016 1.00\n";
+        content += "sfen " + kHirateSfenWithPly.toUtf8() + "\n";
+        content += "7g7f 3c3d 10 20 5\n";
+        content += "#" + headComment.toUtf8() + "\n";
+        content += "#" + tailComment.toUtf8() + "\n";
+        QCOMPARE(file.write(content), content.size());
+    }
+
+    const JosekiLoadResult inMem = JosekiBookFile::loadInMemory(dbPath);
+    QVERIFY2(inMem.success, qPrintable(inMem.errorMessage));
+    const QList<JosekiMove> inMemMoves = inMem.book.movesAt(kHirateSfenWithPly);
+    QCOMPARE(inMemMoves.size(), 1);
+
+    JosekiBookFile::setOnTheFlyThresholdBytesForTesting(1);
+    const auto resetThreshold = qScopeGuard([]() {
+        JosekiBookFile::setOnTheFlyThresholdBytesForTesting(0);
+    });
+    const JosekiLoadResult otf = JosekiBookFile::load(dbPath);
+    QVERIFY2(otf.success, qPrintable(otf.errorMessage));
+    QVERIFY(otf.readOnlySource != nullptr);
+    const QList<JosekiMove> otfMoves = otf.readOnlySource->movesAt(kHirateSfenWithPly);
+    QCOMPARE(otfMoves.size(), 1);
+
+    // マルチバイト文字の途中切断による U+FFFD が発生せず、全件読込とオンザフライが完全一致すること
+    QVERIFY(!inMemMoves.constFirst().comment.contains(QChar(0xFFFD)));
+    QVERIFY(!otfMoves.constFirst().comment.contains(QChar(0xFFFD)));
+    QCOMPARE(otfMoves.constFirst().comment.size(), JosekiBookLimits::kMaxCommentChars);
+    QCOMPARE(otfMoves.constFirst().comment, inMemMoves.constFirst().comment);
+}
+
+void TestJosekiBook::josekiBookFile_filtersAndSuffixesFollowRegistry()
+{
+    QVERIFY(JosekiBookFile::hasBookSuffix(QStringLiteral("a.db")));
+    QVERIFY(JosekiBookFile::hasBookSuffix(QStringLiteral("a.YBB")));
+    QVERIFY(JosekiBookFile::hasBookSuffix(QStringLiteral("a.sbk")));
+    QVERIFY(JosekiBookFile::hasBookSuffix(QStringLiteral("a.bin")));
+    QVERIFY(!JosekiBookFile::hasBookSuffix(QStringLiteral("a.kif")));
+    QVERIFY(JosekiBookFile::isYbbSuffix(QStringLiteral("a.ybb")));
+    QVERIFY(JosekiBookFile::isSbkSuffix(QStringLiteral("a.sbk")));
+    QVERIFY(JosekiBookFile::isBinSuffix(QStringLiteral("a.bin")));
+
+    QCOMPARE(JosekiBookFile::fileFilter(),
+             QStringLiteral("定跡ファイル (*.db *.ybb *.sbk *.bin);;やねうら王定跡ファイル (*.db);;"
+                            "やねうら王バイナリ定跡ファイル (*.ybb);;ShogiGUI定跡ファイル (*.sbk);;"
+                            "Apery定跡ファイル (*.bin);;すべてのファイル (*)"));
+    QCOMPARE(JosekiBookFile::mergeFileFilter(),
+             QStringLiteral("定跡ファイル (*.db *.ybb *.sbk);;やねうら王定跡ファイル (*.db);;"
+                            "やねうら王バイナリ定跡ファイル (*.ybb);;ShogiGUI定跡ファイル (*.sbk);;"
+                            "すべてのファイル (*)"));
+    QCOMPARE(JosekiBookFile::saveFileFilter(),
+             QStringLiteral("やねうら王定跡ファイル (*.db);;やねうら王バイナリ定跡ファイル (*.ybb);;"
+                            "ShogiGUI定跡ファイル (*.sbk);;すべてのファイル (*)"));
+    QCOMPARE(JosekiBookFile::saveFilterFor(QStringLiteral("foo.ybb")),
+             QStringLiteral("やねうら王バイナリ定跡ファイル (*.ybb)"));
+    QCOMPARE(JosekiBookFile::saveFilterFor(QStringLiteral("foo.sbk")),
+             QStringLiteral("ShogiGUI定跡ファイル (*.sbk)"));
+    QCOMPARE(JosekiBookFile::saveFilterFor(QStringLiteral("foo.bin")),
+             QStringLiteral("やねうら王定跡ファイル (*.db)"));
+    QCOMPARE(JosekiBookFile::pathForSaving(QStringLiteral("book"), QStringLiteral("ShogiGUI定跡ファイル (*.sbk)")),
+             QStringLiteral("book.sbk"));
+    QCOMPARE(JosekiBookFile::pathForSaving(QStringLiteral("book"), QStringLiteral("やねうら王バイナリ定跡ファイル (*.ybb)")),
+             QStringLiteral("book.ybb"));
+    QCOMPARE(JosekiBookFile::pathForSaving(QStringLiteral("book"), QStringLiteral("すべてのファイル (*)")),
+             QStringLiteral("book.db"));
 }
 
 QTEST_MAIN(TestJosekiBook)

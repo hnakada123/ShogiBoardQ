@@ -495,23 +495,25 @@ private slots:
         QTemporaryDir data;
         TsumeEvaluationCache cache(data.path());
         QVERIFY(cache.open());
-        TsumeAnalysisService::Slot slot;
-        slot.configure({}, &cache);
+        TsumeAnalysisService service;
+        service.configure({}, &cache);
         QList<TsumeEvaluation> finished;
         const auto onFinished = [&finished](const TsumeEvaluation& r) { finished.append(r); };
         const QString sfen = problem.sfen;
         QElapsedTimer timer;
         timer.start();
-        slot.evaluate(sfen, kLongProblemMs, false, onFinished);
+        auto handle = service.submitHandled(sfen, kLongProblemMs, TsumeEvaluation::DetailLevel::LengthOnly,
+                                            TsumeAnalysisService::Priority::Interactive, onFinished);
         QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 1, kAmpleMs);
         auto result = finished.takeFirst();
         QCOMPARE(result.status, Status::Mate);
         QCOMPARE(result.plies, plies);
         QVERIFY(timer.elapsed() < kLongProblemMs - 500);
         // 手数はキャッシュに残る。手順を頼むと、手順つきで判定し直す
-        const auto cached = cache.validatedCached(TsumeCollection::positionId(sfen), slot.engineKey(), false);
+        const auto cached = cache.validatedCached(TsumeCollection::positionId(sfen), service.engineKey(), false);
         QVERIFY(cached && cached->status == Status::Mate && cached->plies == plies);
-        slot.evaluate(sfen, kLongProblemMs, true, onFinished);
+        handle = service.submitHandled(sfen, kLongProblemMs, TsumeEvaluation::DetailLevel::FullLine,
+                                       TsumeAnalysisService::Priority::Interactive, onFinished);
         QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 1, kAmpleMs);
         result = finished.takeFirst();
         QCOMPARE(result.status, Status::Mate);

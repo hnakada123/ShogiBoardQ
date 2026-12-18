@@ -4,32 +4,28 @@
 /// @file tsumeshogigenerator.h
 /// @brief 詰将棋局面の自動生成（候補の待ち行列・問い合わせの中継・結果の集計）
 
+#include "asynctaskrunner.h"
 #include "tsumecertificationpipeline.h"
 #include "tsumelocalsolver.h"
 #include "tsumeshogipositiongenerator.h"
 
 #include <QElapsedTimer>
-#include <QFutureWatcher>
 #include <QObject>
 #include <QSet>
 #include <QStringList>
 #include <QTimer>
-#include <cstdint>
 #include <memory>
 
-#include "threadtypes.h"
-
 class AsyncMateQueryDriver;
-class ExternalUsiBackend;
-class MateOracle;
-class MateQueryLoop;
+class MateEngineClientBackend;
 class TsumeMateEngineClient;
 
 /**
  * @brief 詰将棋局面の自動生成
  *
- * ワーカースレッドでランダム局面を作って内蔵探索で候補を選び（バッチ）、候補を1つずつ TsumeCandidateJob で
- * 採択か棄却まで進める。エンジンへの問い合わせは MateOracle、問い合わせの順序は MateQueryLoop が受け持つ。
+ * ワーカースレッドでランダム局面を作って内蔵探索で候補を選び（バッチ）、候補を1つずつ TsumeCertificationPipeline で
+ * 採択か棄却まで進める。外部 USI・内蔵 df-pn とも単一の TsumeMateEngineClient + MateEngineClientBackend +
+ * AsyncMateQueryDriver(TimeoutPolicy::Abort) で駆動する。
  * このクラスは候補の待ち行列・問い合わせの中継・結果の集計（重複の除外・上限・進捗）だけを行う。
  * 判定できない・中断した候補は採択しない。大域的な最少駒数を保証するものではない。
  */
@@ -81,10 +77,8 @@ private slots:
 private:
     friend class TestTsumeshogiVerification;
 
-    /// エンジンとの接続（MateOracle）と問い合わせの順序（MateQueryLoop）を作ってつなぐ
-    void createOracle();
-    /// 内蔵 df-pn クライアントを作ってつなぐ
-    void createBuiltinClient();
+    /// 単一の TsumeMateEngineClient + MateEngineClientBackend + AsyncMateQueryDriver を構築して接続する
+    void createClient();
     void startBatchGeneration();
     void startNextCandidate();
     /// 候補の棄却の数を集計に足す（増えたら知らせる）
@@ -98,13 +92,11 @@ private:
     bool m_running = false;
     bool m_useBuiltin = false;
 
-    MateOracle* m_oracle = nullptr;      ///< parent ownership。後始末は cleanup() の deleteLater
-    MateQueryLoop* m_loop = nullptr;     ///< m_oracle の子
-    TsumeMateEngineClient* m_builtinClient = nullptr; ///< 内蔵 df-pn 利用時の非同期クライアント
-    ExternalUsiBackend* m_builtinBackend = nullptr;   ///< m_builtinClient の子
-    AsyncMateQueryDriver* m_builtinDriver = nullptr;  ///< m_builtinClient の子
+    TsumeMateEngineClient* m_client = nullptr;     ///< parent ownership。後始末は cleanup() の deleteLater
+    MateEngineClientBackend* m_backend = nullptr;  ///< m_client の子
+    AsyncMateQueryDriver* m_driver = nullptr;      ///< m_client の子
     std::unique_ptr<TsumeCertificationPipeline> m_job; ///< 調べている候補
-    int m_jobRejectedReported = 0;       ///< m_job の棄却のうち集計に足した数
+    int m_jobRejectedReported = 0;                 ///< m_job の棄却のうち集計に足した数
     int m_jobInconclusiveReported = 0;
 
     int m_generatedCount = 0;    ///< 生成して内蔵探索で選別した局面数（候補以外を含む）
@@ -118,12 +110,9 @@ private:
     QTimer m_progressTimer;       ///< プログレス更新タイマー
 
     // バッチ生成
-    QFutureWatcher<TsumeLocalSolver::ScreenBatch> m_batchWatcher; ///< バッチ生成の非同期監視
-    QStringList m_positionQueue;                 ///< 事前選別を通った候補局面のキュー
-    CancelFlag m_cancelFlag;                     ///< バッチ生成のキャンセルフラグ
-    bool m_waitingForPositions = false;          ///< キュー空で生成待ちフラグ
-    std::uint64_t m_generation = 0;              ///< 実行世代（stop→即start時の旧バッチ混入を防止）
-    std::uint64_t m_batchGeneration = 0;         ///< 稼働中バッチの世代
+    AsyncTaskRunner<TsumeLocalSolver::ScreenBatch> m_batchTask; ///< バッチ生成の非同期ランナー
+    QStringList m_positionQueue;                                ///< 事前選別を通った候補局面のキュー
+    bool m_waitingForPositions = false;                         ///< キュー空で生成待ちフラグ
 };
 
 #endif // TSUMESHOGIGENERATOR_H

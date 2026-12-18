@@ -46,12 +46,6 @@ TsumeReplySurvey::TsumeReplySurvey(TsumeAnalysisService* sharedService, QObject*
             this, &TsumeReplySurvey::onBatchFinished);
 }
 
-void TsumeReplySurvey::setSharedService(TsumeAnalysisService* sharedService)
-{
-    cancel();
-    m_evaluator->setSharedService(sharedService);
-}
-
 void TsumeReplySurvey::configure(const QString& enginePath, TsumeEvaluationCache* cache)
 {
     cancel();

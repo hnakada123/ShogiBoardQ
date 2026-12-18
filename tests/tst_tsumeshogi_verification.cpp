@@ -1,12 +1,13 @@
 #include <QtTest>
-#include <QSignalSpy>
 #include <QProcess>
-#include <QPromise>
+#include <QSemaphore>
+#include <QSignalSpy>
 
 #include "mateoracle.h"
 #include "matequeryloop.h"
 #include "tsumecertificationpipeline.h"
 #include "tsumelocalsolver.h"
+#include "tsumemateengineclient.h"
 #include "tsumepositionops.h"
 #include "tsumeshogigenerator.h"
 #include "tsumeshogiverifier.h"
@@ -113,10 +114,15 @@ class TestTsumeshogiVerification : public QObject
         generator.m_settings.targetMoves = target;
         generator.m_settings.maxPositionsToFind = 1;
         generator.m_settings.timeoutMs = 5000;
+        generator.m_useBuiltin = false;
+        generator.m_running = false;
+        generator.createClient();
+        TsumeMateEngineClient::Config config;
+        config.useBuiltinSolver = false;
+        generator.m_client->start(config);
+        // スタブは ready() を自動送出しないため、m_running=false の間に client を Ready 状態へ進める
+        emit generator.m_client->oracle()->session()->ready();
         generator.m_running = true;
-        generator.createOracle();
-        generator.m_oracle->start(QString(), QString());   // スタブはすぐに起動する
-        generator.m_cancelFlag = makeCancelFlag();
         generator.m_elapsedTimer.start();
     }
 
@@ -352,11 +358,20 @@ private slots:
         QSignalSpy found(&generator, &TsumeshogiGenerator::positionFound);
         for (int cycle = 0; cycle < 10; ++cycle) {
             prepare(generator);
-            const auto cancel = generator.m_cancelFlag;
-            QPromise<TsumeLocalSolver::ScreenBatch> pending;
-            pending.start();
-            generator.m_batchWatcher.setFuture(pending.future());
-            QPointer<MateOracle> engine = generator.m_oracle;
+            QSemaphore started;
+            QSemaphore release;
+            CancelFlag cancel;
+            generator.m_batchTask.start(
+                [&started, &release, &cancel](CancelFlag cancelFlag) {
+                    cancel = cancelFlag;
+                    started.release();
+                    release.acquire();
+                    return TsumeLocalSolver::ScreenBatch{};
+                },
+                []() { return TsumeLocalSolver::ScreenBatch{}; });
+            QVERIFY(started.tryAcquire(1, 5000));
+            QPointer<MateOracle> engine = generator.m_client->oracle();
+            QVERIFY(!engine.isNull());
             if (exitPath == 0) generator.stop();
             else if (exitPath == 1) {
                 // 採択した候補で上限に届く
@@ -369,10 +384,10 @@ private slots:
             } else generator.onEngineError(QStringLiteral("test engine failure"));
             QVERIFY(!generator.isRunning());
             // ワーカーが保持する同じフラグを検査。QFuture::cancel だけでは探索は止まらない。
-            QVERIFY(cancel->load());
-            QVERIFY(pending.isCanceled());
-            pending.finish();
-            QTRY_VERIFY(!generator.m_batchWatcher.isRunning());
+            QVERIFY(cancel && cancel->load());
+            QVERIFY(generator.m_batchTask.wasWatcherCanceled());
+            release.release();
+            generator.m_batchTask.cancelAndWait();
             QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
             QVERIFY(engine.isNull());
             QVERIFY(generator.m_foundSfens.isEmpty());
@@ -385,11 +400,10 @@ private slots:
         QSignalSpy progress(&generator, &TsumeshogiGenerator::progressUpdated);
         prepare(generator, 3);
         generator.m_settings.posGenSettings.maxAttackPieces = 4;
-        generator.startBatchGeneration();
-        QVERIFY(generator.m_batchWatcher.isRunning() || generator.m_batchWatcher.isFinished());
-        generator.m_batchWatcher.waitForFinished();
         generator.m_job = std::make_unique<TsumeCertificationPipeline>(kUnique, jobPolicy(1));   // 調べている候補がある
-        generator.onBatchReady();
+        generator.startBatchGeneration();
+        QVERIFY(generator.m_batchTask.isPending());
+        QTRY_VERIFY_WITH_TIMEOUT(progress.size() == 1, 30000);
         // 進捗には候補以外も含む生成局面数を通知し、キューには事前選別を通った局面だけを積む
         QVERIFY(generator.m_generatedCount >= 1);
         QCOMPARE(progress.size(), 1);
@@ -458,15 +472,16 @@ private slots:
         prepare(generator, 3);
         generator.m_settings.allowFinalMoveAlternatives = false;
         generator.m_settings.maxPositionsToFind = 0;
-        generator.m_positionQueue = {kFinalTwo};
-        generator.m_batchWatcher.setFuture(QtFuture::makeReadyValueFuture(TsumeLocalSolver::ScreenBatch{}));
+        generator.m_positionQueue = {kFinalTwo, kUnique, kUnique, kUnique};
         generator.startNextCandidate();
         QVERIFY(generator.m_job);
-        auto* session = generator.m_oracle->session();
-        // 最初の候補を終えて探索に戻るまで答える（終えると次のバッチの生成が始まる）
+        auto* oracle = generator.m_client->oracle();
+        QVERIFY(oracle != nullptr);
+        auto* session = oracle->session();
+        // 最初の候補を終えて探索に戻るまで答える
         for (int i = 0; i < 1000 && phases.isEmpty(); ++i) {
             QCoreApplication::processEvents();
-            if (!generator.m_oracle->isAsking()) continue;
+            if (!oracle->isAsking()) continue;
             const QString query = session->positions.last().mid(QStringLiteral("position sfen ").size());
             QStringList pv;
             UsiCheckmate reply;

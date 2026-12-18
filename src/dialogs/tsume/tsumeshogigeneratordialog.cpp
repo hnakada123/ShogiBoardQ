@@ -334,10 +334,11 @@ void TsumeshogiGeneratorDialog::applySpliceProgress(const TsumeSpliceRunner::Sta
 
 QString TsumeshogiGeneratorDialog::formatRetroPhase(const TsumeRetrogradeGenerator::Progress& progress) const
 {
-    if (progress.phase == QLatin1String("loading")) {
+    using Phase = TsumeRetrogradeProgress::Phase;
+    switch (progress.phase) {
+    case Phase::Loading:
         return tr("種局面・除外の局面を読み込み中");
-    }
-    if (progress.phase == QLatin1String("certifying")) {
+    case Phase::Certifying:
         if (progress.trimTotal > 0) {
             return tr("厳密証明・不要駒検査中（候補 %1/%2、問い合わせ %3 回）")
                 .arg(progress.trimIndex)
@@ -345,12 +346,12 @@ QString TsumeshogiGeneratorDialog::formatRetroPhase(const TsumeRetrogradeGenerat
                 .arg(progress.certifierQueries);
         }
         return tr("厳密証明中（問い合わせ %1 回）").arg(progress.certifierQueries);
-    }
-    if (progress.phase == QLatin1String("repairing")) {
+    case Phase::Repairing:
         return tr("余詰修復中（キュー %1 件）").arg(progress.repairQueueSize);
-    }
-    if (progress.phase == QLatin1String("checking_first")) {
+    case Phase::CheckingFirst:
         return tr("初手余詰検査中（最大到達 %1 手）").arg(progress.maxPliesReached);
+    case Phase::Growing:
+        break;
     }
     return tr("逆算・成長探索中（最大到達 %1 手 / フロンティア %2）")
         .arg(progress.maxPliesReached)

@@ -13,7 +13,7 @@
 #include "tsumeshogiverifier.h"
 
 class AsyncMateQueryDriver;
-class ExternalUsiBackend;
+class MateEngineClientBackend;
 class TsumeMateEngineClient;
 class TsumeVerificationJob;
 
@@ -63,9 +63,9 @@ private slots:
 private:
     void fail(const QString& message);
 
-    TsumeMateEngineClient* m_client = nullptr;  ///< QObject parent 所有
-    ExternalUsiBackend* m_backend = nullptr;    ///< QObject parent 所有
-    AsyncMateQueryDriver* m_driver = nullptr;   ///< QObject parent 所有
+    TsumeMateEngineClient* m_client = nullptr;     ///< QObject parent 所有
+    MateEngineClientBackend* m_backend = nullptr;  ///< QObject parent 所有
+    AsyncMateQueryDriver* m_driver = nullptr;      ///< QObject parent 所有
     std::unique_ptr<TsumeVerificationJob> m_job;
     QElapsedTimer m_elapsed;
     bool m_useBuiltin = false;

@@ -9,6 +9,7 @@
 #include <QFutureWatcher>
 #include <QObject>
 #include <QPromise>
+#include <QThreadPool>
 #include <QtConcurrentRun>
 
 #include <cstdint>
@@ -64,13 +65,22 @@ public:
     template <typename Task, typename Fallback>
     std::uint64_t start(Task&& task, Fallback&& fallback)
     {
+        return start(QThreadPool::globalInstance(), std::forward<Task>(task), std::forward<Fallback>(fallback));
+    }
+
+    /// 指定スレッドプール上で新しいタスクを開始する（pool が nullptr なら既定プール）
+    template <typename Task, typename Fallback>
+    std::uint64_t start(QThreadPool* pool, Task&& task, Fallback&& fallback)
+    {
         cancel();
         m_activeGeneration = m_generation;
         CancelFlag cancelFlag = makeCancelFlag();
         m_cancel = cancelFlag;
         auto taskFn = std::forward<Task>(task);
         auto fallbackFn = std::forward<Fallback>(fallback);
+        QThreadPool* targetPool = pool ? pool : QThreadPool::globalInstance();
         m_watcher.setFuture(QtConcurrent::run(
+            targetPool,
             [fn = std::move(taskFn), fb = std::move(fallbackFn), cancelFlag = std::move(cancelFlag)]() mutable -> T {
                 try {
                     return fn(cancelFlag);
@@ -110,6 +120,7 @@ public:
         m_activeGeneration = 0;
         if (m_cancel) m_cancel->store(true, std::memory_order_relaxed);
         m_cancel.reset();
+        if (m_watcher.isRunning()) m_watcher.cancel();
     }
 
     /// 進行中タスクを無効化・キャンセルし、完了するまで待つ（デストラクタ等での安全な終了用）
@@ -134,10 +145,16 @@ public:
         if (m_watcher.isRunning()) m_watcher.waitForFinished();
     }
 
+    /// 最新世代のタスクが開始済みで、まだ結果取得・キャンセルされていないか（完了シグナル配送待ちを含む）
+    bool isPending() const noexcept
+    {
+        return m_activeGeneration != 0 && m_activeGeneration == m_generation;
+    }
+
     /// 最新世代のタスクが実行中か
     bool isRunning() const
     {
-        return m_activeGeneration != 0 && m_activeGeneration == m_generation && m_watcher.isRunning();
+        return isPending() && m_watcher.isRunning();
     }
 
     /// 最新世代のタスクが完了済みか（キャンセルによる結果なしを含む）

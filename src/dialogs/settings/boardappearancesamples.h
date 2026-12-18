@@ -24,6 +24,8 @@ namespace BoardAppearanceSamples {
 
 /// 見本を並べる一覧（アイコンを格子に並べる。選んでも見本の色を変えない）
 QListWidget* createGallery(QWidget* parent, const QString& objectName);
+/// ビューポート幅と文字サイズに応じて見本一覧の格子列数・セル寸法を自動調整する
+void installResponsiveGrid(QListWidget* list);
 /// 見本を描く前の空の画像（項目の大きさを揃えるため全項目で共有する）
 QIcon placeholder();
 /// 駒のセット style の見本（王・歩・龍）

@@ -10,24 +10,10 @@
 #include "logcategories.h"
 #include "mainwindowappearancecontroller.h"
 #include "notificationpresenter.h"
+#include "securememory.h"
 #include "shogiview.h"
 
 #include <QStatusBar>
-
-namespace {
-void wipeString(QString& text)
-{
-    if (!text.isEmpty()) {
-        auto* bytes = reinterpret_cast<volatile char*>(text.data());
-        const auto byteCount = static_cast<size_t>(text.size()) * sizeof(QChar);
-        for (size_t i = 0; i < byteCount; ++i) {
-            bytes[i] = 0;
-        }
-    }
-    text.clear();
-    text.squeeze();
-}
-} // namespace
 
 CsaGameUiController::CsaGameUiController(const Deps& deps, QObject* parent)
     : QObject(parent)
@@ -58,7 +44,7 @@ void CsaGameUiController::openGameDialog()
     CsaGameDialog::Selection selection = m_gameDialog->selection();
     m_gameDialog->clearPassword();
     if (m_deps.kifuFiles && !m_deps.kifuFiles->confirmDiscardUnsaved()) {
-        wipeString(selection.start.password);
+        SecureMemory::wipe(selection.start.password);
         return;
     }
     // 待機ダイアログを出して対局が始まるまで待つ（始まった後はこのクラスが進める）
@@ -78,7 +64,7 @@ bool CsaGameUiController::startGame(CsaGameDialog::Selection selection)
     // エンジンの起動の通信ログを残すため、前の対局のログは接続の前に消す
     emit gameStarting();
     c->startGame(selection.start);
-    wipeString(selection.start.password);
+    SecureMemory::wipe(selection.start.password);
     // 対局開始またはエラーまで待つ
     const bool started = waitingDialog.exec() == QDialog::Accepted
         && c->gameState() == CsaGameCoordinator::GameState::InGame;

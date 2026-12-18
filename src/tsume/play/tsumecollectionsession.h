@@ -27,7 +27,7 @@
  * @brief 詰将棋問題一覧で開いている局面集
  *
  * 局面集の問題と局面の識別子、挑戦・正答の履歴（TsumeProgressRepository）、解析キャッシュ（TsumeEvaluationCache）、
- * 手数の判定結果を持つ。手数の判定は頼まれた問題を待ち行列に積み、1問ずつ TsumeAnalysisService::Slot で判定する。
+ * 手数の判定結果を持つ。手数の判定は頼まれた問題を待ち行列に積み、1問ずつ TsumeAnalysisService で判定する。
  * 画面（カード・ページの部品）は扱わない。
  */
 class TsumeCollectionSession : public QObject
@@ -47,10 +47,8 @@ public:
     };
 
     explicit TsumeCollectionSession(QObject* parent = nullptr);
+    TsumeCollectionSession(TsumeAnalysisService* sharedService, QObject* parent = nullptr);
     ~TsumeCollectionSession() override;
-
-    /// 共有解析サービスを注入する（問題一覧と対局画面で外部エンジンを共有する場合に使用）
-    void setSharedService(TsumeAnalysisService* sharedService);
 
     // --- 局面集 ---
 
@@ -125,7 +123,9 @@ private:
 
     std::unique_ptr<TsumeProgressRepository> m_repository;
     std::unique_ptr<TsumeEvaluationCache> m_cache;
-    TsumeAnalysisService::Slot m_slot;
+    TsumeAnalysisService* m_ownedService = nullptr; ///< 単体生成時のみ生成（QObject parent 所有）
+    QPointer<TsumeAnalysisService> m_service;
+    TsumeAnalysisService::AnalysisHandle m_handle;
     QString m_file;
     QList<TsumeProblem> m_problems;
     QStringList m_ids;  ///< m_problems と同じ並びの局面の識別子

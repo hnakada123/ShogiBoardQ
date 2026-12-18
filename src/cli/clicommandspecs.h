@@ -9,7 +9,44 @@
 #include <QJsonObject>
 #include <QList>
 #include <QStringList>
+#include <array>
+#include <cstddef>
 #include <optional>
+
+/// shogiboardq-cli の全コマンド識別子（CliCommandSpecs::meta() / all() / main.cpp の単一正本順序）
+enum class CliCommandId {
+    Version,
+    Describe,
+    Environment,
+    ListEngines,
+    ValidateSfen,
+    ConvertKifu,
+    RenderBoard,
+    Analyze,
+    AnalyzeKifu,
+    Mate,
+    GenerateTsume,
+    GrowTsume,
+    SpliceTsume,
+    VerifyTsume,
+    VerifyMatch,
+    ValidatePieces,
+    Count
+};
+
+/// 出力の種類（失敗も同じ種類で書く）
+enum class CliOutputMode {
+    Json,   ///< 結果を JSON 1つで書く
+    Events, ///< 進み具合と結果を JSON Lines のイベントで書く（長い処理。--stdin-control で止められる）
+};
+
+/// コマンド 1 つのメタデータ（QCoreApplication 生成前にも安全に参照できる純 POD）
+struct CliCommandMeta {
+    CliCommandId id;
+    const char* name;
+    CliOutputMode output;
+    bool needsGui;
+};
 
 /**
  * @brief CLI の全コマンドの引数の表
@@ -19,6 +56,15 @@
  * `describe` は表を JSON Schema として出す（MCP サーバーのスキーマとの一致は mcp/tests で検査する）。
  */
 namespace CliCommandSpecs {
+
+inline constexpr std::size_t kCommandCount = static_cast<std::size_t>(CliCommandId::Count);
+
+/// 全コマンドのメタデータ表（CliCommandId 順。all() と 1:1 で対応）
+const std::array<CliCommandMeta, kCommandCount>& meta();
+/// C 文字列名からメタデータを検索する（QCoreApplication 生成前の needsGui 判定用）
+const CliCommandMeta* findMeta(const char* name);
+/// QString 名からメタデータを検索する
+const CliCommandMeta* findMeta(const QString& name);
 
 const QList<OperationSpec>& all();
 /// 名前のコマンド（無ければ nullptr）

@@ -2,7 +2,7 @@
 #define ASYNCMATEBACKEND_H
 
 /// @file asyncmatebackend.h
-/// @brief 詰将棋探索の非同期バックエンド抽象（IAsyncMateBackend / ExternalUsiBackend / AsyncMateQueryDriver）
+/// @brief 詰将棋探索の非同期バックエンド抽象（IAsyncMateBackend / MateEngineClientBackend / AsyncMateQueryDriver）
 
 #include "matebackend.h"
 
@@ -39,13 +39,13 @@ signals:
 /**
  * @brief TsumeMateEngineClient（外部 USI / 内蔵 df-pn 両対応）を IAsyncMateBackend へ適合させるアダプタ
  */
-class ExternalUsiBackend final : public IAsyncMateBackend
+class MateEngineClientBackend final : public IAsyncMateBackend
 {
     Q_OBJECT
 
 public:
-    explicit ExternalUsiBackend(TsumeMateEngineClient* client, bool forceStrictInfinite = false,
-                                QObject* parent = nullptr);
+    explicit MateEngineClientBackend(TsumeMateEngineClient* client, bool forceStrictInfinite = false,
+                                     QObject* parent = nullptr);
 
     bool ask(const MateQuery& query) override;
     void abortQuery() override;
@@ -69,9 +69,15 @@ class AsyncMateQueryDriver : public QObject
     Q_OBJECT
 
 public:
-    explicit AsyncMateQueryDriver(IAsyncMateBackend* backend, QObject* parent = nullptr);
+    enum class TimeoutPolicy {
+        ReportUnknown, ///< タイムアウトを Unknown 応答として source へ渡し継続する
+        Abort,         ///< タイムアウトで駆動を中止し timedOut() を発行する
+    };
 
-    /// source の駆動を開始する（非所有。finished / unsupported / cancel() まで生存させること）
+    explicit AsyncMateQueryDriver(IAsyncMateBackend* backend, QObject* parent = nullptr,
+                                  TimeoutPolicy timeoutPolicy = TimeoutPolicy::ReportUnknown);
+
+    /// source の駆動を開始する（非所有。finished / unsupported / timedOut / cancel() まで生存させること）
     void run(MateQuerySource* source);
     /// 駆動を停止する
     void cancel();
@@ -81,6 +87,7 @@ signals:
     void queryStarted(const MateQuery& query);
     void finished();
     void unsupported();
+    void timedOut();
 
 private slots:
     void step();
@@ -92,6 +99,7 @@ private slots:
 private:
     IAsyncMateBackend* m_backend = nullptr; ///< 非所有
     MateQuerySource* m_source = nullptr;    ///< 非所有
+    TimeoutPolicy m_timeoutPolicy = TimeoutPolicy::ReportUnknown;
     QTimer m_stepTimer;
     QElapsedTimer m_queryTimer;
     bool m_awaiting = false;

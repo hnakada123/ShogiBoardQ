@@ -420,7 +420,8 @@ bool buildBookFromStates(std::vector<RawState> &states, const QString &filePath,
                     }
                 }
             }
-            builder.mergeIntoPrimary(posKey, frame.pos.moveNumber(), moveList);
+            builder.addPosition(posKey, frame.pos.moveNumber(), std::move(moveList),
+                                JosekiBook::Builder::DuplicatePolicy::MergePrimary);
         }
     }
     return true;

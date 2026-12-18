@@ -5,9 +5,9 @@
 
 #include "boundedfile.h"
 #include "piecestylecatalog.h"
+#include "safepackstorage.h"
 
 #include <QDir>
-#include <QFileInfo>
 #include <QFont>
 
 namespace {
@@ -38,10 +38,8 @@ QString PieceBundledFont::filePath()
 {
     const QString piecesDir = PieceStyleCatalog::bundledPiecesDirectory();
     if (piecesDir.isEmpty()) return {};
-    QString path = QDir(piecesDir).filePath(QStringLiteral("fonts/YujiSyuku-Regular.ttf"));
-    const QFileInfo info(path);
-    if (!info.isFile() || info.isSymLink()) return {};
-    return path;
+    const QString path = QDir(piecesDir).filePath(QStringLiteral("fonts/YujiSyuku-Regular.ttf"));
+    return SafePackStorage::isRegularFileNoSymlink(path) ? path : QString();
 }
 
 bool PieceBundledFont::isAvailable()

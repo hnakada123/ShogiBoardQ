@@ -7,18 +7,38 @@
 #include "josekibookregistry.h"
 
 #include <QCoreApplication>
+#include <QStringList>
 
 #include <atomic>
 #include <optional>
 
 namespace {
 
-constexpr char kDbSuffix[] = ".db";
-constexpr char kYbbSuffix[] = ".ybb";
-constexpr char kSbkSuffix[] = ".sbk";
-constexpr char kBinSuffix[] = ".bin";
-
 std::atomic<qint64> g_onTheFlyThresholdBytes{JosekiBookFile::kDefaultOnTheFlyThresholdBytes};
+
+bool hasCodecId(const QString &filePath, QLatin1StringView id)
+{
+    const JosekiBookCodec *codec = JosekiBookFormatRegistry::instance().findBySuffix(filePath);
+    return codec != nullptr && codec->id() == id;
+}
+
+template <typename Predicate>
+QString buildFileFilter(bool includeCombined, Predicate &&acceptCodec)
+{
+    const auto &codecs = JosekiBookFormatRegistry::instance().codecs();
+    QStringList globs;
+    QStringList parts;
+    for (const JosekiBookCodec *codec : codecs) {
+        if (!acceptCodec(*codec)) continue;
+        globs.append(codec->globPattern());
+        parts.append(codec->fileDialogFilter());
+    }
+    if (includeCombined && !globs.isEmpty()) {
+        parts.prepend(QCoreApplication::translate("JosekiBookFile", "定跡ファイル (%1)").arg(globs.join(QLatin1Char(' '))));
+    }
+    parts.append(QCoreApplication::translate("JosekiBookFile", "すべてのファイル (*)"));
+    return parts.join(QStringLiteral(";;"));
+}
 
 } // namespace
 
@@ -58,65 +78,58 @@ JosekiSaveResult save(const QString &filePath, const JosekiBook &book, const Can
 
 bool isYbbSuffix(const QString &filePath)
 {
-    return filePath.endsWith(QLatin1String(kYbbSuffix), Qt::CaseInsensitive);
+    return hasCodecId(filePath, QLatin1StringView("ybb"));
 }
 
 bool isSbkSuffix(const QString &filePath)
 {
-    return filePath.endsWith(QLatin1String(kSbkSuffix), Qt::CaseInsensitive);
+    return hasCodecId(filePath, QLatin1StringView("sbk"));
 }
 
 bool isBinSuffix(const QString &filePath)
 {
-    return filePath.endsWith(QLatin1String(kBinSuffix), Qt::CaseInsensitive);
+    return hasCodecId(filePath, QLatin1StringView("bin"));
 }
 
 bool hasBookSuffix(const QString &filePath)
 {
-    return filePath.endsWith(QLatin1String(kDbSuffix), Qt::CaseInsensitive)
-           || isYbbSuffix(filePath)
-           || isSbkSuffix(filePath)
-           || isBinSuffix(filePath);
+    return JosekiBookFormatRegistry::instance().findBySuffix(filePath) != nullptr;
 }
 
 QString pathForSaving(const QString &filePath, const QString &selectedFilter)
 {
     if (filePath.isEmpty() || hasBookSuffix(filePath)) return filePath;
-    if (selectedFilter.endsWith(QLatin1String("(*.ybb)"))) return filePath + QLatin1String(kYbbSuffix);
-    if (selectedFilter.endsWith(QLatin1String("(*.sbk)"))) return filePath + QLatin1String(kSbkSuffix);
-    return filePath + QLatin1String(kDbSuffix);
+    const JosekiBookFormatRegistry &registry = JosekiBookFormatRegistry::instance();
+    for (const JosekiBookCodec *codec : registry.codecs()) {
+        if (!codec->canSave()) continue;
+        if (selectedFilter.endsWith(QStringLiteral("(%1)").arg(codec->globPattern()))) {
+            return filePath + codec->suffix();
+        }
+    }
+    return filePath + registry.defaultCodec().suffix();
 }
 
 QString fileFilter()
 {
-    return QCoreApplication::translate(
-        "JosekiBookFile",
-        "定跡ファイル (*.db *.ybb *.sbk *.bin);;やねうら王定跡ファイル (*.db);;やねうら王バイナリ定跡ファイル (*.ybb);;ShogiGUI定跡ファイル (*.sbk);;Apery定跡ファイル (*.bin);;すべてのファイル (*)");
+    return buildFileFilter(true, [](const JosekiBookCodec &) { return true; });
 }
 
 QString mergeFileFilter()
 {
-    return QCoreApplication::translate(
-        "JosekiBookFile",
-        "定跡ファイル (*.db *.ybb *.sbk);;やねうら王定跡ファイル (*.db);;やねうら王バイナリ定跡ファイル (*.ybb);;ShogiGUI定跡ファイル (*.sbk);;すべてのファイル (*)");
+    return buildFileFilter(true, [](const JosekiBookCodec &codec) { return codec.canLoadInMemory(); });
 }
 
 QString saveFileFilter()
 {
-    return QCoreApplication::translate(
-        "JosekiBookFile",
-        "やねうら王定跡ファイル (*.db);;やねうら王バイナリ定跡ファイル (*.ybb);;ShogiGUI定跡ファイル (*.sbk);;すべてのファイル (*)");
+    return buildFileFilter(false, [](const JosekiBookCodec &codec) { return codec.canSave(); });
 }
 
 QString saveFilterFor(const QString &currentPath)
 {
-    if (isYbbSuffix(currentPath)) {
-        return QCoreApplication::translate("JosekiBookFile", "やねうら王バイナリ定跡ファイル (*.ybb)");
-    }
-    if (isSbkSuffix(currentPath)) {
-        return QCoreApplication::translate("JosekiBookFile", "ShogiGUI定跡ファイル (*.sbk)");
-    }
-    return QCoreApplication::translate("JosekiBookFile", "やねうら王定跡ファイル (*.db)");
+    const JosekiBookFormatRegistry &registry = JosekiBookFormatRegistry::instance();
+    const JosekiBookCodec *codec = registry.findBySuffix(currentPath);
+    if (codec && codec->canSave()) return codec->fileDialogFilter();
+    return registry.defaultCodec().fileDialogFilter();
 }
 
 qint64 onTheFlyThresholdBytes()

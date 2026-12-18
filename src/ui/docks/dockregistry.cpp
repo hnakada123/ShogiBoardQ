@@ -133,6 +133,16 @@ QDockWidget* DockRegistry::dock(DockId id) const
     return id == DockId::Count ? nullptr : m_docks.at(indexOf(id));
 }
 
+QDockWidget* DockRegistry::findByObjectName(const QString& objectName) const
+{
+    for (const DockSpec& entry : specs()) {
+        if (QDockWidget* created = m_docks.at(indexOf(entry.id))) {
+            if (created->objectName() == objectName) return created;
+        }
+    }
+    return nullptr;
+}
+
 QList<QDockWidget*> DockRegistry::docks() const
 {
     QList<QDockWidget*> result;

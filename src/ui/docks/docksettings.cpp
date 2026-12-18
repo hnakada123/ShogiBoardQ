@@ -3,13 +3,14 @@
 
 #include "docksettings.h"
 #include "settingscommon.h"
+#include "settingsstore.h"
 #include <QSettings>
 
 namespace DockSettings {
 
 DockState dockState(const QString& group, bool defaultVisible)
 {
-    const QSettings& s = SettingsCommon::openSettings();
+    const QSettings& s = SettingsStore::readView();
     DockState state;
     state.floating = s.value(group + QStringLiteral("/floating"), false).toBool();
     state.visible = s.value(group + QStringLiteral("/visible"), defaultVisible).toBool();
@@ -19,22 +20,24 @@ DockState dockState(const QString& group, bool defaultVisible)
 
 void setDockState(const QString& group, const DockState& state)
 {
-    QSettings& s = SettingsCommon::openSettings();
-    s.setValue(group + QStringLiteral("/floating"), state.floating);
-    s.setValue(group + QStringLiteral("/visible"), state.visible);
-    s.setValue(group + QStringLiteral("/geometry"), state.geometry);
+    SettingsStore::withWriteAccess([&](QSettings& s) {
+        s.setValue(group + QStringLiteral("/floating"), state.floating);
+        s.setValue(group + QStringLiteral("/visible"), state.visible);
+        s.setValue(group + QStringLiteral("/geometry"), state.geometry);
+    });
 }
 
 bool dockLocked(const QString& group, bool defaultLocked)
 {
-    const QSettings& s = SettingsCommon::openSettings();
+    const QSettings& s = SettingsStore::readView();
     return s.value(group + QStringLiteral("/locked"), defaultLocked).toBool();
 }
 
 void setDockLocked(const QString& group, bool locked)
 {
-    QSettings& s = SettingsCommon::openSettings();
-    s.setValue(group + QStringLiteral("/locked"), locked);
+    SettingsStore::withWriteAccess([&](QSettings& s) {
+        s.setValue(group + QStringLiteral("/locked"), locked);
+    });
 }
 
 namespace {
@@ -57,10 +60,12 @@ QString layoutKey(const QSettings& s, const QString& name)
 // 保存されているカスタムドックレイアウト名のリストを取得
 QStringList savedDockLayoutNames()
 {
-    QSettings& s = SettingsCommon::openSettings();
-    s.beginGroup(kCustomDockLayoutsGroup);
-    const QStringList keys = s.childKeys();
-    s.endGroup();
+    const QStringList keys = SettingsStore::withReadAccess([](QSettings& s) {
+        s.beginGroup(kCustomDockLayoutsGroup);
+        const QStringList list = s.childKeys();
+        s.endGroup();
+        return list;
+    });
     QStringList names;
     for (const QString& key : keys) {
         const QString name = SettingsCommon::unescapeKey(key);
@@ -72,26 +77,28 @@ QStringList savedDockLayoutNames()
 // 指定した名前でドックレイアウトを保存
 void saveDockLayout(const QString& name, const QByteArray& state)
 {
-    QSettings& s = SettingsCommon::openSettings();
-    // 以前の版のキーは消して、今の形のキーに書く
-    const QString key = layoutKey(s, name);
-    const QString escaped = QString::fromLatin1(kCustomDockLayoutsGroup) + QLatin1Char('/') + SettingsCommon::escapeKey(name);
-    if (key != escaped) s.remove(key);
-    s.setValue(escaped, state);
+    SettingsStore::withWriteAccess([&](QSettings& s) {
+        // 以前の版のキーは消して、今の形のキーに書く
+        const QString key = layoutKey(s, name);
+        const QString escaped = QString::fromLatin1(kCustomDockLayoutsGroup) + QLatin1Char('/') + SettingsCommon::escapeKey(name);
+        if (key != escaped) s.remove(key);
+        s.setValue(escaped, state);
+    });
 }
 
 // 指定した名前のドックレイアウトを取得
 QByteArray loadDockLayout(const QString& name)
 {
-    QSettings& s = SettingsCommon::openSettings();
+    const QSettings& s = SettingsStore::readView();
     return s.value(layoutKey(s, name), QByteArray()).toByteArray();
 }
 
 // 指定した名前のドックレイアウトを削除
 void deleteDockLayout(const QString& name)
 {
-    QSettings& s = SettingsCommon::openSettings();
-    s.remove(layoutKey(s, name));
+    SettingsStore::withWriteAccess([&](QSettings& s) {
+        s.remove(layoutKey(s, name));
+    });
 }
 
 } // namespace DockSettings

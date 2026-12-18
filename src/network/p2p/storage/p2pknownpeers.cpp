@@ -52,19 +52,19 @@ bool P2pKnownPeers::load()
     if (!raw || raw->size() > kMaxFileBytes) return false;
     const std::optional<CborValue> value = P2p::Cbor::decode(*raw);
     if (!value) return false;
-    P2p::CborReader r(*value, "SBQ-PEERS", 3);
-    const std::vector<CborValue>& items = r.array(2, kMaxPeers);
-    if (!r.ok()) return false;
+    P2p::CborCursor c(*value, "SBQ-PEERS", 3);
+    const std::vector<CborValue>& items = c.nextArray(kMaxPeers);
+    if (!c.ok()) return false;
     for (const CborValue& item : items) {
-        P2p::CborReader p(item, nullptr, 7);
+        P2p::CborCursor p(item, nullptr, 7);
         P2pKnownPeer peer;
-        peer.playerKey = p.bytes(0, P2p::kPublicKeySize);
-        peer.localName = p.utf8(1, 256);
-        peer.lastDisplayName = p.utf8(2, 96);
-        peer.verified = p.uint(3, 1) == 1;
-        peer.blocked = p.uint(4, 1) == 1;
-        peer.games = static_cast<quint32>(p.uint(5, 0xFFFFFFFFu));
-        peer.unconfirmed = static_cast<quint32>(p.uint(6, 0xFFFFFFFFu));
+        peer.playerKey = p.nextBytes(P2p::kPublicKeySize);
+        peer.localName = p.nextUtf8(256);
+        peer.lastDisplayName = p.nextUtf8(96);
+        peer.verified = p.nextUInt(1) == 1;
+        peer.blocked = p.nextUInt(1) == 1;
+        peer.games = static_cast<quint32>(p.nextUInt(0xFFFFFFFFu));
+        peer.unconfirmed = static_cast<quint32>(p.nextUInt(0xFFFFFFFFu));
         if (p.ok()) m_peers.append(peer);
     }
     rebuildIndex();
@@ -86,9 +86,9 @@ bool P2pKnownPeers::loadFriends()
     if (!raw || raw->size() > kMaxFileBytes) return false;
     const std::optional<CborValue> value = P2p::Cbor::decode(*raw);
     if (!value) return false;
-    P2p::CborReader r(*value, "SBQ-FRIENDS", 3);
-    const std::vector<CborValue>& items = r.array(2, P2p::Friend::kMaxFriends);
-    if (!r.ok()) return false;
+    P2p::CborCursor c(*value, "SBQ-FRIENDS", 3);
+    const std::vector<CborValue>& items = c.nextArray(P2p::Friend::kMaxFriends);
+    if (!c.ok()) return false;
     for (const CborValue& item : items) {
         if (!item.isBytes() || item.data().size() != P2p::kPublicKeySize) continue;
         // 記録のある相手だけ（記録を消した相手・ブロックした相手は、友だちにしない）

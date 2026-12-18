@@ -200,30 +200,44 @@ KifuBranchNode* KifuBranchTree::nodeOnLine(int lineEndNodeId, int ply) const
     return node;
 }
 
+void KifuBranchTree::walkLineWithResolvedSfen(
+    const QList<KifuBranchNode*>& nodes,
+    const std::function<void(const KifuBranchNode*, const QString&)>& visitor)
+{
+    std::optional<Position> runningPos;
+    QString lastSfen;
+    for (const KifuBranchNode* node : nodes) {
+        if (node == nullptr) continue;
+        if (node->ply() == 0) {
+            lastSfen = node->sfen();
+            runningPos = node->position();
+        } else if (node->isTerminal()) {
+            // 終局行は直前の局面を引き継ぐ
+        } else if (node->m_annotations && !node->m_annotations->explicitSfen.isEmpty()) {
+            lastSfen = node->m_annotations->explicitSfen;
+            runningPos = node->m_checkpointPos ? std::optional<Position>(*node->m_checkpointPos) : std::nullopt;
+        } else if (runningPos && node->move().move.isValid()
+                   && runningPos->apply(node->move().move, Position::DropRule::Lenient)) {
+            lastSfen = runningPos->toSfen();
+        } else {
+            runningPos = node->position();
+            lastSfen = runningPos ? runningPos->toSfen() : node->sfen();
+        }
+        visitor(node, lastSfen);
+    }
+}
+
 RecordLine KifuBranchTree::toRecordLine(const QList<KifuBranchNode*>& nodes, int currentPly)
 {
     RecordLine line;
-    std::optional<Position> runningPos;
-    for (const KifuBranchNode* node : std::as_const(nodes)) {
-        if (node == nullptr || node->isTerminal()) continue;
+    walkLineWithResolvedSfen(nodes, [&line](const KifuBranchNode* node, const QString& resolvedSfen) {
+        if (node->isTerminal()) return;
         if (node->ply() == 0) {
-            line.startSfen = node->sfen();
-            runningPos = node->position();
+            line.startSfen = resolvedSfen;
         } else {
-            QString resolvedSfen;
-            if (node->m_annotations && !node->m_annotations->explicitSfen.isEmpty()) {
-                resolvedSfen = node->m_annotations->explicitSfen;
-                runningPos = node->m_checkpointPos ? std::optional<Position>(*node->m_checkpointPos) : std::nullopt;
-            } else if (runningPos && node->move().move.isValid()
-                       && runningPos->apply(node->move().move, Position::DropRule::Lenient)) {
-                resolvedSfen = runningPos->toSfen();
-            } else {
-                runningPos = node->position();
-                resolvedSfen = runningPos ? runningPos->toSfen() : node->sfen();
-            }
             line.entries << node->recordWithSfen(resolvedSfen);
         }
-    }
+    });
     line.currentPly = qBound(0, currentPly, line.moveCount());
     return line;
 }
@@ -350,34 +364,15 @@ RecordLine KifuBranchTree::exportLine(int lineIndex) const
     const QList<BranchLine> lines = allLines();
     if (lineIndex < 0 || lineIndex >= lines.size()) return result;
 
-    const QList<KifuBranchNode*> nodes = lines.at(lineIndex).nodes();
-    std::optional<Position> runningPos;
-    QString lastSfen;
-    for (const KifuBranchNode* node : nodes) {
+    walkLineWithResolvedSfen(lines.at(lineIndex).nodes(), [&result](const KifuBranchNode* node, const QString& sfen) {
         if (node->ply() == 0) {
-            result.startSfen = node->sfen();
-            lastSfen = result.startSfen;
-            runningPos = node->position();
+            result.startSfen = sfen;
             result.openingComment = node->comment();
             result.openingBookmark = node->bookmark();
-        } else if (node->isTerminal()) {
-            result.entries << node->recordWithSfen(lastSfen);
         } else {
-            QString resolvedSfen;
-            if (node->m_annotations && !node->m_annotations->explicitSfen.isEmpty()) {
-                resolvedSfen = node->m_annotations->explicitSfen;
-                runningPos = node->m_checkpointPos ? std::optional<Position>(*node->m_checkpointPos) : std::nullopt;
-            } else if (runningPos && node->move().move.isValid()
-                       && runningPos->apply(node->move().move, Position::DropRule::Lenient)) {
-                resolvedSfen = runningPos->toSfen();
-            } else {
-                runningPos = node->position();
-                resolvedSfen = runningPos ? runningPos->toSfen() : node->sfen();
-            }
-            lastSfen = resolvedSfen;
-            result.entries << node->recordWithSfen(resolvedSfen);
+            result.entries << node->recordWithSfen(sfen);
         }
-    }
+    });
     result.currentPly = result.moveCount();
     return result;
 }
@@ -403,26 +398,9 @@ QStringList KifuBranchTree::sfenListForLine(int lineIndex) const
 
     const QList<KifuBranchNode*> nodes = lines.at(lineIndex).nodes();
     result.reserve(nodes.size());
-    std::optional<Position> runningPos;
-    QString lastSfen;
-    for (const KifuBranchNode* node : nodes) {
-        if (node->ply() == 0) {
-            lastSfen = node->sfen();
-            runningPos = node->position();
-        } else if (node->isTerminal()) {
-            // 終局行は直前の局面を引き継ぐ
-        } else if (node->m_annotations && !node->m_annotations->explicitSfen.isEmpty()) {
-            lastSfen = node->m_annotations->explicitSfen;
-            runningPos = node->m_checkpointPos ? std::optional<Position>(*node->m_checkpointPos) : std::nullopt;
-        } else if (runningPos && node->move().move.isValid()
-                   && runningPos->apply(node->move().move, Position::DropRule::Lenient)) {
-            lastSfen = runningPos->toSfen();
-        } else {
-            runningPos = node->position();
-            lastSfen = runningPos ? runningPos->toSfen() : node->sfen();
-        }
-        result.append(lastSfen);
-    }
+    walkLineWithResolvedSfen(nodes, [&result](const KifuBranchNode*, const QString& sfen) {
+        result.append(sfen);
+    });
 
     return result;
 }

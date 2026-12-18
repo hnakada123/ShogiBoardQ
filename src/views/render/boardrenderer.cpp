@@ -23,28 +23,6 @@
 
 namespace {
 
-struct ArrowMetrics {
-    explicit ArrowMetrics(int squareSize)
-        : width(qMax(3, squareSize / 12))
-        , headSize(qMax(10, squareSize / 4))
-        , labelFontSize(qMax(10, squareSize / 4))
-        , circleRadius(static_cast<int>(labelFontSize * 0.8))
-    {
-    }
-    int width;
-    int headSize;
-    int labelFontSize;
-    int circleRadius;
-};
-
-std::pair<QRect, QRect> arrowEnds(const BoardGeometry& geometry, const BoardArrow& arrow)
-{
-    const QRect from = (arrow.fromFile == 0 || arrow.fromRank == 0)
-        ? geometry.standCell(arrow.dropPiece)
-        : geometry.square(arrow.fromFile, arrow.fromRank);
-    return {from, geometry.square(arrow.toFile, arrow.toRank)};
-}
-
 QRect draggingCellRect(const BoardDragOverlay& drag, QSize field)
 {
     return {drag.pos.x() - field.width() / 2, drag.pos.y() - field.height() / 2, field.width(), field.height()};
@@ -343,6 +321,14 @@ void drawPlayerCards(QPainter& painter, const BoardRenderState& state, QSize are
 
 namespace BoardRenderer {
 
+std::pair<QRect, QRect> arrowEnds(const BoardGeometry& geometry, const BoardArrow& arrow)
+{
+    const QRect from = (arrow.fromFile == 0 || arrow.fromRank == 0)
+        ? geometry.standCell(arrow.dropPiece)
+        : geometry.square(arrow.fromFile, arrow.fromRank);
+    return {from, geometry.square(arrow.toFile, arrow.toRank)};
+}
+
 QRect locationRect(const BoardGeometry& geometry, const BoardLocation& loc,
                    bool positionEditMode, int cardHeight, int areaHeight)
 {
@@ -421,7 +407,7 @@ void drawArrows(QPainter& painter, const BoardGeometry& geometry,
     const ArrowMetrics metrics(geometry.squareSize());
     const int arrowWidth = metrics.width;
     const int arrowHeadSize = metrics.headSize;
-    const int cullMargin = qMax(metrics.headSize, metrics.circleRadius) + metrics.width + 2;
+    const int cullMargin = metrics.cullMargin();
     bool painterPrepared = false;
 
     for (const BoardArrow& arrow : arrows) {

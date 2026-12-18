@@ -12,6 +12,8 @@
 
 /**
  * @brief TsumeRetrogradeBeam の途中保存（v2 JSON 形式）の書き出しと検証付き復元を担当する
+ *
+ * TsumeRetrogradeBeam の friend に依存せず、公開読み取りゲッタと restoreFromSnapshot() 経由で入出力する。
  */
 class TsumeRetrogradeBeamSerializer
 {
@@ -24,8 +26,8 @@ public:
     static void readJson(TsumeRetrogradeBeam& beam, const QJsonObject& root);
 
 private:
-    static void restoreFrontierFromJson(TsumeRetrogradeBeam& beam, const QJsonObject& root, int maxPlies);
-    static void restoreQueuesFromJson(TsumeRetrogradeBeam& beam, const QJsonObject& root, int maxPlies);
+    static void readFrontierFromJson(const QJsonObject& root, int maxPlies, QList<TsumeRetrogradeBeam::Node>& out);
+    static void readQueuesFromJson(const QJsonObject& root, int maxPlies, TsumeRetrogradeBeam::RestoredState& out);
 };
 
 #endif // TSUMERETROGRADEBEAMSERIALIZER_H

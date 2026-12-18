@@ -4,12 +4,11 @@
 /// @file tsumedefensesearch.h
 /// @brief 詰将棋対局の内蔵の判定（攻め方が指した後の局面の、玉方の応手と詰みまでの手数）
 
-#include "threadtypes.h"
+#include "asynctaskrunner.h"
 
 #include <tsume.h>
 #include <tsume_solver.h>
 
-#include <QFutureWatcher>
 #include <QObject>
 
 /**
@@ -29,7 +28,7 @@ public:
     void start(const shogi::Position& position, shogi::Color attacker, int remainingPlies, int timeLimitMs);
     /// 探索を止める（finished は出さない）
     void cancel();
-    bool isRunning() const { return m_watcher != nullptr; }
+    bool isRunning() const { return m_runner.isPending(); }
 
 signals:
     /// 判定が終わった。Timeout はどちらの探索も判定時間内に結論を出せなかった
@@ -39,8 +38,7 @@ private slots:
     void onSearchFinished();
 
 private:
-    CancelFlag m_stop;
-    QFutureWatcher<shogi::TsumeResult>* m_watcher = nullptr;
+    AsyncTaskRunner<shogi::TsumeResult> m_runner;
 };
 
 #endif // TSUMEDEFENSESEARCH_H

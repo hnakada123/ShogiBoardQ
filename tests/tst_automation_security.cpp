@@ -12,6 +12,7 @@
 #include <QPushButton>
 #include <QSet>
 #include <QTemporaryDir>
+#include <QToolButton>
 #include <QXmlStreamReader>
 
 #include "appactivitystate.h"
@@ -34,10 +35,13 @@
 #include "kifudocument.h"
 #include "kifunavigationcontroller.h"
 #include "kifunavigationstate.h"
+#include "mainwindowactionpolicy.h"
+#include "menubuttonwidget.h"
 #include "networksettings.h"
 #include "outputpath.h"
 #include "pathpolicy.h"
 #include "startgamedialog.h"
+#include "ui_mainwindow.h"
 
 class TestAutomationSecurity : public QObject
 {
@@ -260,12 +264,26 @@ private slots:
         const QByteArray saved = qgetenv(AutomationActionPolicy::kP2pDocsLabVariable);
         qunsetenv(AutomationActionPolicy::kP2pDocsLabVariable);
 
+        QMainWindow mainWindow;
+        Ui::MainWindow ui;
+        ui.setupUi(&mainWindow);
+        MainWindowActionPolicy::apply(ui);
+
+        QHash<QString, QAction*> actionByName;
+        const QList<QAction*> directActions =
+            mainWindow.findChildren<QAction*>(QString(), Qt::FindDirectChildrenOnly);
+        for (QAction* action : directActions) {
+            if (!action->objectName().isEmpty()) {
+                actionByName.insert(action->objectName(), action);
+            }
+        }
+
         QSet<QString> allowedInUi;
-        for (const QString& action : AutomationActionPolicy::allowedActions()) {
-            if (action == QLatin1String("actionP2pGame")) continue;
-            QVERIFY2(uiActions.contains(action),
-                     qPrintable(QStringLiteral("Allowlisted action missing from mainwindow.ui: %1").arg(action)));
-            allowedInUi.insert(action);
+        for (auto it = actionByName.constBegin(); it != actionByName.constEnd(); ++it) {
+            if (!uiActions.contains(it.key())) continue;
+            if (AutomationActionPolicy::isAllowed(it.value())) {
+                allowedInUi.insert(it.key());
+            }
         }
 
         // 許可と拒否の重複禁止
@@ -279,15 +297,74 @@ private slots:
                                 .arg(QStringList(unclassified.cbegin(), unclassified.cend()).join(QStringLiteral(", ")))));
 
         // 実際の判定結果も一致すること
-        for (const QString& action : allowedInUi) {
-            QVERIFY2(AutomationActionPolicy::isAllowed(action), qPrintable(action));
+        for (const QString& name : allowedInUi) {
+            QVERIFY2(AutomationActionPolicy::isAllowed(actionByName.value(name)), qPrintable(name));
         }
-        for (const QString& action : deniedActions) {
-            QVERIFY2(!AutomationActionPolicy::isAllowed(action), qPrintable(action));
+        for (const QString& name : deniedActions) {
+            QVERIFY2(actionByName.contains(name), qPrintable(name));
+            QVERIFY2(!AutomationActionPolicy::isAllowed(actionByName.value(name)), qPrintable(name));
         }
+        QCOMPARE(allowedInUi.size(), 60);
+
+        // action.list / action.trigger も QAction メタデータと一致すること
+        AutomationContext ctx;
+        ctx.mainWindow = &mainWindow;
+        AutomationDispatcher disp;
+        AutomationCommands::registerActionCommands(disp, ctx);
+        const QJsonObject listRes = call(disp, QStringLiteral("action.list"), {});
+        QCOMPARE(listRes[QStringLiteral("result")].toObject()[QStringLiteral("actions")].toArray().size(), 60);
+        const QJsonObject quitRes = call(disp, QStringLiteral("action.trigger"),
+                                         {{QStringLiteral("name"), QStringLiteral("actionQuit")}});
+        QCOMPARE(quitRes[QStringLiteral("error")].toObject()[QStringLiteral("code")].toInt(),
+                 AutomationErrorCode::NotAllowed);
 
         if (saved.isNull()) qunsetenv(AutomationActionPolicy::kP2pDocsLabVariable);
         else qputenv(AutomationActionPolicy::kP2pDocsLabVariable, saved);
+    }
+
+    /// 浮動ドック内の MenuButtonWidget や未タグ QAction でも実行可否が正しく強制される
+    void floatingMenuButtonAndUntaggedActionEnforcePolicy()
+    {
+        QMainWindow mainWindow;
+        Ui::MainWindow ui;
+        ui.setupUi(&mainWindow);
+        MainWindowActionPolicy::apply(ui);
+
+        // MainWindow とは別トップレベル（浮動ドック相当）にボタンを配置しても QAction 紐付けが効く
+        QDialog floatingDock;
+        auto* allowedBtn = new MenuButtonWidget(ui.actionFlipBoard, &floatingDock);
+        auto* deniedBtn = new MenuButtonWidget(ui.actionQuit, &floatingDock);
+        auto* untaggedAction = new QAction(QStringLiteral("Untagged"), &mainWindow);
+        untaggedAction->setObjectName(QStringLiteral("actionCustomUntagged"));
+        auto* untaggedBtn = new MenuButtonWidget(untaggedAction, &floatingDock);
+        auto* nameOnlyBtn = new QPushButton(QStringLiteral("NameOnly"), &floatingDock);
+        AutomationMeta::bindActionName(nameOnlyBtn, QStringLiteral("actionFlipBoard"));
+        floatingDock.show();
+
+        auto* allowedMain = allowedBtn->findChild<QPushButton*>();
+        auto* deniedMain = deniedBtn->findChild<QPushButton*>();
+        auto* untaggedMain = untaggedBtn->findChild<QPushButton*>();
+        QVERIFY(allowedMain && deniedMain && untaggedMain);
+
+        AutomationWidgets::requireInteractive(allowedMain);
+        QVERIFY_THROWS_EXCEPTION(AutomationError, AutomationWidgets::requireInteractive(deniedMain));
+        QVERIFY_THROWS_EXCEPTION(AutomationError, AutomationWidgets::requireInteractive(untaggedMain));
+        // QAction 紐付けが無い名前のみのボタンもフェイルクローズで拒否される
+        QVERIFY_THROWS_EXCEPTION(AutomationError, AutomationWidgets::requireInteractive(nameOnlyBtn));
+        QVERIFY(!AutomationActionPolicy::isAllowed(nullptr));
+        QVERIFY(!AutomationActionPolicy::isAllowed(untaggedAction));
+
+        // パネル内ローカル編集ボタン（無名 defaultAction）は許可され、名前付き拒否アクションの QToolButton は拒否される
+        auto* localAction = new QAction(QStringLiteral("Undo"), &floatingDock);
+        auto* localToolBtn = new QToolButton(&floatingDock);
+        localToolBtn->setDefaultAction(localAction);
+        localToolBtn->show();
+        AutomationWidgets::requireInteractive(localToolBtn);
+
+        auto* deniedToolBtn = new QToolButton(&floatingDock);
+        deniedToolBtn->setDefaultAction(ui.actionSave);
+        deniedToolBtn->show();
+        QVERIFY_THROWS_EXCEPTION(AutomationError, AutomationWidgets::requireInteractive(deniedToolBtn));
     }
 
     void manuallyRevealedPasswordRemainsPrivate()
@@ -374,18 +451,23 @@ private slots:
     {
         // 撮影の環境だと明示しないときは、撮影用のビルドでも操作できない（誤って配ったビルドを、ふだんの起動で
         // 動かさない。監査 2026-11-13 I-e）
+        QMainWindow mainWindow;
+        Ui::MainWindow ui;
+        ui.setupUi(&mainWindow);
+        MainWindowActionPolicy::apply(ui);
+
         const QByteArray saved = qgetenv(AutomationActionPolicy::kP2pDocsLabVariable);
         qunsetenv(AutomationActionPolicy::kP2pDocsLabVariable);
         QVERIFY(!AutomationActionPolicy::allowsP2pPlay());
-        QVERIFY(!AutomationActionPolicy::isAllowed(QStringLiteral("actionP2pGame")));
+        QVERIFY(!AutomationActionPolicy::isAllowed(ui.actionP2pGame));
         qputenv(AutomationActionPolicy::kP2pDocsLabVariable, "1");
 #ifdef SBQ_P2P_DOCS_AUTOMATION
         QVERIFY(AutomationActionPolicy::allowsP2pPlay());
-        QVERIFY(AutomationActionPolicy::isAllowed(QStringLiteral("actionP2pGame")));
+        QVERIFY(AutomationActionPolicy::isAllowed(ui.actionP2pGame));
 #else
         // ふだんのビルドでは、環境変数があっても操作できない
         QVERIFY(!AutomationActionPolicy::allowsP2pPlay());
-        QVERIFY(!AutomationActionPolicy::isAllowed(QStringLiteral("actionP2pGame")));
+        QVERIFY(!AutomationActionPolicy::isAllowed(ui.actionP2pGame));
 #endif
         if (saved.isNull()) qunsetenv(AutomationActionPolicy::kP2pDocsLabVariable);
         else qputenv(AutomationActionPolicy::kP2pDocsLabVariable, saved);
@@ -407,6 +489,8 @@ private slots:
         QVERIFY(!methods.contains(QStringLiteral("dock.configure")));
         QVERIFY(!methods.contains(QStringLiteral("dialog.list")));
         QVERIFY(!methods.contains(QStringLiteral("screenshot.capture")));
+        QVERIFY(!methods.contains(QStringLiteral("ui.interaction")));
+        QCOMPARE(methods.size(), 10);
     }
 
     /// describeWidgets と menu.items は別ウィンドウ所属のウィジェットを返さない（監査 2026-12-06 A4）

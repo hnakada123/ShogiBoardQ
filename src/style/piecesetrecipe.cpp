@@ -5,6 +5,7 @@
 
 #include "applicationfonts.h"
 #include "piecebundledfont.h"
+#include "piececatalogmeta.h"
 #include "pieceimagesource.h"
 
 #include <QFont>
@@ -12,30 +13,6 @@
 #include <QtGlobal>
 
 namespace {
-
-struct PieceDescriptor {
-    const char* id;
-    bool promoted;
-    const char* displayName;
-};
-
-constexpr PieceDescriptor kPieceDescriptors[PieceSetRecipe::kPieceCount] = {
-    {"fu", false, QT_TRANSLATE_NOOP("PieceSetRecipe", "歩")},
-    {"kyou", false, QT_TRANSLATE_NOOP("PieceSetRecipe", "香")},
-    {"kei", false, QT_TRANSLATE_NOOP("PieceSetRecipe", "桂")},
-    {"gin", false, QT_TRANSLATE_NOOP("PieceSetRecipe", "銀")},
-    {"kin", false, QT_TRANSLATE_NOOP("PieceSetRecipe", "金")},
-    {"kaku", false, QT_TRANSLATE_NOOP("PieceSetRecipe", "角")},
-    {"hi", false, QT_TRANSLATE_NOOP("PieceSetRecipe", "飛")},
-    {"ou", false, QT_TRANSLATE_NOOP("PieceSetRecipe", "王")},
-    {"gyoku", false, QT_TRANSLATE_NOOP("PieceSetRecipe", "玉")},
-    {"to", true, QT_TRANSLATE_NOOP("PieceSetRecipe", "と")},
-    {"narikyou", true, QT_TRANSLATE_NOOP("PieceSetRecipe", "成香")},
-    {"narikei", true, QT_TRANSLATE_NOOP("PieceSetRecipe", "成桂")},
-    {"narigin", true, QT_TRANSLATE_NOOP("PieceSetRecipe", "成銀")},
-    {"uma", true, QT_TRANSLATE_NOOP("PieceSetRecipe", "馬")},
-    {"ryuu", true, QT_TRANSLATE_NOOP("PieceSetRecipe", "龍")},
-};
 
 QColor parseColorOr(const QJsonValue& value, const QColor& fallback)
 {
@@ -189,28 +166,22 @@ PieceSetRecipe PieceSetRecipe::defaultRecipe()
 
 QString PieceSetRecipe::pieceId(int index)
 {
-    if (index < 0 || index >= kPieceCount) return {};
-    return QString::fromLatin1(kPieceDescriptors[index].id);
+    return PieceCatalogMeta::pieceId(index);
 }
 
 int PieceSetRecipe::indexOfPieceId(const QString& pieceId)
 {
-    for (int i = 0; i < kPieceCount; ++i) {
-        if (pieceId == QLatin1String(kPieceDescriptors[i].id)) return i;
-    }
-    return -1;
+    return PieceCatalogMeta::indexOfId(pieceId);
 }
 
 bool PieceSetRecipe::isPromotedPiece(int index)
 {
-    if (index < 0 || index >= kPieceCount) return false;
-    return kPieceDescriptors[index].promoted;
+    return PieceCatalogMeta::isPromoted(index);
 }
 
 QString PieceSetRecipe::pieceDisplayName(int index)
 {
-    if (index < 0 || index >= kPieceCount) return {};
-    return tr(kPieceDescriptors[index].displayName);
+    return PieceCatalogMeta::displayName(index);
 }
 
 QString PieceSetRecipe::grainPatternKey(GrainPattern pattern)

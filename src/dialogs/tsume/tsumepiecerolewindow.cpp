@@ -4,8 +4,6 @@
 #include "dialogfontscale.h"
 #include "kifupresentation.h"
 #include "movefont.h"
-#include "pvtext.h"
-#include "shogiposition.h"
 #include "tablebuttondelegate.h"
 #include "tsumeshogisettings.h"
 #include "usimove.h"
@@ -29,18 +27,6 @@ BoardSquare destinationOf(const QString& usi)
 {
     const std::optional<UsiMove> move = UsiMove::parse(usi);
     return move ? move->to : BoardSquare{};
-}
-
-/// 局面 sfen で手順 moves を指した局面（指せなければ空）
-QString positionAfter(const QString& sfen, const QStringList& moves)
-{
-    std::optional<Position> position = Position::fromSfen(sfen);
-    if (!position) return {};
-    for (const QString& text : moves) {
-        const std::optional<UsiMove> move = UsiMove::parse(text);
-        if (!move || !position->apply(*move)) return {};
-    }
-    return position->toSfen();
 }
 
 QString outcomeText(const Outcome& outcome)
@@ -167,22 +153,48 @@ TsumePieceRoleWindow::TsumePieceRoleWindow(const TsumePieceRole* role, QWidget* 
     refresh();
 }
 
+void TsumePieceRoleWindow::syncReportCache()
+{
+    const quint64 reportRev = m_role->reportRevision();
+    if (m_cachedReportRevision == reportRev) return;
+
+    m_cachedReportRevision = reportRev;
+    m_cachedFindingsRevision = std::numeric_limits<quint64>::max();
+    m_rowCache.clear();
+    m_solutionDestAtPly.clear();
+
+    const TsumePieceRole::Report& report = m_role->report();
+    if (!report.startSfen.isEmpty() && !report.solution.isEmpty()) {
+        m_solutionPv = PvText::play(report.startSfen, report.solution);
+        m_solutionDestAtPly.reserve(report.solution.size());
+        for (const QString& usi : report.solution) {
+            m_solutionDestAtPly.append(destinationOf(usi));
+        }
+    } else {
+        m_solutionPv = PvText{};
+    }
+
+    const QString piece = KifuPresentation::piece(report.piece, report.square);
+    m_heading->setText(piece.isEmpty() ? QString() : tr("%1 の働き").arg(piece));
+}
+
 void TsumePieceRoleWindow::refresh()
 {
     if (!m_role) return;
-    const TsumePieceRole::Report& report = m_role->report();
-    const QString piece = KifuPresentation::piece(report.piece, report.square);
-    m_heading->setText(piece.isEmpty() ? QString() : tr("%1 の働き").arg(piece));
+    syncReportCache();
     m_summary->setText(summaryText());
-    m_model->setRows(rows());
+    const quint64 findingsRev = m_role->findingsRevision();
+    if (m_cachedFindingsRevision != findingsRev) {
+        m_cachedFindingsRevision = findingsRev;
+        m_model->setRows(rows());
+    }
     m_status->setText(statusText());
 }
 
 QString TsumePieceRoleWindow::solutionMoveText(int ply) const
 {
-    const TsumePieceRole::Report& report = m_role->report();
-    if (ply <= 0 || ply > report.solution.size()) return {};
-    return KifuPresentation::pvMove(PvText::play(report.startSfen, report.solution.mid(0, ply)), ply);
+    if (ply <= 0) return {};
+    return KifuPresentation::pvMove(m_solutionPv, ply);
 }
 
 QString TsumePieceRoleWindow::summaryText() const
@@ -268,43 +280,53 @@ QString TsumePieceRoleWindow::statusText() const
     return {};
 }
 
-QList<TsumePieceRoleModel::Row> TsumePieceRoleWindow::rows() const
+TsumePieceRoleModel::Row TsumePieceRoleWindow::formatFindingRow(const TsumePieceRole::Finding& finding) const
+{
+    TsumePieceRoleModel::Row row;
+    row.ply = finding.ply;
+    row.move = finding.move;
+    row.plyText = tr("%1手目").arg(finding.ply + 1);
+    // 駒がある局面で指せない応手は、除いた局面の上で 1 手だけ表記する（開始局面からの再再生を避ける）
+    const bool legalWithPiece = finding.original.kind != Outcome::Kind::Illegal;
+    const QString posBefore = m_role->positionSfenAt(finding.ply, !legalWithPiece);
+    const BoardSquare prevDest = (finding.ply > 0 && finding.ply <= m_solutionDestAtPly.size())
+        ? m_solutionDestAtPly.at(finding.ply - 1)
+        : BoardSquare{};
+    row.reply = KifuPresentation::pvMove(PvText::play(posBefore, QStringList{finding.move}, prevDest), 1);
+    row.withPiece = outcomeText(finding.original);
+    row.withoutPiece = outcomeText(finding.removed);
+    row.note = noteOf(finding);
+    row.choosable = legalWithPiece
+        && (finding.original.kind == Outcome::Kind::Mate || finding.original.kind == Outcome::Kind::NoMate);
+
+    QStringList tips;
+    const BoardSquare replyTo = destinationOf(finding.move);
+    if (finding.original.kind == Outcome::Kind::Mate && !finding.originalAfterSfen.isEmpty()) {
+        tips.append(tr("この駒ありの詰み手順: %1")
+                        .arg(KifuPresentation::pv(PvText::play(finding.originalAfterSfen, finding.original.line, replyTo))));
+    }
+    if (finding.removed.kind == Outcome::Kind::Mate && !finding.removedAfterSfen.isEmpty()) {
+        tips.append(tr("除いたときの詰み手順: %1")
+                        .arg(KifuPresentation::pv(PvText::play(finding.removedAfterSfen, finding.removed.line, replyTo))));
+    }
+    row.toolTip = tips.join(QLatin1Char('\n'));
+    return row;
+}
+
+QList<TsumePieceRoleModel::Row> TsumePieceRoleWindow::rows()
 {
     const TsumePieceRole::Report& report = m_role->report();
-    QList<TsumePieceRoleModel::Row> rows;
-    rows.reserve(report.findings.size());
+    QList<TsumePieceRoleModel::Row> result;
+    result.reserve(report.findings.size());
     for (const TsumePieceRole::Finding& finding : report.findings) {
-        TsumePieceRoleModel::Row row;
-        row.ply = finding.ply;
-        row.move = finding.move;
-        row.plyText = tr("%1手目").arg(finding.ply + 1);
-        // 駒がある局面で指せない応手は、除いた局面の上で表記する
-        const bool legalWithPiece = finding.original.kind != Outcome::Kind::Illegal;
-        const QString start = legalWithPiece ? report.startSfen : report.compared().sfen;
-        const QStringList moves = report.solution.mid(0, finding.ply) + QStringList{finding.move};
-        row.reply = KifuPresentation::pvMove(PvText::play(start, moves), finding.ply + 1);
-        row.withPiece = outcomeText(finding.original);
-        row.withoutPiece = outcomeText(finding.removed);
-        row.note = noteOf(finding);
-        row.choosable = legalWithPiece
-            && (finding.original.kind == Outcome::Kind::Mate || finding.original.kind == Outcome::Kind::NoMate);
-
-        QStringList tips;
-        const BoardSquare replyTo = destinationOf(finding.move);
-        if (finding.original.kind == Outcome::Kind::Mate) {
-            const QString after = positionAfter(report.startSfen, moves);
-            tips.append(tr("この駒ありの詰み手順: %1")
-                            .arg(KifuPresentation::pv(PvText::play(after, finding.original.line, replyTo))));
+        const FindingKey key{finding.ply, finding.move};
+        auto it = m_rowCache.constFind(key);
+        if (it == m_rowCache.cend()) {
+            it = m_rowCache.insert(key, formatFindingRow(finding));
         }
-        if (finding.removed.kind == Outcome::Kind::Mate) {
-            const QString after = positionAfter(report.compared().sfen, moves);
-            tips.append(tr("除いたときの詰み手順: %1")
-                            .arg(KifuPresentation::pv(PvText::play(after, finding.removed.line, replyTo))));
-        }
-        row.toolTip = tips.join(QLatin1Char('\n'));
-        rows.append(std::move(row));
+        result.append(*it);
     }
-    return rows;
+    return result;
 }
 
 void TsumePieceRoleWindow::fitColumnsToRows()

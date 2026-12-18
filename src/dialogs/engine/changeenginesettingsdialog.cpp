@@ -125,9 +125,8 @@ void ChangeEngineSettingsDialog::createOptionWidgets()
     }
     ui->label->setTextFormat(Qt::PlainText);   // エンジンが名乗った名前・作者を HTML として読まない
     ui->label->setText(headerText);
-    ui->label->setStyleSheet(
-        "QLabel { background-color: transparent; padding: 8px; "
-        "font-weight: bold; color: #333333; }");
+    AppTheme::setRole(ui->label, AppTheme::Role::BoldText);
+    ui->label->setMargin(8);
 
     // 画面レイアウトを作成する。
     QVBoxLayout* optionWidgetsLayout = new QVBoxLayout;

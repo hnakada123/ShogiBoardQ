@@ -8,10 +8,10 @@ namespace P2p {
 namespace {
 
 /// 署名の欄（64バイトか、まだない署名の空）
-QByteArray signatureField(CborReader& r, std::size_t index)
+QByteArray signatureField(CborCursor& c)
 {
-    const QByteArray value = r.bytesUpTo(index, kSignatureSize);
-    if (!value.isEmpty() && value.size() != kSignatureSize) r.fail();
+    const QByteArray value = c.nextBytesUpTo(kSignatureSize);
+    if (!value.isEmpty() && value.size() != kSignatureSize) c.fail();
     return value;
 }
 
@@ -49,24 +49,24 @@ std::optional<Evidence> Evidence::decode(QByteArrayView bytes, QString* error)
     const std::optional<CborValue> root = Cbor::decode(bytes, &cborError);
     if (!root) return fail(QStringLiteral("not deterministic CBOR: %1").arg(cborError));
 
-    CborReader r(*root, "SBQ-MATCH", 12);
-    if (!r.ok()) return fail(QStringLiteral("not an evidence file"));
+    CborCursor c(*root, "SBQ-MATCH", 12);
+    if (c.hasError()) return fail(QStringLiteral("not an evidence file"));
     Evidence e;
-    const std::optional<StartAgreement> agreement = StartAgreement::fromCbor(r.item(2));
+    const std::optional<StartAgreement> agreement = StartAgreement::fromCbor(c.nextItem());
     if (!agreement) return fail(QStringLiteral("invalid start agreement"));
     e.agreement = *agreement;
-    e.blackStartSignature = signatureField(r, 3);
-    e.whiteStartSignature = signatureField(r, 4);
-    const std::optional<RulesTerms> rules = RulesTerms::fromCbor(r.item(5));
+    e.blackStartSignature = signatureField(c);
+    e.whiteStartSignature = signatureField(c);
+    const std::optional<RulesTerms> rules = RulesTerms::fromCbor(c.nextItem());
     if (!rules) return fail(QStringLiteral("unsupported rules"));
     e.rules = *rules;
-    const std::optional<TimeControlTerms> terms = TimeControlTerms::fromCbor(r.item(6));
+    const std::optional<TimeControlTerms> terms = TimeControlTerms::fromCbor(c.nextItem());
     if (!terms) return fail(QStringLiteral("invalid time control"));
     e.timeControl = *terms;
-    if (!NetworkPolicy::fromCbor(r.item(7))) return fail(QStringLiteral("unsupported network policy"));
+    if (!NetworkPolicy::fromCbor(c.nextItem())) return fail(QStringLiteral("unsupported network policy"));
 
-    const std::vector<CborValue>& stateItems = r.array(8, kMaxStates);
-    if (!r.ok()) return fail(QStringLiteral("too many states"));
+    const std::vector<CborValue>& stateItems = c.nextArray(kMaxStates);
+    if (c.hasError()) return fail(QStringLiteral("too many states"));
     e.states.reserve(stateItems.size());
     for (const CborValue& item : stateItems) {
         std::optional<SignedState> s = SignedState::fromCbor(item, SignedState::Approvals::Optional);
@@ -74,16 +74,16 @@ std::optional<Evidence> Evidence::decode(QByteArrayView bytes, QString* error)
         e.states.push_back(std::move(*s));
     }
 
-    const CborValue& resultItem = r.item(9);
+    const CborValue& resultItem = c.nextItem();
     if (resultItem.isArray() && resultItem.items().empty()) {
         e.result.reset();
     } else {
         e.result = FinalResult::fromCbor(resultItem);
         if (!e.result) return fail(QStringLiteral("invalid final result"));
     }
-    e.blackResultSignature = signatureField(r, 10);
-    e.whiteResultSignature = signatureField(r, 11);
-    if (!r.ok()) return fail(QStringLiteral("invalid signature field"));
+    e.blackResultSignature = signatureField(c);
+    e.whiteResultSignature = signatureField(c);
+    if (!c.ok()) return fail(QStringLiteral("invalid signature field"));
     if (!e.result && (!e.blackResultSignature.isEmpty() || !e.whiteResultSignature.isEmpty())) {
         return fail(QStringLiteral("result signature without result"));
     }

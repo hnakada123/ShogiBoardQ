@@ -246,6 +246,8 @@ private slots:
 
         using Check = TsumePlayCoordinator::PieceRoleCheck;
         TsumePlayCoordinator coordinator(nullptr);
+        // sharedService 未注入時でも 5 子が単一の TsumeAnalysisService を共有すること
+        QCOMPARE(coordinator.findChildren<TsumeAnalysisService*>().size(), 1);
         coordinator.configureProblem(problem, 15, {}, &cache, nullptr, kAmpleMs);
         TsumeLineReplay* replay = coordinator.replay();
         TsumePieceRole* role = coordinator.pieceRole();

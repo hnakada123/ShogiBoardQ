@@ -4,13 +4,12 @@
 /// @file tsumesolutionsearch.h
 /// @brief 詰将棋の問題の内蔵の判定（開始局面の、最短の詰み手数と初手・手順）
 
-#include "threadtypes.h"
+#include "asynctaskrunner.h"
 #include "tsumeevaluation.h"
 
 #include <position.h>
 #include <tsume_solver.h>
 
-#include <QFutureWatcher>
 #include <QObject>
 
 /**
@@ -38,7 +37,7 @@ public:
     }
     /// 探索を止める（finished は出さない）
     void cancel();
-    bool isRunning() const { return m_watcher != nullptr; }
+    bool isRunning() const { return m_runner.isPending(); }
 
 signals:
     void finished(const TsumeEvaluation& result);
@@ -47,8 +46,7 @@ private slots:
     void onSearchFinished();
 
 private:
-    CancelFlag m_stop;
-    QFutureWatcher<TsumeEvaluation>* m_watcher = nullptr;
+    AsyncTaskRunner<TsumeEvaluation> m_runner;
 };
 
 #endif // TSUMESOLUTIONSEARCH_H

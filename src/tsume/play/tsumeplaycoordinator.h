@@ -130,6 +130,8 @@ private slots:
 private:
     void beginReviewMode();
 
+    TsumeAnalysisService* m_ownedService = nullptr; ///< sharedService 未注入時のみ生成（QObject parent 所有）
+    TsumeAnalysisService* m_service = nullptr;      ///< 5 子で共有する単一解析サービス
     TsumeGameSession* m_session = nullptr;
     TsumeLineReplay* m_replay = nullptr;
     TsumeReplySurvey* m_survey = nullptr;

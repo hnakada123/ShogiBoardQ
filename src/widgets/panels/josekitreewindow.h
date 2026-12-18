@@ -131,12 +131,9 @@ signals:
     void undoRequested();
     /// パンくずの手数ボタンをクリックした
     void breadcrumbPlyRequested(int ply);
-    /// 定跡ツリー内の局面送り（最初・10手戻る・1手戻る・1手進む・10手進む・最後）
+    /// 定跡ツリー内の局面送り（最初・相対手数移動・最後）
     void navigateFirstRequested();
-    void navigateBack10Requested();
-    void navigatePrevRequested();
-    void navigateNextRequested();
-    void navigateFwd10Requested();
+    void navigateStepRequested(int delta);
     void navigateLastRequested();
     /// 定跡ツリー内で前後の分岐点へ移動する
     void navigatePrevBranchRequested();
@@ -165,6 +162,7 @@ private slots:
     void onPreviewToggled(bool checked);
     void onSplitterMoved(int pos, int index);
     void onBreadcrumbButtonClicked();
+    void onStepButtonClicked();
     void onPlySpinValueChanged(int value);
 
 private:

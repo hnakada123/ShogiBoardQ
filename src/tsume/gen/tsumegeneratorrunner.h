@@ -4,6 +4,7 @@
 /// @file tsumegeneratorrunner.h
 /// @brief ランダム生成・逆算編集生成・手順接合生成の 3 つの生成器を統一的に実行管理するランナー
 
+#include "asynctaskrunner.h"
 #include "threadtypes.h"
 #include "tsumegenerationrequest.h"
 #include "tsumeretrogradegenerator.h"
@@ -11,7 +12,6 @@
 #include "tsumesplicerunner.h"
 
 #include <QDateTime>
-#include <QFutureWatcher>
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -102,12 +102,10 @@ private:
 
     TsumeshogiGenerator* m_random = nullptr;
     TsumeRetrogradeGenerator* m_retro = nullptr;
-    QFutureWatcher<TsumeSpliceRunner::Stats> m_spliceWatcher;
-    CancelFlag m_spliceCancel;
+    AsyncTaskRunner<TsumeSpliceRunner::Stats> m_spliceTask;
     bool m_spliceRunning = false;
     bool m_stopRequested = false;
     std::uint64_t m_spliceGeneration = 0;
-    std::uint64_t m_spliceWatcherGen = 0;
     TsumeGenerationRequest m_lastRequest;
     TsumeRandomProgress m_randomProgress;
     QDateTime m_lastStartedAt;

@@ -16,10 +16,23 @@
 
 class QDialog;
 class QLabel;
+class QLayout;
 class QMimeData;
 class QScrollArea;
 
 namespace DialogUtils {
+
+/// ウィンドウ最小サイズの下限（ダイアログの明示値とレイアウト最小値の大きい方を保つ）
+struct DialogSizeGuard {
+    QSize minimumFloor;
+    QSize appliedMinimum;
+};
+
+/// フッター操作列の挿入結果（二段折り返しフッターを作成した場合のみ footer が非 null）
+struct DialogFooterAttachment {
+    bool attached = false;
+    QLayout* footer = nullptr;
+};
 
 /// 保存済みサイズを復元する。savedSize が無効または小さすぎる場合は何もしない。
 void restoreDialogSize(QWidget* dialog, const QSize& savedSize);
@@ -60,6 +73,12 @@ void fitWrappedLabels(QWidget* dialog);
 
 /// 決定ボタンの列（QDialogButtonBox）のボタンを、文が収まる幅より狭くしない。
 void fitButtonBoxes(QWidget* dialog);
+
+/// ダイアログ下段の決定ボタン列の左に補助部品（A-/A+ など）を並べる（狭ければ二段に折り返す）。
+DialogFooterAttachment attachDialogFooter(QDialog* dialog, QWidget* leftWidget, bool preferSingleRow = false);
+
+/// 折り返しラベル・最小サイズ下限・フッター折り返し高さを考慮し、1 回のリサイズで中身を収める。
+void fitDialogToContent(QDialog* dialog, QLayout* footer, DialogSizeGuard& guard, bool fitLabels = true);
 
 /// スクロールの領域の最小の幅を、中身の最小の幅（と縦のスクロールバー・枠）に合わせ続ける。
 void fitScrollAreaWidth(QScrollArea* area);

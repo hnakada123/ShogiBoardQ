@@ -15,7 +15,8 @@ TsumeReplyBatchEvaluator::TsumeReplyBatchEvaluator(QObject* parent)
 
 TsumeReplyBatchEvaluator::TsumeReplyBatchEvaluator(TsumeAnalysisService* sharedService, QObject* parent)
     : QObject(parent)
-    , m_slot(sharedService)
+    , m_ownedService(sharedService ? nullptr : new TsumeAnalysisService(this))
+    , m_service(sharedService ? sharedService : m_ownedService)
 {
     m_nextTimer.setSingleShot(true);
     connect(&m_nextTimer, &QTimer::timeout, this, &TsumeReplyBatchEvaluator::dispatchNext);
@@ -26,19 +27,10 @@ TsumeReplyBatchEvaluator::~TsumeReplyBatchEvaluator()
     stop();
 }
 
-void TsumeReplyBatchEvaluator::setSharedService(TsumeAnalysisService* sharedService)
-{
-    stop();
-    m_slot.setSharedService(sharedService);
-    m_slot.configure(m_enginePath, m_cache);
-}
-
 void TsumeReplyBatchEvaluator::configure(const QString& enginePath, TsumeEvaluationCache* cache)
 {
     stop();
-    m_enginePath = enginePath;
-    m_cache = cache;
-    m_slot.configure(enginePath, cache);
+    if (m_ownedService) m_ownedService->configure(enginePath, cache);
 }
 
 void TsumeReplyBatchEvaluator::setPriority(TsumeAnalysisService::Priority priority)
@@ -71,7 +63,8 @@ void TsumeReplyBatchEvaluator::stop()
     m_nextTimer.stop();
     m_running = false;
     m_currentQueryMs = 0;
-    m_slot.cancel();
+    m_handle.cancel();
+    if (m_ownedService) m_ownedService->cancelAll();
 }
 
 void TsumeReplyBatchEvaluator::dispatchNext()
@@ -98,8 +91,14 @@ void TsumeReplyBatchEvaluator::dispatchNext()
     const auto detailLevel = m_requireLine
         ? TsumeEvaluation::DetailLevel::FullLine
         : TsumeEvaluation::DetailLevel::LengthOnly;
-    m_slot.evaluate(m_items.at(m_index).sfen, limitMs, detailLevel, m_priority,
-                    [this](const TsumeEvaluation& result) { onEvaluationFinished(result); });
+    if (m_service) {
+        m_handle = m_service->submitHandled(
+            m_items.at(m_index).sfen, limitMs, detailLevel, m_priority,
+            [this](const TsumeEvaluation& result) {
+                m_handle.detach();
+                onEvaluationFinished(result);
+            });
+    }
 }
 
 void TsumeReplyBatchEvaluator::onEvaluationFinished(const TsumeEvaluation& result)

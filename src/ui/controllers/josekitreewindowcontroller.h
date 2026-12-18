@@ -70,41 +70,14 @@ public:
 
 private slots:
     void onDockVisibilityChanged(bool visible);
-    void onNavigationOrActivityChanged();
-    void onBookContentChanged();
-    void onFilterSettingsChanged();
-    void onPinToggled(bool pinned);
-    void onResetExpansionsRequested();
     void onUndoRequested();
     void onUndoAvailabilityChanged();
     void onBreadcrumbPlyRequested(int ply);
-    void onNavigateFirstRequested();
-    void onNavigateBack10Requested();
-    void onNavigatePrevRequested();
-    void onNavigateNextRequested();
-    void onNavigateFwd10Requested();
-    void onNavigateLastRequested();
-    void onNavigatePrevBranchRequested();
-    void onNavigateNextBranchRequested();
-    void onNavigateToPlyRequested(int ply);
-
-    void onBuildingChanged(bool building);
-    void onClearCollapsedStateRequested();
-    void onResetSelectionKeyRequested();
-    void onBreadcrumbsReady(const QList<JosekiTreeWindow::BreadcrumbItem> &items);
-    void onNavigationStateChanged(const JosekiTreeWindow::NavigationState &state);
-    void onPinnedStateChanged(bool pinned, const QString &description);
     void onEmptyStateReady(const QString &message, const QString &status);
-    void onSnapshotReady(const JosekiTree::Snapshot &snapshot,
-                         const QString &rootLabel,
-                         const QString &status,
-                         const QString &emptyMessage);
 
     void onNodeSelected(int nodeId);
     void onNodeActivated(int nodeId);
     void onActivateSelectedRequested();
-    void onExpandBranchRequested(int nodeId);
-    void onShowAllMovesRequested(int parentNodeId);
     void onNodeContextMenuAboutToShow(int nodeId, QMenu *menu);
     void onContextActionTriggered(QAction *action);
     void onPreviewFlipToggled(bool flipped);
@@ -130,6 +103,7 @@ private:
         SortByValue,
     };
 
+    void connectSignals();
     bool isDockActive() const;
     void updateSelectionPresentation(int nodeId);
     void updatePreviewBoard(const JosekiTree::Node *node);
