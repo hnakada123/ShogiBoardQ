@@ -5,13 +5,13 @@
 
 #include <QFile>
 #include <QFileInfo>
-#include <QSaveFile>
 
 #ifdef Q_OS_UNIX
 #include <sys/stat.h>
 #endif
 
 #include "boundedfile.h"
+#include "privatefileio.h"
 
 namespace {
 
@@ -61,9 +61,8 @@ bool P2pEvidenceService::exportFile(const QString& sourcePath, const QString& ta
     // FIFO・過大ファイル・シンボリックリンク追従を防ぎつつ読み取る（M1）
     QByteArray bytes;
     if (BoundedFile::read(sourcePath, P2p::Evidence::kMaxBytes, bytes) != BoundedFile::Result::Ok) return false;
-    // 一時ファイルに書いてから置き換える（失敗しても、書き出し先にあったファイルを壊さない）
-    QSaveFile out(targetPath);
-    return out.open(QIODevice::WriteOnly) && out.write(bytes) == bytes.size() && out.commit();
+    // dirfd+O_NOFOLLOW の原子的書き込みで置き換える（L3: QSaveFile の TOCTOU を排除）
+    return PrivateFileIO::writeRegularAtomicFile(targetPath, bytes);
 }
 
 void P2pEvidenceService::syncAndVerify(const QList<P2pRecordStore::Entry>& entries)

@@ -56,6 +56,7 @@ CsaProtocolSession makeLoggedInSession()
     CsaProtocolSession s;
     (void)s.requestConnect(QStringLiteral("127.0.0.1"), 4081, false, true);
     (void)s.onTransportConnected();
+    (void)s.requestLogin(QStringLiteral("user"), QStringLiteral("pass"), false);
     (void)s.onLineReceived(QStringLiteral("LOGIN:user OK"));
     return s;
 }
@@ -1942,6 +1943,68 @@ private slots:
         const QSslConfiguration cfg = lazyClient.sslConfiguration();
         QCOMPARE(cfg.peerVerifyMode(), QSslSocket::VerifyPeer);
         QCOMPARE(cfg.protocol(), QSsl::TlsV1_2OrLater);
+    }
+
+    /// L8: ホスト名検証・LoggingInPhase 二重送信抑止・ログイン応答ユーザ名一致・タイムアウト・BiDi/C1 除去
+    void loginPhaseStrictnessAndControlCharSanitization()
+    {
+        // 1. 不正ホスト名拒否
+        CsaProtocolSession badHost;
+        const auto hostFx = badHost.requestConnect(QStringLiteral("host name\t"), 4081, false, true);
+        const auto* hostErr = findEffect<CsaProtocolSession::ProtocolError>(hostFx);
+        QVERIFY(hostErr != nullptr);
+        QCOMPARE(hostErr->kind, CsaProtocolSession::ErrorKind::InvalidHost);
+
+        // 2. LoggingInPhase: ArmLoginTimer 発行、二重ログイン拒否、別ユーザ名 OK 無視、タイムアウト切断
+        CsaProtocolSession s;
+        (void)s.requestConnect(QStringLiteral("127.0.0.1"), 4081, false, true);
+        (void)s.onTransportConnected();
+        const auto loginFx = s.requestLogin(QStringLiteral("alice"), QStringLiteral("pw"), false);
+        QVERIFY(findEffect<CsaProtocolSession::ArmLoginTimer>(loginFx) != nullptr);
+        // 二重ログインは拒否
+        const auto dupFx = s.requestLogin(QStringLiteral("alice"), QStringLiteral("pw"), false);
+        QCOMPARE(countEffects<CsaProtocolSession::SendLine>(dupFx), 0);
+        // 別ユーザ名の LOGIN:bob OK は受理しない
+        const auto wrongUserFx = s.onLineReceived(QStringLiteral("LOGIN:bob OK"));
+        QCOMPARE(countEffects<CsaProtocolSession::LoginSucceeded>(wrongUserFx), 0);
+        // タイムアウトで Disconnected + LoginTimeout
+        const auto timeoutFx = s.onLoginTimeout();
+        const auto* tErr = findEffect<CsaProtocolSession::ProtocolError>(timeoutFx);
+        QVERIFY(tErr != nullptr);
+        QCOMPARE(tErr->kind, CsaProtocolSession::ErrorKind::LoginTimeout);
+        QVERIFY(findEffect<CsaProtocolSession::AbortTransport>(timeoutFx) != nullptr);
+        QCOMPARE(s.state(), CsaProtocolSession::State::Disconnected);
+
+        // 3. 正常ログインは DisarmLoginTimer + LoginSucceeded
+        CsaProtocolSession ok;
+        (void)ok.requestConnect(QStringLiteral("127.0.0.1"), 4081, false, true);
+        (void)ok.onTransportConnected();
+        (void)ok.requestLogin(QStringLiteral("alice"), QStringLiteral("pw"), false);
+        const auto okFx = ok.onLineReceived(QStringLiteral("LOGIN:alice OK"));
+        QVERIFY(findEffect<CsaProtocolSession::DisarmLoginTimer>(okFx) != nullptr);
+        QVERIFY(findEffect<CsaProtocolSession::LoginSucceeded>(okFx) != nullptr);
+
+        // 4. LineSocketTransport は C1 制御文字・BiDi 制御文字・U+2028/U+2029 を除去する
+        QTcpServer server;
+        QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+        LineSocketTransport transport;
+        QSignalSpy lineSpy(&transport, &LineSocketTransport::lineReceived);
+        transport.connectToHost(QStringLiteral("127.0.0.1"), server.serverPort(), false);
+        QTRY_VERIFY(server.hasPendingConnections());
+        QTcpSocket* peer = server.nextPendingConnection();
+        QVERIFY(peer != nullptr);
+        // U+202E (RLO), U+0085 (NEL/C1), U+2028 (Line Separator) を含む UTF-8 行を送信
+        const QString dirty = QStringLiteral("A") + QChar(0x202E) + QStringLiteral("B")
+            + QChar(0x0085) + QStringLiteral("C") + QChar(0x2028) + QStringLiteral("D\n");
+        peer->write(dirty.toUtf8());
+        peer->flush();
+        QTRY_COMPARE(lineSpy.count(), 1);
+        const QString cleaned = lineSpy.takeFirst().at(0).toString();
+        QVERIFY(!cleaned.contains(QChar(0x202E)));
+        QVERIFY(!cleaned.contains(QChar(0x0085)));
+        QVERIFY(!cleaned.contains(QChar(0x2028)));
+        QVERIFY(cleaned.contains(QLatin1Char('A')) && cleaned.contains(QLatin1Char('D')));
+        transport.abortSilently();
     }
 };
 

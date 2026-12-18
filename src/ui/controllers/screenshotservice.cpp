@@ -5,6 +5,7 @@
 #include "apppaths.h"
 #include "imagefilewriter.h"
 #include "logcategories.h"
+#include "privatefileio.h"
 
 #include <QDateTime>
 #include <QDir>
@@ -68,8 +69,7 @@ QString ScreenshotService::saveCapture(const QImage& image, const QString& conte
             return {};
         }
     } else {
-        if (m_outputDir.isEmpty() || QFileInfo(m_outputDir).isSymLink() || !QDir().mkpath(m_outputDir)
-            || QFileInfo(m_outputDir).isSymLink()) {
+        if (!PrivateFileIO::ensureSafeDirectory(m_outputDir)) {
             qCWarning(lcUi) << "ScreenshotService: failed to prepare directory" << m_outputDir;
             return {};
         }

@@ -105,6 +105,21 @@ private slots:
         QCOMPARE(pvMove(line, 3), QStringLiteral("▲Bx2b+"));
         QCOMPARE(pvMove(line, 4), QString());
     }
+
+    /// M14: 過大な読み筋トークン列を与えても上限（2048 手）で安全に打ち切る
+    void capsExcessivePvTokens()
+    {
+        QStringList moves;
+        moves.reserve(2500);
+        for (int i = 0; i < 2500; ++i) {
+            moves.append((i % 4 == 0) ? QStringLiteral("5i5h")
+                         : (i % 4 == 1) ? QStringLiteral("5a5b")
+                         : (i % 4 == 2) ? QStringLiteral("5h5i")
+                                        : QStringLiteral("5b5a"));
+        }
+        const PvText line = PvText::play(SfenUtils::hirateSfen(), moves);
+        QCOMPARE(line.moveCount(), 2048);
+    }
 };
 
 QTEST_GUILESS_MAIN(TestPvText)

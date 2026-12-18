@@ -159,6 +159,23 @@ private slots:
         QVERIFY(!otherWrap());
         NetworkSettings::csaLogFontSize.set(10);
     }
+
+    /// H3: 非表示中の大量同一色ログ投入でも保留キュー・ドキュメント行数が上限内に保たれる
+    void hiddenLogPanelBatchRemainsBounded()
+    {
+        CsaLogPanel panel;
+        QVERIFY(!panel.isVisible());
+        auto* view = panel.findChild<QPlainTextEdit*>(QStringLiteral("csaLogView"));
+        QVERIFY(view);
+        for (int i = 0; i < 20000; ++i) {
+            panel.append(QStringLiteral("line-%1: +7776FU,T1").arg(i));
+        }
+        panel.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&panel));
+        QTRY_VERIFY(view->document()->blockCount() > 0);
+        QVERIFY2(view->document()->blockCount() <= 5000,
+                 qPrintable(QStringLiteral("blockCount=%1").arg(view->document()->blockCount())));
+    }
 };
 
 QTEST_MAIN(TestCsaLogPanel)

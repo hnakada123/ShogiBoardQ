@@ -47,13 +47,20 @@ QStringList PeerConfinement::requiredMechanisms(Reach reach)
     return names;
 }
 
-std::unique_ptr<PeerConfinement> PeerConfinement::apply(QProcess* process, const QString&, Reach reach, QString*)
+std::unique_ptr<PeerConfinement> PeerConfinement::apply(QProcess* process, const QString&, Reach reach, QString*,
+                                                        bool relayOnly)
 {
 #if defined(Q_OS_MACOS)
+    Q_UNUSED(relayOnly)
     // ローカルのネットワークを使わないときは、loopback への発信をサンドボックスでも止めさせる（protocol/ipc.md 6.3節）
     if (reach == Reach::Internet) process->setArguments(process->arguments() << QStringLiteral("--no-loopback"));
+#elif defined(Q_OS_LINUX)
+    Q_UNUSED(reach)
+    // 直接接続を使わない（relayOnly）ときはローカル待受・NIC列挙を行わないため AF_NETLINK も遮断する（I1）
+    if (relayOnly) process->setArguments(process->arguments() << QStringLiteral("--no-netlink"));
 #else
     Q_UNUSED(reach)
+    Q_UNUSED(relayOnly)
 #endif
     // 起動した側のプロセス ID を渡す。通信プロセスは、最初に読んだ親がこれと違えば（起動の直後に親が終わり、ほかの
     // プロセスの子になった）、親の終了を見張れないので動かない（監査 2026-11-21 I-15）
@@ -80,7 +87,7 @@ QStringList PeerConfinement::requiredMechanisms(Reach)
     return {};
 }
 
-std::unique_ptr<PeerConfinement> PeerConfinement::apply(QProcess*, const QString&, Reach, QString* error)
+std::unique_ptr<PeerConfinement> PeerConfinement::apply(QProcess*, const QString&, Reach, QString* error, bool)
 {
     *error = QStringLiteral("the sandbox is not implemented for this operating system");
     return nullptr;

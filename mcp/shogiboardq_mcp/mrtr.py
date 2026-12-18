@@ -27,7 +27,9 @@ DEFAULT_STATE_TTL_SECONDS = 600.0
 def build_request_state_boundary() -> RequestStateBoundary:
     """Construct the wire-boundary middleware sealing/unsealing ``requestState``."""
     secret = os.environ.get("SHOGIBOARDQ_MCP_STATE_SECRET")
-    if secret and len(secret.encode("utf-8")) >= 32:
+    if secret is not None and secret != "":
+        if len(secret.encode("utf-8")) < 32:
+            raise ValueError("SHOGIBOARDQ_MCP_STATE_SECRET must be at least 32 bytes when set")
         security = RequestStateSecurity(keys=[secret], ttl=DEFAULT_STATE_TTL_SECONDS, audience=SERVER_NAME)
     else:
         security = RequestStateSecurity.ephemeral(ttl=DEFAULT_STATE_TTL_SECONDS, audience=SERVER_NAME)
@@ -56,9 +58,16 @@ class ToolConfirmationDecision:
     reason: str | None = None
 
 
-def make_overwrite_confirmation(tool_name: str, output_path: str) -> types.InputRequiredResult:
-    """Ask the client to confirm overwriting an existing file before repeating ``convert_kifu``."""
-    state = json.dumps({"kind": "confirm_overwrite", "tool": tool_name, "output_path": output_path})
+def make_overwrite_confirmation(
+    tool_name: str,
+    output_path: str,
+    *,
+    path_arg: str = "output_path",
+) -> types.InputRequiredResult:
+    """Ask the client to confirm overwriting an existing file before repeating a file-writing tool."""
+    state = json.dumps(
+        {"kind": "confirm_overwrite", "tool": tool_name, "output_path": output_path, "path_arg": path_arg}
+    )
     request = types.ElicitRequest(
         params=types.ElicitRequestFormParams(
             mode="form",
@@ -126,6 +135,17 @@ def resolve_tool_confirmation(params: types.CallToolRequestParams) -> ToolConfir
     kind = state.get("kind")
     if kind not in ("confirm_overwrite", "confirm_discard_unsaved"):
         raise MCPError(types.INVALID_PARAMS, "Unrecognized requestState kind")
+    # Defense-in-depth binding check against tool name and target overwrite path (L1)
+    if state.get("tool") != params.name:
+        raise MCPError(types.INVALID_PARAMS, "requestState tool mismatch")
+    if kind == "confirm_overwrite":
+        expected_path = state.get("output_path")
+        path_arg = state.get("path_arg")
+        if not isinstance(path_arg, str) or not path_arg:
+            path_arg = "path" if params.name == "save_kifu" else "output_path"
+        actual_path = (params.arguments or {}).get(path_arg)
+        if not isinstance(expected_path, str) or str(actual_path) != expected_path:
+            raise MCPError(types.INVALID_PARAMS, "requestState output_path mismatch")
 
     responses = params.input_responses or {}
     response = responses.get("confirm")
@@ -196,6 +216,8 @@ def resolve_prompt_elicitation(
         raise MCPError(types.INVALID_PARAMS, "Invalid requestState payload") from None
     if not isinstance(state, dict) or state.get("kind") != "prompt_arguments":
         raise MCPError(types.INVALID_PARAMS, "Unrecognized requestState payload")
+    if state.get("prompt") != params.name:
+        raise MCPError(types.INVALID_PARAMS, "requestState prompt mismatch")
 
     responses = params.input_responses or {}
     response = responses.get("arguments")

@@ -23,8 +23,9 @@ CsaGameDialog::CsaGameDialog(QWidget *parent)
     // 機密性は表示モードから独立させる。GUIで表示しても自動化APIへは公開しない。
     AutomationMeta::setAccess(ui->lineEditPassword, AutomationMeta::Access::Sensitive);
     AutomationMeta::setAccess(ui->checkBoxShowPassword, AutomationMeta::Access::Sensitive);
-    // OS ネイティブのフォルダ選択ダイアログを開く参照ボタンは自動化APIから操作不可とする（L-5）
+    // OS ネイティブのフォルダ選択ダイアログを開く参照ボタンとローカルパス入力欄は自動化APIから操作不可とする（L-5 / M4）
     AutomationMeta::setAccess(ui->pushButtonAutoSaveDir, AutomationMeta::Access::Forbidden);
+    AutomationMeta::setAccess(ui->lineEditAutoSaveDir, AutomationMeta::Access::Forbidden);
     populateAutoSaveFormats();
 
     // エンジンの一覧と前回選んだエンジン（名前で保存。以前の版の番号も読む）
@@ -224,7 +225,7 @@ void CsaGameDialog::onServerHistoryChanged(int index)
     ui->spinBoxPort->setValue(history.port);
     ui->comboBoxTransport->setCurrentIndex(history.useTls ? 1 : 0);
     ui->lineEditId->setText(history.id);
-    ui->lineEditPassword->clear();
+    clearPassword();
 }
 
 // パスワード表示チェックボックスの状態が変化した時の処理
@@ -382,7 +383,7 @@ void CsaGameDialog::loadGameSettings()
     const int formatIndex =
         ui->comboBoxAutoSaveFormat->findData(NetworkSettings::csaAutoSaveFormat.valueOr(MatchAutoSave().extension));
     ui->comboBoxAutoSaveFormat->setCurrentIndex(qMax(0, formatIndex));
-    ui->lineEditPassword->clear();
+    clearPassword();
 }
 
 // 対局設定を設定ファイルに保存する

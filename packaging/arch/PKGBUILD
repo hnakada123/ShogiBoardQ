@@ -51,8 +51,8 @@ prepare() {
       echo "ERROR: tag ${pkgver} resolved to ${actual_commit}, expected ${expected_commit}" >&2
       return 1
     fi
-  elif [[ "${SHOGIBOARDQ_REQUIRE_COMMIT:-0}" == "1" ]]; then
-    echo "ERROR: _commit (or SHOGIBOARDQ_EXPECTED_COMMIT) must be pinned when SHOGIBOARDQ_REQUIRE_COMMIT=1" >&2
+  elif [[ "${SHOGIBOARDQ_ALLOW_UNPINNED:-0}" != "1" ]]; then
+    echo "ERROR: _commit (or SHOGIBOARDQ_EXPECTED_COMMIT) must be pinned to a 40-char SHA-1 (set SHOGIBOARDQ_ALLOW_UNPINNED=1 to opt out)" >&2
     return 1
   fi
   if [[ "$(git describe --exact-match --tags HEAD 2>/dev/null || true)" != "${pkgver}" ]]; then

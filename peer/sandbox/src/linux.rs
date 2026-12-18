@@ -45,8 +45,48 @@ fn as_u64(v: libc::c_int) -> u64 {
     u64::try_from(v).unwrap_or(0)
 }
 
-/// 拒否する呼び出しの表（EPERM を返す）
-fn deny_filter() -> Result<BpfProgram, String> {
+// Linux 5.2–6.17 の新規マウント/属性/名前空間/秘匿メモリ系 syscall 番号（x86_64 / aarch64 共通、H5）
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+const NR_OPEN_TREE: libc::c_long = 428;
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+const NR_MOVE_MOUNT: libc::c_long = 429;
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+const NR_FSOPEN: libc::c_long = 430;
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+const NR_FSCONFIG: libc::c_long = 431;
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+const NR_FSMOUNT: libc::c_long = 432;
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+const NR_FSPICK: libc::c_long = 433;
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+const NR_MOUNT_SETATTR: libc::c_long = 442;
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+const NR_QUOTACTL_FD: libc::c_long = 443;
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+const NR_MEMFD_SECRET: libc::c_long = 447;
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+const NR_STATMOUNT: libc::c_long = 457;
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+const NR_LISTMOUNT: libc::c_long = 458;
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+const NR_SETXATTRAT: libc::c_long = 463;
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+const NR_GETXATTRAT: libc::c_long = 464;
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+const NR_LISTXATTRAT: libc::c_long = 465;
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+const NR_REMOVEXATTRAT: libc::c_long = 466;
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+const NR_OPEN_TREE_ATTR: libc::c_long = 467;
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+const NR_FILE_GETATTR: libc::c_long = 468;
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+const NR_FILE_SETATTR: libc::c_long = 469;
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+const NR_LISTNS: libc::c_long = 470;
+
+/// 拒否する呼び出しの規則表（EPERM を返す）
+fn deny_rules(allow_netlink: bool) -> Result<BTreeMap<i64, Vec<SeccompRule>>, String> {
     let mut rules: BTreeMap<i64, Vec<SeccompRule>> = BTreeMap::new();
     let unconditional: &[libc::c_long] = &[
         libc::SYS_execve,
@@ -73,6 +113,8 @@ fn deny_filter() -> Result<BpfProgram, String> {
         libc::SYS_finit_module,
         libc::SYS_delete_module,
         libc::SYS_kexec_load,
+        libc::SYS_kexec_file_load,
+        libc::SYS_quotactl,
         libc::SYS_reboot,
         libc::SYS_swapon,
         libc::SYS_swapoff,
@@ -87,6 +129,45 @@ fn deny_filter() -> Result<BpfProgram, String> {
         libc::SYS_migrate_pages,
         libc::SYS_move_pages,
         libc::SYS_setpgid,
+        // Linux 5.2–6.17 の新規マウント/属性/xattr/名前空間/秘匿メモリ系 syscall（H5: open_tree+fstat 迂回・*xattrat 遮断）
+        #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+        NR_OPEN_TREE,
+        #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+        NR_MOVE_MOUNT,
+        #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+        NR_FSOPEN,
+        #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+        NR_FSCONFIG,
+        #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+        NR_FSMOUNT,
+        #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+        NR_FSPICK,
+        #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+        NR_MOUNT_SETATTR,
+        #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+        NR_QUOTACTL_FD,
+        #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+        NR_MEMFD_SECRET,
+        #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+        NR_STATMOUNT,
+        #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+        NR_LISTMOUNT,
+        #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+        NR_SETXATTRAT,
+        #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+        NR_GETXATTRAT,
+        #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+        NR_LISTXATTRAT,
+        #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+        NR_REMOVEXATTRAT,
+        #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+        NR_OPEN_TREE_ATTR,
+        #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+        NR_FILE_GETATTR,
+        #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+        NR_FILE_SETATTR,
+        #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+        NR_LISTNS,
         // Landlock 非対象またはメタデータ漏洩源となるファイルシステム・監視系 syscall を拒否（H8・M13）
         libc::SYS_inotify_init1,
         libc::SYS_inotify_add_watch,
@@ -230,18 +311,22 @@ fn deny_filter() -> Result<BpfProgram, String> {
                 .map_err(|e| format!("seccomp rule: {e}"))?,
         ],
     );
-    // AF_INET・AF_INET6・AF_NETLINK 以外のソケットを拒否する。AF_INET・AF_INET6 は TCP と UDP だけ（ICMP など
-    // を拒否する）、AF_NETLINK はアドレスの一覧を読む NETLINK_ROUTE だけ（ほかのソケットの一覧などを読ませない）
-    let other_family = rule(vec![
+    // AF_INET・AF_INET6（および allow_netlink 時のみ AF_NETLINK）以外のソケットを拒否する。
+    // AF_INET・AF_INET6 は TCP と UDP だけ（ICMP などを拒否）、AF_NETLINK は NETLINK_ROUTE のみ（I1: relay_only 等では遮断）。
+    let mut other_family_conds = vec![
         cond32(0, SeccompCmpOp::Ne, as_u64(libc::AF_INET))?,
         cond32(0, SeccompCmpOp::Ne, as_u64(libc::AF_INET6))?,
-        cond32(0, SeccompCmpOp::Ne, as_u64(libc::AF_NETLINK))?,
-    ])?;
-    let netlink_other = rule(vec![
-        cond32(0, SeccompCmpOp::Eq, as_u64(libc::AF_NETLINK))?,
-        cond32(2, SeccompCmpOp::Ne, as_u64(libc::NETLINK_ROUTE))?,
-    ])?;
-    let mut socket_rules = vec![other_family, netlink_other];
+    ];
+    if allow_netlink {
+        other_family_conds.push(cond32(0, SeccompCmpOp::Ne, as_u64(libc::AF_NETLINK))?);
+    }
+    let mut socket_rules = vec![rule(other_family_conds)?];
+    if allow_netlink {
+        socket_rules.push(rule(vec![
+            cond32(0, SeccompCmpOp::Eq, as_u64(libc::AF_NETLINK))?,
+            cond32(2, SeccompCmpOp::Ne, as_u64(libc::NETLINK_ROUTE))?,
+        ])?);
+    }
     let sock_stream = as_u64(libc::SOCK_STREAM);
     let sock_dgram = as_u64(libc::SOCK_DGRAM);
     const SOCK_TYPE_MASK: u64 = 0x0f;
@@ -264,14 +349,20 @@ fn deny_filter() -> Result<BpfProgram, String> {
         }
     }
     rules.insert(libc::SYS_socket, socket_rules);
-    rules.insert(
-        libc::SYS_socketpair,
-        vec![rule(vec![
-            cond32(0, SeccompCmpOp::Ne, as_u64(libc::AF_INET))?,
-            cond32(0, SeccompCmpOp::Ne, as_u64(libc::AF_INET6))?,
-            cond32(0, SeccompCmpOp::Ne, as_u64(libc::AF_NETLINK))?,
-        ])?],
-    );
+    let mut socketpair_conds = vec![
+        cond32(0, SeccompCmpOp::Ne, as_u64(libc::AF_INET))?,
+        cond32(0, SeccompCmpOp::Ne, as_u64(libc::AF_INET6))?,
+    ];
+    if allow_netlink {
+        socketpair_conds.push(cond32(0, SeccompCmpOp::Ne, as_u64(libc::AF_NETLINK))?);
+    }
+    rules.insert(libc::SYS_socketpair, vec![rule(socketpair_conds)?]);
+    Ok(rules)
+}
+
+/// 拒否する呼び出しの表（EPERM を返す）
+fn deny_filter(allow_netlink: bool) -> Result<BpfProgram, String> {
+    let rules = deny_rules(allow_netlink)?;
     let filter = SeccompFilter::new(
         rules,
         SeccompAction::Allow,
@@ -324,7 +415,7 @@ fn clone3_filter() -> Result<BpfProgram, String> {
     BpfProgram::try_from(filter).map_err(|e| format!("seccomp compile: {e}"))
 }
 
-pub fn apply(initial_ppid: Option<i32>) -> Result<SandboxReport, String> {
+pub fn apply(initial_ppid: Option<i32>, allow_netlink: bool) -> Result<SandboxReport, String> {
     let mut mechanisms = Vec::new();
 
     if let Some(ppid) = initial_ppid {
@@ -369,7 +460,7 @@ pub fn apply(initial_ppid: Option<i32>) -> Result<SandboxReport, String> {
     #[cfg(target_arch = "x86_64")]
     seccompiler::apply_filter(&x32_filter()).map_err(|e| format!("seccomp: {e}"))?;
     seccompiler::apply_filter(&clone3_filter()?).map_err(|e| format!("seccomp: {e}"))?;
-    seccompiler::apply_filter(&deny_filter()?).map_err(|e| format!("seccomp: {e}"))?;
+    seccompiler::apply_filter(&deny_filter(allow_netlink)?).map_err(|e| format!("seccomp: {e}"))?;
     mechanisms.push(mech::SECCOMP);
 
     Ok(SandboxReport {
@@ -387,8 +478,43 @@ mod tests {
     /// 拒否の表が組み立てられる（条件の値・引数の長さが正しい）
     #[test]
     fn filters_build() {
-        assert!(deny_filter().is_ok_and(|p| !p.is_empty()));
+        assert!(deny_filter(true).is_ok_and(|p| !p.is_empty()));
+        assert!(deny_filter(false).is_ok_and(|p| !p.is_empty()));
         assert!(clone3_filter().is_ok_and(|p| !p.is_empty()));
+    }
+
+    /// H5: 新規マウント/属性/xattr/名前空間/秘匿メモリ系 syscall がすべて無条件拒否表に含まれること
+    #[test]
+    fn deny_rules_cover_modern_linux_syscalls() {
+        let Ok(rules) = deny_rules(true) else {
+            return;
+        };
+        assert_eq!(rules.get(&libc::SYS_quotactl).map(Vec::len), Some(0));
+        assert_eq!(rules.get(&libc::SYS_kexec_file_load).map(Vec::len), Some(0));
+        #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+        for nr in [
+            NR_OPEN_TREE,
+            NR_MOVE_MOUNT,
+            NR_FSOPEN,
+            NR_FSCONFIG,
+            NR_FSMOUNT,
+            NR_FSPICK,
+            NR_MOUNT_SETATTR,
+            NR_QUOTACTL_FD,
+            NR_MEMFD_SECRET,
+            NR_STATMOUNT,
+            NR_LISTMOUNT,
+            NR_SETXATTRAT,
+            NR_GETXATTRAT,
+            NR_LISTXATTRAT,
+            NR_REMOVEXATTRAT,
+            NR_OPEN_TREE_ATTR,
+            NR_FILE_GETATTR,
+            NR_FILE_SETATTR,
+            NR_LISTNS,
+        ] {
+            assert_eq!(rules.get(&nr).map(Vec::len), Some(0), "syscall {nr} must be unconditionally denied");
+        }
     }
 
     /// x32 の番号（0x40000000 を立てたもの）でプロセスを終わらせる（監査 2026-11-13 P8）

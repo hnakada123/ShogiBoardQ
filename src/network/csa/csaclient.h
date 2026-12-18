@@ -37,6 +37,7 @@ public:
     enum class Transport { Tls, Plain };
 
     static constexpr qsizetype kMaxLineBytes = LineSocketTransport::kMaxLineBytes;
+    static constexpr int kLoginTimeoutMs = 10000;
     static constexpr int kLogoutTimeoutMs = 3000;
     static constexpr int kKeepAliveIntervalMs = 40000;
     static constexpr int kKeepAliveMinIntervalMs = CsaProtocolSession::kKeepAliveMinIntervalMs;
@@ -109,6 +110,7 @@ private slots:
     void onTransportLineReceived(const QString& line);
     void onTransportOversizedInput();
     void onTransportConnectTimedOut();
+    void onLoginTimeout();
     void onLogoutTimeout();
     void onKeepAliveTimeout();
 
@@ -124,6 +126,7 @@ private:
 
     LineSocketTransport* m_transport;
     CsaProtocolSession m_session;
+    QTimer* m_loginTimer;
     QTimer* m_logoutTimer;
     QTimer* m_keepAliveTimer;
     QElapsedTimer m_lastSendTimer;

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import FIXTURES, mcp_session, result_data
+from conftest import FIXTURES, ini_path, mcp_session, result_data
 
 pytestmark = pytest.mark.anyio
 
@@ -382,24 +382,26 @@ async def test_joseki_play_outside_games_and_on_human_turn(coverage_env, tmp_pat
 
 
 async def test_collection_recent_menu(coverage_env, tmp_path):
+    path = tmp_path / "positions.sfen"
+    config = Path(coverage_env["XDG_CONFIG_HOME"]) / "ShogiBoardQ" / "ShogiBoardQ.ini"
+    with config.open("a", encoding="utf-8") as ini:
+        ini.write(f"\n[SfenCollection]\nrecentFiles={ini_path(path)}\n")
     async with mcp_session(coverage_env) as session:
         ui = UI(session)
         record = await ui.call("convert_kifu", text="position startpos moves 7g7f", output_format="sfen")
-        path = tmp_path / "positions.sfen"
         path.write_text("\n".join(record["sfens"]) + "\n", encoding="utf-8")
         dialog = await ui.open("actionSfenCollectionViewer", "SfenCollectionDialog")
-        await ui.click("ファイルを開く", dialog)
-        await ui.file(path)
-        await ui.click("次へ", dialog)
-        board = await ui.find(dialog, **{"class": "ShogiView"})
-        assert board["board_sfen"] == record["sfens"][1].split()[0]
-        await ui.close(dialog)
-        dialog = await ui.open("actionSfenCollectionViewer", "SfenCollectionDialog")
+        # Open-file button is Forbidden to automation (M4); recent menu still loads known files.
+        _, _, open_err = result_data(await session.call_tool("get_widget_text", dict(target=dialog, widget="sfenOpenFileButton")))
+        assert open_err
         items = (await ui.call("list_menu_actions", target=dialog, widget="sfenCollectionRecentMenu"))["items"]
         recent = next(item for item in items if "positions.sfen" in item["text"])
         await ui.call("select_menu_action", target=dialog, widget="sfenCollectionRecentMenu", path=[recent["index"]])
         board = await ui.find(dialog, **{"class": "ShogiView"})
         assert board["board_sfen"] == record["sfens"][0].split()[0]
+        await ui.click("次へ", dialog)
+        board = await ui.find(dialog, **{"class": "ShogiView"})
+        assert board["board_sfen"] == record["sfens"][1].split()[0]
         button = await ui.find(dialog, text="閉じる")
         await ui.call("click_dialog_button", target=dialog, widget=button["selector"])
 

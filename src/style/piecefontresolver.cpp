@@ -14,6 +14,7 @@
 #include <QMutex>
 #include <QMutexLocker>
 
+#include <atomic>
 #include <cstddef>
 
 namespace {
@@ -39,10 +40,12 @@ FontCacheKey fontCacheKeyFor(const PieceSetRecipe& recipe)
     key.source = recipe.fontSource;
     if (recipe.fontSource == PieceSetRecipe::FontSource::File) {
         key.filePath = recipe.fontFilePath.trimmed();
-        const QFileInfo fi(key.filePath);
-        if (fi.exists() && !fi.isSymLink() && fi.isFile()) {
-            key.fileSize = fi.size();
-            key.fileMtimeMs = fi.lastModified().toMSecsSinceEpoch();
+        if (PieceSetRecipe::isSafeFontFilePath(key.filePath)) {
+            const QFileInfo fi(key.filePath);
+            if (fi.exists() && !fi.isSymLink() && fi.isFile()) {
+                key.fileSize = fi.size();
+                key.fileMtimeMs = fi.lastModified().toMSecsSinceEpoch();
+            }
         }
     } else if (recipe.fontSource == PieceSetRecipe::FontSource::System) {
         key.family = recipe.fontFamily.trimmed().isEmpty()
@@ -59,6 +62,13 @@ QRawFont resolveFileRawFont(const PieceSetRecipe& recipe, QString* errorOut)
     if (path.isEmpty()) {
         if (errorOut) {
             *errorOut = QCoreApplication::translate("PieceSetGenerator", "フォントファイルを指定してください。");
+        }
+        return {};
+    }
+    if (!PieceSetRecipe::isSafeFontFilePath(path)) {
+        if (errorOut) {
+            *errorOut = QCoreApplication::translate(
+                "PieceSetGenerator", "フォントファイルのパスが安全ではありません。");
         }
         return {};
     }
@@ -102,6 +112,35 @@ QRawFont resolveFileRawFont(const PieceSetRecipe& recipe, QString* errorOut)
     return raw;
 }
 
+struct LetteringCache {
+    QMutex mutex;
+    bool hasCache = false;
+    FontCacheKey key;
+    std::optional<PieceLettering> lettering;
+};
+
+LetteringCache& letteringCache()
+{
+    static LetteringCache s;
+    return s;
+}
+
+void cleanupLetteringCache()
+{
+    LetteringCache& cache = letteringCache();
+    QMutexLocker lock(&cache.mutex);
+    cache.lettering.reset();
+    cache.hasCache = false;
+}
+
+void ensureLetteringCleanupRegistered()
+{
+    static std::atomic<bool> registered{false};
+    if (!registered.exchange(true)) {
+        qAddPostRoutine(cleanupLetteringCache);
+    }
+}
+
 } // namespace
 
 namespace PieceFontResolver {
@@ -141,16 +180,14 @@ QRawFont resolveRawFont(const PieceSetRecipe& recipe, QString* errorOut)
 
 std::optional<PieceLettering> resolveLetteringCached(const PieceSetRecipe& recipe, QString* errorOut)
 {
-    static QMutex cacheMutex;
-    static bool hasCache = false;
-    static FontCacheKey cachedKey;
-    static std::optional<PieceLettering> cachedLettering;
+    ensureLetteringCleanupRegistered();
+    LetteringCache& cache = letteringCache();
 
     const FontCacheKey key = fontCacheKeyFor(recipe);
     {
-        QMutexLocker lock(&cacheMutex);
-        if (hasCache && cachedKey == key && cachedLettering) {
-            return *cachedLettering;
+        QMutexLocker lock(&cache.mutex);
+        if (cache.hasCache && cache.key == key && cache.lettering) {
+            return *cache.lettering;
         }
     }
 
@@ -158,10 +195,10 @@ std::optional<PieceLettering> resolveLetteringCached(const PieceSetRecipe& recip
     if (!rawFont.isValid()) return std::nullopt;
     PieceLettering lettering(rawFont);
     {
-        QMutexLocker lock(&cacheMutex);
-        cachedKey = key;
-        cachedLettering = lettering;
-        hasCache = true;
+        QMutexLocker lock(&cache.mutex);
+        cache.key = key;
+        cache.lettering = lettering;
+        cache.hasCache = true;
     }
     return lettering;
 }

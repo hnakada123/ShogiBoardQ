@@ -3,8 +3,9 @@
 
 #include "tsumecollectionwriter.h"
 
+#include "privatefileio.h"
+
 #include <QFileInfo>
-#include <QSaveFile>
 #include <QTextStream>
 
 #ifdef Q_OS_UNIX
@@ -39,35 +40,18 @@ bool save(const QString& filePath, const QStringList& header, const QStringList&
         if (errorMessage) *errorMessage = QStringLiteral("Invalid output file path.");
         return false;
     }
-    const QFileInfo fi(filePath);
-    if (fi.isSymLink()) {
-        if (errorMessage) *errorMessage = QStringLiteral("Output path is a symbolic link.");
-        return false;
-    }
-#ifdef Q_OS_UNIX
-    struct stat existingSt {};
-    if (::lstat(QFile::encodeName(filePath).constData(), &existingSt) == 0 && !S_ISREG(existingSt.st_mode)) {
-        if (errorMessage) *errorMessage = QStringLiteral("Output path is not a regular file.");
-        return false;
-    }
-#endif
-    QSaveFile file(filePath);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        if (errorMessage) *errorMessage = file.errorString();
-        return false;
-    }
-
-    QTextStream out(&file);
+    QString content;
+    QTextStream out(&content);
     for (const QString& text : header) out << singleLine(text) << '\n';
     for (const QString& text : lines) {
         if (!text.isEmpty()) out << singleLine(text) << '\n';
     }
     out.flush();
-    if (out.status() != QTextStream::Ok || !file.commit()) {
-        if (errorMessage) *errorMessage = file.errorString();
-        return false;
-    }
-    return true;
+    QByteArray payload = content.toUtf8();
+#ifdef Q_OS_WIN
+    payload.replace('\n', "\r\n");
+#endif
+    return PrivateFileIO::writeRegularAtomicFile(filePath, payload, errorMessage);
 }
 
 Appender::~Appender()

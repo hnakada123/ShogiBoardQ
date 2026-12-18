@@ -2,8 +2,17 @@
 # 駒の制作に使う同梱の書体（fonts/ のフォントファイルとライセンス文）を DEST_DIR へ同期コピーする。
 # 使用方法: cmake -DSOURCE_DIR=<src> -DDEST_DIR=<dst> -P cmake/copy_bundled_pieces.cmake
 
-if(NOT DEFINED SOURCE_DIR OR NOT DEFINED DEST_DIR)
-    message(FATAL_ERROR "SOURCE_DIR and DEST_DIR must be defined")
+if(NOT DEFINED SOURCE_DIR OR NOT DEFINED DEST_DIR OR "${SOURCE_DIR}" STREQUAL "" OR "${DEST_DIR}" STREQUAL "")
+    message(FATAL_ERROR "SOURCE_DIR and DEST_DIR must be defined and non-empty")
+endif()
+if(NOT IS_DIRECTORY "${SOURCE_DIR}" OR IS_SYMLINK "${SOURCE_DIR}")
+    message(FATAL_ERROR "SOURCE_DIR must be an existing non-symlink directory: ${SOURCE_DIR}")
+endif()
+if("${DEST_DIR}" MATCHES "^(/|[A-Za-z]:/?)$")
+    message(FATAL_ERROR "Refusing unsafe root DEST_DIR: ${DEST_DIR}")
+endif()
+if(EXISTS "${DEST_DIR}" AND (IS_SYMLINK "${DEST_DIR}" OR NOT IS_DIRECTORY "${DEST_DIR}"))
+    message(FATAL_ERROR "DEST_DIR must not be a symlink or regular file: ${DEST_DIR}")
 endif()
 
 file(MAKE_DIRECTORY "${DEST_DIR}")
@@ -40,7 +49,10 @@ foreach(_entry IN LISTS _entries)
     endif()
 endforeach()
 
-# 廃止された古い駒フォルダが残らないように取り除く
+# 廃止された古い駒フォルダが残らないように取り除く（期待一覧が空のときは誤削除を防ぐ。M17）
+if(NOT _expected_dirs)
+    message(FATAL_ERROR "No bundled piece directories found in SOURCE_DIR=${SOURCE_DIR}; refusing cleanup")
+endif()
 file(GLOB _existing_dst LIST_DIRECTORIES true RELATIVE "${DEST_DIR}" "${DEST_DIR}/*")
 foreach(_entry IN LISTS _existing_dst)
     if(NOT _entry IN_LIST _expected_dirs)

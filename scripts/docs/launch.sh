@@ -12,16 +12,24 @@
 #   SBQ_SCREEN      Xvfb の画面（既定 1920x1440x24。高解像度の盤面は 2560x1800x24）
 #   SBQ_EXTRA_INI   ini の末尾に追記する文字列（例: $'[SizeRelated]\nsquareSize=100'）
 #   SBQ_FRESH=1     既存の cfg-<name> を消してから作る
-set -e
+set -euo pipefail
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
-NAME=$1; LANGUAGE_SETTING=$2; DISP=$3; W=${4:-1300}; H=${5:-980}
+NAME=${1:-}; LANGUAGE_SETTING=${2:-}; DISP=${3:-}; W=${4:-1300}; H=${5:-980}
 if [ -z "$DISP" ]; then sed -n '2,20p' "$0"; exit 2; fi
+if [[ ! "$NAME" =~ ^[A-Za-z0-9._-]+$ ]]; then
+  echo "Invalid session name: $NAME" >&2
+  exit 2
+fi
+if [[ ! "$DISP" =~ ^[0-9]+$ ]]; then
+  echo "Invalid display number: $DISP" >&2
+  exit 2
+fi
 umask 077
 WORK=${SBQ_WORK:-/tmp/sbq-shots-$(id -u)}
 SOCKDIR=${SBQ_SOCKET_DIR:-/tmp/sbq-$(id -u)}
 APP=${SBQ_APP:-$REPO/build/ShogiBoardQ}
 for dir in "$WORK" "$SOCKDIR"; do
-  if [ -e "$dir" ] && { [ -L "$dir" ] || [ ! -d "$dir" ] || [ ! -O "$dir" ]; }; then
+  if [ -L "$dir" ] || { [ -e "$dir" ] && { [ ! -d "$dir" ] || [ ! -O "$dir" ]; }; }; then
     echo "Refusing unsafe directory: $dir" >&2
     exit 1
   fi
@@ -37,23 +45,28 @@ if [ ! -f "$CFG/ShogiBoardQ/ShogiBoardQ.ini" ]; then
     # QSettings の INI では General グループを [%General] と書く（[General] だと言語が効かない）
     printf '[%%General]\nlanguage=%s\nlastKifuDirectory=%s\n\n[SizeRelated]\nmainWindowSize=@Size(%s %s)\n' \
       "$LANGUAGE_SETTING" "$HOME" "$W" "$H"
-    if [ -n "$SBQ_EXTRA_INI" ]; then printf '\n%s\n' "$SBQ_EXTRA_INI"; fi
+    if [ -n "${SBQ_EXTRA_INI:-}" ]; then printf '\n%s\n' "$SBQ_EXTRA_INI"; fi
   } > "$CFG/ShogiBoardQ/ShogiBoardQ.ini"
 fi
 
-XAUTH_ENV=()
-XAUTH_ARGS=()
-if command -v xauth >/dev/null 2>&1; then
-  XAUTH_FILE="$SOCKDIR/xauth-$DISP"
-  if [ ! -f "$XAUTH_FILE" ]; then
-    COOKIE=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
-    : > "$XAUTH_FILE"
-    chmod 600 "$XAUTH_FILE"
-    xauth -f "$XAUTH_FILE" add ":$DISP" . "$COOKIE"
-  fi
-  XAUTH_ARGS=(-auth "$XAUTH_FILE")
-  XAUTH_ENV=(XAUTHORITY="$XAUTH_FILE")
+if ! command -v xauth >/dev/null 2>&1; then
+  echo "xauth is required to run Xvfb safely with MIT-MAGIC-COOKIE authentication" >&2
+  exit 1
 fi
+XAUTH_FILE="$SOCKDIR/xauth-$DISP"
+if [ -L "$XAUTH_FILE" ]; then
+  echo "Refusing symlink xauth file: $XAUTH_FILE" >&2
+  exit 1
+fi
+if [ ! -f "$XAUTH_FILE" ]; then
+  COOKIE=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
+  : > "$XAUTH_FILE"
+  chmod 600 "$XAUTH_FILE"
+  # コマンドライン引数でクッキーを露出させず標準入力経由で登録する（L13）
+  printf 'add :%s . %s\n' "$DISP" "$COOKIE" | xauth -f "$XAUTH_FILE" source -
+fi
+XAUTH_ARGS=(-auth "$XAUTH_FILE")
+XAUTH_ENV=(XAUTHORITY="$XAUTH_FILE")
 
 if ! pgrep -f "^Xvfb :$DISP " >/dev/null; then
   Xvfb ":$DISP" "${XAUTH_ARGS[@]}" -screen 0 "${SBQ_SCREEN:-1920x1440x24}" -nolisten tcp >/dev/null 2>&1 &

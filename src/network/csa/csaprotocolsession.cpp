@@ -77,7 +77,7 @@ CsaProtocolSession::State CsaProtocolSession::state() const
             return State::Disconnected;
         } else if constexpr (std::is_same_v<T, ConnectingPhase>) {
             return State::Connecting;
-        } else if constexpr (std::is_same_v<T, ConnectedPhase>) {
+        } else if constexpr (std::is_same_v<T, ConnectedPhase> || std::is_same_v<T, LoggingInPhase>) {
             return State::Connected;
         } else if constexpr (std::is_same_v<T, WaitingPhase>) {
             return phase.subState;
@@ -122,14 +122,19 @@ CsaProtocolSession::Effects CsaProtocolSession::transitionTo(Phase next, bool em
     Effects out;
     const State prevState = state();
     const bool wasInGame = std::holds_alternative<InGamePhase>(m_phase);
+    const bool wasLoggingIn = std::holds_alternative<LoggingInPhase>(m_phase);
     const bool wasLoggingOut = std::holds_alternative<LoggingOutPhase>(m_phase);
 
     m_phase = std::move(next);
 
     const State nextState = state();
     const bool nowInGame = std::holds_alternative<InGamePhase>(m_phase);
+    const bool nowLoggingIn = std::holds_alternative<LoggingInPhase>(m_phase);
     const bool nowLoggingOut = std::holds_alternative<LoggingOutPhase>(m_phase);
 
+    if (wasLoggingIn && !nowLoggingIn) {
+        out.push_back(DisarmLoginTimer{});
+    }
     if (wasLoggingOut && !nowLoggingOut) {
         out.push_back(DisarmLogoutTimer{});
     }
@@ -154,6 +159,16 @@ CsaProtocolSession::Effects CsaProtocolSession::requestConnect(
     }
 
     // 引数・環境検証を先に行い、失敗時に LOGOUT 待機中の既存接続を壊さない
+    bool hostInvalid = host.isEmpty() || Csa::containsInvalidLineChars(host);
+    for (const QChar ch : host) {
+        if (ch.isSpace() || ch.unicode() < 0x20 || ch.unicode() == 0x7F) {
+            hostInvalid = true;
+            break;
+        }
+    }
+    if (hostInvalid) {
+        return {ProtocolError{ErrorKind::InvalidHost, {}, 0}};
+    }
     if (port < kMinPort || port > kMaxPort) {
         return {ProtocolError{ErrorKind::InvalidPort, {}, port}};
     }
@@ -223,7 +238,11 @@ CsaProtocolSession::Effects CsaProtocolSession::requestLogin(
         return {ProtocolError{ErrorKind::InvalidLineChars, {}, 0}};
     }
     const QString redacted = redactSensitiveCommand(cmd);
-    return {SendLine{std::move(cmd), redacted, WriteKind::General}};
+    const bool useTls = connected->useTls;
+    Effects out = transitionTo(LoggingInPhase{useTls, username}, false);
+    out.push_back(SendLine{std::move(cmd), redacted, WriteKind::Login});
+    out.push_back(ArmLoginTimer{});
+    return out;
 }
 
 CsaProtocolSession::Effects CsaProtocolSession::requestLogout()
@@ -430,6 +449,18 @@ CsaProtocolSession::Effects CsaProtocolSession::onConnectTimeout()
     return out;
 }
 
+CsaProtocolSession::Effects CsaProtocolSession::onLoginTimeout()
+{
+    if (!std::holds_alternative<LoggingInPhase>(m_phase)) {
+        return {};
+    }
+    Effects out;
+    out.push_back(AbortTransport{});
+    out.push_back(ProtocolError{ErrorKind::LoginTimeout, {}, 0});
+    appendEffects(out, transitionTo(DisconnectedPhase{}));
+    return out;
+}
+
 CsaProtocolSession::Effects CsaProtocolSession::onOversizedInput()
 {
     Effects out;
@@ -462,6 +493,11 @@ CsaProtocolSession::Effects CsaProtocolSession::onWriteFailed(WriteKind kind)
     switch (kind) {
     case WriteKind::General:
         return {};
+    case WriteKind::Login:
+        if (const auto* loggingIn = std::get_if<LoggingInPhase>(&m_phase)) {
+            return transitionTo(ConnectedPhase{loggingIn->useTls}, false);
+        }
+        return {};
     case WriteKind::Logout:
         if (auto* loggingOut = std::get_if<LoggingOutPhase>(&m_phase)) {
             loggingOut->completed = true;
@@ -486,7 +522,7 @@ CsaProtocolSession::Effects CsaProtocolSession::onWriteFailed(WriteKind kind)
 CsaProtocolSession::Effects CsaProtocolSession::onLineReceived(const QString& line)
 {
     Effects out;
-    if (std::holds_alternative<ConnectedPhase>(m_phase)) {
+    if (std::holds_alternative<ConnectedPhase>(m_phase) || std::holds_alternative<LoggingInPhase>(m_phase)) {
         processLoginLine(line, out);
     } else if (auto* waiting = std::get_if<WaitingPhase>(&m_phase)) {
         if (waiting->summaryReader) {
@@ -512,12 +548,16 @@ void CsaProtocolSession::processLoginLine(const QString& line, Effects& out)
     if (!line.startsWith(QLatin1String("LOGIN:"))) {
         return;
     }
-    // CSA 1.2.1: 失敗は "LOGIN:incorrect"、成功は "LOGIN:<username> OK"（部分一致による誤判定を防ぐ。L-8）
+    const auto* loggingIn = std::get_if<LoggingInPhase>(&m_phase);
+    // CSA 1.2.1: 失敗は "LOGIN:incorrect"、成功は "LOGIN:<username> OK"（部分一致・未要求ログインを防ぐ。L-8 / L8）
     if (line == QLatin1String("LOGIN:incorrect")) {
+        if (loggingIn) {
+            appendEffects(out, transitionTo(ConnectedPhase{loggingIn->useTls}, false));
+        }
         out.push_back(LoginFailed{});
-    } else if (line.endsWith(QLatin1String(" OK")) && line.size() > 9) {
+    } else if (loggingIn && line.endsWith(QLatin1String(" OK")) && line.size() > 9) {
         const QStringView userPart = QStringView(line).mid(6, line.size() - 9);
-        bool validUser = !userPart.isEmpty() && userPart != u"incorrect";
+        bool validUser = !userPart.isEmpty() && userPart != u"incorrect" && userPart == loggingIn->username;
         for (const QChar ch : userPart) {
             if (ch.isSpace()) {
                 validUser = false;

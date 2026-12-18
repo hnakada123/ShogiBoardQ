@@ -28,7 +28,7 @@ import mcp.types as types
 from mcp.server.context import ServerRequestContext
 from mcp.shared.exceptions import MCPError
 from mcp_types.version import MODERN_PROTOCOL_VERSIONS
-from pydantic import ConfigDict, Field
+from pydantic import ConfigDict, Field, ValidationError
 
 from . import formatting as fmt
 from .jobs import JobManager
@@ -329,7 +329,9 @@ class TaskManager:
                 self._finish_record(rec, "cancelled", "Task cancelled")
         except Exception as exc:  # pragma: no cover - defensive
             log.exception("background MCP task %s crashed", rec.task_id)
-            rec.error_message = f"{type(exc).__name__}: {exc}"
+            rec.error_message = fmt.sanitize_error_message(
+                "internal_error", f"Internal task error ({type(exc).__name__})"
+            )
             self._finish_record(rec, "failed", rec.error_message)
 
     @staticmethod
@@ -424,14 +426,17 @@ class TaskManager:
         if rec.status != "input_required" or rec.original_params is None:
             raise MCPError(types.INVALID_PARAMS, f"Task {rec.task_id!r} is not waiting for input (status={rec.status})")
         # Validate and attach the client's inputResponses onto a resumed CallToolRequestParams.
-        resumed = types.CallToolRequestParams.model_validate(
-            {
-                "name": rec.original_params.name,
-                "arguments": rec.original_params.arguments,
-                "requestState": rec.pending_request_state,
-                "inputResponses": params.input_responses,
-            }
-        )
+        try:
+            resumed = types.CallToolRequestParams.model_validate(
+                {
+                    "name": rec.original_params.name,
+                    "arguments": rec.original_params.arguments,
+                    "requestState": rec.pending_request_state,
+                    "inputResponses": params.input_responses,
+                }
+            )
+        except ValidationError:
+            raise MCPError(types.INVALID_PARAMS, "Invalid inputResponses payload") from None
         rec.status = "working"
         rec.status_message = f"Resumed tool {rec.tool_name}"
         rec.input_requests = None

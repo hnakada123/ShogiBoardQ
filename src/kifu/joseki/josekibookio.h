@@ -4,12 +4,12 @@
 /// @file josekibookio.h
 /// @brief 定跡コーデック共通の安全ファイル I/O・チャンク原子保存・リトルエンディアン変換・サイズ上限
 
+#include "privatefileio.h"
 #include "threadtypes.h"
 
 #include <QByteArray>
 #include <QFile>
 #include <QIODevice>
-#include <QSaveFile>
 #include <QString>
 #include <QtEndian>
 
@@ -135,7 +135,7 @@ public:
 private:
     QString m_filePath;
     CancelFlag m_cancel;
-    QSaveFile m_file;
+    PrivateFileIO::AtomicRegularFileWriter m_file;
     QByteArray m_buffer;
     QString m_errorMessage;
     bool m_canceled = false;

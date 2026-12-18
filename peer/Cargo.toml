@@ -19,7 +19,6 @@ libp2p = { version = "=0.56.0", default-features = false, features = [
     "tokio", "tcp", "quic", "noise", "yamux", "identify", "ping", "relay", "dcutr",
     "autonat", "macros", "ed25519",
 ] }
-libp2p-stream = "=0.4.0-alpha"
 tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "macros", "io-std", "io-util", "sync", "time"] }
 futures = { version = "0.3", default-features = false, features = ["std", "async-await"] }
 serde = { version = "1", features = ["derive"] }

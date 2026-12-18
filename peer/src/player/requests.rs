@@ -11,6 +11,7 @@ use sbq_protocol::frame;
 use sbq_protocol::invite::{self, Invite, InviteError};
 use sbq_protocol::meet::{MeetCode, Request as MeetRequest};
 use sbq_protocol::network::Profile;
+use sbq_protocol::secret::wipe_slice;
 
 use super::codes;
 use super::conns::{NotOpen, Outbound};
@@ -185,14 +186,15 @@ impl PlayerRuntime {
             code_key: None,
             meet_slot: None,
         };
+        wipe_slice(&mut token);
         let Some(code) = self.code_for_invite() else {
-            return match inv.to_body() {
-                Some(body) if address_count > 0 && self.can_meet() => {
+            if address_count > 0 && self.can_meet() {
+                if let Some(body) = inv.to_body() {
                     self.start_meet_invite(ready, body);
-                    Ok(Reply::Later)
+                    return Ok(Reply::Later);
                 }
-                _ => self.finish_invite(ready).map(Reply::Now),
-            };
+            }
+            return self.finish_invite(ready).map(Reply::Now);
         };
         // Argon2id 鍵導出は同時実行数を Semaphore で制限しつつ blocking プールで行う
         let internal = self.ipc.internal.clone();
@@ -404,6 +406,7 @@ impl PlayerRuntime {
             .to_body()
             .ok_or_else(|| IpcError::new(ErrorCode::Internal, "could not encode the presence"))?;
         let id = self.lobby.invites.add_presence(token, expires_at);
+        wipe_slice(&mut token);
         Ok(Reply::Now(Response::PresenceCreated {
             presence: body,
             id,
@@ -421,10 +424,12 @@ impl PlayerRuntime {
         if p.presence.len() > invite::MAX_STRING_BYTES.saturating_mul(2) {
             return Err(IpcError::invalid_request("presence is too long"));
         }
-        let body = B64
+        let mut body = B64
             .decode(p.presence.as_bytes())
             .map_err(|_| IpcError::invalid_request("presence is not base64"))?;
-        let (inv, peer, addrs) = self.read_invite_body(&body)?;
+        let parsed = self.read_invite_body(&body);
+        wipe_slice(&mut body);
+        let (inv, peer, addrs) = parsed?;
         self.check_capacity()?;
         let start = self.invite_outbound(inv.token, peer, addrs, p.allow_private);
         Ok(connection(self.connect_new(start)))

@@ -7,6 +7,8 @@
 
 namespace {
 
+constexpr qsizetype kMaxPvTokens = 2048;
+
 /// 読み筋の末尾に付く "(57.54%)" のような、指し手でない語か（指し手の形の崩れたものは含めない）
 bool isAnnotation(QStringView token)
 {
@@ -25,9 +27,10 @@ PvText PvText::playOnPosition(Position board, const QString& baseSfen, const QSt
     pv.m_previousTo = previousTo;
     if (tokens.isEmpty()) return pv;
 
+    const qsizetype limit = qMin(tokens.size(), kMaxPvTokens);
     qsizetype index = 0;
-    pv.m_steps.reserve(tokens.size());
-    for (; index < tokens.size(); ++index) {
+    pv.m_steps.reserve(limit);
+    for (; index < limit; ++index) {
         const std::optional<UsiMove> move = UsiMove::parse(tokens.at(index));
         if (!move) break;
         // 手番側の手として局面に合わない手（相手の駒・自分の駒を取る・持ち駒にない駒を打つ）から先は指さない
@@ -37,8 +40,8 @@ PvText PvText::playOnPosition(Position board, const QString& baseSfen, const QSt
         if (!board.apply(*move)) break;
         pv.m_steps.append(PvText::Step{*move, mover, moving});
     }
-    if (index < tokens.size()) {
-        pv.m_rest = tokens.mid(index);
+    if (index < limit) {
+        pv.m_rest = tokens.mid(index, limit - index);
     }
     return pv;
 }
@@ -64,7 +67,7 @@ PvText PvText::play(const QString& baseSfen, const QStringList& tokens, BoardSqu
     PvText pv;
     pv.m_baseSfen = baseSfen;
     pv.m_previousTo = previousTo;
-    pv.m_rest = tokens;
+    pv.m_rest = tokens.mid(0, kMaxPvTokens);
     return pv;
 }
 

@@ -9,10 +9,12 @@
 from __future__ import annotations
 
 import logging
+from collections import OrderedDict
 from typing import Any
 
 import mcp.types as types
 from mcp.server.context import ServerRequestContext
+from mcp.shared.exceptions import MCPError
 from mcp.server.subscriptions import (
     InMemorySubscriptionBus,
     ListenHandler,
@@ -22,21 +24,46 @@ from mcp.server.subscriptions import (
     ToolsListChanged,
 )
 
+from .resources import is_known_resource_uri
+
 log = logging.getLogger(__name__)
+
+MAX_SUBSCRIPTION_URI_CHARS = 256
+MAX_LEGACY_URIS_PER_CONN = 32
+MAX_LEGACY_CONNECTIONS = 64
 
 
 class SubscriptionManager:
     """Unified fan-out for modern ``subscriptions/listen`` and legacy ``resources/subscribe``."""
 
-    def __init__(self, *, max_subscriptions: int = 128, max_buffered_events: int = 256) -> None:
+    def __init__(
+        self,
+        *,
+        max_subscriptions: int = 128,
+        max_buffered_events: int = 256,
+        max_legacy_uris_per_conn: int = MAX_LEGACY_URIS_PER_CONN,
+        max_legacy_connections: int = MAX_LEGACY_CONNECTIONS,
+    ) -> None:
         self.bus = InMemorySubscriptionBus()
         self.listen_handler = ListenHandler(
             self.bus,
             max_subscriptions=max_subscriptions,
             max_buffered_events=max_buffered_events,
         )
-        # Legacy handshake-era subscriptions keyed by connection identity -> (session, subscribed URIs).
-        self._legacy: dict[int, tuple[Any, set[str]]] = {}
+        self._max_legacy_uris_per_conn = max_legacy_uris_per_conn
+        self._max_legacy_connections = max_legacy_connections
+        # Legacy handshake-era subscriptions keyed by connection identity -> (session, subscribed URIs), LRU ordered.
+        self._legacy: OrderedDict[int, tuple[Any, set[str]]] = OrderedDict()
+
+    @staticmethod
+    def _validate_uri(uri: str) -> None:
+        if (
+            not uri
+            or len(uri) > MAX_SUBSCRIPTION_URI_CHARS
+            or any(ord(ch) < 0x20 or ord(ch) == 0x7F or ch.isspace() for ch in uri)
+            or not is_known_resource_uri(uri)
+        ):
+            raise MCPError(types.INVALID_PARAMS, f"Invalid or unknown resource URI for subscription: {uri[:64]!r}")
 
     @staticmethod
     def _connection_key(ctx: ServerRequestContext[Any, Any]) -> int:
@@ -49,12 +76,23 @@ class SubscriptionManager:
         params: types.SubscribeRequestParams,
     ) -> types.EmptyResult:
         uri = str(params.uri)
+        self._validate_uri(uri)
         key = self._connection_key(ctx)
         entry = self._legacy.get(key)
         if entry is None:
+            while len(self._legacy) >= self._max_legacy_connections:
+                self._legacy.popitem(last=False)
             self._legacy[key] = (ctx.session, {uri})
         else:
-            self._legacy[key] = (ctx.session, entry[1] | {uri})
+            uris = entry[1]
+            if uri not in uris and len(uris) >= self._max_legacy_uris_per_conn:
+                raise MCPError(
+                    types.INVALID_PARAMS,
+                    f"Too many subscribed resource URIs for connection (limit {self._max_legacy_uris_per_conn})",
+                )
+            uris.add(uri)
+            self._legacy[key] = (ctx.session, uris)
+            self._legacy.move_to_end(key)
         return types.EmptyResult()
 
     async def unsubscribe_legacy(

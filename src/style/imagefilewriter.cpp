@@ -7,7 +7,6 @@
 #include <QBuffer>
 #include <QFileInfo>
 #include <QImageWriter>
-#include <QSaveFile>
 
 namespace ImageFileWriter {
 
@@ -51,47 +50,26 @@ bool write(const QImage& image, const QString& filePath, const QString& format, 
         return false;
     }
     const QString fmt = normalizeFormat(format.isEmpty() ? fi.suffix() : format);
-#ifndef Q_OS_WIN
-    if (ownerOnly) {
-        QByteArray encoded;
-        QBuffer buffer(&encoded);
-        if (!buffer.open(QIODevice::WriteOnly)) {
-            if (errorOut) *errorOut = buffer.errorString();
-            return false;
-        }
-        QImageWriter writer(&buffer, fmt.toLatin1());
-        if (fmt == QLatin1String("jpeg") || fmt == QLatin1String("webp")) {
-            writer.setQuality(95);
-        }
-        if (!writer.write(image)) {
-            if (errorOut) *errorOut = writer.errorString();
-            return false;
-        }
-        return PrivateFileIO::writeOwnerOnlyAtomicFile(filePath, encoded, errorOut);
-    }
-#endif
-    QSaveFile file(filePath);
-    if (!file.open(QIODevice::WriteOnly)) {
-        if (errorOut) *errorOut = file.errorString();
+
+    QByteArray encoded;
+    QBuffer buffer(&encoded);
+    if (!buffer.open(QIODevice::WriteOnly)) {
+        if (errorOut) *errorOut = buffer.errorString();
         return false;
     }
-    if (ownerOnly) {
-        file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
-    }
-    QImageWriter writer(&file, fmt.toLatin1());
+    QImageWriter writer(&buffer, fmt.toLatin1());
     if (fmt == QLatin1String("jpeg") || fmt == QLatin1String("webp")) {
         writer.setQuality(95);
     }
     if (!writer.write(image)) {
         if (errorOut) *errorOut = writer.errorString();
-        file.cancelWriting();
         return false;
     }
-    if (!file.commit()) {
-        if (errorOut) *errorOut = file.errorString();
-        return false;
+    // 全 OS でシンボリックリンク非追従・通常ファイル検証付きの原子的書き出しへ統一する（M13 / L3）
+    if (ownerOnly) {
+        return PrivateFileIO::writeOwnerOnlyAtomicFile(filePath, encoded, errorOut);
     }
-    return true;
+    return PrivateFileIO::writeRegularAtomicFile(filePath, encoded, errorOut);
 }
 
 } // namespace ImageFileWriter

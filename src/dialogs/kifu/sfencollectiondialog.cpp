@@ -69,6 +69,8 @@ void SfenCollectionDialog::buildUi()
     fileLayout->setSpacing(8);
 
     m_btnOpenFile = new QPushButton(tr("ファイルを開く"), this);
+    m_btnOpenFile->setObjectName(QStringLiteral("sfenOpenFileButton"));
+    AutomationMeta::setAccess(m_btnOpenFile, AutomationMeta::Access::Forbidden);
     m_btnOpenFile->setToolTip(tr("SFEN局面集ファイルを開く"));
     AppTheme::setRole(m_btnOpenFile, AppTheme::Role::SecondaryAction);
     connect(m_btnOpenFile, &QPushButton::clicked,

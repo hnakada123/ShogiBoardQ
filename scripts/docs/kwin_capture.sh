@@ -16,7 +16,7 @@
 # 画面の大きさは SBQ_KWIN_SIZE（既定 1700x1300）、ウィンドウの大きさは SBQ_WINDOW（既定 1300x980）。
 # 画面の倍率は SBQ_KWIN_SCALE（既定は 1。端数倍率の表示を確かめるときは 1.25 など。画面の大きさは画素の数なので、
 # 倍率を上げたら SBQ_KWIN_SIZE も大きくする）。
-set -u
+set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
 if [ "${SBQ_IN_KWIN_SESSION:-0}" != 1 ]; then
@@ -27,11 +27,15 @@ fi
 
 umask 077
 NAME=$1; LANGUAGE_SETTING=$2; shift 2
+if [[ ! "$NAME" =~ ^[A-Za-z0-9._-]+$ ]]; then
+  echo "Invalid session name: $NAME" >&2
+  exit 2
+fi
 WORK=${SBQ_WORK:-/tmp/sbq-shots-$(id -u)}
 SOCKDIR=${SBQ_SOCKET_DIR:-/tmp/sbq-$(id -u)}
 APP=${SBQ_APP:-$REPO/build/ShogiBoardQ}
 for dir in "$WORK" "$SOCKDIR"; do
-  if [ -e "$dir" ] && { [ -L "$dir" ] || [ ! -d "$dir" ] || [ ! -O "$dir" ]; }; then
+  if [ -L "$dir" ] || { [ -e "$dir" ] && { [ ! -d "$dir" ] || [ ! -O "$dir" ]; }; }; then
     echo "Refusing unsafe directory: $dir" >&2
     exit 1
   fi
@@ -80,14 +84,14 @@ sleep 3
 status=0
 "$@" || status=$?
 
-python3 "$HERE/rpc.py" "$SBQ_SOCK" app.quit >/dev/null 2>&1
+python3 "$HERE/rpc.py" "$SBQ_SOCK" app.quit >/dev/null 2>&1 || true
 sleep 2
-kill "$KWIN" 2>/dev/null
-wait "$KWIN" 2>/dev/null
+kill "$KWIN" 2>/dev/null || true
+wait "$KWIN" 2>/dev/null || true
 # この使い捨て D-Bus から起動されたポータルなどを残さない
-for pid in $(pgrep -u "$(id -u)"); do
+for pid in $(pgrep -u "$(id -u)" || true); do
   [ "$pid" = $$ ] && continue
-  { tr '\0' '\n' < "/proc/$pid/environ"; } 2>/dev/null | grep -qxF "DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS" \
-    && kill "$pid" 2>/dev/null
+  { tr '\0' '\n' < "/proc/$pid/environ"; } 2>/dev/null | grep -qxF "DBUS_SESSION_BUS_ADDRESS=${DBUS_SESSION_BUS_ADDRESS:-}" \
+    && kill "$pid" 2>/dev/null || true
 done
 exit $status

@@ -1340,11 +1340,13 @@ private slots:
         QVERIFY(!error.isEmpty());
         QCOMPARE(contents(victim), QByteArray("victim"));
 
-        // 確かめた後にリンクを置かれても、書くときにたどらず、名前を置き換える（監査 2026-11-30 T7）
+        // 確かめた後にリンクを置かれても、writeFile はリンクをたどらず上書き自体を拒否する（L3 / 監査 2026-11-30 T7）
         const QString path = dir.filePath(QStringLiteral("cp.json"));
         QVERIFY(QFile::link(victim, path));
-        QVERIFY2(TsumeRetrogradeCheckpoint::writeFile(path, "{}", &error), qPrintable(error));
+        QVERIFY(!TsumeRetrogradeCheckpoint::writeFile(path, "{}", &error));
         QCOMPARE(contents(victim), QByteArray("victim"));
+        QVERIFY(QFile::remove(path));
+        QVERIFY2(TsumeRetrogradeCheckpoint::writeFile(path, "{}", &error), qPrintable(error));
         QVERIFY(!QFileInfo(path).isSymLink());
         QCOMPARE(contents(path), QByteArray("{}"));
 

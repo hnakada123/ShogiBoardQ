@@ -263,7 +263,18 @@ void LineSocketTransport::onReadyRead()
                 continue;
             }
             m_consecutiveEmptyLines = 0;
-            emit lineReceived(QString::fromUtf8(bytes));
+            // UTF-8 デコード後に C1 制御文字・Unicode BiDi 制御文字・行/段落区切りをサニタイズする（L8）
+            QString decoded = QString::fromUtf8(bytes);
+            for (QChar& ch : decoded) {
+                const ushort u = ch.unicode();
+                if ((u >= 0x0080 && u <= 0x009F)
+                    || u == 0x061C || u == 0x200E || u == 0x200F
+                    || (u >= 0x2028 && u <= 0x202E)
+                    || (u >= 0x2066 && u <= 0x2069)) {
+                    ch = QLatin1Char(' ');
+                }
+            }
+            emit lineReceived(decoded);
             if (!isConnected()) {
                 return;
             }

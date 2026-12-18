@@ -426,7 +426,7 @@ Match::MoveError Match::playMove(const UsiMove& move)
     frame.gameId = m_gameId;
     frame.payload = StateProposePayload{*next, myApproval(mine)}.toCbor();
     m_pending = PendingMove{mine, frame, false, 0};
-    // 申し出への答えを待っている間に指したら、申し出は断ったことにする
+    // 申し出への答えを待っている間に指したら、相手の申し出は断る（自分の申し出は入れ違い承諾と整合させるため着手確定時に無効化）
     if (m_result.hasPendingOffer()) answerOffer(false);
     if (std::holds_alternative<PlayingPhase>(m_phase)) resendPending();
     return MoveError::None;

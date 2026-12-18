@@ -16,6 +16,7 @@ mod macos;
 mod windows;
 
 pub const NO_LOOPBACK_FLAG: &str = "--no-loopback";
+pub const NO_NETLINK_FLAG: &str = "--no-netlink";
 pub const PARENT_PID_FLAG: &str = "--parent-pid";
 
 /// 掛けた制限
@@ -78,8 +79,20 @@ fn nix_parent() -> i32 {
 /// 親の終了で終わるようにする（協力ノードは渡さない）。no_loopback は、loopback への発信を OS の側でも止める
 /// （`--no-loopback`。macOS だけ。OS の側で止められない Linux と、起動する側が決める Windows では受け付けない）
 pub fn apply(initial_ppid: Option<i32>, no_loopback: bool) -> Result<SandboxReport, String> {
+    apply_with_options(initial_ppid, no_loopback, false)
+}
+
+/// 制限を掛ける（Linux 向け `--no-netlink` オプション付き。`relay_only` 等で NETLINK_ROUTE 不要時に指定）
+pub fn apply_with_options(
+    initial_ppid: Option<i32>,
+    no_loopback: bool,
+    no_netlink: bool,
+) -> Result<SandboxReport, String> {
     #[cfg(target_os = "macos")]
     {
+        if no_netlink {
+            return Err("--no-netlink is not supported on this operating system".to_owned());
+        }
         macos::apply(initial_ppid, no_loopback)
     }
     #[cfg(not(target_os = "macos"))]
@@ -87,23 +100,26 @@ pub fn apply(initial_ppid: Option<i32>, no_loopback: bool) -> Result<SandboxRepo
         if no_loopback {
             return Err("--no-loopback is not supported on this operating system".to_owned());
         }
-        apply_without_options(initial_ppid)
+        apply_without_loopback_option(initial_ppid, no_netlink)
     }
 }
 
 #[cfg(not(target_os = "macos"))]
-fn apply_without_options(initial_ppid: Option<i32>) -> Result<SandboxReport, String> {
+fn apply_without_loopback_option(initial_ppid: Option<i32>, no_netlink: bool) -> Result<SandboxReport, String> {
     #[cfg(target_os = "linux")]
     {
-        linux::apply(initial_ppid)
+        linux::apply(initial_ppid, !no_netlink)
     }
     #[cfg(windows)]
     {
+        if no_netlink {
+            return Err("--no-netlink is not supported on this operating system".to_owned());
+        }
         windows::apply(initial_ppid.is_some())
     }
     #[cfg(not(any(target_os = "linux", windows)))]
     {
-        let _ = initial_ppid;
+        let _ = (initial_ppid, no_netlink);
         Err("the sandbox is not implemented for this operating system".to_owned())
     }
 }

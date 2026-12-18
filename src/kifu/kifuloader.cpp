@@ -9,7 +9,6 @@
 #include "shogiposition.h"
 #include "usiposition.h"
 
-#include <QtConcurrentRun>
 #include <utility>
 
 KifuLoader::KifuLoader(KifuDocument* document, QObject* parent)
@@ -17,11 +16,12 @@ KifuLoader::KifuLoader(KifuDocument* document, QObject* parent)
     , m_document(document)
 {
     Q_ASSERT(m_document);
+    m_loadRunner.connectFinished(this, &KifuLoader::onLoadFinished);
 }
 
 KifuLoader::~KifuLoader()
 {
-    if (m_loadCancel) m_loadCancel->store(true);
+    m_loadRunner.cancel();
 }
 
 // ============================================================
@@ -30,32 +30,26 @@ KifuLoader::~KifuLoader()
 
 void KifuLoader::cancelLoad()
 {
-    if (!m_loadWatcher) return;
-    m_loadCancel->store(true);
-    if (auto* watcher = std::exchange(m_loadWatcher, nullptr)) {
-        disconnect(watcher, nullptr, this, nullptr);
-        watcher->deleteLater();
-    }
+    if (!m_loadRunner.isPending()) return;
+    m_loadRunner.cancel();
     emit loadFinished(false);
 }
 
 void KifuLoader::startLoad(const QString& input, bool text)
 {
-    // 以前のジョブは値だけを所有するため、完了を待たずに破棄できる。
-    if (m_loadCancel) m_loadCancel->store(true);
-    if (auto* watcher = std::exchange(m_loadWatcher, nullptr)) {
-        disconnect(watcher, nullptr, this, nullptr);
-        watcher->deleteLater();
-    }
-    m_loadCancel = makeCancelFlag();
-    const auto cancel = m_loadCancel;
-    m_loadWatcher = new QFutureWatcher<KifuLoadResult>(this);
-    connect(m_loadWatcher, &QFutureWatcher<KifuLoadResult>::finished,
-            this, &KifuLoader::onLoadFinished);
-    m_loadWatcher->setFuture(QtConcurrent::run([input, text, cancel]() {
-        return text ? KifuLoadParser::parseText(input, cancel)
-                    : KifuLoadParser::parseFile(input, std::nullopt, cancel);
-    }));
+    // 以前のジョブは世代番号で無効化され、例外は AsyncTaskRunner が安全に捕捉する（L5）
+    const QString fallbackError = tr("棋譜の読み込み中に内部エラーが発生しました。");
+    m_loadRunner.start(
+        [input, text](const CancelFlag& cancel) {
+            return text ? KifuLoadParser::parseText(input, cancel)
+                        : KifuLoadParser::parseFile(input, std::nullopt, cancel);
+        },
+        [fallbackError]() {
+            KifuLoadResult failed;
+            failed.success = false;
+            failed.error = fallbackError;
+            return failed;
+        });
 }
 
 void KifuLoader::loadFileAsync(const QString& filePath) { startLoad(filePath, false); }
@@ -63,11 +57,9 @@ void KifuLoader::loadTextAsync(const QString& content) { startLoad(content, true
 
 void KifuLoader::onLoadFinished()
 {
-    if (sender() != m_loadWatcher) return;
-    auto* watcher = std::exchange(m_loadWatcher, nullptr);
-    const auto result = watcher->result();
-    watcher->deleteLater();
-    const bool success = !m_loadCancel->load() && applyLoadResult(result);
+    const std::optional<KifuLoadResult> result = m_loadRunner.takeResult();
+    if (!result) return;
+    const bool success = applyLoadResult(*result);
     emit loadFinished(success);
 }
 

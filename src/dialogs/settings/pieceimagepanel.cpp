@@ -5,6 +5,7 @@
 
 #include "appearancesettings.h"
 #include "appnotice.h"
+#include "automationmeta.h"
 #include "dialoglayout.h"
 #include "pieceimageplacementview.h"
 #include "pieceimagesource.h"
@@ -75,6 +76,7 @@ void PieceImagePanel::buildImageSection(QWidget* page)
     m_chooseButton = new QPushButton(tr("画像を選ぶ…"), group);
     m_chooseButton->setObjectName(QStringLiteral("pieceImageChooseButton"));
     m_chooseButton->setAutoDefault(false);
+    AutomationMeta::setAccess(m_chooseButton, AutomationMeta::Access::Forbidden);
     m_chooseButton->setToolTip(
         tr("PNG・JPEG・WebP・BMP の画像を選びます（このタブへのドロップでも選べます）。"
            "透過のある画像は、透けた所に木地が見えます。"));

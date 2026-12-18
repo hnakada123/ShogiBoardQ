@@ -12,6 +12,7 @@
 CsaClient::CsaClient(QObject* parent)
     : QObject(parent)
     , m_transport(new LineSocketTransport(this))
+    , m_loginTimer(new QTimer(this))
     , m_logoutTimer(new QTimer(this))
     , m_keepAliveTimer(new QTimer(this))
 {
@@ -27,6 +28,10 @@ CsaClient::CsaClient(QObject* parent)
             this, &CsaClient::onTransportOversizedInput);
     connect(m_transport, &LineSocketTransport::connectTimedOut,
             this, &CsaClient::onTransportConnectTimedOut);
+
+    m_loginTimer->setSingleShot(true);
+    connect(m_loginTimer, &QTimer::timeout,
+            this, &CsaClient::onLoginTimeout);
 
     m_logoutTimer->setSingleShot(true);
     connect(m_logoutTimer, &QTimer::timeout,
@@ -209,6 +214,11 @@ void CsaClient::onLogoutTimeout()
     applyEffects(m_session.onLogoutTimeout());
 }
 
+void CsaClient::onLoginTimeout()
+{
+    applyEffects(m_session.onLoginTimeout());
+}
+
 void CsaClient::onKeepAliveTimeout()
 {
     applyEffects(m_session.onKeepAliveDue(m_transport->isConnected()));
@@ -310,6 +320,10 @@ void CsaClient::executeEffect(CsaProtocolSession::Effect& effect,
         } else if constexpr (std::is_same_v<T, CsaProtocolSession::SendKeepAlive>) {
             qCDebug(lcNetwork) << "Sending keep-alive LF";
             if (!executeWriteLine(QString(), true)) allWritesSucceeded = false;
+        } else if constexpr (std::is_same_v<T, CsaProtocolSession::ArmLoginTimer>) {
+            m_loginTimer->start(kLoginTimeoutMs);
+        } else if constexpr (std::is_same_v<T, CsaProtocolSession::DisarmLoginTimer>) {
+            m_loginTimer->stop();
         } else if constexpr (std::is_same_v<T, CsaProtocolSession::ArmLogoutTimer>) {
             m_logoutTimer->start(kLogoutTimeoutMs);
         } else if constexpr (std::is_same_v<T, CsaProtocolSession::DisarmLogoutTimer>) {
@@ -357,6 +371,8 @@ QString CsaClient::formatError(const CsaProtocolSession::ProtocolError& error) c
     switch (error.kind) {
     case CsaProtocolSession::ErrorKind::AlreadyConnected:
         return tr("既に接続中です");
+    case CsaProtocolSession::ErrorKind::InvalidHost:
+        return tr("ホスト名が不正です");
     case CsaProtocolSession::ErrorKind::InvalidPort:
         return tr("ポート番号が不正です: %1").arg(error.port);
     case CsaProtocolSession::ErrorKind::TlsUnavailable:
@@ -375,6 +391,8 @@ QString CsaClient::formatError(const CsaProtocolSession::ProtocolError& error) c
         return tr("CSA受信データが上限を超えたため切断しました。");
     case CsaProtocolSession::ErrorKind::ConnectTimeout:
         return tr("接続がタイムアウトしました");
+    case CsaProtocolSession::ErrorKind::LoginTimeout:
+        return tr("ログイン応答がタイムアウトしました");
     case CsaProtocolSession::ErrorKind::UnexpectedStartBeforeAgree:
         return tr("同意していない対局の開始を受信したため切断しました。");
     case CsaProtocolSession::ErrorKind::UnexpectedMove:

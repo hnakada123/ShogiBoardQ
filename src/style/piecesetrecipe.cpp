@@ -7,6 +7,7 @@
 #include "piecebundledfont.h"
 #include "piececatalogmeta.h"
 #include "pieceimagesource.h"
+#include "privatefileio.h"
 
 #include <QFont>
 #include <QFontDatabase>
@@ -457,6 +458,18 @@ QJsonObject PieceSetRecipe::toGeneratorJson() const
     return root;
 }
 
+bool PieceSetRecipe::isSafeFontFilePath(const QString& path)
+{
+    const QString trimmed = path.trimmed();
+    if (trimmed.isEmpty() || PrivateFileIO::isUncLikePath(trimmed)) return false;
+    for (const QChar ch : trimmed) {
+        if (ch == QChar(u'\0') || ch.unicode() < 0x20 || ch.unicode() == 0x7F) return false;
+    }
+    const QString normalized = QString(trimmed).replace(QLatin1Char('\\'), QLatin1Char('/'));
+    const QStringList segments = normalized.split(QLatin1Char('/'));
+    return !segments.contains(QStringLiteral(".."));
+}
+
 std::optional<PieceSetRecipe> PieceSetRecipe::fromGeneratorJson(const QJsonObject& obj,
                                                                 const CustomPiecePack::Metadata& metadata)
 {
@@ -473,13 +486,31 @@ std::optional<PieceSetRecipe> PieceSetRecipe::fromGeneratorJson(const QJsonObjec
     const QString family = fontObj.value(QStringLiteral("family")).toString().trimmed();
     if (!family.isEmpty()) recipe.fontFamily = family;
     recipe.fontWeight = clampWeight(fontObj.value(QStringLiteral("weight")).toInt(recipe.fontWeight));
-    recipe.fontFilePath = fontObj.value(QStringLiteral("filePath")).toString().trimmed();
+    const QString rawFontPath = fontObj.value(QStringLiteral("filePath")).toString().trimmed();
+    if (!rawFontPath.isEmpty()) {
+        if (isSafeFontFilePath(rawFontPath)) {
+            recipe.fontFilePath = rawFontPath;
+        } else {
+            // 不正パス（UNC・「..」・制御文字等）は破棄しシステム書体へ安全フォールバック（H2）
+            recipe.fontFilePath.clear();
+            if (recipe.fontSource == FontSource::File) recipe.fontSource = FontSource::System;
+        }
+    }
 
     const QJsonObject labelsObj = obj.value(QStringLiteral("labels")).toObject();
     for (int i = 0; i < kPieceCount; ++i) {
         const QJsonValue val = labelsObj.value(pieceId(i));
-        if (val.isString() && !val.toString().trimmed().isEmpty()) {
-            recipe.labels[static_cast<std::size_t>(i)] = val.toString().trimmed();
+        if (!val.isString()) continue;
+        QString label;
+        const QString raw = val.toString().trimmed();
+        label.reserve(qMin(raw.size(), static_cast<qsizetype>(kMaxPieceLabelLength)));
+        for (const QChar ch : raw) {
+            if (ch.unicode() < 0x20 || ch.unicode() == 0x7F) continue;
+            label.append(ch);
+            if (label.size() >= kMaxPieceLabelLength) break;
+        }
+        if (!label.isEmpty()) {
+            recipe.labels[static_cast<std::size_t>(i)] = label;
         }
     }
 

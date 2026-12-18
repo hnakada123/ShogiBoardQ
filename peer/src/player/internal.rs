@@ -25,6 +25,10 @@ impl Drop for ReadyInvite {
         if let Some(key) = &mut self.code_key {
             wipe_slice(key);
         }
+        let mut invite_bytes = std::mem::take(&mut self.invite).into_bytes();
+        wipe_slice(&mut invite_bytes);
+        let mut code_bytes = std::mem::take(&mut self.code).into_bytes();
+        wipe_slice(&mut code_bytes);
     }
 }
 
@@ -34,6 +38,14 @@ pub(super) enum MeetOutcome {
     NotFound,
     NoAnswer,
     Own,
+}
+
+impl Drop for MeetOutcome {
+    fn drop(&mut self) {
+        if let MeetOutcome::Found(body) = self {
+            wipe_slice(body);
+        }
+    }
 }
 
 /// 引き取りのタスクから主ループへの知らせ

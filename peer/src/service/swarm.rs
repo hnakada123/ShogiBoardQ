@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 use std::convert::Infallible;
 use std::net::IpAddr;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::task::{Context, Poll};
 use std::time::{Duration, Instant};
 
@@ -28,6 +28,8 @@ use sbq_protocol::network::Profile;
 use super::meet::{MeetService, MeetSources};
 use crate::addr::{first_ip, AddrPolicy, PrefixKey, SourceKey};
 use crate::behaviours::{OutboundAddrGuard, PendingPerSource};
+use crate::limits::{TierCounts, TierLimits};
+use crate::stream;
 use crate::swarm::{
     connection_limits_config, identify_behaviour, io_err, ping_behaviour, swarm_config, wrap_transport, yamux_config,
     Role,
@@ -36,6 +38,95 @@ use crate::swarm::{
 /// 2段プレフィックス単位（IPv4: /32・/24、IPv6: /64・/48）の固定窓レート制限器（M15）
 const MAX_RATE_ENTRIES: usize = 1024;
 const RATE_WINDOW: Duration = Duration::from_secs(60);
+
+/// リレーの同時アクティブ予約・サーキット枠に対する 2 段プレフィックス上限（M10）。
+/// 単一 /24 や /48 が全 128 予約枠・全 256 サーキット枠を占有し続ける枯渇攻撃を防ぐ。
+const MAX_ACTIVE_RESERVATIONS_TIER: TierLimits = TierLimits {
+    per_source: 2,
+    per_prefix: 8,
+};
+const MAX_ACTIVE_CIRCUITS_TIER: TierLimits = TierLimits {
+    per_source: 4,
+    per_prefix: 16,
+};
+
+#[derive(Default)]
+pub struct RelayActiveSlots {
+    peer_sources: HashMap<PeerId, SourceKey>,
+    active_reservations: HashMap<PeerId, SourceKey>,
+    reservation_tiers: TierCounts,
+    active_circuits: HashMap<(PeerId, PeerId), Vec<SourceKey>>,
+    circuit_tiers: TierCounts,
+}
+
+impl RelayActiveSlots {
+    fn lock(shared: &Arc<Mutex<Self>>) -> MutexGuard<'_, Self> {
+        match shared.lock() {
+            Ok(guard) => guard,
+            Err(poisoned) => poisoned.into_inner(),
+        }
+    }
+
+    pub fn admits_reservation(&mut self, peer: PeerId, key: SourceKey) -> bool {
+        if self.peer_sources.len() < MAX_RATE_ENTRIES || self.peer_sources.contains_key(&peer) {
+            self.peer_sources.insert(peer, key);
+        }
+        // 既存予約の更新（renewal）は追加枠を消費しない
+        if self.active_reservations.contains_key(&peer) {
+            return true;
+        }
+        self.reservation_tiers.admits(&key, MAX_ACTIVE_RESERVATIONS_TIER)
+    }
+
+    pub fn on_reservation_accepted(&mut self, peer: PeerId) {
+        if self.active_reservations.contains_key(&peer) {
+            return;
+        }
+        if let Some(&key) = self.peer_sources.get(&peer) {
+            self.active_reservations.insert(peer, key);
+            self.reservation_tiers.up(&key);
+        }
+    }
+
+    pub fn on_reservation_ended(&mut self, peer: &PeerId) {
+        if let Some(key) = self.active_reservations.remove(peer) {
+            self.reservation_tiers.down(&key);
+        }
+    }
+
+    pub fn admits_circuit(&mut self, src_peer: PeerId, key: SourceKey) -> bool {
+        if self.peer_sources.len() < MAX_RATE_ENTRIES || self.peer_sources.contains_key(&src_peer) {
+            self.peer_sources.insert(src_peer, key);
+        }
+        self.circuit_tiers.admits(&key, MAX_ACTIVE_CIRCUITS_TIER)
+    }
+
+    pub fn on_circuit_opened(&mut self, src_peer: PeerId, dst_peer: PeerId) {
+        if let Some(&key) = self.peer_sources.get(&src_peer) {
+            self.active_circuits.entry((src_peer, dst_peer)).or_default().push(key);
+            self.circuit_tiers.up(&key);
+        }
+    }
+
+    pub fn on_circuit_closed(&mut self, src_peer: PeerId, dst_peer: PeerId) {
+        let remove_entry = if let Some(keys) = self.active_circuits.get_mut(&(src_peer, dst_peer)) {
+            if let Some(key) = keys.pop() {
+                self.circuit_tiers.down(&key);
+            }
+            keys.is_empty()
+        } else {
+            false
+        };
+        if remove_entry {
+            self.active_circuits.remove(&(src_peer, dst_peer));
+        }
+    }
+
+    pub fn on_peer_disconnected(&mut self, peer: &PeerId) {
+        self.on_reservation_ended(peer);
+        self.peer_sources.remove(peer);
+    }
+}
 
 struct PrefixWindowRateLimiter {
     window: Duration,
@@ -279,7 +370,8 @@ pub struct ServiceBehaviour {
     pub relay_server: Toggle<relay::Behaviour>,
     /// 到達性の確認に応える側（インターネットのみ）
     pub autonat_server: Toggle<autonat::v2::server::Behaviour>,
-    pub streams: libp2p_stream::Behaviour,
+    /// 待ち合わせストリーム（--meet 有効時のみ組み込む・M11）
+    pub streams: Toggle<stream::Behaviour>,
 }
 
 /// 協力ノード Swarm の組み立て条件
@@ -289,6 +381,7 @@ pub struct ServiceSwarmOptions {
     pub profile: Profile,
     pub relay: bool,
     pub meet: Option<Arc<MeetService>>,
+    pub relay_slots: Option<Arc<Mutex<RelayActiveSlots>>>,
 }
 
 /// 協力ノード用 Swarm を作る（不要な relay_client トランスポートを一切組み込まない）
@@ -327,22 +420,34 @@ pub fn build_service(options: ServiceSwarmOptions) -> Result<Swarm<ServiceBehavi
             max_circuit_bytes: 8 * 1024 * 1024,
             ..relay::Config::default()
         };
-        // IPv4 /24・IPv6 /64・/48 単位のプレフィックス制限を追加し、IP ローテーションによるリレー枯渇を防ぐ（M15）
+        // IPv4 /24・IPv6 /64・/48 単位のウィンドウレート制限＋同時アクティブ枠制限（M15 / M10）
         let mut reservation_limiter = PrefixWindowRateLimiter::new(RATE_WINDOW, 8, 24);
+        let reservation_slots = options.relay_slots.clone();
         config
             .reservation_rate_limiters
-            .push(Box::new(move |_peer: PeerId, addr: &Multiaddr, _now| {
+            .push(Box::new(move |peer: PeerId, addr: &Multiaddr, _now| {
                 match SourceKey::of_addr(addr, profile) {
-                    Some(key) => reservation_limiter.admit(&key, Instant::now()),
+                    Some(key) => {
+                        let active_ok = reservation_slots
+                            .as_ref()
+                            .is_none_or(|slots| RelayActiveSlots::lock(slots).admits_reservation(peer, key));
+                        active_ok && reservation_limiter.admit(&key, Instant::now())
+                    }
                     None => true,
                 }
             }));
         let mut circuit_limiter = PrefixWindowRateLimiter::new(RATE_WINDOW, 16, 48);
+        let circuit_slots = options.relay_slots;
         config
             .circuit_src_rate_limiters
-            .push(Box::new(move |_peer: PeerId, addr: &Multiaddr, _now| {
+            .push(Box::new(move |peer: PeerId, addr: &Multiaddr, _now| {
                 match SourceKey::of_addr(addr, profile) {
-                    Some(key) => circuit_limiter.admit(&key, Instant::now()),
+                    Some(key) => {
+                        let active_ok = circuit_slots
+                            .as_ref()
+                            .is_none_or(|slots| RelayActiveSlots::lock(slots).admits_circuit(peer, key));
+                        active_ok && circuit_limiter.admit(&key, Instant::now())
+                    }
                     None => true,
                 }
             }));
@@ -351,6 +456,7 @@ pub fn build_service(options: ServiceSwarmOptions) -> Result<Swarm<ServiceBehavi
         None
     };
 
+    let meet_enabled = options.meet.is_some();
     let behaviour = ServiceBehaviour {
         limits: connection_limits::Behaviour::new(connection_limits_config(role_limits)),
         outbound_addr_guard: OutboundAddrGuard::new(Arc::clone(&options.policy)),
@@ -361,7 +467,7 @@ pub fn build_service(options: ServiceSwarmOptions) -> Result<Swarm<ServiceBehavi
         ping: ping_behaviour(),
         relay_server: Toggle::from(relay_server),
         autonat_server: Toggle::from(internet.then(autonat::v2::server::Behaviour::default)),
-        streams: libp2p_stream::Behaviour::new(),
+        streams: Toggle::from(meet_enabled.then(stream::Behaviour::new)),
     };
 
     Ok(Swarm::new(transport, behaviour, local_peer, swarm_config()))
@@ -477,5 +583,55 @@ mod tests {
             .checked_add(RATE_WINDOW.saturating_add(Duration::from_secs(1)))
             .unwrap_or(now);
         assert!(limiter.admit(&overflow, later));
+    }
+
+    #[test]
+    fn relay_active_slots_enforces_concurrent_per_source_and_per_prefix_caps() {
+        let mut slots = RelayActiveSlots::default();
+        let key = |last_octet: u8| {
+            SourceKey::of_ip(
+                IpAddr::V4(std::net::Ipv4Addr::new(198, 51, 101, last_octet)),
+                Profile::Internet,
+            )
+        };
+        // 単一 IP からの同時アクティブ予約は per_source (2) まで
+        let same_ip = key(1);
+        let p1 = PeerId::random();
+        let p2 = PeerId::random();
+        let p3 = PeerId::random();
+        assert!(slots.admits_reservation(p1, same_ip));
+        slots.on_reservation_accepted(p1);
+        assert!(slots.admits_reservation(p2, same_ip));
+        slots.on_reservation_accepted(p2);
+        assert!(!slots.admits_reservation(p3, same_ip));
+        // 既存予約の更新は追加枠を消費しない
+        assert!(slots.admits_reservation(p1, same_ip));
+
+        // 同一 /24 からの同時アクティブ予約は per_prefix (8) まで
+        let mut prefix_peers = vec![p1, p2];
+        for octet in 2u8..=7 {
+            let p = PeerId::random();
+            assert!(slots.admits_reservation(p, key(octet)));
+            slots.on_reservation_accepted(p);
+            prefix_peers.push(p);
+        }
+        let overflow_peer = PeerId::random();
+        assert!(!slots.admits_reservation(overflow_peer, key(200)));
+
+        // 切断または期限切れで枠が解放される
+        slots.on_peer_disconnected(&p1);
+        assert!(slots.admits_reservation(overflow_peer, key(200)));
+
+        // サーキット同時アクティブ枠の上限（per_source = 4）とクローズ解放
+        let src = PeerId::random();
+        let dst = PeerId::random();
+        let ckey = key(50);
+        for _ in 0..MAX_ACTIVE_CIRCUITS_TIER.per_source {
+            assert!(slots.admits_circuit(src, ckey));
+            slots.on_circuit_opened(src, dst);
+        }
+        assert!(!slots.admits_circuit(src, ckey));
+        slots.on_circuit_closed(src, dst);
+        assert!(slots.admits_circuit(src, ckey));
     }
 }

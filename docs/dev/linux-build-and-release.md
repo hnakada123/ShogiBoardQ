@@ -39,6 +39,8 @@ ShogiBoardQ を Linux でビルドし、`ShogiBoardQ-linux.zip` を作って Git
 
 > **glibc について**: AppImage は、ビルドした環境と同じか、より新しい glibc のシステムでしか動かない。最新の Arch Linux でビルドすると glibc 2.43 以降が必要になり、Ubuntu 24.04（glibc 2.39）などで起動できない。そのためリリース用は、2024年7月15日の Arch Linux（glibc 2.39・Qt 6.7.2）に固定したコンテナでビルドする（[5.1](#package-run)）。この AppImage は glibc 2.38 以降と GCC 14 以降の libstdc++ を必要とし、Ubuntu 24.04 以降、Debian 13、Fedora 40 以降などで動く（Fedora 39 は libstdc++ が GCC 13 で動かない）。
 
+> **同梱の Qt 6.7.2 およびライブラリ更新・Ubuntu 24.04 / Qt 6.12 LTS 移行計画（セキュリティ監査 C1・H6・H7・H8・M17）**: コンテナの主要同梱ライブラリ（OpenSSL・curl・brotli・dbus・pcre2・glib2・libsndfile・SQLite 等）は `scripts/linux-container/` でセキュリティ修正済みの版へ差し替えており、EOL 済みの `Qt 6.7.2` の `qtsvg` CVE（`CVE-2025-10728` / `CVE-2026-6210` 等）についてはアプリ側の `SafeSvg` 厳格検証で緩和している。また `scripts/bundled_licenses.py` は Arch (`pacman`) に加えて Debian/Ubuntu (`dpkg`) バックエンドにも対応しており、次期マイルストーンでローカルビルドコンテナ自体も Ubuntu 24.04 / Qt 6.12 LTS ベースへ移行する計画である。
+
 > **同梱の OpenSSL・libcurl について**: コンテナのパッケージの多くは当時の版のままだが、同梱する OpenSSL・libcurl と、libcurl が使う通信のライブラリ（nghttp2・nghttp3・ngtcp2・libssh2）は新しい版に替える（2026年10月時点で OpenSSL 3.6.5・curl 8.23.0。ほかに替えるライブラリは [5.1](#package-run)）。当時の OpenSSL 3.3.1・curl 8.8.0 には、その後の修正（CVE-2024-6119 など）が入っていない。OpenSSL をシステムのものに替えることはできない。同梱の libcurl（Qt Network が読む libproxy が、プロキシの自動設定（PAC）の取得に使う）が OpenSSL 3.5 以降の関数を使うため、OpenSSL 3.0 の Ubuntu 24.04 では起動できなくなる。同梱の OpenSSL には、AppRun の `OPENSSL_CONF` で同梱の設定（`usr/share/ShogiBoardQ/openssl.cnf`）を読ませる。システムの設定はディストリビューションの OpenSSL 向けで、上流の OpenSSL は Fedora の設定（暗号ポリシー）を読めず、通信対局の TLS が使えなくなっていた。
 
 <a id="setup"></a>

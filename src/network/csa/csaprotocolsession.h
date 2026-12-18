@@ -30,6 +30,7 @@ public:
 
     enum class WriteKind {
         General,
+        Login,
         Logout,
         Agree,
         TurnBound
@@ -37,6 +38,7 @@ public:
 
     enum class ErrorKind {
         AlreadyConnected,
+        InvalidHost,
         InvalidPort,
         TlsUnavailable,
         NotConnectedForLogin,
@@ -46,6 +48,7 @@ public:
         InvalidLineChars,
         OversizedInput,
         ConnectTimeout,
+        LoginTimeout,
         UnexpectedStartBeforeAgree,
         UnexpectedMove,
         TransportError
@@ -71,6 +74,8 @@ public:
         WriteKind kind = WriteKind::General;
     };
     struct SendKeepAlive {};
+    struct ArmLoginTimer {};
+    struct DisarmLoginTimer {};
     struct ArmLogoutTimer {};
     struct DisarmLogoutTimer {};
     struct ArmKeepAlive {};
@@ -121,6 +126,8 @@ public:
         AbortTransport,
         SendLine,
         SendKeepAlive,
+        ArmLoginTimer,
+        DisarmLoginTimer,
         ArmLogoutTimer,
         DisarmLogoutTimer,
         ArmKeepAlive,
@@ -177,6 +184,7 @@ public:
     Effects onTransportDisconnected();
     Effects onTransportError(bool isRemoteHostClosed, const QString& errorMessage);
     Effects onConnectTimeout();
+    Effects onLoginTimeout();
     Effects onOversizedInput();
     Effects onLogoutTimeout();
     Effects onKeepAliveDue(bool transportConnected);
@@ -190,6 +198,10 @@ private:
     };
     struct ConnectedPhase {
         bool useTls = false;
+    };
+    struct LoggingInPhase {
+        bool useTls = false;
+        QString username;
     };
     struct WaitingPhase {
         State subState = State::LoggedIn;
@@ -218,6 +230,7 @@ private:
         DisconnectedPhase,
         ConnectingPhase,
         ConnectedPhase,
+        LoggingInPhase,
         WaitingPhase,
         LoggingOutPhase,
         GameReadyPhase,

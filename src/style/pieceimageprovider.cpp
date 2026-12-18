@@ -3,14 +3,20 @@
 
 #include "pieceimageprovider.h"
 #include "boardappearance.h"
+#include "boundedfile.h"
+#include "custompiecepack.h"
 #include "piececatalogmeta.h"
 #include "piecepackrepository.h"
 #include "piecestylecatalog.h"
 #include "safepackstorage.h"
+#include "safesvg.h"
 
+#include <QBuffer>
 #include <QCoreApplication>
+#include <QFileInfo>
 #include <QIconEngine>
 #include <QImage>
+#include <QImageReader>
 #include <QPainter>
 #include <QPointer>
 #include <QtMath>
@@ -72,6 +78,46 @@ public:
 private:
     QIcon m_source;
 };
+
+bool loadExternalPieceIcon(const QString& filePath, const QString& currentStyle, QIcon& outIcon)
+{
+    QByteArray bytes;
+    if (BoundedFile::read(filePath, CustomPiecePack::kMaxImageBytes, bytes) != BoundedFile::Result::Ok
+        || bytes.isEmpty()) {
+        return false;
+    }
+    const QString suffix = QFileInfo(filePath).suffix().toLower();
+    if (suffix == QLatin1String("svg")) {
+        const SafeSvg::Policy policy = CustomPiecePack::isCustomStyleId(currentStyle)
+            ? SafeSvg::Policy::StrictCustom
+            : SafeSvg::Policy::BundledPiece;
+        QString svgError;
+        if (!SafeSvg::validateSvgBytes(bytes, policy, svgError)) return false;
+        const QImage probe = SafeSvg::renderSvgBytes(bytes, QSize(45, 45));
+        if (probe.isNull() || !SafePackStorage::hasVisiblePixels(probe)) return false;
+        outIcon = SafeSvg::createMemorySvgIcon(bytes);
+        return true;
+    }
+    if (suffix == QLatin1String("png") || suffix == QLatin1String("webp")) {
+        QBuffer buffer(&bytes);
+        if (!buffer.open(QIODevice::ReadOnly)) return false;
+        QImageReader reader(&buffer);
+        reader.setDecideFormatFromContent(true);
+        reader.setAllocationLimit(32);
+        const QByteArray detected = reader.format().toLower();
+        const QSize size = reader.size();
+        if (detected != suffix.toLatin1() || !size.isValid() || size.width() <= 0 || size.height() <= 0
+            || size.width() > CustomPiecePack::kMaxRasterDimension
+            || size.height() > CustomPiecePack::kMaxRasterDimension) {
+            return false;
+        }
+        const QImage img = reader.read();
+        if (img.isNull() || !SafePackStorage::hasVisiblePixels(img)) return false;
+        outIcon = QIcon(QPixmap::fromImage(img));
+        return true;
+    }
+    return false;
+}
 
 } // namespace
 
@@ -150,23 +196,28 @@ QIcon PieceImageProvider::iconForStyle(Piece piece, const QString& currentStyle,
     if (it != m_icons.constEnd()) {
         result = it.value();
     } else {
-        QIcon baseIcon(resolved.filePath);
-        // 外部ファイルの破損等で描画できない場合は標準の駒へ安全にフォールバックする。
-        if (!resolved.filePath.startsWith(QLatin1String(":/"))) {
-            const QPixmap probe = baseIcon.pixmap(45, 45);
-            if (probe.isNull() || !SafePackStorage::hasVisiblePixels(probe.toImage())) {
-                const QString fallbackPath = PieceCatalogMeta::standardResourcePath(QString::fromLatin1(name), gote);
-                auto fallbackIt = m_icons.constFind(fallbackPath);
-                if (fallbackIt != m_icons.constEnd()) {
-                    result = fallbackIt.value();
-                } else {
-                    result = QIcon(fallbackPath);
-                    m_icons.insert(fallbackPath, result);
-                }
-                iconSlots[pieceIdx] = result;
-                loaded[pieceIdx] = true;
-                return result;
+        QIcon baseIcon;
+        bool loadedOk = true;
+        if (resolved.filePath.startsWith(QLatin1String(":/"))) {
+            baseIcon = QIcon(resolved.filePath);
+        } else {
+            // 外部ファイル（カスタム駒・同梱外部駒）は必ずメモリへ有界読込＋SVG/ラスター安全性検証を
+            // 通し、生ファイルパスを QIcon/QtSvg へ直接渡さない（H1）
+            loadedOk = loadExternalPieceIcon(resolved.filePath, currentStyle, baseIcon);
+        }
+        // 外部ファイルの破損・検証失敗時は標準の駒へ安全にフォールバックする。
+        if (!loadedOk) {
+            const QString fallbackPath = PieceCatalogMeta::standardResourcePath(QString::fromLatin1(name), gote);
+            auto fallbackIt = m_icons.constFind(fallbackPath);
+            if (fallbackIt != m_icons.constEnd()) {
+                result = fallbackIt.value();
+            } else {
+                result = QIcon(fallbackPath);
+                m_icons.insert(fallbackPath, result);
             }
+            iconSlots[pieceIdx] = result;
+            loaded[pieceIdx] = true;
+            return result;
         }
 
         result = resolved.rotate180 ? QIcon(new RotatedIconEngine(baseIcon)) : baseIcon;

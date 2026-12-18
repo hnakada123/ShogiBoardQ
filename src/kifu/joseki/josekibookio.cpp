@@ -230,22 +230,13 @@ ChunkedSaveFileWriter::ChunkedSaveFileWriter(const QString &filePath, const Canc
 
 bool ChunkedSaveFileWriter::open(QIODevice::OpenMode mode)
 {
+    Q_UNUSED(mode)
     if (::isCanceled(m_cancel)) {
         m_canceled = true;
         return false;
     }
-    if (m_filePath.isEmpty() || m_filePath.contains(QChar(u'\0')) || QFileInfo(m_filePath).isSymLink()) {
-        m_errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook", "ファイルを保存できませんでした: %1")).arg(m_filePath);
-        return false;
-    }
-#ifdef Q_OS_UNIX
-    struct stat existing {};
-    if (::lstat(QFile::encodeName(m_filePath).constData(), &existing) == 0 && !S_ISREG(existing.st_mode)) {
-        m_errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook", "ファイルを保存できませんでした: %1")).arg(m_filePath);
-        return false;
-    }
-#endif
-    if (!m_file.open(mode)) {
+    QString ioError;
+    if (!m_file.open(&ioError)) {
         m_errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook", "ファイルを保存できませんでした: %1")).arg(m_filePath);
         return false;
     }
@@ -265,13 +256,13 @@ bool ChunkedSaveFileWriter::flush()
         cancel();
         return false;
     }
-    const bool ok = (m_file.write(m_buffer) == m_buffer.size());
+    const bool ok = m_file.write(m_buffer);
     // Qt6 では clear() が予約バッファを解放するため resize(0) で容量を保持する
     m_buffer.resize(0);
     if (!ok) {
         m_errorMessage =
             translated(QT_TRANSLATE_NOOP("JosekiBook", "ファイル書き込み中にエラーが発生しました: %1")).arg(m_filePath);
-        m_file.cancelWriting();
+        m_file.cancel();
         return false;
     }
     return true;
@@ -293,7 +284,7 @@ bool ChunkedSaveFileWriter::commit()
 
 void ChunkedSaveFileWriter::cancel()
 {
-    m_file.cancelWriting();
+    m_file.cancel();
     m_buffer.clear();
     m_canceled = true;
 }

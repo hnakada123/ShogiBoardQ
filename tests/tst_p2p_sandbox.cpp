@@ -28,14 +28,15 @@ class TestP2pSandbox : public QObject
 
 private:
     /// テスト専用の自己試験バイナリを制限つきで起動し、自己試験の結果を返す（起動できなければ空）
-    static QJsonObject runSelfTest(PeerConfinement::Reach reach, const QStringList& targets, int* exitCode)
+    static QJsonObject runSelfTest(PeerConfinement::Reach reach, const QStringList& targets, int* exitCode,
+                                   bool relayOnly = false)
     {
         QProcess process;
         process.setProgram(QStringLiteral(PEER_SELFTEST_EXECUTABLE));
         process.setArguments(targets);
         QString error;
         const std::unique_ptr<PeerConfinement> confinement =
-            PeerConfinement::apply(&process, QStringLiteral(PEER_SELFTEST_EXECUTABLE), reach, &error);
+            PeerConfinement::apply(&process, QStringLiteral(PEER_SELFTEST_EXECUTABLE), reach, &error, relayOnly);
         if (!confinement) {
             qWarning() << "confinement:" << error;
             return {};
@@ -112,8 +113,9 @@ private slots:
 #else
         const QStringList denied{QStringLiteral("read_file"),          QStringLiteral("write_file"),
                                  QStringLiteral("exec"),               QStringLiteral("fork"),
-                                 QStringLiteral("unix_socket"),        QStringLiteral("signal_parent"),
-                                 QStringLiteral("stat_at_empty_path"), QStringLiteral("open_o_path")};
+                                 QStringLiteral("unix_socket"),        QStringLiteral("unix_connect_abstract"),
+                                 QStringLiteral("signal_parent"),      QStringLiteral("stat_at_empty_path"),
+                                 QStringLiteral("open_o_path")};
 #endif
         for (const QString& name : denied) {
             QVERIFY2(results.value(name).toString() == QStringLiteral("denied"), qPrintable(name));
@@ -150,6 +152,19 @@ private slots:
         QVERIFY(!pipe.hasPendingConnections());
         QVERIFY(!tcp.waitForNewConnection(100));
     }
+
+#ifdef Q_OS_LINUX
+    /// I1: relayOnly 時は Linux で --no-netlink が渡され AF_NETLINK (NETLINK_ROUTE) も遮断されること
+    void relayOnlyDeniesNetlinkOnLinux()
+    {
+        int exitCode = -1;
+        const QJsonObject report = runSelfTest(PeerConfinement::Reach::Internet, {}, &exitCode, true);
+        QCOMPARE(exitCode, 0);
+        QVERIFY(report.value(QStringLiteral("applied")).toBool());
+        const QJsonObject results = report.value(QStringLiteral("results")).toObject();
+        QCOMPARE(results.value(QStringLiteral("netlink_route")).toString(), QStringLiteral("denied"));
+    }
+#endif
 
 #ifdef Q_OS_WIN
     /// 制限を掛けずに起動された通信プロセスは動かない（終了コード 3。Windows では制限は起動する側が掛ける）

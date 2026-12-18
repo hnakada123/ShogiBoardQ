@@ -231,6 +231,27 @@ private slots:
         QVERIFY(!UsiLineParser::parseIdName(QStringLiteral("id name ")).has_value());
         QVERIFY(!UsiLineParser::parseIdName(QStringLiteral("info string id name x")).has_value());
     }
+
+    /// M14: 過大な PV・info string・checkmate 列は上限で打ち切られる
+    void enforcesInfoAndCheckmateBounds()
+    {
+        QString longPv = QStringLiteral("info depth 1 pv");
+        for (int i = 0; i < 700; ++i) longPv += QStringLiteral(" 7g7f");
+        const auto info = UsiLineParser::parseInfo(longPv);
+        QVERIFY(info.has_value());
+        QCOMPARE(info->pv.size(), 512);
+
+        const QString longStr = QStringLiteral("info string ") + QString(6000, QLatin1Char('A'));
+        const auto strInfo = UsiLineParser::parseInfo(longStr);
+        QVERIFY(strInfo.has_value());
+        QVERIFY(strInfo->string.size() <= 4096);
+
+        QString longMate = QStringLiteral("checkmate");
+        for (int i = 0; i < 2500; ++i) longMate += QStringLiteral(" 7g7f");
+        const auto mate = UsiLineParser::parseCheckmate(longMate);
+        QVERIFY(mate.has_value());
+        QCOMPARE(mate->pv.size(), 2048);
+    }
 };
 
 QTEST_GUILESS_MAIN(TestUsiLineParser)

@@ -100,6 +100,7 @@
 - [security-audit-tsume-2026-11-30.md](reports/security-audit-tsume-2026-11-30.md): 詰将棋（問題一覧・対局・内蔵の判定・生成・CLI と MCP の入口）のセキュリティ監査と修正の記録
 - [security-audit-2026-12-06.md](reports/security-audit-2026-12-06.md): リポジトリ全体（C++/Qt6 本体・CLI・Automation・詰将棋・Rust P2P/サンドボックス・Python MCP・Hayanagi・CI/配布）の包括セキュリティ監査と修正・検証の記録
 - [security-audit-2026-12-10.md](reports/security-audit-2026-12-10.md): リポジトリ全体（新規定跡コーデック/ツリー・棋譜・エンジン/CSA・詰将棋・音声・Rust P2P/サンドボックス・Python MCP・Hayanagi・Linux コンテナ/CI/配布）の包括セキュリティ監査（全55件）と修正・検証の記録
+- [security-audit-2026-12-18.md](reports/security-audit-2026-12-18.md): リポジトリ全体（カスタム駒/SVG・UI/自動化・LogPanel・SQLite・USI/CSA・Shidare・P2P Rust/C++・Python MCP・Linux コンテナ/CI/配布）の包括セキュリティ監査（全43件）と修正・検証の記録
 
 性能:
 

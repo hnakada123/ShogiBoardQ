@@ -8,6 +8,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 
+#include "automationmeta.h"
 #include "logsettings.h"
 
 namespace {
@@ -30,6 +31,9 @@ CsaLogPanel::CsaLogPanel(QWidget* parent)
     addToolbarWidget(m_connectionStatus);
     commandInput()->setAccessibleName(tr("CSAコマンド"));
     sendButton()->setToolTip(tr("CSAサーバーへコマンドを送信（Enter）"));
+    // 生 CSA コマンド入力・送信は UsiLogPanel と同様に自動化 API から操作不可とする（M4）
+    AutomationMeta::setAccess(commandInput(), AutomationMeta::Access::Forbidden);
+    AutomationMeta::setAccess(sendButton(), AutomationMeta::Access::Forbidden);
     connect(this, &LogPanel::commandEntered, this, &CsaLogPanel::csaRawCommandRequested);
     setConnected(false);
 }

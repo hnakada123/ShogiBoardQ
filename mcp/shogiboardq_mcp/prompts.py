@@ -14,6 +14,43 @@ FOCUS_CHOICES: tuple[str, ...] = ("all", "opening", "middlegame", "endgame", "bl
 OUTPUT_FORMAT_CHOICES: tuple[str, ...] = ("kif", "ki2", "csa", "jkf", "usi", "usen", "sfen")
 TARGET_MOVES_CHOICES: tuple[str, ...] = ("1", "3", "5", "7", "9", "11", "13", "15")
 
+MAX_SFEN_CHARS = 256
+MAX_SOURCE_CHARS = 65536
+MAX_ENGINE_CHARS = 128
+MIN_SECONDS = 1
+MAX_SECONDS = 3600
+MIN_MULTIPV = 1
+MAX_MULTIPV = 16
+MIN_TARGET_MOVES = 1
+MAX_TARGET_MOVES = 999
+
+
+def _parse_int_arg(raw: str, *, name: str, minimum: int, maximum: int, odd: bool = False) -> int:
+    if not raw.isascii() or not raw.isdigit():
+        raise MCPError(types.INVALID_PARAMS, f"Invalid {name}: expected an integer between {minimum} and {maximum}")
+    value = int(raw)
+    if not (minimum <= value <= maximum):
+        raise MCPError(types.INVALID_PARAMS, f"Invalid {name}: {value} out of range ({minimum}..{maximum})")
+    if odd and value % 2 == 0:
+        raise MCPError(types.INVALID_PARAMS, f"Invalid {name}: expected an odd integer between {minimum} and {maximum}")
+    return value
+
+
+def _validate_single_line_text(value: str, *, name: str, max_chars: int) -> str:
+    if len(value) > max_chars:
+        raise MCPError(types.INVALID_PARAMS, f"Invalid {name}: exceeds {max_chars} characters")
+    if any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in value):
+        raise MCPError(types.INVALID_PARAMS, f"Invalid {name}: control characters are not allowed")
+    return value
+
+
+def _validate_source_text(value: str) -> str:
+    if len(value) > MAX_SOURCE_CHARS:
+        raise MCPError(types.INVALID_PARAMS, f"Invalid source: exceeds {MAX_SOURCE_CHARS} characters")
+    if "\x00" in value:
+        raise MCPError(types.INVALID_PARAMS, "Invalid source: NUL byte is not allowed")
+    return value
+
 PROMPTS: list[types.Prompt] = [
     types.Prompt(
         name="analyze_position_guide",
@@ -146,12 +183,15 @@ def render_prompt(name: str, arguments: Mapping[str, str] | None) -> types.GetPr
         raise MCPError(types.INVALID_PARAMS, f"Missing required prompt argument(s) for {name!r}: {names}")
 
     if name == "analyze_position_guide":
-        sfen = args["sfen"].strip()
-        engine = args.get("engine", "").strip()
-        seconds = args.get("seconds", "5").strip() or "5"
-        multipv = args.get("multipv", "3").strip() or "3"
+        sfen = _validate_single_line_text(args["sfen"].strip(), name="sfen", max_chars=MAX_SFEN_CHARS)
+        engine_raw = args.get("engine", "").strip()
+        engine = _validate_single_line_text(engine_raw, name="engine", max_chars=MAX_ENGINE_CHARS) if engine_raw else ""
+        seconds_raw = args.get("seconds", "5").strip() or "5"
+        multipv_raw = args.get("multipv", "3").strip() or "3"
+        seconds = _parse_int_arg(seconds_raw, name="seconds", minimum=MIN_SECONDS, maximum=MAX_SECONDS)
+        multipv = _parse_int_arg(multipv_raw, name="multipv", minimum=MIN_MULTIPV, maximum=MAX_MULTIPV)
         engine_step = (
-            f"Use engine `{engine}`."
+            f"Use engine {fmt.untrusted(engine)}."
             if engine
             else "Call `list_engines` first and select an available registered engine."
         )
@@ -170,8 +210,9 @@ def render_prompt(name: str, arguments: Mapping[str, str] | None) -> types.GetPr
         )
 
     if name == "review_game_record":
-        source = args["source"].strip()
-        engine = args.get("engine", "").strip()
+        source = _validate_source_text(args["source"].strip())
+        engine_raw = args.get("engine", "").strip()
+        engine = _validate_single_line_text(engine_raw, name="engine", max_chars=MAX_ENGINE_CHARS) if engine_raw else ""
         focus = args.get("focus", "all").strip().lower() or "all"
         if focus not in FOCUS_CHOICES:
             raise MCPError(
@@ -179,7 +220,7 @@ def render_prompt(name: str, arguments: Mapping[str, str] | None) -> types.GetPr
                 f"Invalid focus {focus!r}; expected one of {', '.join(FOCUS_CHOICES)}",
             )
         engine_step = (
-            f"Use engine `{engine}`."
+            f"Use engine {fmt.untrusted(engine)}."
             if engine
             else "Call `list_engines` first and pick an available registered engine."
         )
@@ -199,20 +240,33 @@ def render_prompt(name: str, arguments: Mapping[str, str] | None) -> types.GetPr
         )
 
     if name == "solve_or_verify_tsume":
-        sfen = args["sfen"].strip()
-        target_moves = args.get("target_moves", "").strip()
-        engine = args.get("engine", "builtin").strip() or "builtin"
+        sfen = _validate_single_line_text(args["sfen"].strip(), name="sfen", max_chars=MAX_SFEN_CHARS)
+        target_moves_raw = args.get("target_moves", "").strip()
+        target_moves = (
+            _parse_int_arg(
+                target_moves_raw,
+                name="target_moves",
+                minimum=MIN_TARGET_MOVES,
+                maximum=MAX_TARGET_MOVES,
+                odd=True,
+            )
+            if target_moves_raw
+            else None
+        )
+        engine_raw = args.get("engine", "builtin").strip() or "builtin"
+        engine = _validate_single_line_text(engine_raw, name="engine", max_chars=MAX_ENGINE_CHARS)
+        engine_ref = fmt.untrusted(engine)
         verify_step = (
-            f"3. Call `verify_tsume` with target_moves={target_moves} and engine='{engine}' to check uniqueness "
+            f"3. Call `verify_tsume` with target_moves={target_moves} and engine={engine_ref} to check uniqueness "
             f"(unique / multiple / nomate / wrong_length / surplus)."
-            if target_moves
-            else f"3. If a mate is found, call `verify_tsume` with its ply count and engine='{engine}' to confirm uniqueness."
+            if target_moves is not None
+            else f"3. If a mate is found, call `verify_tsume` with its ply count and engine={engine_ref} to confirm uniqueness."
         )
         text = (
             f"Solve and verify the following tsume shogi problem.\n\n"
             f"Position SFEN: {fmt.untrusted(sfen)}\n"
             f"1. Call `validate_sfen` to verify the diagram is valid.\n"
-            f"2. Run `search_mate` (or `verify_tsume` directly if the length is known) with engine='{engine}'.\n"
+            f"2. Run `search_mate` (or `verify_tsume` directly if the length is known) with engine={engine_ref}.\n"
             f"{verify_step}\n"
             f"4. Present the mating sequence clearly and note any cook or ambiguity."
         )
@@ -222,7 +276,7 @@ def render_prompt(name: str, arguments: Mapping[str, str] | None) -> types.GetPr
         )
 
     if name == "convert_and_summarize_kifu":
-        source = args["source"].strip()
+        source = _validate_source_text(args["source"].strip())
         output_format = args["output_format"].strip().lower()
         if output_format not in OUTPUT_FORMAT_CHOICES:
             raise MCPError(

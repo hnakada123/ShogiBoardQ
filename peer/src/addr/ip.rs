@@ -54,16 +54,29 @@ fn classify_v6(ip: Ipv6Addr) -> IpClass {
     }
     let ipv4_embedded = seg.get(..5).is_some_and(|s| s.iter().all(|&x| x == 0))
         && matches!(seg.get(5).copied(), Some(0) | Some(0xffff));
+    // ::ffff:0:0:0/96（SIIT IPv4-translated、RFC 8215）
+    let ipv4_translated = seg.get(..4).is_some_and(|s| s.iter().all(|&x| x == 0))
+        && seg.get(4).copied() == Some(0xffff)
+        && seg.get(5).copied() == Some(0);
     // 100::/64（捨てるためのアドレス）
     let discard = first == 0x0100 && seg.get(1..4).is_some_and(|s| s.iter().all(|&x| x == 0));
     let forbidden = ip.is_unspecified()
         || ipv4_embedded
+        || ipv4_translated
         || discard
         || (first & 0xffc0) == 0xfe80
         // サイトローカル（fec0::/10。廃止された私設の範囲）
         || (first & 0xffc0) == 0xfec0
         || (first & 0xff00) == 0xff00
         || (first == 0x2001 && second == 0x0db8)
+        // 文書用（3fff::/20、RFC 9637）
+        || (first == 0x3fff && (second & 0xf000) == 0x0000)
+        // Benchmarking（2001:2::/48、RFC 5180）
+        || (first == 0x2001 && second == 0x0002 && seg.get(2).copied() == Some(0))
+        // ORCHID / ORCHIDv2（2001:10::/28・2001:20::/28、RFC 4843 / RFC 7343）
+        || (first == 0x2001 && ((second & 0xfff0) == 0x0010 || (second & 0xfff0) == 0x0020))
+        // SRv6 SID（5f00::/16、RFC 9602）
+        || first == 0x5f00
         // Teredo（2001::/32。IPv4 の NAT の内側へのトンネル）
         || (first == 0x2001 && second == 0x0000)
         || (first == 0x0064 && second == 0xff9b);
@@ -171,6 +184,44 @@ impl SourceKey {
         SourceKey {
             strict: PrefixKey::EMPTY,
             wide: PrefixKey::EMPTY,
+        }
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn classify_v6_rejects_special_purpose_ranges() {
+        let forbidden = [
+            "::ffff:0:192.0.2.1",        // ::ffff:0:0:0/96 (SIIT, RFC 8215)
+            "::ffff:0:8.8.8.8",          // ::ffff:0:0:0/96
+            "3fff::1",                   // 3fff::/20 (RFC 9637)
+            "3fff:fff:ffff::1",          // 3fff::/20 upper bound
+            "2001:2::1",                 // 2001:2::/48 (Benchmarking, RFC 5180)
+            "2001:10::1",                // 2001:10::/28 (ORCHID)
+            "2001:1f:ffff::1",           // 2001:10::/28 upper bound
+            "2001:20::1",                // 2001:20::/28 (ORCHIDv2)
+            "2001:2f:ffff::1",           // 2001:20::/28 upper bound
+            "5f00::1",                   // 5f00::/16 (SRv6, RFC 9602)
+            "5f00:ffff::1",              // 5f00::/16 upper bound
+        ];
+        for text in forbidden {
+            let ip: IpAddr = text.parse().unwrap();
+            assert_eq!(classify(ip), IpClass::Forbidden, "{text}");
+        }
+        let public = [
+            "3fff:1000::1",              // just outside 3fff::/20
+            "2001:2:1::1",               // outside 2001:2::/48
+            "2001:30::1",                // outside 2001:20::/28
+            "5f01::1",                   // outside 5f00::/16
+            "2606:4700:4700::1111",      // public IPv6
+        ];
+        for text in public {
+            let ip: IpAddr = text.parse().unwrap();
+            assert_eq!(classify(ip), IpClass::Public, "{text}");
         }
     }
 }

@@ -15,6 +15,7 @@ mod limits;
 mod listen;
 mod player;
 mod service;
+mod stream;
 mod swarm;
 mod wire;
 
@@ -31,9 +32,9 @@ fn os_error_text(e: &std::io::Error) -> String {
     }
 }
 
-fn run_ipc(initial_ppid: i32, no_loopback: bool) -> ExitCode {
+fn run_ipc(initial_ppid: i32, no_loopback: bool, no_netlink: bool) -> ExitCode {
     // 標準入力を読む前（外部の入力を読む前）に、スレッドを作る前の主スレッドで制限を掛ける
-    let report = match sandbox::apply(Some(initial_ppid), no_loopback) {
+    let report = match sandbox::apply_with_options(Some(initial_ppid), no_loopback, no_netlink) {
         Ok(r) => r,
         Err(e) => {
             eprintln!("shogiboardq-peer: sandbox: {e}");
@@ -82,8 +83,10 @@ fn main() -> ExitCode {
     }
     let no_loopback = args.iter().any(|a| a == sandbox::NO_LOOPBACK_FLAG);
     args.retain(|a| a != sandbox::NO_LOOPBACK_FLAG);
+    let no_netlink = args.iter().any(|a| a == sandbox::NO_NETLINK_FLAG);
+    args.retain(|a| a != sandbox::NO_NETLINK_FLAG);
     match args.first().map(String::as_str) {
-        None => run_ipc(initial_ppid, no_loopback),
+        None => run_ipc(initial_ppid, no_loopback, no_netlink),
         Some("--version") => {
             println!("shogiboardq-peer {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
@@ -124,6 +127,7 @@ mod layer_tests {
             src.join("behaviours.rs"),
             src.join("limits.rs"),
             src.join("listen.rs"),
+            src.join("stream.rs"),
             src.join("swarm.rs"),
             src.join("wire.rs"),
         ];

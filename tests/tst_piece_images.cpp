@@ -23,6 +23,7 @@
 #include "piecesetgenerator.h"
 #include "piecesetrecipe.h"
 #include "safepackstorage.h"
+#include "safesvg.h"
 #include "settingscommon.h"
 
 namespace {
@@ -1162,6 +1163,142 @@ private slots:
         QCOMPARE(appearance.pieceStyle(), PieceStyleCatalog::standardId());
         QCOMPARE(AppearanceSettings::rawPieceStyle(), PieceStyleCatalog::standardId());
         QCOMPARE(styleSpy.count(), 1);
+    }
+
+    /// H1: 非信頼カスタム SVG の危険要素・外部参照・<use> 増幅・DTD・過大データ画像を拒否し、
+    /// 同梱駒（chess_*）の検証済み PNG data: URI は描画できることを検証する
+    void safeSvgRejectsDangerousConstructsAndRendersBundled()
+    {
+        QString err;
+        const QByteArray safeVector = QByteArrayLiteral(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\">"
+            "<rect x=\"10\" y=\"10\" width=\"80\" height=\"80\" fill=\"#d0b080\"/></svg>");
+        QVERIFY2(SafeSvg::validateSvgBytes(safeVector, SafeSvg::Policy::StrictCustom, err), qPrintable(err));
+        const QImage rendered = SafeSvg::renderSvgBytes(safeVector, QSize(45, 45));
+        QVERIFY(!rendered.isNull());
+        QVERIFY(SafePackStorage::hasVisiblePixels(rendered));
+
+        // 外部 <image> / data: URI <image> / <use> 増幅 / DTD / ペイントサーバー / イベント属性を拒否
+        const QList<QByteArray> rejected = {
+            QByteArrayLiteral("<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">"
+                              "<image xlink:href=\"file:///etc/hostname\" width=\"10\" height=\"10\"/></svg>"),
+            QByteArrayLiteral("<svg xmlns=\"http://www.w3.org/2000/svg\">"
+                              "<defs><g id=\"a\"><rect width=\"10\" height=\"10\"/></g></defs><use href=\"#a\"/></svg>"),
+            QByteArrayLiteral("<!DOCTYPE svg [<!ENTITY x \"xx\">]>"
+                              "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"10\" height=\"10\"/></svg>"),
+            QByteArrayLiteral("<svg xmlns=\"http://www.w3.org/2000/svg\">"
+                              "<pattern id=\"p\" width=\"10\" height=\"10\"/><rect fill=\"url(#p)\"/></svg>"),
+            QByteArrayLiteral("<svg xmlns=\"http://www.w3.org/2000/svg\">"
+                              "<mask id=\"m\"/><rect mask=\"url(#m)\"/></svg>"),
+            QByteArrayLiteral("<svg xmlns=\"http://www.w3.org/2000/svg\">"
+                              "<marker id=\"mk\"/><path marker-end=\"url(#mk)\"/></svg>"),
+            QByteArrayLiteral("<svg xmlns=\"http://www.w3.org/2000/svg\">"
+                              "<rect fill=\"url(https://example.invalid/x.svg#g)\"/></svg>"),
+            QByteArrayLiteral("<svg xmlns=\"http://www.w3.org/2000/svg\">"
+                              "<rect onload=\"alert(1)\" width=\"10\" height=\"10\"/></svg>"),
+            QByteArrayLiteral("<svg xmlns=\"http://www.w3.org/2000/svg\">"
+                              "<image href=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==\" width=\"10\" height=\"10\"/></svg>"),
+        };
+        for (const QByteArray& payload : rejected) {
+            err.clear();
+            QVERIFY2(!SafeSvg::validateSvgBytes(payload, SafeSvg::Policy::StrictCustom, err), payload.constData());
+            QVERIFY(!err.isEmpty());
+        }
+
+        // BundledPiece ポリシーでは有界 PNG data: URI は許可し、非 PNG / 外部 URI は拒否する
+        const QByteArray valid1x1PngSvg = QByteArrayLiteral(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\">"
+            "<image href=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==\" width=\"10\" height=\"10\"/></svg>");
+        QVERIFY2(SafeSvg::validateSvgBytes(valid1x1PngSvg, SafeSvg::Policy::BundledPiece, err), qPrintable(err));
+        QVERIFY(!SafeSvg::validateSvgBytes(rejected.first(), SafeSvg::Policy::BundledPiece, err));
+
+        // 実同梱の chess_white 駒が描画可能であることを確認
+        const QImage chessPawn =
+            PieceImageProvider::instance().iconForStyle(Piece::BlackPawn, QStringLiteral("chess_white")).pixmap(45).toImage();
+        QVERIFY(!chessPawn.isNull());
+        QVERIFY(SafePackStorage::hasVisiblePixels(chessPawn));
+    }
+
+    /// H2 / M3 / L2: 外部フォント filePath の書き出し・取り込み除去、UNC 拒否、/. symlink 迂回・予約 ID 拒否、ラベル長上限
+    void customPackSecurityHardeningH2M3L2()
+    {
+        // M3: 隠し ID・末尾ドット・Windows 予約名拒否
+        for (const auto* badId : {".hidden", ".backup_1", "pack.", "CON", "nul", "Com1", "lpt9", "a\\b"}) {
+            QVERIFY2(!SafePackStorage::isSafePackId(QString::fromLatin1(badId)), badId);
+        }
+
+        // H2 / L2: fromGeneratorJson は UNC / .. の font.filePath を拒否し System へフォールバック、ラベル長上限適用
+        QJsonObject gen = PieceSetRecipe::defaultRecipe().toGeneratorJson();
+        QJsonObject font = gen.value(QStringLiteral("font")).toObject();
+        font[QStringLiteral("source")] = QStringLiteral("file");
+        font[QStringLiteral("filePath")] = QStringLiteral("\\\\attacker.invalid\\share\\evil.ttf");
+        gen[QStringLiteral("font")] = font;
+        QJsonObject labels = gen.value(QStringLiteral("labels")).toObject();
+        labels[QStringLiteral("fu")] = QStringLiteral("歩\x07兵王将長すぎる文字列");
+        gen[QStringLiteral("labels")] = labels;
+        const auto restored = PieceSetRecipe::fromGeneratorJson(gen, {});
+        QVERIFY(restored.has_value());
+        QCOMPARE(restored->fontSource, PieceSetRecipe::FontSource::System);
+        QVERIFY(restored->fontFilePath.isEmpty());
+        QVERIFY(restored->labels[0].size() <= PieceSetRecipe::kMaxPieceLabelLength);
+        QVERIFY(!restored->labels[0].contains(QChar(0x07)));
+
+        // H2 / M3: import/export 時の font.filePath 除去と /. symlink 拒否
+        QTemporaryDir customRoot;
+        QTemporaryDir srcDir;
+        QTemporaryDir exportDir;
+        QVERIFY(customRoot.isValid() && srcDir.isValid() && exportDir.isValid());
+        PiecePackRepository::instance().setCustomPiecesDirectoryOverride(customRoot.path());
+        auto restore = qScopeGuard([]() {
+            BoardAppearance::instance().setPieceStyle(PieceStyleCatalog::standardId());
+            PiecePackRepository::instance().clearCustomPiecesDirectoryOverride();
+        });
+
+        QString err;
+        QVERIFY2(CustomPiecePack::exportTemplate(srcDir.path(), CustomPiecePack::TemplateFormat::Svg, &err),
+                 qPrintable(err));
+        // manifest.json へ外部 font.filePath を混入させたパックを取り込む
+        const QString srcManifestPath = QDir(srcDir.path()).filePath(QStringLiteral("manifest.json"));
+        QFile mf(srcManifestPath);
+        QVERIFY(mf.open(QIODevice::ReadOnly));
+        QJsonObject rootObj = QJsonDocument::fromJson(mf.readAll()).object();
+        mf.close();
+        rootObj[QStringLiteral("generator")] = gen;
+        QVERIFY(mf.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        mf.write(QJsonDocument(rootObj).toJson(QJsonDocument::Indented));
+        mf.close();
+
+        QStringList importErrs;
+        const QString styleId = CustomPiecePack::importFromDirectory(srcDir.path(), &importErrs);
+        QVERIFY2(!styleId.isEmpty(), qPrintable(importErrs.join('\n')));
+        const QString importedManifestPath = QDir(customRoot.path()).filePath(
+            CustomPiecePack::extractPackId(styleId) + QStringLiteral("/manifest.json"));
+        QFile imf(importedManifestPath);
+        QVERIFY(imf.open(QIODevice::ReadOnly));
+        const QJsonObject importedFont =
+            QJsonDocument::fromJson(imf.readAll()).object().value(QStringLiteral("generator")).toObject()
+                .value(QStringLiteral("font")).toObject();
+        QVERIFY(!importedFont.contains(QStringLiteral("filePath")));
+        QCOMPARE(importedFont.value(QStringLiteral("source")).toString(), QStringLiteral("system"));
+
+        // 取り込み済みパックの manifest にローカル filePath を書いても exportToDirectory は除去する
+        QVERIFY2(CustomPiecePack::exportToDirectory(styleId, exportDir.path(), &err), qPrintable(err));
+        QFile emf(QDir(exportDir.path()).filePath(QStringLiteral("manifest.json")));
+        QVERIFY(emf.open(QIODevice::ReadOnly));
+        const QJsonObject exportedFont =
+            QJsonDocument::fromJson(emf.readAll()).object().value(QStringLiteral("generator")).toObject()
+                .value(QStringLiteral("font")).toObject();
+        QVERIFY(!exportedFont.contains(QStringLiteral("filePath")));
+
+#ifndef Q_OS_WIN
+        // M3: シンボリックリンク末尾 "/." 迂回を拒否する
+        QTemporaryDir linkHolder;
+        QVERIFY(linkHolder.isValid());
+        const QString linkPath = linkHolder.filePath(QStringLiteral("sym_pack"));
+        QVERIFY(QFile::link(srcDir.path(), linkPath));
+        const auto res = CustomPiecePack::validateDirectory(linkPath + QStringLiteral("/."), true);
+        QVERIFY(!res.valid);
+#endif
     }
 };
 

@@ -198,7 +198,7 @@ class _ToolExecutor:
             and arguments.get(overwrite_arg)
             and not arguments.get("overwrite")
         ):
-            return make_overwrite_confirmation(name, str(arguments[overwrite_arg]))
+            return make_overwrite_confirmation(name, str(arguments[overwrite_arg]), path_arg=overwrite_arg)
         if (
             name in ("set_position", "load_kifu")
             and exc.code == "unsaved_changes"
@@ -235,7 +235,7 @@ class _ToolExecutor:
             return _error_result(exc.code, exc.message, exc.data)
         except Exception as exc:  # pragma: no cover - defensive
             log.exception("tool %s crashed", name)
-            return _error_result("internal_error", f"{type(exc).__name__}: {exc}")
+            return _error_result("internal_error", f"Internal tool error ({type(exc).__name__})")
 
         await self._notify_after_tool(name)
         return types.CallToolResult(

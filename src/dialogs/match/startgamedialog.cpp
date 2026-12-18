@@ -62,8 +62,9 @@ StartGameDialog::StartGameDialog(QWidget *parent)
     , ui(std::make_unique<Ui::StartGameDialog>())
 {
     ui->setupUi(this);
-    // OS ネイティブのフォルダ選択ダイアログを開く参照ボタンは自動化APIから操作不可とする（L-5）
+    // OS ネイティブのフォルダ選択ダイアログを開く参照ボタンとローカルパス入力欄は自動化APIから操作不可とする（L-5 / M4）
     AutomationMeta::setAccess(ui->pushButtonSelectKifuDir, AutomationMeta::Access::Forbidden);
+    AutomationMeta::setAccess(ui->lineEditKifuSaveDir, AutomationMeta::Access::Forbidden);
 
     buildPlayerSections();
     populateStartingPositions();

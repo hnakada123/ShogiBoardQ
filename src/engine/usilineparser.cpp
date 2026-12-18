@@ -150,7 +150,11 @@ std::optional<UsiInfo> UsiLineParser::parseInfo(const QString& line)
         } else if (key == u"seldepth") {
             takeInt(rest, info.seldepth);
         } else if (key == u"multipv") {
-            takeInt(rest, info.multipv);
+            int parsedMultiPv = 0;
+            takeInt(rest, parsedMultiPv);
+            if (parsedMultiPv >= 1) {
+                info.multipv = parsedMultiPv;
+            }
         } else if (key == u"nodes") {
             takeLongLong(rest, info.nodes);
         } else if (key == u"nps") {
@@ -165,21 +169,29 @@ std::optional<UsiInfo> UsiLineParser::parseInfo(const QString& line)
         } else if (key == u"score") {
             takeScore(rest, info.score);
         } else if (key == u"pv") {
-            // pv より後ろはすべて読み筋
-            while (true) {
+            // pv より後ろはすべて読み筋（悪意ある長大 PV による UI フリーズ防止のため上限付き・M14）
+            constexpr qsizetype kMaxInfoPvMoves = 512;
+            while (info.pv.size() < kMaxInfoPvMoves) {
                 const QStringView mv = nextToken(rest);
                 if (mv.isEmpty()) break;
                 info.pv.append(mv.toString());
             }
             break;
         } else if (key == u"string") {
-            // string より後ろは行末までが本文（中に pv などの語があっても読まない）
+            // string より後ろは行末までが本文（中に pv などの語があっても読まない。上限付き・M14）
+            constexpr qsizetype kMaxInfoStringChars = 4096;
             QString text;
-            while (true) {
+            while (text.size() < kMaxInfoStringChars) {
                 const QStringView word = nextToken(rest);
                 if (word.isEmpty()) break;
                 if (!text.isEmpty()) text.append(QLatin1Char(' '));
-                text.append(word);
+                const qsizetype remaining = kMaxInfoStringChars - text.size();
+                if (word.size() <= remaining) {
+                    text.append(word);
+                } else {
+                    text.append(word.left(remaining));
+                    break;
+                }
             }
             info.string = std::move(text);
             break;
@@ -321,8 +333,9 @@ std::optional<UsiCheckmate> UsiLineParser::parseCheckmate(const QString& line)
         // "checkmate timeout"（時間切れ）は指し手列ではないので結果不明として扱う
         result.result = UsiCheckmate::Result::Unknown;
     } else {
+        constexpr qsizetype kMaxCheckmatePvMoves = 2048;
         result.result = UsiCheckmate::Result::Mate;
-        result.pv = tokens.mid(1);
+        result.pv = tokens.mid(1, kMaxCheckmatePvMoves);
     }
     return result;
 }

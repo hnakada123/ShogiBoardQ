@@ -274,7 +274,7 @@ async fn serve(peer: PeerId, source: Option<SourceKey>, mut stream: Stream, serv
 }
 
 /// 届いた待ち合わせのストリームを受け付ける（協力ノード）
-pub async fn accept_task(mut incoming: libp2p_stream::IncomingStreams, service: Arc<MeetService>) {
+pub async fn accept_task(mut incoming: crate::stream::IncomingStreams, service: Arc<MeetService>) {
     let mut workers = tokio::task::JoinSet::new();
     while let Some((peer, stream)) = incoming.next().await {
         while workers.try_join_next().is_some() {}

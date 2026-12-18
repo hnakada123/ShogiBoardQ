@@ -4,12 +4,12 @@
 #include "safepackstorage.h"
 
 #include "boundedfile.h"
+#include "privatefileio.h"
 
 #include <QCoreApplication>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
-#include <QSaveFile>
 #include <QUuid>
 
 #ifndef Q_OS_WIN
@@ -41,8 +41,14 @@ QString withTrailingSlash(const QString& dirPath)
 
 QString stripTrailingSlashes(const QString& path)
 {
-    QString out = path;
+    if (path.isEmpty() || path.contains(QChar(u'\0'))) return {};
+    QString normalized = path;
+    normalized.replace(QLatin1Char('\\'), QLatin1Char('/'));
+    QString out = QDir::cleanPath(normalized);
     while (out.size() > 1 && out.endsWith(QLatin1Char('/'))) {
+#ifdef Q_OS_WIN
+        if (out.size() == 3 && out.at(1) == QLatin1Char(':')) break;
+#endif
         out.chop(1);
     }
     return out;
@@ -59,12 +65,33 @@ bool isSafeRelativeName(const QString& name)
     return !name.contains(QLatin1String(".."));
 }
 
+namespace {
+bool isWindowsReservedDeviceName(const QString& name)
+{
+    const qsizetype dot = name.indexOf(QLatin1Char('.'));
+    const QString stem = (dot >= 0 ? name.left(dot) : name).toUpper();
+    if (stem == QLatin1String("CON") || stem == QLatin1String("PRN")
+        || stem == QLatin1String("AUX") || stem == QLatin1String("NUL")) {
+        return true;
+    }
+    if (stem.size() == 4
+        && (stem.startsWith(QLatin1String("COM")) || stem.startsWith(QLatin1String("LPT")))
+        && stem.at(3) >= QLatin1Char('0') && stem.at(3) <= QLatin1Char('9')) {
+        return true;
+    }
+    return false;
+}
+} // namespace
+
 bool isSafePackId(const QString& packId)
 {
     if (packId.isEmpty() || packId.size() > kMaxPackIdLength) return false;
-    if (packId == QLatin1String(".") || packId == QLatin1String("..") || packId.contains(QLatin1String(".."))) {
+    // 隠しフォルダ（.backup_* 等）・末尾ドット/空白・Windows 予約デバイス名を拒否する（M3）
+    if (packId.startsWith(QLatin1Char('.')) || packId.endsWith(QLatin1Char('.'))
+        || packId.endsWith(QLatin1Char(' ')) || packId.contains(QLatin1String(".."))) {
         return false;
     }
+    if (isWindowsReservedDeviceName(packId)) return false;
     for (const QChar ch : packId) {
         if (ch == QChar(u'\0') || ch.unicode() < 0x20) return false;
         switch (ch.unicode()) {
@@ -79,26 +106,20 @@ bool isSafePackId(const QString& packId)
 
 bool isRegularDirNoSymlink(const QString& path)
 {
-    if (path.isEmpty() || path.contains(QChar(u'\0'))) return false;
+    if (path.isEmpty() || path.contains(QChar(u'\0')) || PrivateFileIO::isUncLikePath(path)) return false;
     const QString cleaned = stripTrailingSlashes(path);
-    const QFileInfo info(cleaned);
-    if (info.isSymLink() || !info.exists() || !info.isDir()) return false;
-#ifndef Q_OS_WIN
-    struct stat st {};
-    if (::lstat(QFile::encodeName(cleaned).constData(), &st) != 0 || !S_ISDIR(st.st_mode)) return false;
-#endif
-    return true;
+    if (cleaned.isEmpty()) return false;
+    return PrivateFileIO::isSafeExistingDirectory(cleaned);
 }
 
 bool isRegularFileNoSymlink(const QString& path)
 {
-    if (path.isEmpty() || path.contains(QChar(u'\0'))) return false;
-    const QFileInfo info(path);
+    if (path.isEmpty() || path.contains(QChar(u'\0')) || PrivateFileIO::isUncLikePath(path)) return false;
+    const QString cleaned = stripTrailingSlashes(path);
+    if (cleaned.isEmpty()) return false;
+    const QFileInfo info(cleaned);
     if (info.isSymLink() || !info.exists() || !info.isFile()) return false;
-#ifndef Q_OS_WIN
-    struct stat st {};
-    if (::lstat(QFile::encodeName(path).constData(), &st) != 0 || !S_ISREG(st.st_mode)) return false;
-#endif
+    if (!PrivateFileIO::isNonSymlinkRegularOrAbsent(cleaned)) return false;
     return true;
 }
 
@@ -155,16 +176,16 @@ bool isRegularFileWithin(const QString& candidatePath, const QString& canonicalB
 bool prepareWritableDirectory(const QString& dirPath, QString& canonicalOut, QString* errorOut)
 {
     canonicalOut.clear();
-    if (dirPath.isEmpty() || dirPath.contains(QChar(u'\0'))) {
+    if (dirPath.isEmpty() || dirPath.contains(QChar(u'\0')) || PrivateFileIO::isUncLikePath(dirPath)) {
         if (errorOut) *errorOut = QCoreApplication::translate("CustomPiecePack", "書き出し先のフォルダを指定してください。");
         return false;
     }
     const QString cleaned = stripTrailingSlashes(dirPath);
-    if (QFileInfo(cleaned).isSymLink()) {
+    if (cleaned.isEmpty() || QFileInfo(cleaned).isSymLink()) {
         if (errorOut) *errorOut = QCoreApplication::translate("CustomPiecePack", "シンボリックリンクには書き出せません。");
         return false;
     }
-    if (!QFileInfo::exists(cleaned) && !QDir().mkpath(cleaned)) {
+    if (!PrivateFileIO::ensureSafeDirectory(cleaned)) {
         if (errorOut) *errorOut = QCoreApplication::translate("CustomPiecePack", "書き出し先フォルダを作成できませんでした。");
         return false;
     }
@@ -183,7 +204,7 @@ bool prepareWritableDirectory(const QString& dirPath, QString& canonicalOut, QSt
 bool prepareCustomRoot(const QString& rootPath, QString& canonicalOut, QString* errorOut)
 {
     canonicalOut.clear();
-    if (rootPath.isEmpty() || rootPath.contains(QChar(u'\0'))) {
+    if (rootPath.isEmpty() || rootPath.contains(QChar(u'\0')) || PrivateFileIO::isUncLikePath(rootPath)) {
         if (errorOut) {
             *errorOut = QCoreApplication::translate("CustomPiecePack",
                                                     "カスタム駒フォルダの保存先を決定できませんでした。");
@@ -191,14 +212,14 @@ bool prepareCustomRoot(const QString& rootPath, QString& canonicalOut, QString* 
         return false;
     }
     const QString cleaned = stripTrailingSlashes(rootPath);
-    if (QFileInfo(cleaned).isSymLink()) {
+    if (cleaned.isEmpty() || QFileInfo(cleaned).isSymLink()) {
         if (errorOut) {
             *errorOut = QCoreApplication::translate("CustomPiecePack",
                                                     "カスタム駒フォルダが安全ではありません: %1").arg(rootPath);
         }
         return false;
     }
-    if (!QFileInfo::exists(cleaned) && !QDir().mkpath(cleaned)) {
+    if (!PrivateFileIO::ensureSafeDirectory(cleaned)) {
         if (errorOut) {
             *errorOut = QCoreApplication::translate("CustomPiecePack",
                                                     "カスタム駒フォルダを作成できませんでした: %1").arg(rootPath);
@@ -281,32 +302,7 @@ bool removeFlatDirectory(const QString& packDirPath, QString* errorOut)
 
 bool writeBytesAtomically(const QString& targetPath, const QByteArray& bytes, QString* errorOut)
 {
-    if (targetPath.isEmpty() || targetPath.contains(QChar(u'\0'))) {
-        if (errorOut) *errorOut = QStringLiteral("Invalid target file path.");
-        return false;
-    }
-    if (QFileInfo(targetPath).isSymLink()) {
-        if (errorOut) *errorOut = QStringLiteral("Refusing to overwrite symbolic link: %1").arg(targetPath);
-        return false;
-    }
-#ifndef Q_OS_WIN
-    struct stat st {};
-    if (::lstat(QFile::encodeName(targetPath).constData(), &st) == 0 && !S_ISREG(st.st_mode)) {
-        if (errorOut) *errorOut = QStringLiteral("Refusing to overwrite non-regular file: %1").arg(targetPath);
-        return false;
-    }
-#endif
-    QSaveFile file(targetPath);
-    if (!file.open(QIODevice::WriteOnly)) {
-        if (errorOut) *errorOut = file.errorString();
-        return false;
-    }
-    if (file.write(bytes) != bytes.size() || !file.commit()) {
-        if (errorOut) *errorOut = file.errorString();
-        file.cancelWriting();
-        return false;
-    }
-    return true;
+    return PrivateFileIO::writeRegularAtomicFile(targetPath, bytes, errorOut);
 }
 
 bool commitStagedPack(const QString& canonicalRoot, const QString& stagingDirPath,

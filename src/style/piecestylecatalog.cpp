@@ -158,9 +158,8 @@ const PieceStyleCatalog::Entry& standardEntry()
 
 QString resolveExistingDirectory(const QString& candidate)
 {
-    if (candidate.isEmpty() || candidate.contains(QChar(u'\0'))) return {};
+    if (!SafePackStorage::isRegularDirNoSymlink(candidate)) return {};
     const QFileInfo info(SafePackStorage::stripTrailingSlashes(candidate));
-    if (!info.exists() || !info.isDir()) return {};
     const QString canonical = info.canonicalFilePath();
     return canonical.isEmpty() ? info.absoluteFilePath() : canonical;
 }

@@ -141,7 +141,7 @@ P2P対局は、ふだんのビルドでは自動化 API から操作できない
 `SHOGIBOARDQ_P2P_DOCS_LAB=1` を付けて起動したときだけ P2P対局を操作できる（`launch.sh` と `p2p_internet/inside.sh` が付ける）。
 
 ```bash
-cmake -B build-p2p-docs -S . -G Ninja -DENABLE_P2P_DOCS_AUTOMATION=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo
+cmake -B build-p2p-docs -S . -G Ninja -DENABLE_P2P_DOCS_AUTOMATION=ON -DCMAKE_BUILD_TYPE=Debug
 ninja -C build-p2p-docs
 
 scripts/docs/p2p_internet/lab.sh up        # コンテナ・仮想のネットワーク・協力ノード・Xvfb

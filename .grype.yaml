@@ -1,0 +1,15 @@
+# Grype vulnerability suppression rules with explicit VEX justification (Security Audit 2026-12-18 I2).
+# Cargo.lock lists optional dependencies of libp2p 0.56.0 (libp2p-mdns / libp2p-dns -> hickory-proto / hickory-resolver),
+# even though neither the `mdns` nor `dns` feature is enabled in peer/Cargo.toml.
+# Verified via `cargo tree -p shogiboardq-peer` that hickory-proto and hickory-resolver are never compiled or linked.
+ignore:
+  - package:
+      name: hickory-proto
+      type: rust-crate
+    vex-status: not_affected
+    vex-justification: vulnerable_code_not_present
+  - package:
+      name: hickory-resolver
+      type: rust-crate
+    vex-status: not_affected
+    vex-justification: vulnerable_code_not_present

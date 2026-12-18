@@ -15,8 +15,6 @@ use crate::limits::TierLimits;
 
 /// 接続の確立（暗号の手続きと多重化の取り決め）の期限。何も送らない接続で確立前の枠を使い続けさせない
 const CONNECTION_SETUP_TIMEOUT: Duration = Duration::from_secs(20);
-/// 1つの接続で同時に開ける yamux のストリームの上限（対局・Identify・ping・中継の予約に足りる数）
-const MAX_YAMUX_STREAMS: usize = 64;
 
 /// 接続の数の上限（役割ごと。protocol/ipc.md 5章・7章）
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -94,10 +92,11 @@ fn io_err_owned<E: std::error::Error + Send + Sync + 'static>(e: E) -> std::io::
     std::io::Error::other(e)
 }
 
+/// `libp2p-yamux 0.47.0` では `set_max_num_streams()` 等の setter を呼ぶと内部が脆弱な
+/// `yamux 0.12.1`（CVE-2024-32984）へサイレント切替されるため、`Config::default()`（`yamux 0.13.10`）を
+/// そのまま維持する（セキュリティ監査 H4）。
 pub fn yamux_config() -> yamux::Config {
-    let mut config = yamux::Config::default();
-    config.set_max_num_streams(MAX_YAMUX_STREAMS);
-    config
+    yamux::Config::default()
 }
 
 pub fn connection_limits_config(role_limits: ConnLimits) -> connection_limits::ConnectionLimits {
@@ -112,7 +111,9 @@ pub fn identify_behaviour(keypair: &Keypair) -> identify::Behaviour {
     let config = identify::Config::new(IDENTIFY_PROTOCOL.to_owned(), keypair.public())
         .with_agent_version(format!("shogiboardq-peer/{}", env!("CARGO_PKG_VERSION")))
         .with_hide_listen_addrs(true)
-        .with_push_listen_addr_updates(false);
+        .with_push_listen_addr_updates(false)
+        // 未信頼ピアの listen_addrs をキャッシュしてダイアル候補へ混入させない（M8）
+        .with_cache_size(0);
     identify::Behaviour::new(config)
 }
 
@@ -191,5 +192,11 @@ mod tests {
         assert!(per_prefix.saturating_mul(4) < service.established);
         let pending_per_prefix = u32::try_from(service.pending_per_source.per_prefix).unwrap_or(u32::MAX);
         assert!(pending_per_prefix.saturating_mul(2) < service.pending_incoming);
+    }
+
+    #[test]
+    fn yamux_config_preserves_default_013_engine() {
+        // setter を呼んでいない既定 Config（yamux 0.13.10）と Debug 表現が完全一致することを保証する（H4）
+        assert_eq!(format!("{:?}", yamux_config()), format!("{:?}", yamux::Config::default()));
     }
 }

@@ -11,7 +11,7 @@ mod swarm;
 
 use std::path::Path;
 use std::process::ExitCode;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use futures::StreamExt;
@@ -29,7 +29,7 @@ use self::args::{log_line_if_changed, parse_args, Counts, ServiceError};
 use self::circuits::Circuits;
 use self::identity::load_identity;
 use self::meet::MeetService;
-use self::swarm::{build_service, ServiceBehaviour, ServiceBehaviourEvent, ServiceSwarmOptions};
+use self::swarm::{build_service, RelayActiveSlots, ServiceBehaviour, ServiceBehaviourEvent, ServiceSwarmOptions};
 use crate::addr::AddrPolicy;
 use crate::core::PeerCore;
 use crate::listen;
@@ -68,6 +68,7 @@ struct ServiceRuntime {
     role: Role,
     meet_service: Option<Arc<MeetService>>,
     circuits: Option<Circuits>,
+    relay_slots: Option<Arc<Mutex<RelayActiveSlots>>>,
     logged_counts: Option<Counts>,
     tasks: JoinSet<()>,
 }
@@ -85,12 +86,14 @@ impl ServiceRuntime {
         let role = Role::Service { relay, meet };
         let policy = Arc::new(AddrPolicy::new(spec.profile, false));
         let meet_service = meet.then(|| Arc::new(MeetService::default()));
+        let relay_slots = relay.then(|| Arc::new(Mutex::new(RelayActiveSlots::default())));
         let mut swarm = build_service(ServiceSwarmOptions {
             keypair,
             policy: policy.clone(),
             profile: spec.profile,
             relay,
             meet: meet_service.clone(),
+            relay_slots: relay_slots.clone(),
         })
         .map_err(ServiceError::Swarm)?;
 
@@ -105,7 +108,10 @@ impl ServiceRuntime {
 
         let mut tasks = JoinSet::new();
         if let Some(service) = &meet_service {
-            let mut control = swarm.behaviour().streams.new_control();
+            let Some(streams) = swarm.behaviour().streams.as_ref() else {
+                return Err(ServiceError::Swarm("meet stream behaviour is disabled".to_owned()));
+            };
+            let mut control = streams.new_control();
             let incoming = control
                 .accept(StreamProtocol::new(MEET_PROTOCOL))
                 .map_err(|e| ServiceError::Swarm(e.to_string()))?;
@@ -121,6 +127,7 @@ impl ServiceRuntime {
             role,
             meet_service,
             circuits: relay.then(Circuits::default),
+            relay_slots,
             logged_counts: None,
             tasks,
         })
@@ -179,9 +186,20 @@ impl ServiceRuntime {
                     .established(peer_id, connection_id, relayed, Instant::now());
             }
             SwarmEvent::ConnectionClosed {
-                peer_id, connection_id, ..
+                peer_id,
+                connection_id,
+                num_established,
+                ..
             } => {
                 let _ = self.core.links_mut().closed(&peer_id, connection_id);
+                if num_established == 0 {
+                    if let Some(slots) = &self.relay_slots {
+                        match slots.lock() {
+                            Ok(mut guard) => guard.on_peer_disconnected(&peer_id),
+                            Err(poisoned) => poisoned.into_inner().on_peer_disconnected(&peer_id),
+                        }
+                    }
+                }
             }
             SwarmEvent::OutgoingConnectionError { error, .. } => {
                 self.core.record_dial_error(&error);
@@ -206,10 +224,34 @@ impl ServiceRuntime {
             }) => {
                 self.swarm.close_connection(connection);
             }
+            ServiceBehaviourEvent::RelayServer(relay::Event::ReservationReqAccepted {
+                src_peer_id, ..
+            }) => {
+                if let Some(slots) = &self.relay_slots {
+                    match slots.lock() {
+                        Ok(mut guard) => guard.on_reservation_accepted(src_peer_id),
+                        Err(poisoned) => poisoned.into_inner().on_reservation_accepted(src_peer_id),
+                    }
+                }
+            }
+            ServiceBehaviourEvent::RelayServer(relay::Event::ReservationTimedOut { src_peer_id }) => {
+                if let Some(slots) = &self.relay_slots {
+                    match slots.lock() {
+                        Ok(mut guard) => guard.on_reservation_ended(&src_peer_id),
+                        Err(poisoned) => poisoned.into_inner().on_reservation_ended(&src_peer_id),
+                    }
+                }
+            }
             ServiceBehaviourEvent::RelayServer(relay::Event::CircuitReqAccepted {
                 src_peer_id,
                 dst_peer_id,
             }) => {
+                if let Some(slots) = &self.relay_slots {
+                    match slots.lock() {
+                        Ok(mut guard) => guard.on_circuit_opened(src_peer_id, dst_peer_id),
+                        Err(poisoned) => poisoned.into_inner().on_circuit_opened(src_peer_id, dst_peer_id),
+                    }
+                }
                 if let Some(circuits) = self.circuits.as_mut() {
                     circuits.opened(src_peer_id, dst_peer_id);
                 }
@@ -219,6 +261,12 @@ impl ServiceRuntime {
                 dst_peer_id,
                 ..
             }) => {
+                if let Some(slots) = &self.relay_slots {
+                    match slots.lock() {
+                        Ok(mut guard) => guard.on_circuit_closed(src_peer_id, dst_peer_id),
+                        Err(poisoned) => poisoned.into_inner().on_circuit_closed(src_peer_id, dst_peer_id),
+                    }
+                }
                 if let Some(circuits) = self.circuits.as_mut() {
                     circuits.closed(src_peer_id, dst_peer_id);
                 }

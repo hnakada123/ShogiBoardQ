@@ -5,10 +5,12 @@
 
 #include "appidentity.h"
 #include "apppaths.h"
+#include "privatefileio.h"
 #include "settingsnotifier.h"
 
 #include <QByteArray>
 #include <QCoreApplication>
+#include <QLoggingCategory>
 #include <QSettings>
 
 #include <cstdlib>
@@ -70,8 +72,14 @@ void ensureCurrent(StoreState& s)
     if (s.configDir == configDir && !s.filePath.isEmpty()) return;
 
     s.configDir = configDir;
-    AppPaths::ensurePrivateDirectory(configDir);
+    const bool dirOk = AppPaths::ensurePrivateDirectory(configDir);
     s.filePath = configDir + QLatin1Char('/') + QLatin1String(AppIdentity::kSettingsFileName);
+    if (!dirOk || !PrivateFileIO::isNonSymlinkRegularOrAbsent(s.filePath)) {
+        qWarning("SettingsStore: unsafe settings directory or file path: %s", qPrintable(s.filePath));
+    } else {
+        // 初回起動時の umask 露出窓を防ぐため、新規設定ファイルを 0600 で事前作成する（M12）
+        (void)PrivateFileIO::precreateOwnerOnlyFileIfAbsent(s.filePath);
+    }
     s.settings.reset();
     ++s.generation;
 }
@@ -80,6 +88,9 @@ QSettings& openInternal(StoreState& s)
 {
     ensureCurrent(s);
     if (!s.settings) {
+        if (PrivateFileIO::isNonSymlinkRegularOrAbsent(s.filePath)) {
+            (void)PrivateFileIO::precreateOwnerOnlyFileIfAbsent(s.filePath);
+        }
         s.settings = std::make_unique<QSettings>(s.filePath, QSettings::IniFormat);
         AppPaths::restrictToOwner(s.filePath);
     }

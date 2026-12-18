@@ -17,6 +17,11 @@ bool ResultNegotiator::setMyProposal(const FinalResult& result)
 {
     if (m_myProposal && *m_myProposal == result) return false;
     m_myProposal = result;
+    // 時間切れ・投了・盤面終局など非合意系の提案へ切り替えた時点で、先行する合意引き分け・合意中断の申し出枠を無効化する（M9）
+    if (result.cause != Cause::AgreedDraw && result.cause != Cause::AgreedAbort) {
+        m_drawOffer.reset();
+        m_abortOffer.reset();
+    }
     return true;
 }
 

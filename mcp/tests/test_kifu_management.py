@@ -440,9 +440,9 @@ async def test_game_end_auto_save(kifu_env, tmp_path):
         for widget in ("comboBoxPlayer1", "comboBoxPlayer2"):
             await ui.call("set_widget_value", target="StartGameDialog", widget=widget, value=0)
         await ui.call("set_widget_value", target="StartGameDialog", widget="checkBoxAutoSaveKifu", value=True)
-        # The path field is read-only; its persisted value is visible in the real dialog.
-        field = (await ui.call("get_widget_text", target="StartGameDialog", widget="lineEditKifuSaveDir"))["widgets"][0]
-        assert Path(field["text"]) == tmp_path
+        # The path field is Forbidden to automation: neither readable nor writable (M4).
+        _, _, read_error = result_data(await session.call_tool("get_widget_text", dict(target="StartGameDialog", widget="lineEditKifuSaveDir")))
+        assert read_error
         _, _, error = result_data(await session.call_tool("set_widget_value", dict(target="StartGameDialog", widget="lineEditKifuSaveDir", value="/invalid")))
         assert error
         await ui.call("click_dialog_button", target="StartGameDialog", text="対局開始")

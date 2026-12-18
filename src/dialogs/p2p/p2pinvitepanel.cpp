@@ -32,6 +32,7 @@
 #include "p2pdisplayname.h"
 #include "p2pgamecoordinator.h"
 #include "p2pwindowtext.h"
+#include "securememory.h"
 
 P2pInvitePanel::P2pInvitePanel(P2pLobbyService* lobby, P2pGameCoordinator* game, int player, QWidget* parent)
     : QWidget(parent)
@@ -57,6 +58,15 @@ P2pInvitePanel::P2pInvitePanel(P2pLobbyService* lobby, P2pGameCoordinator* game,
         connect(m_lobby, &P2pLobbyService::inspectRejected, this, &P2pInvitePanel::onInspectRejected);
     }
     if (m_game) connect(m_game, &P2pGameCoordinator::negotiationEnded, this, &P2pInvitePanel::clearConnectProgress);
+
+    m_clipboardTimer = new QTimer(this);
+    m_clipboardTimer->setSingleShot(true);
+    connect(m_clipboardTimer, &QTimer::timeout, this, &P2pInvitePanel::clearCopiedInvite);
+}
+
+P2pInvitePanel::~P2pInvitePanel()
+{
+    clearCopiedInvite();
 }
 
 // ---------------------------------------------------------------- 部品
@@ -401,25 +411,40 @@ void P2pInvitePanel::onCopyCode()
 void P2pInvitePanel::copyInviteText(const QString& text)
 {
     if (text.isEmpty()) return;
-    // 招待文字列と合言葉には、接続先（IP）と、招待を使うための秘密が入る。クリップボードの履歴（KDE の Klipper など）に
-    // 残さないよう秘密の印を付け、期限が過ぎたら、クリップボードがまだこの文字列のままなら消す
+    // 招待文字列と合言葉には、接続先（IP）と、招待を使うための秘密が入る。各 OS のクリップボード履歴（KDE Klipper・
+    // Windows クリップボード履歴/クラウド同期・macOS Pasteboard）に残さない秘密の印を付け、期限切れ・破棄時に消去する（L10）
     auto* mime = new QMimeData;
     mime->setText(text);
     mime->setData(QStringLiteral("x-kde-passwordManagerHint"), QByteArrayLiteral("secret"));
+#ifdef Q_OS_WIN
+    const QByteArray zeroDword(4, '\0');
+    mime->setData(QStringLiteral("ExcludeClipboardContentFromMonitorProcessing"), zeroDword);
+    mime->setData(QStringLiteral("CanIncludeInClipboardHistory"), zeroDword);
+    mime->setData(QStringLiteral("CanUploadToCloudClipboard"), zeroDword);
+#elif defined(Q_OS_MACOS)
+    mime->setData(QStringLiteral("org.nspasteboard.TransientType"), QByteArray());
+    mime->setData(QStringLiteral("org.nspasteboard.ConcealedType"), QByteArray());
+#endif
     QApplication::clipboard()->setMimeData(mime);
+    SecureMemory::wipe(m_copiedInvite);
     m_copiedInvite = text;
     const qint64 now = QDateTime::currentSecsSinceEpoch();
     constexpr qint64 kLongestInviteSeconds = 15 * 60;
     const qint64 left = std::clamp<qint64>(static_cast<qint64>(m_inviteExpiresAt) - now, 0, kLongestInviteSeconds);
-    QTimer::singleShot(static_cast<int>(left * 1000), this, &P2pInvitePanel::clearCopiedInvite);
+    if (m_clipboardTimer) m_clipboardTimer->start(static_cast<int>(left * 1000));
 }
 
 void P2pInvitePanel::clearCopiedInvite()
 {
+    if (m_clipboardTimer) m_clipboardTimer->stop();
     if (m_copiedInvite.isEmpty()) return;
-    QClipboard* clipboard = QApplication::clipboard();
-    if (clipboard->text() == m_copiedInvite) clipboard->clear();
-    m_copiedInvite.clear();
+    if (QClipboard* clipboard = QApplication::clipboard()) {
+        if (clipboard->text(QClipboard::Clipboard) == m_copiedInvite) clipboard->clear(QClipboard::Clipboard);
+        if (clipboard->supportsSelection() && clipboard->text(QClipboard::Selection) == m_copiedInvite) {
+            clipboard->clear(QClipboard::Selection);
+        }
+    }
+    SecureMemory::wipe(m_copiedInvite);
 }
 
 // ---------------------------------------------------------------- 招待を受ける

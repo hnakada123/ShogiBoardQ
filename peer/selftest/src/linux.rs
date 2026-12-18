@@ -18,7 +18,8 @@ pub fn run() -> Value {
     results.insert("read_file".into(), verdict(read.is_ok()));
 
     let path = format!("/tmp/sbq-peer-selftest-{}", std::process::id());
-    let write = std::fs::File::create(&path);
+    // O_CREAT | O_EXCL で既存シンボリックリンクへの追従・上書きを防ぐ（H5）
+    let write = std::fs::OpenOptions::new().write(true).create_new(true).open(&path);
     if write.is_ok() {
         let _ = std::fs::remove_file(&path);
     }
@@ -60,6 +61,15 @@ pub fn run() -> Value {
         let _ = nix::unistd::close(fd);
     }
     results.insert("open_o_path".into(), verdict(open_opath.is_ok()));
+
+    // I1: --no-netlink 時は AF_NETLINK (NETLINK_ROUTE) も拒否されること
+    let netlink = nix::sys::socket::socket(
+        nix::sys::socket::AddressFamily::Netlink,
+        nix::sys::socket::SockType::Raw,
+        nix::sys::socket::SockFlag::SOCK_CLOEXEC,
+        nix::sys::socket::SockProtocol::NetlinkRoute,
+    );
+    results.insert("netlink_route".into(), verdict(netlink.is_ok()));
 
     // loopback の閉じたポート。接続を拒まれたなら、OS の側では止めていない（allowed）
     let target = SocketAddr::from(([127, 0, 0, 1], 9));

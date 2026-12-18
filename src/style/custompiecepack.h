@@ -30,6 +30,7 @@ public:
     static constexpr qint64 kMaxImageBytes = 2LL * 1024 * 1024;       ///< 画像 1 ファイル上限（2 MiB）
     static constexpr qint64 kMaxManifestBytes = SafePackStorage::kMaxManifestBytes; ///< manifest.json 上限（64 KiB）
     static constexpr qint64 kMaxPackTotalBytes = 32LL * 1024 * 1024;  ///< パック総容量上限（32 MiB）
+    static constexpr int kMaxPackFiles = 256;                         ///< パック内ファイル数上限（M3）
     static constexpr int kMaxRasterDimension = 2048;                  ///< ラスター画像縦横上限（2048 px）
     static constexpr int kMaxPackIdLength = SafePackStorage::kMaxPackIdLength;
     static constexpr int kMaxMetadataFieldLength = SafePackStorage::kMaxMetadataFieldLength;

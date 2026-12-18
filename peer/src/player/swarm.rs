@@ -23,6 +23,7 @@ use sbq_protocol::network::Profile;
 
 use crate::addr::{self, AddrPolicy};
 use crate::behaviours::{OutboundAddrGuard, PendingPerSource};
+use crate::stream;
 use crate::swarm::{
     connection_limits_config, identify_behaviour, io_err, ping_behaviour, swarm_config, wrap_transport, yamux_config,
     Role,
@@ -117,6 +118,100 @@ impl NetworkBehaviour for PublicAutonatClient {
     }
 }
 
+/// DCUtR（穴あけ）ラッパー。未フィルタの `NewExternalAddrCandidate` による私設 IP・偽装 IP 広告を防ぐ（L9）。
+pub struct PublicDcutr {
+    inner: dcutr::Behaviour,
+    policy: Arc<AddrPolicy>,
+}
+
+impl PublicDcutr {
+    pub fn new(local_peer: PeerId, policy: Arc<AddrPolicy>) -> Self {
+        Self {
+            inner: dcutr::Behaviour::new(local_peer),
+            policy,
+        }
+    }
+}
+
+impl NetworkBehaviour for PublicDcutr {
+    type ConnectionHandler = <dcutr::Behaviour as NetworkBehaviour>::ConnectionHandler;
+    type ToSwarm = <dcutr::Behaviour as NetworkBehaviour>::ToSwarm;
+
+    fn handle_pending_inbound_connection(
+        &mut self,
+        connection_id: ConnectionId,
+        local_addr: &Multiaddr,
+        remote_addr: &Multiaddr,
+    ) -> Result<(), ConnectionDenied> {
+        self.inner
+            .handle_pending_inbound_connection(connection_id, local_addr, remote_addr)
+    }
+
+    fn handle_established_inbound_connection(
+        &mut self,
+        connection_id: ConnectionId,
+        peer: PeerId,
+        local_addr: &Multiaddr,
+        remote_addr: &Multiaddr,
+    ) -> Result<THandler<Self>, ConnectionDenied> {
+        self.inner
+            .handle_established_inbound_connection(connection_id, peer, local_addr, remote_addr)
+    }
+
+    fn handle_pending_outbound_connection(
+        &mut self,
+        connection_id: ConnectionId,
+        maybe_peer: Option<PeerId>,
+        addresses: &[Multiaddr],
+        effective_role: Endpoint,
+    ) -> Result<Vec<Multiaddr>, ConnectionDenied> {
+        self.inner
+            .handle_pending_outbound_connection(connection_id, maybe_peer, addresses, effective_role)
+    }
+
+    fn handle_established_outbound_connection(
+        &mut self,
+        connection_id: ConnectionId,
+        peer: PeerId,
+        addr: &Multiaddr,
+        role_override: Endpoint,
+        port_use: PortUse,
+    ) -> Result<THandler<Self>, ConnectionDenied> {
+        self.inner
+            .handle_established_outbound_connection(connection_id, peer, addr, role_override, port_use)
+    }
+
+    fn on_swarm_event(&mut self, event: FromSwarm) {
+        match &event {
+            FromSwarm::NewExternalAddrCandidate(candidate)
+                if addr::is_circuit(candidate.addr) || !self.policy.advertisable(candidate.addr) =>
+            {
+                return;
+            }
+            FromSwarm::ExternalAddrConfirmed(confirmed)
+                if addr::is_circuit(confirmed.addr) || !self.policy.advertisable(confirmed.addr) =>
+            {
+                return;
+            }
+            _ => {}
+        }
+        self.inner.on_swarm_event(event);
+    }
+
+    fn on_connection_handler_event(
+        &mut self,
+        peer_id: PeerId,
+        connection_id: ConnectionId,
+        event: THandlerOutEvent<Self>,
+    ) {
+        self.inner.on_connection_handler_event(peer_id, connection_id, event);
+    }
+
+    fn poll(&mut self, cx: &mut Context<'_>) -> Poll<ToSwarm<Self::ToSwarm, THandlerInEvent<Self>>> {
+        self.inner.poll(cx)
+    }
+}
+
 /// プレイヤー通信プロセスの振る舞い（中継サーバ・待ち合わせサーバ・AutoNAT サーバを持たない）
 #[derive(NetworkBehaviour)]
 pub struct PlayerBehaviour {
@@ -126,10 +221,10 @@ pub struct PlayerBehaviour {
     pub identify: identify::Behaviour,
     pub ping: ping::Behaviour,
     pub relay_client: relay::client::Behaviour,
-    pub dcutr: Toggle<dcutr::Behaviour>,
+    pub dcutr: Toggle<PublicDcutr>,
     /// 到達性の確認のクライアント（AutoNAT v2。確かめてもらう候補はインターネット上のアドレスだけ）
     pub autonat_client: Toggle<PublicAutonatClient>,
-    pub game: libp2p_stream::Behaviour,
+    pub game: stream::Behaviour,
 }
 
 /// プレイヤー Swarm の組み立て条件
@@ -168,15 +263,46 @@ pub fn build_player(options: PlayerSwarmOptions) -> Result<Swarm<PlayerBehaviour
 
     let behaviour = PlayerBehaviour {
         limits: connection_limits::Behaviour::new(connection_limits_config(role_limits)),
-        outbound_addr_guard: OutboundAddrGuard::new(options.policy),
+        outbound_addr_guard: OutboundAddrGuard::new(Arc::clone(&options.policy)),
         pending_per_source: PendingPerSource::new(role_limits.pending_per_source, options.profile),
         identify: identify_behaviour(&keypair),
         ping: ping_behaviour(),
         relay_client,
-        dcutr: Toggle::from(role.uses_direct().then(|| dcutr::Behaviour::new(local_peer))),
+        dcutr: Toggle::from(role.uses_direct().then(|| PublicDcutr::new(local_peer, options.policy))),
         autonat_client: Toggle::from((internet && role.uses_direct()).then(PublicAutonatClient::new)),
-        game: libp2p_stream::Behaviour::new(),
+        game: stream::Behaviour::new(),
     };
 
     Ok(Swarm::new(transport, behaviour, local_peer, swarm_config()))
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+    use libp2p::swarm::NewExternalAddrCandidate;
+
+    #[test]
+    fn public_dcutr_filters_non_public_and_circuit_candidates() {
+        let local_peer = PeerId::random();
+        let policy = Arc::new(AddrPolicy::new(Profile::Internet, false));
+        let mut dcutr = PublicDcutr::new(local_peer, Arc::clone(&policy));
+
+        let private: Multiaddr = "/ip4/192.168.1.10/tcp/4001".parse().unwrap();
+        let loopback: Multiaddr = "/ip4/127.0.0.1/tcp/4001".parse().unwrap();
+        let circuit: Multiaddr = format!("/ip4/8.8.8.8/tcp/4001/p2p/{local_peer}/p2p-circuit")
+            .parse()
+            .unwrap();
+        let public: Multiaddr = "/ip4/8.8.8.8/tcp/4001".parse().unwrap();
+
+        assert!(!policy.advertisable(&private));
+        assert!(!policy.advertisable(&loopback));
+        assert!(addr::is_circuit(&circuit));
+        assert!(policy.advertisable(&public));
+
+        // フィルタ経由で各種イベントを受け取ってもパニックせず安全に処理される
+        for addr in [&private, &loopback, &circuit, &public] {
+            dcutr.on_swarm_event(FromSwarm::NewExternalAddrCandidate(NewExternalAddrCandidate { addr }));
+        }
+    }
 }

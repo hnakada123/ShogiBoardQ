@@ -15,6 +15,8 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#elif defined(Q_OS_WIN)
+#include <qt_windows.h>
 #endif
 
 namespace P2pOwnerFile {
@@ -31,12 +33,14 @@ bool writeAtomically(const QString& path, const QByteArray& bytes)
 
 std::optional<QByteArray> readRegularOwnerFile(const QString& path, qint64 maxBytes)
 {
+    if (path.isEmpty() || maxBytes <= 0 || PrivateFileIO::isUncLikePath(path)) return std::nullopt;
 #ifdef Q_OS_UNIX
     const QByteArray native = QFile::encodeName(path);
     const int fd = ::open(native.constData(), O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
     if (fd < 0) return std::nullopt;
     struct stat st {};
-    if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_uid != ::geteuid()) {
+    if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_uid != ::geteuid()
+        || (st.st_mode & (S_IRWXG | S_IRWXO)) != 0) {
         ::close(fd);
         return std::nullopt;
     }
@@ -62,11 +66,26 @@ std::optional<QByteArray> readRegularOwnerFile(const QString& path, qint64 maxBy
     ::close(fd);
     return out;
 #else
+    if (!PrivateFileIO::isNonSymlinkRegularOrAbsent(path)) return std::nullopt;
+#ifdef Q_OS_WIN
+    const std::wstring wpath = path.toStdWString();
+    const DWORD attrs = GetFileAttributesW(wpath.c_str());
+    if (attrs == INVALID_FILE_ATTRIBUTES
+        || (attrs & (FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_DEVICE)) != 0) {
+        return std::nullopt;
+    }
+#endif
     const QFileInfo info(path);
     if (info.isSymLink() || !info.isFile()) return std::nullopt;
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) return std::nullopt;
-    return file.read(maxBytes + 1);
+    QByteArray out = file.read(maxBytes + 1);
+    if (file.error() != QFileDevice::NoError) {
+        if (!out.isEmpty()) sodium_memzero(out.data(), static_cast<size_t>(out.size()));
+        out.clear();
+        return std::nullopt;
+    }
+    return out;
 #endif
 }
 

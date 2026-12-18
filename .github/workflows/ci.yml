@@ -35,9 +35,12 @@ jobs:
           version: '6.12.*'
           modules: 'qtmultimedia'
 
-      # tst_mcp_python は mcp/pytest がある場合のみ登録される（test-summary.md と一致させる）
+      # tst_mcp_python は mcp/pytest がある場合のみ登録される（test-summary.md と一致させる）。
+      # M15: 推移依存を含めバージョン固定した mcp/requirements-lock.txt から導入する
       - name: Install MCP test dependencies
-        run: python3 -m pip install --no-cache-dir --prefer-binary './mcp[test]'
+        run: |
+          python3 -m pip install --no-cache-dir --prefer-binary -r mcp/requirements-lock.txt
+          python3 -m pip install --no-cache-dir --no-deps ./mcp
 
       # P2P対局（既定で ON）のビルドに使う。Rust はランナーに入っている
       - name: Install libsodium
@@ -264,6 +267,53 @@ jobs:
           cargo test --locked --workspace
           cargo clippy --locked --workspace --all-targets -- -D warnings
 
+  # P2P対局の通信プロセスと Windows AppContainer サンドボックスを Windows で検証する（L12）
+  p2p-windows:
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Rust tests and clippy (Cargo.lock の版だけを使う)
+        run: |
+          cargo test --locked --workspace
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+
+      - name: Install Qt6
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06  # v4.5.0
+        with:
+          version: '6.12.*'
+          modules: 'qtmultimedia'
+
+      - name: Download libsodium 1.0.22
+        shell: pwsh
+        env:
+          LIBSODIUM_VERSION: "1.0.22"
+          LIBSODIUM_SHA256: "3e03a726fac4bc09cb61d8f29d658ef7a5eca0811de59082130414f7ca2e4279"
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP "libsodium-msvc.zip"
+          $url = "https://github.com/jedisct1/libsodium/releases/download/$($env:LIBSODIUM_VERSION)-RELEASE/libsodium-$($env:LIBSODIUM_VERSION)-msvc.zip"
+          Invoke-WebRequest -Uri $url -OutFile $zip
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne $env:LIBSODIUM_SHA256) { throw "The SHA-256 of libsodium does not match: $hash" }
+          $root = Join-Path $env:RUNNER_TEMP "libsodium-msvc"
+          Expand-Archive -Path $zip -DestinationPath $root
+          "SODIUM_ROOT=$(Join-Path $root 'libsodium')" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Configure and build P2P sandbox test
+        shell: pwsh
+        run: |
+          cmake -B build -S . -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release -DENABLE_P2P_PLAY=ON
+          cmake --build build --config Release --target shogiboardq_peer shogiboardq_peer_selftest tst_p2p_sandbox --parallel 2
+
+      - name: Test Windows AppContainer sandbox
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build -C Release --output-on-failure -R "tst_p2p_sandbox"
+
       # アプリに内蔵する Rust のライブラリのライセンス一覧（resources/licenses/RUST-NOTICES.md）が Cargo.lock と
       # 合っているか。ほかの OS だけで使うクレートの文書も確かめるので、全部のターゲットのソースを取得してから照らす
       # （主のビルドの tst_rust_licenses は、ソースが手元に無ければ読み飛ばす）
@@ -296,6 +346,53 @@ jobs:
         run: |
           cargo test --locked --workspace
           cargo clippy --locked --workspace --all-targets -- -D warnings
+
+  # P2P対局の通信プロセスと Windows AppContainer サンドボックスを Windows で検証する（L12）
+  p2p-windows:
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Rust tests and clippy (Cargo.lock の版だけを使う)
+        run: |
+          cargo test --locked --workspace
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+
+      - name: Install Qt6
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06  # v4.5.0
+        with:
+          version: '6.12.*'
+          modules: 'qtmultimedia'
+
+      - name: Download libsodium 1.0.22
+        shell: pwsh
+        env:
+          LIBSODIUM_VERSION: "1.0.22"
+          LIBSODIUM_SHA256: "3e03a726fac4bc09cb61d8f29d658ef7a5eca0811de59082130414f7ca2e4279"
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP "libsodium-msvc.zip"
+          $url = "https://github.com/jedisct1/libsodium/releases/download/$($env:LIBSODIUM_VERSION)-RELEASE/libsodium-$($env:LIBSODIUM_VERSION)-msvc.zip"
+          Invoke-WebRequest -Uri $url -OutFile $zip
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne $env:LIBSODIUM_SHA256) { throw "The SHA-256 of libsodium does not match: $hash" }
+          $root = Join-Path $env:RUNNER_TEMP "libsodium-msvc"
+          Expand-Archive -Path $zip -DestinationPath $root
+          "SODIUM_ROOT=$(Join-Path $root 'libsodium')" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Configure and build P2P sandbox test
+        shell: pwsh
+        run: |
+          cmake -B build -S . -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release -DENABLE_P2P_PLAY=ON
+          cmake --build build --config Release --target shogiboardq_peer shogiboardq_peer_selftest tst_p2p_sandbox --parallel 2
+
+      - name: Test Windows AppContainer sandbox
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build -C Release --output-on-failure -R "tst_p2p_sandbox"
 
   static-analysis:
     if: github.event_name != 'schedule'
@@ -657,7 +754,10 @@ jobs:
         run: |
           set -euo pipefail
           ./syft dir:. -o spdx-json > SBOM-source.spdx.json
-          ./grype sbom:SBOM-source.spdx.json --only-fixed --fail-on high -o json --file grype-report.json
+          # 修正版が存在する High/Critical はハードゲートで遮断（.grype.yaml で未リンク依存の VEX 除外を適用）
+          ./grype -c .grype.yaml sbom:SBOM-source.spdx.json --only-fixed --fail-on high -o json --file grype-report.json
+          # L12: 未修正（won't-fix / unfixed）を含む全 High/Critical も補完レポートとして可視化出力する
+          ./grype -c .grype.yaml sbom:SBOM-source.spdx.json -o json --file grype-unfixed-report.json || true
 
       - name: Upload Vulnerability Scan Reports
         if: always()
@@ -668,4 +768,5 @@ jobs:
           path: |
             SBOM-source.spdx.json
             grype-report.json
+            grype-unfixed-report.json
           retention-days: 30

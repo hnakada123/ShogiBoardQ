@@ -61,14 +61,22 @@ pub fn fetch_windows(unix_secs: u64) -> Vec<u64> {
 }
 
 /// 協力ノードを使う合言葉
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct MeetCode {
     /// 秘密（45 ビット）
     pub secret: u64,
 }
 
+impl std::fmt::Debug for MeetCode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("MeetCode")
+            .field("secret", &"[REDACTED]")
+            .finish()
+    }
+}
+
 /// 合言葉から作る番号と鍵
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct MeetKeys {
     /// Argon2id の出力（番号と鍵のもと）
     pub master: [u8; 32],
@@ -76,6 +84,16 @@ pub struct MeetKeys {
     pub slot: [u8; 32],
     /// 預けるものを暗号化する鍵
     pub key: [u8; 32],
+}
+
+impl std::fmt::Debug for MeetKeys {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("MeetKeys")
+            .field("master", &"[REDACTED]")
+            .field("slot", &"[REDACTED]")
+            .field("key", &"[REDACTED]")
+            .finish()
+    }
 }
 
 impl Drop for MeetKeys {
@@ -99,40 +117,56 @@ impl MeetCode {
         if self.secret > SECRET_MASK {
             return None;
         }
-        let mut body = String::new();
-        for i in (0..SECRET_BITS / 5).rev() {
-            let shift = i.checked_mul(5)?;
-            let index = usize::try_from(self.secret.checked_shr(shift)? & 31).ok()?;
-            body.push(char::from(*ALPHABET.get(index)?));
-        }
-        let check = labeled_check_char(CHECK_LABEL, &body)?;
-        body.push(char::from(check));
-        let mut out = String::new();
-        for (i, c) in body.chars().enumerate() {
-            if i > 0 && i % 5 == 0 {
-                out.push('-');
+        let mut body = String::with_capacity(CODE_CHARS);
+        let encode_inner = |body: &mut String| -> Option<String> {
+            for i in (0..SECRET_BITS / 5).rev() {
+                let shift = i.checked_mul(5)?;
+                let index = usize::try_from(self.secret.checked_shr(shift)? & 31).ok()?;
+                body.push(char::from(*ALPHABET.get(index)?));
             }
-            out.push(c);
-        }
-        Some(out)
+            let check = labeled_check_char(CHECK_LABEL, body)?;
+            body.push(char::from(check));
+            let mut out = String::with_capacity(CODE_CHARS.saturating_add(1));
+            for (i, c) in body.chars().enumerate() {
+                if i > 0 && i % 5 == 0 {
+                    out.push('-');
+                }
+                out.push(c);
+            }
+            Some(out)
+        };
+        let out = encode_inner(&mut body);
+        let mut body_bytes = body.into_bytes();
+        wipe_slice(&mut body_bytes);
+        out
     }
 
     /// 文字列を読む（文字の読み方は同じ LAN の合言葉と同じ）。10文字でない・検査の文字が合わなければ None
     pub fn decode(input: &str) -> Option<MeetCode> {
-        let symbols = read_symbols(input)?;
-        if symbols.len() != CODE_CHARS {
-            return None;
-        }
-        let (check, body_symbols) = symbols.split_last()?;
-        let body = symbols_text(body_symbols)?;
-        if labeled_check_char(CHECK_LABEL, &body)? != *ALPHABET.get(usize::from(*check))? {
-            return None;
-        }
-        let mut secret = 0u64;
-        for s in body_symbols {
-            secret = secret.checked_shl(5)? | u64::from(*s);
-        }
-        Some(MeetCode { secret })
+        let mut symbols = read_symbols(input)?;
+        let decode_inner = |symbols: &[u8]| -> Option<MeetCode> {
+            if symbols.len() != CODE_CHARS {
+                return None;
+            }
+            let (check, body_symbols) = symbols.split_last()?;
+            let body = symbols_text(body_symbols)?;
+            let check_ok = labeled_check_char(CHECK_LABEL, &body)
+                .zip(ALPHABET.get(usize::from(*check)))
+                .is_some_and(|(expected, actual)| expected == *actual);
+            let mut body_bytes = body.into_bytes();
+            wipe_slice(&mut body_bytes);
+            if !check_ok {
+                return None;
+            }
+            let mut secret = 0u64;
+            for s in body_symbols {
+                secret = secret.checked_shl(5)? | u64::from(*s);
+            }
+            Some(MeetCode { secret })
+        };
+        let res = decode_inner(&symbols);
+        wipe_slice(&mut symbols);
+        res
     }
 
     /// 鍵の導出のソルト（16バイト。ネットワークと、預けた期間（window。window_of）で決まる）。期間を入れるので、
@@ -655,5 +689,17 @@ mod tests {
         };
         assert!(Response::decode(&odd.encode()).is_none());
         assert!(Response::decode(&[]).is_none());
+    }
+
+    #[test]
+    fn debug_redacts_meet_secrets() {
+        let code = MeetCode::new(0x1234_5678_9abc);
+        let code_dbg = format!("{code:?}");
+        assert!(code_dbg.contains("[REDACTED]"), "{code_dbg}");
+        assert!(!code_dbg.contains("20015998343868"), "{code_dbg}");
+        let keys = keys_from(&[0x5au8; 32]);
+        let keys_dbg = format!("{keys:?}");
+        assert!(keys_dbg.contains("[REDACTED]"), "{keys_dbg}");
+        assert!(!keys_dbg.contains("90, 90"), "{keys_dbg}");
     }
 }

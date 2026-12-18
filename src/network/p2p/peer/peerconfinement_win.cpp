@@ -265,6 +265,7 @@ bool WindowsConfinement::prepare(const QString& executable, Reach reach, QString
         *error = winError("GetSystemWindowsDirectory");
         return false;
     }
+    // AppContainer の CreateProcess はプロファイル/Winsock 解決のため LOCALAPPDATA と SystemRoot の2変数のみを必須要件とする（protocol/ipc.md 6章、I1）
     const QString localAppData = readLocalAppData(error);
     if (localAppData.isEmpty()) return false;
     m_environment = L"LOCALAPPDATA=" + localAppData.toStdWString();
@@ -306,6 +307,7 @@ void WindowsConfinement::resume()
 
 bool WindowsConfinement::acquireProfile(QString* error)
 {
+    // AppContainer の CreateProcess はプロファイル/Winsock 解決のため LOCALAPPDATA と SystemRoot の2変数のみを必須要件とする（protocol/ipc.md 6章、I1）
     const QString localAppData = readLocalAppData(error);
     if (localAppData.isEmpty()) return false;
     const QString leaseDir = QDir(localAppData).filePath(QStringLiteral("ShogiBoardQ"));
@@ -527,8 +529,9 @@ QStringList PeerConfinement::requiredMechanisms(Reach reach)
 }
 
 std::unique_ptr<PeerConfinement> PeerConfinement::apply(QProcess* process, const QString& executable, Reach reach,
-                                                        QString* error)
+                                                        QString* error, bool relayOnly)
 {
+    Q_UNUSED(relayOnly)
     auto confinement = std::make_unique<WindowsConfinement>();
     if (!confinement->prepare(executable, reach, error)) return nullptr;
     WindowsConfinement* raw = confinement.get();

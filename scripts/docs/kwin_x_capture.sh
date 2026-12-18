@@ -2,7 +2,7 @@
 # usage: kwin_x_capture.sh <name> <ja_JP|en|zh_CN|zh_TW> <script> [args...]
 # kwin_capture.sh の Xwayland 版: ShogiBoardQ を xcb で起動し、x11ctl でウィンドウを動かせるようにする
 # （Wayland のクライアントは自分の位置を決められないため、浮動ドックを並べる画像に使う）。
-set -u
+set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
 if [ "${SBQ_IN_KWIN_SESSION:-0}" != 1 ]; then
@@ -12,11 +12,15 @@ if [ "${SBQ_IN_KWIN_SESSION:-0}" != 1 ]; then
 fi
 umask 077
 NAME=$1; LANGUAGE_SETTING=$2; shift 2
+if [[ ! "$NAME" =~ ^[A-Za-z0-9._-]+$ ]]; then
+  echo "Invalid session name: $NAME" >&2
+  exit 2
+fi
 WORK=${SBQ_WORK:-/tmp/sbq-shots-$(id -u)}
 SOCKDIR=${SBQ_SOCKET_DIR:-/tmp/sbq-$(id -u)}
 APP=${SBQ_APP:-$REPO/build/ShogiBoardQ}
 for dir in "$WORK" "$SOCKDIR"; do
-  if [ -e "$dir" ] && { [ -L "$dir" ] || [ ! -d "$dir" ] || [ ! -O "$dir" ]; }; then
+  if [ -L "$dir" ] || { [ -e "$dir" ] && { [ ! -d "$dir" ] || [ ! -O "$dir" ]; }; }; then
     echo "Refusing unsafe directory: $dir" >&2
     exit 1
   fi
@@ -51,6 +55,7 @@ export LANG=$LOC LC_ALL=$LOC
 export SBQ_SOCK=$SOCKDIR/$NAME.sock
 rm -f "$SBQ_SOCK"
 SESSION=$WORK/ksession-$NAME.sh
+trap 'rm -f "$SESSION"' EXIT
 {
   echo '#!/bin/bash'
   echo 'cd "$HOME"'
@@ -60,13 +65,13 @@ SESSION=$WORK/ksession-$NAME.sh
   printf '%q ' "$@"; echo
   printf 'python3 %q "$SBQ_SOCK" app.quit >/dev/null 2>&1; sleep 2\n' "$HERE/rpc.py"
 } > "$SESSION"
-chmod +x "$SESSION"
+chmod 700 "$SESSION"
 SOCKNAME=sbq-kwin-$NAME
-kwin_wayland --virtual --width "${SIZE%x*}" --height "${SIZE#*x}" --socket "$SOCKNAME" --xwayland --exit-with-session "$SESSION" > "$WORK/kwin-$NAME.log" 2>&1
-status=$?
-for pid in $(pgrep -u "$(id -u)"); do
+status=0
+kwin_wayland --virtual --width "${SIZE%x*}" --height "${SIZE#*x}" --socket "$SOCKNAME" --xwayland --exit-with-session "$SESSION" > "$WORK/kwin-$NAME.log" 2>&1 || status=$?
+for pid in $(pgrep -u "$(id -u)" || true); do
   [ "$pid" = $$ ] && continue
-  { tr '\0' '\n' < "/proc/$pid/environ"; } 2>/dev/null | grep -qxF "DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS" \
-    && kill "$pid" 2>/dev/null
+  { tr '\0' '\n' < "/proc/$pid/environ"; } 2>/dev/null | grep -qxF "DBUS_SESSION_BUS_ADDRESS=${DBUS_SESSION_BUS_ADDRESS:-}" \
+    && kill "$pid" 2>/dev/null || true
 done
 exit $status

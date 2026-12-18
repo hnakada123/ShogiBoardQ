@@ -1298,7 +1298,9 @@ fn local_network_listens_on_the_lan() {
     // 私設アドレスがあるときは、合言葉と同じく loopback を入れない（監査 2026-11-21 I-1）
     assert!(!seen_loopback, "{:?}", invite.addrs);
     // LAN のアドレスだけにした招待でつなぐ（相手は 127.0.0.1 を使えない別の PC、という場合に当たる）
-    let lan_only = Invite { addrs: lan, ..invite }.encode().unwrap();
+    let mut lan_invite = invite;
+    lan_invite.addrs = lan;
+    let lan_only = lan_invite.encode().unwrap();
     let inspected = b.ok("inspectInvite", json!({ "invite": lan_only }));
     assert!(inspected["usableAddressCount"].as_u64().unwrap() >= 1);
     // ローカルのネットワークを選んだ利用者には、私設アドレスへつなぐ許可を改めて求めない

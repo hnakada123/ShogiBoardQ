@@ -30,6 +30,10 @@ struct PieceSetRecipe
 public:
     static constexpr int kGeneratorVersion = 1;
     static constexpr int kPieceCount = 15;
+    static constexpr int kMaxPieceLabelLength = 8;
+
+    /// フォントファイルパスが安全か（UNC・「..」・制御文字・NUL を含まないか）を検査する（H2）
+    static bool isSafeFontFilePath(const QString& path);
 
     static constexpr int kMinFontSizePercent = 60;
     static constexpr int kMaxFontSizePercent = 130;

@@ -30,7 +30,9 @@
 #include "branchtree_test_util.h"
 #include "branchtreeview.h"
 #include "csagamedialog.h"
+#include "csalogpanel.h"
 #include "engineregistrationdialog.h"
+#include "enginesettingsoptionhandler.h"
 #include "errorkinds.h"
 #include "inputpath.h"
 #include "operationpolicy.h"
@@ -45,6 +47,7 @@
 #include "outputpath.h"
 #include "pathpolicy.h"
 #include "pendingdocumenteditors.h"
+#include "sfencollectiondialog.h"
 #include "sfenutils.h"
 #include "startgamedialog.h"
 #include "ui_mainwindow.h"
@@ -809,6 +812,39 @@ private slots:
             QCOMPARE(err.kind(), ErrorKind::InvalidArgument);
         }
         QVERIFY(richRejected);
+    }
+
+    /// M4: CSA 生コマンド入力・EvalWeights・自動保存ディレクトリ欄・SFEN ファイル選択ボタンが Forbidden であること
+    void audit20261218ControlsAreForbidden()
+    {
+        CsaLogPanel csaLog;
+        auto* csaInput = csaLog.findChild<QLineEdit*>(QStringLiteral("csaCommandInput"));
+        auto* csaSend = csaLog.findChild<QPushButton*>(QStringLiteral("csaSendButton"));
+        QVERIFY(csaInput && csaSend);
+        QCOMPARE(AutomationMeta::access(csaInput), AutomationMeta::Access::Forbidden);
+        QCOMPARE(AutomationMeta::access(csaSend), AutomationMeta::Access::Forbidden);
+
+        StartGameDialog startDialog;
+        auto* kifuDir = startDialog.findChild<QLineEdit*>(QStringLiteral("lineEditKifuSaveDir"));
+        QVERIFY(kifuDir);
+        QCOMPARE(AutomationMeta::access(kifuDir), AutomationMeta::Access::Forbidden);
+
+        CsaGameDialog csaDialog;
+        auto* csaAutoSaveDir = csaDialog.findChild<QLineEdit*>(QStringLiteral("lineEditAutoSaveDir"));
+        QVERIFY(csaAutoSaveDir);
+        QCOMPARE(AutomationMeta::access(csaAutoSaveDir), AutomationMeta::Access::Forbidden);
+
+        SfenCollectionDialog sfenDialog;
+        auto* sfenOpenBtn = sfenDialog.findChild<QPushButton*>(QStringLiteral("sfenOpenFileButton"));
+        QVERIFY(sfenOpenBtn);
+        QCOMPARE(AutomationMeta::access(sfenOpenBtn), AutomationMeta::Access::Forbidden);
+
+        EngineOption evalWeightsFilename{QStringLiteral("EvalWeights"), QStringLiteral("filename"),
+                                         QStringLiteral("<empty>"), {}, {}, QStringLiteral("<empty>"), {}};
+        EngineOption evalWeightsString{QStringLiteral("EvalWeights"), QStringLiteral("string"),
+                                       QStringLiteral("<empty>"), {}, {}, QStringLiteral("<empty>"), {}};
+        QVERIFY(EngineSettingsOptionHandler::isPathOption(evalWeightsFilename));
+        QVERIFY(EngineSettingsOptionHandler::isPathOption(evalWeightsString));
     }
 };
 

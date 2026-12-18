@@ -1,0 +1,41 @@
+# Backported security fixes for libsndfile 1.2.2:
+# - CVE-2022-33065 / CVE-2026-37555 (upstream commit 9a829113 & PR #1123): 64-bit cast in ima_adpcm.c
+# - CVE-2026-109828 (upstream PR #1170): psf_strlcpy instead of over-reading memcpy in wavlike.c
+--- a/src/ima_adpcm.c
++++ b/src/ima_adpcm.c
+@@ -164,7 +164,7 @@
+ 		if (pima->samplecount && pima->samplecount < pima->samplesperblock)
+ 			pima->encode_block (psf, pima) ;
+ 
+-		psf->sf.frames = pima->samplesperblock * pima->blockcount / psf->sf.channels ;
++		psf->sf.frames = (sf_count_t) pima->samplesperblock * pima->blockcount / psf->sf.channels ;
+ 		} ;
+ 
+ 	return 0 ;
+@@ -232,13 +232,13 @@
+ 
+ 				pima->decode_block = wavlike_ima_decode_block ;
+ 
+-				psf->sf.frames = pima->samplesperblock * pima->blocks ;
++				psf->sf.frames = (sf_count_t) pima->samplesperblock * pima->blocks ;
+ 				break ;
+ 
+ 		case SF_FORMAT_AIFF :
+ 				psf_log_printf (psf, "still need to check block count\n") ;
+ 				pima->decode_block = aiff_ima_decode_block ;
+-				psf->sf.frames = pima->samplesperblock * pima->blocks / pima->channels ;
++				psf->sf.frames = (sf_count_t) pima->samplesperblock * pima->blocks / pima->channels ;
+ 				break ;
+ 
+ 		default :
+--- a/src/wavlike.c
++++ b/src/wavlike.c
+@@ -1066,7 +1066,7 @@
+ 								i++ ;
+ 
+ 							if (i < psf->cues->cue_count)
+-								memcpy (psf->cues->cue_points [i].name, buffer, sizeof (psf->cues->cue_points [i].name)) ;
++								psf_strlcpy (psf->cues->cue_points [i].name, sizeof (psf->cues->cue_points [i].name), buffer) ;
+ 							} ;
+ 						} ;
+ 					break ;

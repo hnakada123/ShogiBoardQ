@@ -1197,10 +1197,15 @@ async def test_increment_is_tracked_per_side(csa_env):
 
 async def test_game_limit_logs_out_after_last_game(csa_env, tmp_path):
     """対局数: after the configured number of games the client sends LOGOUT and rejects more proposals."""
+    records_dir = tmp_path / "records"
+    records_dir.mkdir(parents=True, exist_ok=True)
+    config = Path(csa_env["XDG_CONFIG_HOME"]) / "ShogiBoardQ" / "ShogiBoardQ.ini"
+    with config.open("a", encoding="utf-8") as ini:
+        ini.write(f"\n[CsaGameSettings]\nautoSaveDir={ini_path(records_dir)}\n")
     async with FakeServer() as server, mcp_session(csa_env) as session:
         ui = CsaUI(session)
         await ui.connect(server.port, options={"radioButtonGamesCount": True, "spinBoxGameCount": 2,
-                                               "checkBoxAutoSave": True, "lineEditAutoSaveDir": str(tmp_path / "records"),
+                                               "checkBoxAutoSave": True,
                                                # The order of Save As: kifu, kif, ki2u, ki2, csa, ...
                                                "comboBoxAutoSaveFormat": 4})
         peer = await server.login()

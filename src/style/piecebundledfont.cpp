@@ -7,8 +7,11 @@
 #include "piecestylecatalog.h"
 #include "safepackstorage.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFont>
+
+#include <atomic>
 
 namespace {
 
@@ -25,6 +28,22 @@ Loaded& loaded()
 {
     static Loaded s;
     return s;
+}
+
+void cleanupLoadedFont()
+{
+    Loaded& cache = loaded();
+    cache.path.clear();
+    cache.font = QRawFont();
+}
+
+void ensureCleanupRegistered()
+{
+    static std::atomic<bool> registered{false};
+    if (!registered.exchange(true)) {
+        // GUI 基盤終了前に QRawFont を解放する（I3）
+        qAddPostRoutine(cleanupLoadedFont);
+    }
 }
 
 } // namespace
@@ -49,6 +68,7 @@ bool PieceBundledFont::isAvailable()
 
 QRawFont PieceBundledFont::rawFont()
 {
+    ensureCleanupRegistered();
     const QString path = filePath();
     Loaded& cache = loaded();
     if (path == cache.path) return cache.font;

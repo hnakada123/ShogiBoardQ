@@ -4,11 +4,11 @@
 /// @file kifuloader.h
 /// @brief 棋譜ファイル・貼り付けた棋譜・局面を読み、分岐ツリーを作り直す
 
-#include <QFutureWatcher>
 #include <QList>
 #include <QObject>
 #include <QString>
 
+#include "asynctaskrunner.h"
 #include "kifuloadparser.h"
 
 class KifuDocument;
@@ -61,8 +61,7 @@ private:
     bool applyRecord(const KifuLoadResult& result);
 
     KifuDocument* m_document = nullptr;                    ///< 開いている棋譜（非所有）
-    QFutureWatcher<KifuLoadResult>* m_loadWatcher = nullptr;
-    CancelFlag m_loadCancel;
+    AsyncTaskRunner<KifuLoadResult> m_loadRunner;
 };
 
 #endif // KIFULOADER_H

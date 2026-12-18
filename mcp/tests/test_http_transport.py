@@ -54,13 +54,59 @@ def test_resolve_token_from_env_file_and_generate(monkeypatch, tmp_path: Path):
     monkeypatch.delenv("SHOGIBOARDQ_MCP_HTTP_TOKEN")
     tok_file = tmp_path / "mcp.token"
     tok_file.write_text(f"{'b' * 48}\n", encoding="utf-8")
+    tok_file.chmod(0o600)
     monkeypatch.setenv("SHOGIBOARDQ_MCP_HTTP_TOKEN_FILE", str(tok_file))
     resolved, generated = resolve_http_token()
     assert resolved == "b" * 48 and generated is False
 
+    # Group/world readable token file is rejected (M1)
+    tok_file.chmod(0o644)
+    with pytest.raises(ValueError, match="chmod 600"):
+        resolve_http_token()
+    tok_file.chmod(0o600)
+
+    # Symlink token file is rejected (M1)
+    tok_link = tmp_path / "mcp.token.link"
+    tok_link.symlink_to(tok_file)
+    monkeypatch.setenv("SHOGIBOARDQ_MCP_HTTP_TOKEN_FILE", str(tok_link))
+    with pytest.raises(ValueError, match="symlink"):
+        resolve_http_token()
+
     monkeypatch.delenv("SHOGIBOARDQ_MCP_HTTP_TOKEN_FILE")
     resolved, generated = resolve_http_token(generate=True)
     assert len(resolved) >= 32 and generated is True
+
+
+@pytest.mark.parametrize("bad_port", [0, -1, 65536])
+def test_refuses_invalid_or_zero_port(bad_port: int):
+    cfg = HttpTransportConfig(host="127.0.0.1", port=bad_port, token="x" * 40)
+    with pytest.raises(ValueError, match="port"):
+        cfg.validate()
+
+
+@pytest.mark.parametrize("bad_path", ["mcp", "/a b", "/mcp?x=1", "/mcp#frag", "/mcp\r\n", "/../secret", '/mcp"x'])
+def test_refuses_unsafe_http_path(bad_path: str):
+    cfg = HttpTransportConfig(host="127.0.0.1", port=8765, path=bad_path, token="x" * 40)
+    with pytest.raises(ValueError, match="HTTP path"):
+        cfg.validate()
+
+
+@pytest.mark.parametrize("bad_issuer", ["ftp://127.0.0.1:8765", "http://user:pass@127.0.0.1:8765", "http://127.0.0.1:8765?q=1"])
+def test_refuses_unsafe_issuer_url(bad_issuer: str):
+    cfg = HttpTransportConfig(host="127.0.0.1", port=8765, token="x" * 40, issuer_url=bad_issuer)
+    with pytest.raises(ValueError, match="issuer_url"):
+        cfg.validate()
+
+
+def test_uvicorn_config_hardening():
+    from shogiboardq_mcp.http_transport import MAX_HTTP_CONCURRENCY, _build_uvicorn_config
+
+    cfg = HttpTransportConfig(host="127.0.0.1", port=8765, token="x" * 40)
+    app, _ = build_streamable_http_app(cfg)
+    uv_cfg = _build_uvicorn_config(app, cfg)
+    assert uv_cfg.proxy_headers is False
+    assert uv_cfg.server_header is False
+    assert uv_cfg.limit_concurrency == MAX_HTTP_CONCURRENCY
 
 
 def test_cli_entry_rejects_non_loopback_streamable_http(monkeypatch, capsys):
@@ -130,6 +176,20 @@ async def test_streamable_http_auth_prm_and_dns_rebinding(monkeypatch, server_en
                 json={"jsonrpc": "2.0", "id": 1, "method": "server/discover"},
             )
             assert rebind.status_code == 421
+
+            # 5) Port-pinned Origin allowlist rejects wildcard-bypass and cross-port origins (M1).
+            for bad_origin in ("http://localhost:evil.com", "http://localhost:9999", "http://127.0.0.1:9999"):
+                origin_res = await http.post(
+                    "/mcp",
+                    headers={
+                        "Authorization": f"Bearer {token}",
+                        "Origin": bad_origin,
+                        "Accept": "application/json, text/event-stream",
+                        "MCP-Protocol-Version": LATEST_MODERN_VERSION,
+                    },
+                    json={"jsonrpc": "2.0", "id": 1, "method": "server/discover"},
+                )
+                assert origin_res.status_code == 403, bad_origin
 
 
 async def test_streamable_http_mcp_client_end_to_end(monkeypatch, server_env):

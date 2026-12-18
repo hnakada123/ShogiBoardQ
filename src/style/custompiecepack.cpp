@@ -6,18 +6,21 @@
 #include "boundedfile.h"
 #include "piececatalogmeta.h"
 #include "piecepackrepository.h"
+#include "privatefileio.h"
 #include "safepackstorage.h"
+#include "safesvg.h"
 
+#include <QBuffer>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
 #include <QGuiApplication>
-#include <QIcon>
 #include <QImage>
 #include <QImageReader>
 #include <QJsonArray>
 #include <QSet>
-#include <QXmlStreamReader>
+
+#include <limits>
 
 namespace {
 
@@ -32,27 +35,13 @@ bool validateSvgFile(const QString& filePath, bool verifyRendering, QString& err
         errorMessage = BoundedFile::describe(readResult, filePath, CustomPiecePack::kMaxImageBytes);
         return false;
     }
-    QXmlStreamReader xml(bytes);
-    bool foundSvgRoot = false;
-    while (!xml.atEnd()) {
-        xml.readNext();
-        if (xml.isStartElement()) {
-            foundSvgRoot = (xml.name().compare(QLatin1String("svg"), Qt::CaseInsensitive) == 0);
-            break;
-        }
-    }
-    if (!foundSvgRoot) {
-        errorMessage = QStringLiteral("Root element is not <svg>");
-        return false;
-    }
-    while (!xml.atEnd()) xml.readNext();
-    if (xml.hasError()) {
-        errorMessage = QStringLiteral("Invalid SVG XML: %1").arg(xml.errorString());
+    if (!SafeSvg::validateSvgBytes(bytes, SafeSvg::Policy::StrictCustom, errorMessage)) {
         return false;
     }
     if (verifyRendering && qobject_cast<QGuiApplication*>(QCoreApplication::instance())) {
-        const QPixmap rendered = QIcon(filePath).pixmap(45, 45);
-        if (rendered.isNull() || !SafePackStorage::hasVisiblePixels(rendered.toImage())) {
+        // 読み込み済みバイト列から直接描画し、ファイル再オープン TOCTOU を排除する（H1）
+        const QImage rendered = SafeSvg::renderSvgBytes(bytes, QSize(45, 45));
+        if (rendered.isNull() || !SafePackStorage::hasVisiblePixels(rendered)) {
             errorMessage = QStringLiteral("SVG failed to render visible pixels");
             return false;
         }
@@ -63,7 +52,18 @@ bool validateSvgFile(const QString& filePath, bool verifyRendering, QString& err
 bool validateRasterFile(const QString& filePath, const QString& expectedFormat, bool decodePixels,
                         QString& errorMessage)
 {
-    QImageReader reader(filePath);
+    QByteArray bytes;
+    const BoundedFile::Result readResult = BoundedFile::read(filePath, CustomPiecePack::kMaxImageBytes, bytes);
+    if (readResult != BoundedFile::Result::Ok) {
+        errorMessage = BoundedFile::describe(readResult, filePath, CustomPiecePack::kMaxImageBytes);
+        return false;
+    }
+    QBuffer buffer(&bytes);
+    if (!buffer.open(QIODevice::ReadOnly)) {
+        errorMessage = QStringLiteral("Failed to open image buffer");
+        return false;
+    }
+    QImageReader reader(&buffer);
     reader.setDecideFormatFromContent(true);
     reader.setAllocationLimit(32);
     const QByteArray detected = reader.format().toLower();
@@ -102,7 +102,13 @@ QHash<QString, QString> collectRegularFiles(const QString& canonicalRoot, Custom
     const QDir dir(canonicalRoot);
     const QFileInfoList entries =
         dir.entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System);
+    bool fileLimitExceeded = false;
+    bool sizeLimitExceeded = false;
     for (const QFileInfo& entry : entries) {
+        if (result.fileCount >= CustomPiecePack::kMaxPackFiles) {
+            fileLimitExceeded = true;
+            break;
+        }
         const QString entryName = entry.fileName();
         if (entry.isSymLink()) {
             result.errors.append({QStringLiteral("symlink_rejected"), {}, entryName,
@@ -117,11 +123,24 @@ QHash<QString, QString> collectRegularFiles(const QString& canonicalRoot, Custom
                                   QStringLiteral("Not a regular file inside pack directory: %1").arg(entryName)});
             continue;
         }
+        if (fileSize < 0 || fileSize > std::numeric_limits<qint64>::max() - result.totalBytes) {
+            result.totalBytes = std::numeric_limits<qint64>::max();
+            sizeLimitExceeded = true;
+            break;
+        }
         result.totalBytes += fileSize;
         ++result.fileCount;
         filesByName.insert(entryName, canonicalFile);
+        if (result.totalBytes > CustomPiecePack::kMaxPackTotalBytes) {
+            sizeLimitExceeded = true;
+            break;
+        }
     }
-    if (result.totalBytes > CustomPiecePack::kMaxPackTotalBytes) {
+    if (fileLimitExceeded) {
+        result.errors.append({QStringLiteral("too_many_files"), {}, {},
+                              QStringLiteral("Pack exceeds maximum file count (%1).").arg(CustomPiecePack::kMaxPackFiles)});
+    }
+    if (sizeLimitExceeded || result.totalBytes > CustomPiecePack::kMaxPackTotalBytes) {
         result.errors.append({QStringLiteral("pack_too_large"), {}, {},
                               QStringLiteral("Total pack size (%1 bytes) exceeds limit (%2 bytes).")
                                   .arg(result.totalBytes).arg(CustomPiecePack::kMaxPackTotalBytes)});
@@ -304,12 +323,27 @@ bool copyValidatedPackFiles(const CustomPiecePack::ValidationResult& validation,
 
     const QString srcManifest = QDir(validation.canonicalDirectory).filePath(QStringLiteral("manifest.json"));
     if (QFileInfo::exists(srcManifest)) {
-        QByteArray bytes;
-        const BoundedFile::Result res = BoundedFile::read(srcManifest, CustomPiecePack::kMaxManifestBytes, bytes);
-        if (res != BoundedFile::Result::Ok) {
-            if (errorOut) *errorOut = BoundedFile::describe(res, srcManifest, CustomPiecePack::kMaxManifestBytes);
+        // 書き出し・外部取り込みの双方でローカル専用 font.filePath を除去し、プライバシー漏洩と
+        // Windows UNC 自動アクセスを防ぐ（H2）
+        SafePackStorage::Manifest sanitized;
+        QList<SafePackStorage::ManifestIssue> issues;
+        if (!SafePackStorage::parseManifestFile(srcManifest, sanitized, issues)) {
+            if (errorOut) {
+                *errorOut = issues.isEmpty() ? QStringLiteral("Invalid manifest.json") : issues.first().message;
+            }
             return false;
         }
+        if (sanitized.hasGeneratorRecipe && sanitized.generator.value(QStringLiteral("font")).isObject()) {
+            QJsonObject fontObj = sanitized.generator.value(QStringLiteral("font")).toObject();
+            if (fontObj.contains(QStringLiteral("filePath"))) {
+                fontObj.remove(QStringLiteral("filePath"));
+                if (fontObj.value(QStringLiteral("source")).toString() == QLatin1String("file")) {
+                    fontObj[QStringLiteral("source")] = QStringLiteral("system");
+                }
+                sanitized.generator[QStringLiteral("font")] = fontObj;
+            }
+        }
+        const QByteArray bytes = SafePackStorage::serializeManifest(sanitized);
         if (!SafePackStorage::writeBytesAtomically(destDir.filePath(QStringLiteral("manifest.json")), bytes, errorOut)) {
             return false;
         }
@@ -349,17 +383,18 @@ static CustomPiecePack::ValidationResult validateDirectoryImpl(const QString& di
                                                                bool decodeRasterPixels, bool includeSourceImages)
 {
     CustomPiecePack::ValidationResult result;
-    if (directoryPath.isEmpty() || directoryPath.contains(QChar(u'\0'))) {
+    if (directoryPath.isEmpty() || directoryPath.contains(QChar(u'\0')) || PrivateFileIO::isUncLikePath(directoryPath)) {
         result.errors.append({QStringLiteral("invalid_directory"), {}, {}, QStringLiteral("Directory path is empty.")});
         return result;
     }
-    const QFileInfo dirInfo(SafePackStorage::stripTrailingSlashes(directoryPath));
+    const QString cleanedPath = SafePackStorage::stripTrailingSlashes(directoryPath);
+    const QFileInfo dirInfo(cleanedPath);
     if (dirInfo.isSymLink()) {
         result.errors.append({QStringLiteral("symlink_rejected"), {}, dirInfo.fileName(),
                               QStringLiteral("Symbolic link directories are not allowed.")});
         return result;
     }
-    if (!SafePackStorage::isRegularDirNoSymlink(directoryPath)) {
+    if (!SafePackStorage::isRegularDirNoSymlink(cleanedPath)) {
         result.errors.append({QStringLiteral("invalid_directory"), {}, {},
                               QStringLiteral("Directory does not exist or is not a regular directory.")});
         return result;

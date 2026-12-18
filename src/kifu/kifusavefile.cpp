@@ -12,11 +12,6 @@
 #include <QFileInfo>
 #include <QSet>
 #include <QRegularExpression>
-#include <QSaveFile>
-
-#ifdef Q_OS_UNIX
-#include <sys/stat.h>
-#endif
 
 namespace KifuSaveFile {
 
@@ -83,38 +78,25 @@ bool writeBytes(const QString& path, const QByteArray& bytes, QString* outError,
         return false;
     }
     const QFileInfo fi(path);
-    if (fi.isSymLink()) {
-        if (outError) *outError = tr("Could not open the file for writing: %1").arg(path);
-        return false;
-    }
-#ifdef Q_OS_UNIX
-    struct stat existing {};
-    if (::lstat(QFile::encodeName(path).constData(), &existing) == 0 && !S_ISREG(existing.st_mode)) {
-        if (outError) *outError = tr("Could not open the file for writing: %1").arg(path);
-        return false;
-    }
-#endif
-    if (!fi.absolutePath().isEmpty() && !QDir().mkpath(fi.absolutePath())) {
+    if (!fi.absolutePath().isEmpty() && !PrivateFileIO::ensureSafeDirectory(fi.absolutePath())) {
         if (outError) *outError = tr("Failed to create directory: %1").arg(fi.absolutePath());
         return false;
     }
 
-    if (ownerOnly) {
-        // 自動保存ファイル等の所有者専用権限（0600）を保持したまま原子的に書き込む（L-9b）
-        return PrivateFileIO::writeOwnerOnlyAtomicFile(path, bytes, outError);
+    QByteArray payload = bytes;
+#ifdef Q_OS_WIN
+    if (!ownerOnly) {
+        payload.replace("\r\n", "\n");
+        payload.replace('\n', "\r\n");
     }
+#endif
 
-    QSaveFile file(path);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        if (outError) *outError = tr("Could not open the file for writing: %1").arg(file.errorString());
-        return false;
-    }
-    if (file.write(bytes) != bytes.size()) {
-        if (outError) *outError = tr("Failed to write data to file.");
-        return false;
-    }
-    if (!file.commit()) {
-        if (outError) *outError = tr("Failed to close file: %1").arg(file.errorString());
+    QString ioError;
+    const bool ok = ownerOnly
+        ? PrivateFileIO::writeOwnerOnlyAtomicFile(path, payload, &ioError)
+        : PrivateFileIO::writeRegularAtomicFile(path, payload, &ioError);
+    if (!ok) {
+        if (outError) *outError = tr("Could not open the file for writing: %1").arg(ioError);
         return false;
     }
     return true;

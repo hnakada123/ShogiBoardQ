@@ -89,7 +89,7 @@ private slots:
 
 private:
     struct DeferredBatch {
-        QStringList lines;
+        std::deque<QString> lines;
         QColor color;
         qsizetype chars = 0;
     };

@@ -19,14 +19,12 @@
 #include "logcategories.h"
 #include "p2pownerfile.h"
 #include "p2precordkinds.h"
+#include "privatefileio.h"
 
 namespace {
 
 using P2p::CborValue;
 
-#ifdef Q_OS_WIN
-constexpr QFileDevice::Permissions kOwnerFile = QFileDevice::ReadOwner | QFileDevice::WriteOwner;
-#endif
 constexpr int kChecksumBytes = 4;
 /// 履歴の情報のファイルの上限
 constexpr qint64 kMaxInfoBytes = 4096;
@@ -116,11 +114,13 @@ bool P2pJournal::open(const QString& path)
     }
     return true;
 #else
-    const QFileInfo info(path);
-    if (info.isSymLink()) return false;
-    // 作るときから所有者だけの権限にする（作った後に狭めると、その間はほかの利用者が開けうる）
-    if (!m_file.open(QIODevice::WriteOnly | QIODevice::Append, kOwnerFile)) return false;
-    if (!m_file.setPermissions(kOwnerFile)) {
+    // Windows でもリパースポイントを拒否し、作成時から保護付き Owner-Only NTFS DACL を適用する（L3）
+    if (!PrivateFileIO::isNonSymlinkRegularOrAbsent(path)
+        || !PrivateFileIO::precreateOwnerOnlyFileIfAbsent(path)) {
+        return false;
+    }
+    if (!m_file.open(QIODevice::WriteOnly | QIODevice::Append)) return false;
+    if (!PrivateFileIO::restrictFileToOwner(path)) {
         m_file.close();
         return false;
     }
@@ -201,9 +201,13 @@ QString P2pRecordStore::saveEvidence(const P2p::Evidence& evidence, const P2pHis
     const QString path = QDir(evidenceDirectory()).filePath(base + QStringLiteral(".") + QLatin1String(P2p::Evidence::kSuffix));
     if (!P2pOwnerFile::writeAtomically(path, evidence.encode())) return QString();
     if (!P2pOwnerFile::writeAtomically(QDir(evidenceDirectory()).filePath(base + QStringLiteral(".info")), infoBytes(info))) {
+        // .info 書込失敗時は孤立した .sbqe を回収して状態不整合を残さない（L3）
+        P2pOwnerFile::scrubAndRemove(path);
         return QString();
     }
-    if (!keepJournal) QFile::remove(QDir(journalDirectory()).filePath(base + QStringLiteral(".journal")));
+    if (!keepJournal) {
+        P2pOwnerFile::scrubAndRemove(QDir(journalDirectory()).filePath(base + QStringLiteral(".journal")));
+    }
     return path;
 }
 
@@ -255,7 +259,12 @@ bool P2pRecordStore::removeRecord(const QByteArray& gameId)
     for (const QString& path : {QDir(evidenceDirectory()).filePath(base + QStringLiteral(".") + QLatin1String(P2p::Evidence::kSuffix)),
                                 QDir(evidenceDirectory()).filePath(base + QStringLiteral(".info")),
                                 QDir(journalDirectory()).filePath(base + QStringLiteral(".journal"))}) {
-        if (QFile::exists(path) && !QFile::remove(path)) ok = false;
+        const QFileInfo fi(path);
+        if (fi.exists() || fi.isSymLink()) {
+            P2pOwnerFile::scrubAndRemove(path);
+            const QFileInfo after(path);
+            if (after.exists() || after.isSymLink()) ok = false;
+        }
     }
     return ok;
 }
@@ -266,7 +275,9 @@ qint64 P2pRecordStore::totalBytes() const
     QDirIterator it(m_root, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
     while (it.hasNext()) {
         it.next();
-        total += it.fileInfo().size();
+        const QFileInfo info = it.fileInfo();
+        if (info.isSymLink()) continue;
+        total += info.size();
     }
     return total;
 }

@@ -104,6 +104,68 @@ _PARSED_JOB = UriTemplate.parse(TEMPLATE_JOB)
 _PARSED_ENGINE = UriTemplate.parse(TEMPLATE_ENGINE)
 _PARSED_TOOL_SCHEMA = UriTemplate.parse(TEMPLATE_TOOL_SCHEMA)
 
+STATIC_RESOURCE_URIS: frozenset[str] = frozenset({
+    "shogiboardq://position/current",
+    "shogiboardq://kifu/current",
+    "shogiboardq://engines",
+})
+MAX_JOB_RESOURCE_BYTES = 65536
+_JOB_FREE_TEXT_BUDGET = 8000
+
+
+def is_known_resource_uri(uri: str) -> bool:
+    """Return True if ``uri`` matches a known static resource or resource template."""
+    if uri in STATIC_RESOURCE_URIS:
+        return True
+    matched_fmt = _PARSED_KIFU_FORMAT.match(uri)
+    if matched_fmt is not None:
+        return str(matched_fmt["format"]).strip().lower() in KIFU_RESOURCE_FORMATS
+    for tmpl, key in (
+        (_PARSED_JOB, "job_id"),
+        (_PARSED_ENGINE, "name"),
+        (_PARSED_TOOL_SCHEMA, "name"),
+    ):
+        matched = tmpl.match(uri)
+        if matched is not None and str(matched[key]).strip():
+            return True
+    return False
+
+
+def _serialize_job_resource(job) -> str:
+    status = dict(job.status_base())
+    if isinstance(status.get("error"), str):
+        status["error"] = fmt.sanitize_error_message(job.error_code or "job_failed", status["error"])
+    status, status_cut = fmt.cap_free_text(status, _JOB_FREE_TEXT_BUDGET)
+    capped_result, result_cut = fmt.cap_free_text(job.result, _JOB_FREE_TEXT_BUDGET)
+    truncated = status_cut or result_cut
+    payload: dict = {
+        **status,
+        "has_result": job.result is not None,
+        "result": capped_result,
+    }
+    if truncated:
+        payload["truncated"] = True
+    encoded = json.dumps(payload, ensure_ascii=False, indent=2)
+    if len(encoded.encode("utf-8")) <= MAX_JOB_RESOURCE_BYTES:
+        return encoded
+    # Enforce hard 64 KiB cap on job resource payload (M2)
+    payload["result"] = None
+    payload["truncated"] = True
+    payload["result_truncated"] = True
+    payload["result_size_bytes"] = len(encoded.encode("utf-8"))
+    fallback = json.dumps(payload, ensure_ascii=False, indent=2)
+    if len(fallback.encode("utf-8")) <= MAX_JOB_RESOURCE_BYTES:
+        return fallback
+    minimal = {
+        "job_id": status.get("job_id", ""),
+        "kind": status.get("kind", ""),
+        "state": status.get("state", ""),
+        "has_result": job.result is not None,
+        "truncated": True,
+        "result_truncated": True,
+    }
+    return json.dumps(minimal, ensure_ascii=False, indent=2)
+
 
 async def _engines_list() -> list[dict]:
     return await list_registered_engines(runner=run_cli)
@@ -132,8 +194,8 @@ async def read_text_resource(uri: str, *, client: AppClient, jobs: JobManager) -
                 )
             result = await client.call("kifu.get", {"format": fmt_name, "max_moves": 2000})
             shown, _ = fmt.truncate_text(str(result.get("text", "")), 30000)
-            mime = "application/json" if fmt_name == "jkf" else "text/plain"
-            return fmt.untrusted(shown), mime
+            # All formats (including jkf) are wrapped in <untrusted-data> tags, so serve as text/plain (L1)
+            return fmt.untrusted(shown), "text/plain"
 
         matched = _PARSED_JOB.match(uri)
         if matched is not None:
@@ -142,12 +204,7 @@ async def read_text_resource(uri: str, *, client: AppClient, jobs: JobManager) -
                 job = jobs.get(job_id)
             except ToolError as exc:
                 raise MCPError(RESOURCE_NOT_FOUND_CODE, exc.message, data={"uri": uri}) from exc
-            payload = {
-                **job.status_base(),
-                "has_result": job.result is not None,
-                "result": job.result,
-            }
-            return json.dumps(payload, ensure_ascii=False, indent=2), "application/json"
+            return _serialize_job_resource(job), "application/json"
 
         matched = _PARSED_ENGINE.match(uri)
         if matched is not None:

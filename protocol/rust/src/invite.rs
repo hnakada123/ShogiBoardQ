@@ -21,7 +21,7 @@ pub const MAX_ADDR_BYTES: usize = schema::MAX_ADDR_BYTES;
 pub const MAX_LIFETIME_SECS: u64 = schema::MAX_LIFETIME_SECS;
 
 /// 招待の内容
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Invite {
     pub network_id: [u8; 32],
     /// 招待した側の PeerId（バイナリ）
@@ -30,6 +30,24 @@ pub struct Invite {
     pub addrs: Vec<Vec<u8>>,
     pub token: [u8; 32],
     pub expires_at: u64,
+}
+
+impl std::fmt::Debug for Invite {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Invite")
+            .field("network_id", &self.network_id)
+            .field("peer_id", &self.peer_id)
+            .field("addrs", &self.addrs)
+            .field("token", &"[REDACTED]")
+            .field("expires_at", &self.expires_at)
+            .finish()
+    }
+}
+
+impl Drop for Invite {
+    fn drop(&mut self) {
+        wipe_slice(&mut self.token);
+    }
 }
 
 /// 招待文字列の誤り
@@ -89,9 +107,14 @@ impl Invite {
         let checksum = sha256(&body);
         let encoded_body = URL_SAFE_NO_PAD.encode(&body);
         wipe_slice(&mut body);
-        let checksum_prefix = checksum.get(..4)?;
-        let s = format!("{}{}.{}", PREFIX, encoded_body, hex(checksum_prefix));
+        let checksum_prefix = checksum.get(..4);
+        let res = checksum_prefix.map(|prefix| format!("{}{}.{}", PREFIX, encoded_body, hex(prefix)));
+        let mut encoded_bytes = encoded_body.into_bytes();
+        wipe_slice(&mut encoded_bytes);
+        let s = res?;
         if s.len() > MAX_STRING_BYTES {
+            let mut oversized = s.into_bytes();
+            wipe_slice(&mut oversized);
             return None;
         }
         Some(s)
@@ -223,5 +246,13 @@ mod tests {
         assert_eq!(Invite::decode("sbqinv1.AAAA"), Err(InviteError::Invalid));
         assert_eq!(Invite::decode("hello"), Err(InviteError::Invalid));
         assert_eq!(Invite::decode(&"x".repeat(2000)), Err(InviteError::Invalid));
+    }
+
+    #[test]
+    fn debug_redacts_invite_token() {
+        let inv = sample();
+        let dbg = format!("{inv:?}");
+        assert!(dbg.contains("[REDACTED]"), "{dbg}");
+        assert!(!dbg.contains("9, 9, 9"), "{dbg}");
     }
 }

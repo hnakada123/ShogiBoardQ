@@ -4,6 +4,7 @@
 #include "tsumesqlitedb.h"
 
 #include "apppaths.h"
+#include "privatefileio.h"
 
 #include <QSqlError>
 #include <QSqlQuery>
@@ -22,7 +23,26 @@ QSqlDatabase createConnection(const QString& connectionPrefix, const QString& da
 
 bool openPrivate(QSqlDatabase& db, const QString& directory, QString* errorOut)
 {
-    AppPaths::ensurePrivateDirectory(directory);
+    if (!AppPaths::ensurePrivateDirectory(directory)) {
+        if (errorOut) *errorOut = QStringLiteral("Failed to prepare private database directory.");
+        return false;
+    }
+    const QString databasePath = db.databaseName();
+    const bool isMemoryDb = databasePath.isEmpty() || databasePath == QLatin1String(":memory:")
+        || databasePath.startsWith(QLatin1String("file::memory:"));
+    if (!isMemoryDb) {
+        for (const QString& suffix : {QString(), QStringLiteral("-wal"), QStringLiteral("-shm"),
+                                      QStringLiteral("-journal")}) {
+            if (!PrivateFileIO::isNonSymlinkRegularOrAbsent(databasePath + suffix)) {
+                if (errorOut) *errorOut = QStringLiteral("Refusing non-regular database file or symbolic link.");
+                return false;
+            }
+        }
+        if (!PrivateFileIO::precreateOwnerOnlyFileIfAbsent(databasePath)) {
+            if (errorOut) *errorOut = QStringLiteral("Failed to secure database file permissions.");
+            return false;
+        }
+    }
     if (!db.open()) {
         if (errorOut) *errorOut = db.lastError().text();
         return false;
@@ -31,9 +51,10 @@ bool openPrivate(QSqlDatabase& db, const QString& directory, QString* errorOut)
         QSqlQuery pragma(db);
         pragma.exec(QStringLiteral("PRAGMA trusted_schema = OFF"));
     }
-    const QString databasePath = db.databaseName();
-    for (const QString& suffix : {QString(), QStringLiteral("-wal"), QStringLiteral("-shm")}) {
-        AppPaths::restrictToOwner(databasePath + suffix);
+    if (!isMemoryDb) {
+        for (const QString& suffix : {QString(), QStringLiteral("-wal"), QStringLiteral("-shm")}) {
+            AppPaths::restrictToOwner(databasePath + suffix);
+        }
     }
     return true;
 }

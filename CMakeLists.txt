@@ -56,7 +56,8 @@ if(ENABLE_HARDENING)
                 $<$<CONFIG:Release,RelWithDebInfo,MinSizeRel>:-D_FORTIFY_SOURCE=3>
             )
         endif()
-        if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64|i.86)$")
+        if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64|i.86)$"
+                AND NOT (APPLE AND CMAKE_OSX_ARCHITECTURES MATCHES "arm64"))
             add_compile_options(-fcf-protection=full)
         elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|ARM64|arm64)$")
             add_compile_options(-mbranch-protection=standard)
@@ -292,6 +293,7 @@ set(SRC_COMMON
     src/common/logcategories.cpp
     src/common/logcategories.h
     src/common/privatefileio.cpp
+    src/common/privatefileio_atomic.cpp
     src/common/privatefileio.h
     src/common/recentfilelist.h
     src/common/securememory.cpp
@@ -873,6 +875,8 @@ set(SRC_STYLE
     src/style/plaintooltip.h
     src/style/safepackstorage.cpp
     src/style/safepackstorage.h
+    src/style/safesvg.cpp
+    src/style/safesvg.h
     src/style/tablestyles.h
 )
 
@@ -2067,8 +2071,9 @@ if(ENABLE_P2P_PLAY)
     else()
         set(SBQ_PEER_NAME shogiboardq-peer)
     endif()
+    # 親環境の RUSTFLAGS / CARGO_ENCODED_RUSTFLAGS による .cargo/config.toml 堅牢化フラグ上書きを防ぐ（L11）。
     # macOS では、通信プロセスの最小の OS の版をアプリと同じにする（rustc は MACOSX_DEPLOYMENT_TARGET を読む）
-    set(SBQ_CARGO_ENV SBQ_P2P_BUILD_EPOCH=${SBQ_P2P_BUILD_EPOCH})
+    set(SBQ_CARGO_ENV --unset=RUSTFLAGS --unset=CARGO_ENCODED_RUSTFLAGS SBQ_P2P_BUILD_EPOCH=${SBQ_P2P_BUILD_EPOCH})
     if(APPLE AND CMAKE_OSX_DEPLOYMENT_TARGET)
         list(APPEND SBQ_CARGO_ENV MACOSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET})
     endif()

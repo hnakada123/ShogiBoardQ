@@ -22,8 +22,8 @@ void PlyAnalysisCollector::begin(int ply, const UsiPosition& position)
 void PlyAnalysisCollector::addInfo(const UsiInfo& info)
 {
     m_anyInfo = true;
-    // エンジン設定で MultiPV を2以上にしていても、結果は最善の読み筋で確定する
-    if (info.multipv <= 1 && info.hasPv()) {
+    // エンジン設定で MultiPV を2以上にしていても、結果は最善（multipv == 1）の読み筋で確定する（L6）
+    if (info.multipv == 1 && info.hasPv()) {
         m_bestPv = info.pv;
         m_bestDepth = info.depth;
     }
@@ -149,8 +149,11 @@ void EngineAnalysisRunner::cancel()
 void EngineAnalysisRunner::onInfo(const UsiInfo& info)
 {
     if (m_state != State::Analyzing) return;
+    constexpr int kMaxTrackedMultiPv = 256;
+    if (info.multipv < 1 || info.multipv > kMaxTrackedMultiPv) return;
     m_collector.addInfo(info);
     if (!info.hasPv()) return;
+    if (!m_latest.contains(info.multipv) && m_latest.size() >= kMaxTrackedMultiPv) return;
     m_latest.insert(info.multipv, info);
     emit lineUpdated(info);
 }

@@ -119,7 +119,7 @@ QString PeerProcess::executablePath()
     return QDir(ExecutableDirectory::path()).filePath(name);
 }
 
-void PeerProcess::start(PeerConfinement::Reach reach)
+void PeerProcess::start(PeerConfinement::Reach reach, bool relayOnly)
 {
     if (!std::holds_alternative<NotRunningPhase>(m_phase)) return;
     if (!PeerConfinement::isSupported()) {
@@ -145,7 +145,7 @@ void PeerProcess::start(PeerConfinement::Reach reach)
     m_process->setArguments({});
     // 環境変数と標準入出力以外のハンドル・記述子を引き継がず、OS ごとの権限の制限を掛けて起動する
     QString confinementError;
-    m_confinement = PeerConfinement::apply(m_process, path, reach, &confinementError);
+    m_confinement = PeerConfinement::apply(m_process, path, reach, &confinementError, relayOnly);
     if (!m_confinement) {
         // 制限なしでは起動しない
         resetProcess();

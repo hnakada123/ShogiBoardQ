@@ -5,7 +5,7 @@
 
 use std::process::ExitCode;
 
-use sbq_peer_sandbox::{self as sandbox, SandboxReport, NO_LOOPBACK_FLAG};
+use sbq_peer_sandbox::{self as sandbox, SandboxReport, NO_LOOPBACK_FLAG, NO_NETLINK_FLAG};
 use serde_json::{json, Value};
 
 #[cfg(target_os = "linux")]
@@ -65,11 +65,13 @@ fn main() -> ExitCode {
     }
     let no_loopback = args.iter().any(|a| a == NO_LOOPBACK_FLAG);
     args.retain(|a| a != NO_LOOPBACK_FLAG);
+    let no_netlink = args.iter().any(|a| a == NO_NETLINK_FLAG);
+    args.retain(|a| a != NO_NETLINK_FLAG);
     // 互換のため先頭の --sandbox-self-test が付いていても受け付ける
     if args.first().map(String::as_str) == Some("--sandbox-self-test") {
         args.remove(0);
     }
-    match sandbox::apply(Some(initial_ppid), no_loopback) {
+    match sandbox::apply_with_options(Some(initial_ppid), no_loopback, no_netlink) {
         Ok(report) => {
             println!("{}", run_probe(&report, &args));
             ExitCode::SUCCESS

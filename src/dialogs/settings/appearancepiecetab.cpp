@@ -4,6 +4,7 @@
 #include "appearancepiecetab.h"
 
 #include "appnotice.h"
+#include "automationmeta.h"
 #include "boardappearance.h"
 #include "boardappearancesamples.h"
 #include "custompiecemetadatadialog.h"
@@ -95,6 +96,7 @@ void AppearancePieceTab::buildCustomToolbar()
     m_importPieceButton = new QPushButton(QCoreApplication::translate("BoardAppearanceDialog", "取り込み…"), this);
     m_importPieceButton->setObjectName(QStringLiteral("importCustomPieceButton"));
     m_importPieceButton->setAutoDefault(false);
+    AutomationMeta::setAccess(m_importPieceButton, AutomationMeta::Access::Forbidden);
     connect(m_importPieceButton, &QPushButton::clicked, this, &AppearancePieceTab::importCustomPiece);
     customBar->addWidget(m_importPieceButton);
 
@@ -113,12 +115,14 @@ void AppearancePieceTab::buildCustomToolbar()
     connect(m_editCustomPieceAction, &QAction::triggered, this, &AppearancePieceTab::editCustomPieceMetadata);
     m_exportCustomPieceAction =
         manageMenu->addAction(QCoreApplication::translate("BoardAppearanceDialog", "書き出し…"));
+    AutomationMeta::setAccess(m_exportCustomPieceAction, AutomationMeta::Access::Forbidden);
     connect(m_exportCustomPieceAction, &QAction::triggered, this, &AppearancePieceTab::exportCustomPiece);
     m_deleteCustomPieceAction = manageMenu->addAction(QCoreApplication::translate("BoardAppearanceDialog", "削除…"));
     connect(m_deleteCustomPieceAction, &QAction::triggered, this, &AppearancePieceTab::deleteCustomPiece);
     manageMenu->addSeparator();
     auto* openFolderAction =
         manageMenu->addAction(QCoreApplication::translate("BoardAppearanceDialog", "駒フォルダを開く"));
+    AutomationMeta::setAccess(openFolderAction, AutomationMeta::Access::Forbidden);
     connect(openFolderAction, &QAction::triggered, this, &AppearancePieceTab::openCustomPiecesFolder);
     auto* reloadAction = manageMenu->addAction(QCoreApplication::translate("BoardAppearanceDialog", "再読み込み"));
     connect(reloadAction, &QAction::triggered, this, &AppearancePieceTab::reloadPieceStyles);
@@ -127,9 +131,11 @@ void AppearancePieceTab::buildCustomToolbar()
         manageMenu->addMenu(QCoreApplication::translate("BoardAppearanceDialog", "制作テンプレートを書き出す"));
     auto* svgTemplateAction =
         templateMenu->addAction(QCoreApplication::translate("BoardAppearanceDialog", "SVG テンプレート…"));
+    AutomationMeta::setAccess(svgTemplateAction, AutomationMeta::Access::Forbidden);
     connect(svgTemplateAction, &QAction::triggered, this, &AppearancePieceTab::exportSvgTemplate);
     auto* pngTemplateAction =
         templateMenu->addAction(QCoreApplication::translate("BoardAppearanceDialog", "PNG テンプレート（512px）…"));
+    AutomationMeta::setAccess(pngTemplateAction, AutomationMeta::Access::Forbidden);
     connect(pngTemplateAction, &QAction::triggered, this, &AppearancePieceTab::exportPngTemplate);
     m_managePieceButton->setMenu(manageMenu);
     customBar->addWidget(m_managePieceButton);
@@ -370,9 +376,16 @@ void AppearancePieceTab::deleteCustomPiece()
 void AppearancePieceTab::openCustomPiecesFolder()
 {
     const QString root = PieceStyleCatalog::customPiecesDirectory();
-    if (root.isEmpty()) return;
-    QDir().mkpath(root);
-    QDesktopServices::openUrl(QUrl::fromLocalFile(root));
+    QString canonicalRoot;
+    QString error;
+    if (!SafePackStorage::prepareCustomRoot(root, canonicalRoot, &error)) {
+        if (!error.isEmpty()) {
+            AppNotice::show(window(), AppNotice::Kind::Warning,
+                            QCoreApplication::translate("BoardAppearanceDialog", "駒フォルダを開く"), error);
+        }
+        return;
+    }
+    QDesktopServices::openUrl(QUrl::fromLocalFile(canonicalRoot));
 }
 
 void AppearancePieceTab::reloadPieceStyles()

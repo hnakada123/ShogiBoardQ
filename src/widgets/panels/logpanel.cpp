@@ -159,8 +159,13 @@ void LogPanel::flushDeferredBatches()
     batches.swap(m_deferredBatches);
     m_deferredLineCount = 0;
     m_deferredCharCount = 0;
-    for (const DeferredBatch& batch : batches) {
-        appendLinesNow(batch.lines, batch.color);
+    for (DeferredBatch& batch : batches) {
+        QStringList lines;
+        lines.reserve(static_cast<qsizetype>(batch.lines.size()));
+        for (QString& line : batch.lines) {
+            lines.append(std::move(line));
+        }
+        appendLinesNow(lines, batch.color);
     }
 }
 
@@ -189,20 +194,41 @@ void LogPanel::appendLines(const QStringList& rawLines, const QColor& color)
     if (shouldDeferUpdates()) {
         const qsizetype addedLines = filtered.size();
         if (!m_deferredBatches.empty() && m_deferredBatches.back().color == color) {
-            m_deferredBatches.back().lines.append(filtered);
-            m_deferredBatches.back().chars += batchChars;
+            DeferredBatch& tail = m_deferredBatches.back();
+            for (QString& line : filtered) {
+                tail.lines.push_back(std::move(line));
+            }
+            tail.chars += batchChars;
         } else {
-            m_deferredBatches.push_back({std::move(filtered), color, batchChars});
+            std::deque<QString> dequeLines;
+            for (QString& line : filtered) {
+                dequeLines.push_back(std::move(line));
+            }
+            m_deferredBatches.push_back({std::move(dequeLines), color, batchChars});
         }
         m_deferredLineCount += addedLines;
         m_deferredCharCount += batchChars;
-        // 非表示中の遅延キューも最大行数・文字数を有界に保つ
-        while (m_deferredBatches.size() > 1
-               && (m_deferredLineCount - m_deferredBatches.front().lines.size() >= maxBlocks
-                   || m_deferredCharCount - m_deferredBatches.front().chars >= kMaxDocumentChars)) {
-            m_deferredLineCount -= m_deferredBatches.front().lines.size();
-            m_deferredCharCount -= m_deferredBatches.front().chars;
-            m_deferredBatches.pop_front();
+        // 非表示中の遅延キューもバッチ数に関わらず行単位で最大行数・文字数を有界に保つ（セキュリティ監査 H3）
+        while (m_deferredLineCount > 1
+               && (m_deferredLineCount > maxBlocks || m_deferredCharCount > kMaxDocumentChars)) {
+            DeferredBatch& head = m_deferredBatches.front();
+            const qsizetype headLines = static_cast<qsizetype>(head.lines.size());
+            if (m_deferredBatches.size() > 1
+                && (m_deferredLineCount - headLines >= maxBlocks
+                    || m_deferredCharCount - head.chars >= kMaxDocumentChars)) {
+                m_deferredLineCount -= headLines;
+                m_deferredCharCount -= head.chars;
+                m_deferredBatches.pop_front();
+                continue;
+            }
+            const qsizetype lineChars = head.lines.front().size() + 1;
+            head.lines.pop_front();
+            head.chars -= lineChars;
+            --m_deferredLineCount;
+            m_deferredCharCount -= lineChars;
+            if (head.lines.empty()) {
+                m_deferredBatches.pop_front();
+            }
         }
         return;
     }
@@ -214,6 +240,19 @@ void LogPanel::appendLines(const QStringList& rawLines, const QColor& color)
 void LogPanel::appendLinesNow(const QStringList& filtered, const QColor& color)
 {
     if (filtered.isEmpty()) return;
+
+    constexpr qsizetype kMaxDocumentChars = 1'000'000;
+    const qsizetype maxBlocks = qMax(1, m_logView->maximumBlockCount());
+    qsizetype beginIdx = filtered.size() > maxBlocks ? filtered.size() - maxBlocks : 0;
+    qsizetype keptChars = 0;
+    qsizetype charStart = filtered.size();
+    for (qsizetype i = filtered.size() - 1; i >= beginIdx; --i) {
+        const qsizetype lineChars = filtered.at(i).size() + 1;
+        if (charStart < filtered.size() && keptChars + lineChars > kMaxDocumentChars) break;
+        keptChars += lineChars;
+        charStart = i;
+    }
+    const QStringList bounded = (charStart > 0) ? filtered.mid(charStart) : filtered;
 
     // 表示用カーソルを動かさず追記する。過去ログの閲覧位置と選択範囲を保つ。
     auto* vertical = m_logView->verticalScrollBar();
@@ -241,12 +280,11 @@ void LogPanel::appendLinesNow(const QStringList& filtered, const QColor& color)
     QTextCursor cursor(document);
     cursor.beginEditBlock();
     cursor.movePosition(QTextCursor::End);
-    const QString joined = filtered.size() == 1 ? filtered.constFirst() : filtered.join(QLatin1Char('\n'));
+    const QString joined = bounded.size() == 1 ? bounded.constFirst() : bounded.join(QLatin1Char('\n'));
     if (!document->isEmpty()) cursor.insertBlock();
     cursor.insertText(joined, format);
 
     // 行数の上限だけでは、長い行が続くと行の配置のデータで GB のメモリを使う。文字数でも古い行から捨てる（セキュリティ監査 V15）
-    constexpr int kMaxDocumentChars = 1'000'000;
     if (document->characterCount() > kMaxDocumentChars) {
         const int target = kMaxDocumentChars * 9 / 10;
         int remaining = document->characterCount();

@@ -133,9 +133,13 @@ QImage readPackRaster(const CustomPiecePack::ResolvedAsset& asset)
     }
     QBuffer buffer(&bytes);
     if (!buffer.open(QIODevice::ReadOnly)) return {};
-    QImageReader reader(&buffer, suffix.toLatin1());
+    QImageReader reader(&buffer);
+    reader.setDecideFormatFromContent(true);
+    reader.setAllocationLimit(32);
+    if (reader.format().toLower() != suffix.toLatin1()) return {};
     const QSize size = reader.size();
-    if (!size.isValid() || size.width() > CustomPiecePack::kMaxRasterDimension
+    if (!size.isValid() || size.width() <= 0 || size.height() <= 0
+        || size.width() > CustomPiecePack::kMaxRasterDimension
         || size.height() > CustomPiecePack::kMaxRasterDimension) {
         return {};
     }

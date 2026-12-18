@@ -22,6 +22,7 @@ class QLineEdit;
 class QPlainTextEdit;
 class QPushButton;
 class QSpinBox;
+class QTimer;
 
 /**
  * @brief 「招待」タブ
@@ -36,6 +37,7 @@ class P2pInvitePanel : public QWidget
 public:
     /// player はこの PC の何人目のプレイヤーか（表示名と対局者の選択を、プレイヤーごとに覚える）
     P2pInvitePanel(P2pLobbyService* lobby, P2pGameCoordinator* game, int player, QWidget* parent = nullptr);
+    ~P2pInvitePanel() override;
 
     /// 名乗る表示名・持ち時間・先後の希望・自分の対局者（人間か、登録エンジンか）
     P2pGameCoordinator::Conditions conditions() const;
@@ -118,6 +120,7 @@ private:
     QLabel* m_inviteNotes = nullptr;
     quint64 m_inviteExpiresAt = 0;               ///< 作った招待の期限（UNIX 秒）
     QString m_copiedInvite;                      ///< コピーした招待文字列・合言葉（期限が過ぎたらクリップボードから消す）
+    QTimer* m_clipboardTimer = nullptr;          ///< クリップボード自動消去用の単一タイマー（L10）
 
     // 招待を受ける
     QPlainTextEdit* m_inviteIn = nullptr;

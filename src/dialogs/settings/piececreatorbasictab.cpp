@@ -4,6 +4,7 @@
 #include "piececreatorbasictab.h"
 
 #include "apptheme.h"
+#include "automationmeta.h"
 #include "custompiecepack.h"
 #include "dialoglayout.h"
 #include "piecebundledfont.h"
@@ -128,9 +129,11 @@ void PieceCreatorBasicTab::buildFontSection(QVBoxLayout* pageLayout)
     m_fontFileEdit->setObjectName(QStringLiteral("pieceCreatorFontFileEdit"));
     m_fontFileEdit->setReadOnly(true);
     m_fontFileEdit->setPlaceholderText(QCoreApplication::translate("PieceCreatorDialog", ".ttf / .otf / .ttc を選択"));
+    AutomationMeta::setAccess(m_fontFileEdit, AutomationMeta::Access::Forbidden);
     m_fontFileBrowseButton = new QPushButton(QCoreApplication::translate("PieceCreatorDialog", "参照…"), fontGroup);
     m_fontFileBrowseButton->setObjectName(QStringLiteral("pieceCreatorFontBrowseButton"));
     m_fontFileBrowseButton->setAutoDefault(false);
+    AutomationMeta::setAccess(m_fontFileBrowseButton, AutomationMeta::Access::Forbidden);
     fileRow->addWidget(m_fontFileEdit, 1);
     fileRow->addWidget(m_fontFileBrowseButton);
     fontForm->addRow(QCoreApplication::translate("PieceCreatorDialog", "ファイル"), fileRow);
@@ -146,6 +149,7 @@ void PieceCreatorBasicTab::buildFontSection(QVBoxLayout* pageLayout)
 
     m_warningLabel = new QLabel(fontGroup);
     m_warningLabel->setObjectName(QStringLiteral("pieceCreatorFontWarning"));
+    m_warningLabel->setTextFormat(Qt::PlainText);
     m_warningLabel->setWordWrap(true);
     m_warningLabel->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
     AppTheme::setRole(m_warningLabel, AppTheme::Role::ErrorBoldText);

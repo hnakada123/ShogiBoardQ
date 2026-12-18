@@ -90,9 +90,9 @@ $compiler = if ($env:VCToolsVersion) { $env:VCToolsVersion } else { "default" }
 $qtStamp = if ($QtPrefix) { $QtPrefix } else { "default" }
 $stamp = "qtkeychain=$QTKEYCHAIN_VERSION sha256=$QTKEYCHAIN_SHA256 qt=$qtStamp type=$BuildType msvc=$compiler"
 
-function Test-Checksum {
-    if (-not (Test-Path $archive)) { return $false }
-    return (Get-FileHash -Algorithm SHA256 -Path $archive).Hash -eq $QTKEYCHAIN_SHA256
+function Test-Checksum([string]$TargetPath = $archive) {
+    if (-not (Test-Path $TargetPath)) { return $false }
+    return (Get-FileHash -Algorithm SHA256 -Path $TargetPath).Hash -eq $QTKEYCHAIN_SHA256
 }
 
 $upToDate = (Test-Path $stampFile) -and (Test-Path $configFile) -and
@@ -100,15 +100,19 @@ $upToDate = (Test-Path $stampFile) -and (Test-Path $configFile) -and
 if ($upToDate) {
     Write-Info "QtKeychain $QTKEYCHAIN_VERSION はビルド済みです: $installDir"
 } else {
-    if (-not (Test-Checksum)) {
+    if (-not (Test-Checksum $archive)) {
         Write-Info "QtKeychain $QTKEYCHAIN_VERSION のソースを取得中..."
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
         # 進み具合の表示は、Windows PowerShell では取得をとても遅くするので出さない
         $ProgressPreference = "SilentlyContinue"
-        Invoke-WebRequest -UseBasicParsing -Uri $QTKEYCHAIN_URL -OutFile $archive
-        if (-not (Test-Checksum)) {
+        $archivePart = "$archive.part"
+        if (Test-Path $archivePart) { Remove-Item -Force $archivePart }
+        Invoke-WebRequest -UseBasicParsing -Uri $QTKEYCHAIN_URL -OutFile $archivePart
+        if (-not (Test-Checksum $archivePart)) {
+            Remove-Item -Force $archivePart -ErrorAction SilentlyContinue
             Stop-WithError "QtKeychain のソースの SHA-256 が合いません: $archive"
         }
+        Move-Item -Force $archivePart $archive
     }
 
     foreach ($dir in @($sourceDir, $buildDir, $installDir)) {
@@ -125,8 +129,8 @@ if ($upToDate) {
         "-S", $sourceDir,
         "-DCMAKE_BUILD_TYPE=$BuildType",
         "-DCMAKE_INSTALL_PREFIX=$installDir",
-        "-DCMAKE_CXX_FLAGS=/guard:cf",
-        "-DCMAKE_C_FLAGS=/guard:cf",
+        "-DCMAKE_CXX_FLAGS_INIT=/guard:cf",
+        "-DCMAKE_C_FLAGS_INIT=/guard:cf",
         "-DBUILD_SHARED_LIBS=OFF",
         "-DBUILD_TRANSLATIONS=OFF",
         "-DBUILD_TEST_APPLICATION=OFF",

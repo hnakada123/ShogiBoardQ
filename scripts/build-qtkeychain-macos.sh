@@ -94,12 +94,19 @@ if [[ -f "$STAMP_FILE" && "$(cat "$STAMP_FILE")" == "$STAMP" && -f "${CONFIG_DIR
     info "QtKeychain ${QTKEYCHAIN_VERSION} はビルド済みです: ${INSTALL_DIR}"
 else
     checksum_ok() {
-        [[ -f "$ARCHIVE" ]] && [[ "$(shasum -a 256 "$ARCHIVE" | awk '{ print $1 }')" == "$QTKEYCHAIN_SHA256" ]]
+        local target="${1:-$ARCHIVE}"
+        [[ -f "$target" ]] && [[ "$(shasum -a 256 "$target" | awk '{ print $1 }')" == "$QTKEYCHAIN_SHA256" ]]
     }
-    if ! checksum_ok; then
+    if ! checksum_ok "$ARCHIVE"; then
         info "QtKeychain ${QTKEYCHAIN_VERSION} のソースを取得中..."
-        curl -fsSL --retry 5 -o "$ARCHIVE" "$QTKEYCHAIN_URL"
-        checksum_ok || die "QtKeychain のソースの SHA-256 が合いません: ${ARCHIVE}"
+        ARCHIVE_PART="${ARCHIVE}.part"
+        rm -f "$ARCHIVE_PART"
+        curl -fsSL --retry 5 -o "$ARCHIVE_PART" "$QTKEYCHAIN_URL"
+        if ! checksum_ok "$ARCHIVE_PART"; then
+            rm -f "$ARCHIVE_PART"
+            die "QtKeychain のソースの SHA-256 が合いません: ${ARCHIVE}"
+        fi
+        mv -f "$ARCHIVE_PART" "$ARCHIVE"
     fi
 
     rm -rf "$SOURCE_DIR" "$BUILD_DIR" "$INSTALL_DIR"

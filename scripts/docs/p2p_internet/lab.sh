@@ -18,26 +18,30 @@ REPO=$(cd "$(dirname "$0")/../../.." && pwd)
 WORK=${SBQ_P2P_WORK:-/tmp/sbq-p2p-lab-$(id -u)}
 NAME=sbq-p2p-lab
 INSIDE=/repo/scripts/docs/p2p_internet/inside.sh
+# イメージはダイジェスト固定とする（archlinux:latest 未固定取得の排除。L13）
+LAB_IMAGE=${SBQ_P2P_LAB_IMAGE:-archlinux:base-20261206.0.635019@sha256:7ce4d7b3fadf988721f261c0905557907eaa30f6edc3ada279b0515cdfe567bc}
 
 case ${1:-} in
     up)
         umask 077
-        if [ -e "$WORK" ] && { [ -L "$WORK" ] || [ ! -d "$WORK" ] || [ ! -O "$WORK" ]; }; then
+        if [ -L "$WORK" ] || { [ -e "$WORK" ] && { [ ! -d "$WORK" ] || [ ! -O "$WORK" ]; }; }; then
             echo "Refusing unsafe work directory: $WORK" >&2
             exit 1
         fi
         mkdir -m 700 -p "$WORK"
         chmod 700 "$WORK"
         cp ~/.config/kdeglobals "$WORK/kdeglobals" 2>/dev/null || true
-        # --privileged は使わず、ip netns / nft / sysctl / peer の seccomp に必要な最小限の権限だけを付与する
+        # --privileged は使わず、--network none の完全隔離環境内で
+        # ip netns (SYS_ADMIN + NET_ADMIN) / /work 所有権切替 (CHOWN + DAC_OVERRIDE) /
+        # コンテナ内 ip netns exec・peer 自身の seccomp 適用 (seccomp=unconfined) に限って付与する（L13）
         docker run -d --rm --name "$NAME" \
             --cap-drop=ALL --cap-add=NET_ADMIN --cap-add=SYS_ADMIN \
-            --cap-add=CHOWN --cap-add=DAC_OVERRIDE --cap-add=FOWNER --cap-add=SETUID --cap-add=SETGID \
+            --cap-add=CHOWN --cap-add=DAC_OVERRIDE \
             --security-opt seccomp=unconfined --network none \
             -v /usr:/usr:ro -v /etc/fonts:/etc/fonts:ro -v /etc/localtime:/etc/localtime:ro \
             -v "$REPO:/repo:ro" -v "$WORK:/work" \
             -e SBQ_BUILD="${SBQ_BUILD:-build-p2p-docs}" \
-            archlinux:latest sleep infinity > /dev/null
+            "$LAB_IMAGE" sleep infinity > /dev/null
         # 前に使った作業フォルダは、down がホストの利用者の持ち物に戻している。コンテナの中の利用者（root）の
         # 持ち物に戻す（協力ノードは、ほかの利用者の持ち物の識別鍵を使わない）
         docker exec "$NAME" chown -R 0:0 /work

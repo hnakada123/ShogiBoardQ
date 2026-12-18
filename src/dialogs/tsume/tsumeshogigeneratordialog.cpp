@@ -5,6 +5,7 @@
 
 #include "appsettings.h"
 #include "apptheme.h"
+#include "automationmeta.h"
 #include "dialogfontscale.h"
 #include "dialogutils.h"
 #include "fontsizehelper.h"
@@ -604,6 +605,7 @@ void TsumeshogiGeneratorDialog::buildResultsSection(QVBoxLayout* mainLayout)
     exportLayout->addWidget(m_resultsUi.copyAll);
     m_resultsUi.save = new QPushButton(tr("ファイル保存"), this);
     m_resultsUi.save->setObjectName(QStringLiteral("generatorSave"));
+    AutomationMeta::setAccess(m_resultsUi.save, AutomationMeta::Access::Forbidden);
     AppTheme::setRole(m_resultsUi.save, AppTheme::Role::SecondaryAction);
     exportLayout->addWidget(m_resultsUi.save);
     mainLayout->addLayout(exportLayout);

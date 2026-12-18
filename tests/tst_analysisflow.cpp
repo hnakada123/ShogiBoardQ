@@ -1052,6 +1052,36 @@ private slots:
         QVERIFY(!h.session.isConsidering());
         QCOMPARE(h.activity.activity(), AppActivityState::Activity::Idle);
     }
+
+    /// L6: 範囲外の multipv は PlyAnalysisCollector で最善手として採用されない
+    void collectorIgnoresNonPrimaryMultiPv()
+    {
+        PlyAnalysisCollector collector;
+        const auto pos = UsiPosition::fromSfen(SfenUtils::hirateSfen());
+        QVERIFY(pos.has_value());
+        collector.begin(0, *pos);
+
+        UsiInfo primary;
+        primary.depth = 10;
+        primary.multipv = 1;
+        primary.score = UsiScore::cp(120);
+        primary.pv = {QStringLiteral("7g7f"), QStringLiteral("3c3d")};
+        collector.addInfo(primary);
+
+        UsiInfo bogus;
+        bogus.depth = 99;
+        bogus.multipv = 999999;
+        bogus.score = UsiScore::cp(-9999);
+        bogus.pv = {QStringLiteral("2g2f")};
+        collector.addInfo(bogus);
+
+        UsiBestMove best;
+        best.move = QStringLiteral("7g7f");
+        best.score = primary.score;
+        const PlyAnalysis result = collector.finish(best);
+        QCOMPARE(result.depth, 10);
+        QCOMPARE(result.pv.usiText(), QStringLiteral("7g7f 3c3d"));
+    }
 };
 
 QTEST_MAIN(TestAnalysisFlow)

@@ -42,7 +42,7 @@ public:
     /// 返し、error に診断用の理由（ASCII）を入れる。Windows では、この PC のどのプレイヤーの通信プロセスも同じ
     /// AppContainer に入れ（同じ PC の2人が対局できるように）、互いのプロセスとスレッドは DACL で開けなくする
     static std::unique_ptr<PeerConfinement> apply(QProcess* process, const QString& executable, Reach reach,
-                                                  QString* error);
+                                                  QString* error, bool relayOnly = false);
 
 protected:
     PeerConfinement() = default;

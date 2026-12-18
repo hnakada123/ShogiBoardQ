@@ -7,6 +7,7 @@ use libp2p::{identify, Multiaddr, PeerId};
 use rand::RngCore;
 use sbq_protocol::invite::Invite;
 use sbq_protocol::meet::{self as protocol, MeetCode, Request, Status, MAX_TTL_SECS, MEET_PROTOCOL, NONCE_BYTES};
+use sbq_protocol::secret::wipe_slice;
 use tokio::sync::{mpsc, Semaphore};
 use tokio::task::AbortHandle;
 
@@ -138,7 +139,7 @@ pub(super) fn no_node() -> IpcError {
 }
 
 async fn fetch_in_windows(
-    control: &mut libp2p_stream::Control,
+    control: &mut crate::stream::Control,
     nodes: &[PeerId],
     code: MeetCode,
     network_id: [u8; 32],
@@ -195,7 +196,7 @@ impl PlayerRuntime {
         !self.lobby.meets.nodes.is_empty()
     }
 
-    pub(super) fn start_meet_invite(&mut self, mut ready: ReadyInvite, body: Vec<u8>) {
+    pub(super) fn start_meet_invite(&mut self, mut ready: ReadyInvite, mut body: Vec<u8>) {
         let code = MeetCode::new(rand::rngs::OsRng.next_u64());
         let mut nonce = [0u8; NONCE_BYTES];
         rand::rngs::OsRng.fill_bytes(&mut nonce);
@@ -213,6 +214,7 @@ impl PlayerRuntime {
                 let blob = protocol::seal(&keys.key, &network_id, &nonce, &body)?;
                 Some((keys.slot, blob, code.encode()?))
             });
+            wipe_slice(&mut body);
             if let Some((slot, blob, text)) = sealed {
                 let request = Request::Put {
                     slot,
@@ -351,8 +353,8 @@ impl PlayerRuntime {
             .remove(&result.secret)
             .map(|entry| entry.waiting)
             .unwrap_or_default();
-        let fetched = match result.outcome {
-            Outcome::Found(body) => self.read_invite_body(&body).map(|(inv, peer, addrs)| Fetched {
+        let fetched = match &result.outcome {
+            Outcome::Found(body) => self.read_invite_body(body).map(|(inv, peer, addrs)| Fetched {
                 secret: result.secret,
                 inv,
                 peer,

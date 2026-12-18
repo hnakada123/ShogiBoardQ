@@ -12,8 +12,10 @@ ARG SNAPSHOT=2024/07/15
 ARG PACKAGES="cmake ninja git curl file python fuse2 imagemagick qt6-base qt6-multimedia qt6-svg qt6-tools qt6-wayland fcitx5-qt libsecret pkgconf"
 
 # 公式イメージの鍵束は初期化されていないので用意する。当時のスナップショットのパッケージに署名した鍵には、
-# その後に期限が切れたものがあるため、スナップショット導入中だけ TrustAll を使い、導入完了後に既定の
-# SigLevel へ戻す（TrustAll をイメージへ永続化しない。セキュリティ監査 L15）。
+# その後に期限が切れたものがあるため、スナップショット導入の1段だけ TrustAll を使い、導入直後に
+# SigLevel = Required DatabaseOptional へ戻す（TrustAll の継続範囲を最小化。セキュリティ監査 L15 / M16）。
+# なお、同梱 Qt 6.7.2 の qtsvg CVE (H6) はアプリ本体側の SafeSvg 検証（H1）で緩和しつつ、
+# 次期マイルストーンで Ubuntu 24.04 / Qt 6.12 LTS ベースへの移行を予定する（docs/dev/linux-build-and-release.md）。
 RUN pacman-key --init && pacman-key --populate archlinux \
  && sed -i 's/^SigLevel.*/SigLevel = Required DatabaseOptional TrustAll/' /etc/pacman.conf \
  && echo "Server = https://archive.archlinux.org/repos/${SNAPSHOT}/\$repo/os/\$arch" > /etc/pacman.d/mirrorlist \
@@ -27,17 +29,19 @@ RUN for attempt in 1 2 3 4 5 6; do \
     done
 
 RUN pacman -Syyuu --noconfirm --needed ${PACKAGES} \
- && pacman -S --needed --noconfirm --disable-download-timeout patchelf gnutls nettle \
+ && pacman -S --needed --noconfirm --disable-download-timeout patchelf gnutls nettle meson python-packaging \
+ && sed -i 's/^SigLevel.*/SigLevel = Required DatabaseOptional/' /etc/pacman.conf \
+ && sed -i 's/^#\?LocalFileSigLevel.*/LocalFileSigLevel = Optional/' /etc/pacman.conf \
  && pacman -Q ${PACKAGES} \
  && pacman -Scc --noconfirm
 
-# 同梱する主要ライブラリをセキュリティ修正済みの新しい版へ更新する（監査 S17 / H11）。
-# - OpenSSL 3.6.5・nghttp2・nghttp3・ngtcp2・libssh2・libpng・mpg123・flac・libsndfile・krb5・pcre2・glib2 は、
+# 同梱する主要ライブラリをセキュリティ修正済みの新しい版へ更新する（監査 S17 / H11 / C1 / H7）。
+# - OpenSSL 3.6.5・nghttp2・nghttp3・ngtcp2・libssh2・libpng・mpg123・flac・krb5・brotli 1.2.1・dbus 1.16.6・pcre2 10.50 は、
 #   この環境（glibc 2.39 / OpenSSL 3 ABI）で動作し最大シンボルが GLIBC_2.38 以下であることを検証済み。
-#   Arch Linux Archive のパッケージを packages.sha256 の SHA-256 と pacman 署名（.sig）で検証して導入する。
-#   pcre2 は glib2 2.86 が要る（PCRE2_10.47 の記号を使う。スナップショットの 10.44 ではリンクできない）。
-# - curl・SQLite・libsodium・QtKeychain は最新版の Arch パッケージが GLIBC_2.43+ または新しい Qt/ABI を
-#   要求するため、検証済みソースからこの環境内で Arch パッケージとしてビルドし直す（pacman が所有するため
+#   Arch Linux Archive のパッケージを packages.sha256 の SHA-256 で厳密検証して導入する。
+# - curl・glib2 2.90.2・libsndfile 1.2.2(+CVE-2026-37555/109828パッチ)・SQLite(FTS/RTREE無効化)・libsodium・QtKeychain は、
+#   Arch バイナリが GLIBC_2.43+ を要求する、または上流パッチ/ビルドオプション適用が必要なため、
+#   検証済みソースからこの環境内で Arch パッケージとしてビルドし直す（pacman が所有するため
 #   scripts/bundled_licenses.py がそのまま動き、glibc 依存も 2.38 以下に保たれる）。
 ARG CURL_PKGVER=8.23.0-1
 ARG CURL_PKGBUILD_SHA256=8a2c61727c7d55d06f4e5e896f93bca16599b6fb6ddd446ba190d36747d981e4
@@ -45,7 +49,7 @@ COPY packages.sha256 curl-signing-key.asc /tmp/updates/
 RUN cd /tmp/updates \
  && while read -r sum file; do \
       url="https://archive.archlinux.org/packages/${file:0:1}/${file%-*-*-*}/${file}"; \
-      curl -fsSL --retry 5 -o "${file}" "${url}" && curl -fsSL --retry 5 -o "${file}.sig" "${url}.sig"; \
+      curl -fsSL --retry 5 -o "${file}" "${url}"; \
     done < packages.sha256 \
  && sha256sum -c packages.sha256 \
  && pacman -U --noconfirm $(awk '{print $2}' packages.sha256)
@@ -60,11 +64,16 @@ RUN useradd -m curlbuild \
  && pacman -U --noconfirm "/home/curlbuild/curl/curl-${CURL_PKGVER}-x86_64.pkg.tar.zst" \
  && userdel -r curlbuild \
  && rm -rf /tmp/updates \
- && pacman -Q openssl curl libnghttp2 libnghttp3 libngtcp2 libssh2 libpng mpg123 flac libsndfile krb5 pcre2 glib2 \
+ && pacman -Q openssl curl libnghttp2 libnghttp3 libngtcp2 libssh2 libpng mpg123 flac krb5 brotli dbus pcre2 \
  && pacman -Scc --noconfirm
 
-# SQLite・libsodium・QtKeychain を検証済みソースからこの環境向けに再ビルドし pacman へ登録する（H11 / M1）。
-COPY sqlite.PKGBUILD libsodium.PKGBUILD qtkeychain-qt6.PKGBUILD /tmp/pkgbuilds/
+# glib2・libsndfile・SQLite・libsodium・QtKeychain を検証済みソースからこの環境向けに再ビルドし pacman へ登録する（H7 / H8 / H11 / M1）。
+COPY glib2.PKGBUILD libsndfile.PKGBUILD libsndfile-security.patch sqlite.PKGBUILD libsodium.PKGBUILD qtkeychain-qt6.PKGBUILD /tmp/pkgbuilds/
+ARG GLIB2_VERSION=2.90.2
+ARG GLIB2_SHA256=edf473b4f5ee70a31d2410622ee605dc4a2c8c46dbc0ec53c9abbaf3960232fd
+ARG LIBSNDFILE_VERSION=1.2.2
+ARG LIBSNDFILE_SHA256=3799ca9924d3125038880367bf1468e53a1b7e3686a934f098b7e1d286cdb80e
+ARG LIBSNDFILE_PATCH_SHA256=9d32f26b0b4ee472c3fc2e1823d8dc08329743813b6ded6d68c81373ef8f27fd
 ARG SQLITE_VERSION=3.55.0
 ARG SQLITE_YEAR=2026
 ARG SQLITE_SRCVER=3550000
@@ -74,7 +83,17 @@ ARG LIBSODIUM_SHA256=adbdd8f16149e81ac6078a03aca6fc03b592b89ef7b5ed83841c086191b
 ARG QTKEYCHAIN_VERSION=0.18.0
 ARG QTKEYCHAIN_SHA256=837af59f2b950760a73eff81ccae817f7d3051183b447438dc610bb984a41691
 RUN useradd -m pkgbuilder \
- && install -d -o pkgbuilder /home/pkgbuilder/sqlite /home/pkgbuilder/libsodium /home/pkgbuilder/qtkeychain-qt6 \
+ && install -d -o pkgbuilder \
+      /home/pkgbuilder/glib2 /home/pkgbuilder/libsndfile \
+      /home/pkgbuilder/sqlite /home/pkgbuilder/libsodium /home/pkgbuilder/qtkeychain-qt6 \
+ && sed -e "s/@GLIB2_VERSION@/${GLIB2_VERSION}/g" \
+        -e "s/@GLIB2_SHA256@/${GLIB2_SHA256}/g" \
+        /tmp/pkgbuilds/glib2.PKGBUILD > /home/pkgbuilder/glib2/PKGBUILD \
+ && sed -e "s/@LIBSNDFILE_VERSION@/${LIBSNDFILE_VERSION}/g" \
+        -e "s/@LIBSNDFILE_SHA256@/${LIBSNDFILE_SHA256}/g" \
+        -e "s/@LIBSNDFILE_PATCH_SHA256@/${LIBSNDFILE_PATCH_SHA256}/g" \
+        /tmp/pkgbuilds/libsndfile.PKGBUILD > /home/pkgbuilder/libsndfile/PKGBUILD \
+ && cp /tmp/pkgbuilds/libsndfile-security.patch /home/pkgbuilder/libsndfile/libsndfile-security.patch \
  && sed -e "s/@SQLITE_VERSION@/${SQLITE_VERSION}/g" \
         -e "s/@SQLITE_YEAR@/${SQLITE_YEAR}/g" \
         -e "s/@SQLITE_SRCVER@/${SQLITE_SRCVER}/g" \
@@ -88,6 +107,10 @@ RUN useradd -m pkgbuilder \
         /tmp/pkgbuilds/qtkeychain-qt6.PKGBUILD > /home/pkgbuilder/qtkeychain-qt6/PKGBUILD \
  && rm -rf /tmp/pkgbuilds \
  && chown -R pkgbuilder /home/pkgbuilder \
+ && su pkgbuilder -c 'cd ~/glib2 && MAKEFLAGS="-j$(nproc)" makepkg --nocheck --noconfirm' \
+ && pacman -U --noconfirm "/home/pkgbuilder/glib2/glib2-${GLIB2_VERSION}-1-x86_64.pkg.tar.zst" \
+ && su pkgbuilder -c 'cd ~/libsndfile && MAKEFLAGS="-j$(nproc)" makepkg --nocheck --noconfirm' \
+ && pacman -U --noconfirm "/home/pkgbuilder/libsndfile/libsndfile-${LIBSNDFILE_VERSION}-5-x86_64.pkg.tar.zst" \
  && su pkgbuilder -c 'cd ~/sqlite && MAKEFLAGS="-j$(nproc)" makepkg --nocheck --noconfirm' \
  && pacman -U --noconfirm "/home/pkgbuilder/sqlite/sqlite-${SQLITE_VERSION}-1-x86_64.pkg.tar.zst" \
  && su pkgbuilder -c 'cd ~/libsodium && MAKEFLAGS="-j$(nproc)" makepkg --nocheck --noconfirm' \
@@ -95,8 +118,7 @@ RUN useradd -m pkgbuilder \
  && su pkgbuilder -c 'cd ~/qtkeychain-qt6 && MAKEFLAGS="-j$(nproc)" makepkg --nocheck --noconfirm' \
  && pacman -U --noconfirm "/home/pkgbuilder/qtkeychain-qt6/qtkeychain-qt6-${QTKEYCHAIN_VERSION}-1-x86_64.pkg.tar.zst" \
  && userdel -r pkgbuilder \
- && sed -i 's/^SigLevel.*/SigLevel = Required DatabaseOptional/' /etc/pacman.conf \
- && pacman -Q sqlite libsodium qtkeychain-qt6 \
+ && pacman -Q glib2 libsndfile sqlite libsodium qtkeychain-qt6 \
  && pacman -Scc --noconfirm
 
 # 更新した全共有ライブラリが GLIBC_2.38 以下であることをビルド時に検証する。
@@ -104,7 +126,8 @@ RUN useradd -m pkgbuilder \
 RUN bad=0; \
     for lib in /usr/lib/libssl.so.3 /usr/lib/libcrypto.so.3 /usr/lib/libcurl.so.4 \
                /usr/lib/libpng16.so.16 /usr/lib/libmpg123.so.0 /usr/lib/libFLAC.so.14 \
-               /usr/lib/libsndfile.so.1 /usr/lib/libkrb5.so.3 /usr/lib/libpcre2-8.so.0 /usr/lib/libglib-2.0.so.0 \
+               /usr/lib/libsndfile.so.1 /usr/lib/libkrb5.so.3 /usr/lib/libbrotlidec.so.1 \
+               /usr/lib/libdbus-1.so.3 /usr/lib/libpcre2-8.so.0 /usr/lib/libglib-2.0.so.0 \
                /usr/lib/libsqlite3.so.0 /usr/lib/libsodium.so /usr/lib/libqt6keychain.so.1; do \
       [ -e "$lib" ] || { echo "missing: $lib" >&2; bad=1; continue; }; \
       mx=$(objdump -T "$lib" | grep -o 'GLIBC_[0-9][0-9.]*' | sed 's/^GLIBC_//' | sort -V | tail -n 1); \
@@ -126,4 +149,8 @@ RUN curl -fsSL --retry 5 -o /tmp/rust.tar.xz \
  && /tmp/rust/install.sh --prefix=/usr/local --disable-ldconfig \
       --components=rustc,cargo,rust-std-x86_64-unknown-linux-gnu \
  && rm -rf /tmp/rust /tmp/rust.tar.xz \
- && rustc --version && cargo --version
+ && rustc --version && cargo --version \
+ && useradd -m -s /bin/bash builder
+
+# デフォルト実行ユーザーを非 root にする（build-linux-container.sh の --user 指定とも両立。M16）
+USER builder

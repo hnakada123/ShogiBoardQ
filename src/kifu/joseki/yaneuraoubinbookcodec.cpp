@@ -12,7 +12,6 @@
 #include <QByteArray>
 #include <QCoreApplication>
 #include <QFile>
-#include <QScopeGuard>
 #include <QSet>
 
 #include <algorithm>
@@ -149,7 +148,7 @@ bool collectYbbRecords(const JosekiBook &book, const CancelFlag &cancel,
     return true;
 }
 
-bool loadYbbRecord(QFile &file, const uchar *mappedBase, const YbbHeader &header, const QString &filePath,
+bool loadYbbRecord(QFile &file, const YbbHeader &header, const QString &filePath,
                    const unsigned char *rec,
                    bool &hasPrevious, YaneuraouPacked::PackedSfen &previousPacked, std::uint64_t &totalMoves,
                    std::uint64_t &rawMovesRead, QByteArray &movesBuffer, QByteArray &sfenKey,
@@ -191,18 +190,13 @@ bool loadYbbRecord(QFile &file, const uchar *mappedBase, const YbbHeader &header
     if (moveCount == 0) return true;
 
     const qint64 movesPos = static_cast<qint64>(header.movesBase + movesOffset);
-    const char *movesData = nullptr;
-    if (mappedBase) {
-        movesData = reinterpret_cast<const char *>(mappedBase + movesPos);
-    } else {
-        movesBuffer.resize(static_cast<qsizetype>(movesBytes));
-        if (!JosekiRegularFile::readExactAt(file, movesPos, movesBuffer.data(), static_cast<qint64>(movesBytes))) {
-            errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-                "バイナリ定跡ファイルの読み込み中にエラーが発生しました。\nファイル: %1")).arg(filePath);
-            return false;
-        }
-        movesData = movesBuffer.constData();
+    movesBuffer.resize(static_cast<qsizetype>(movesBytes));
+    if (!JosekiRegularFile::readExactAt(file, movesPos, movesBuffer.data(), static_cast<qint64>(movesBytes))) {
+        errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
+            "バイナリ定跡ファイルの読み込み中にエラーが発生しました。\nファイル: %1")).arg(filePath);
+        return false;
     }
+    const char *movesData = movesBuffer.constData();
     if (!decodeYbbMoveBlock(movesData, moveCount, header.hasDepth, true, decoded)) {
         errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
             "バイナリ定跡ファイルの指し手データが破損しています。\nファイル: %1")).arg(filePath);
@@ -295,12 +289,6 @@ JosekiLoadResult YaneuraouBinBookCodec::load(const QString &filePath, const Canc
     std::vector<DecodedYbbMove> decoded;
     QSet<quint32> seenMoveCodes;
 
-    // 可能ならファイル全体を mmap して毎局面の seek + read syscall を省く
-    uchar *mappedBase = fileSizeSigned > 0 ? file.map(0, fileSizeSigned) : nullptr;
-    const auto unmapGuard = qScopeGuard([&]() {
-        if (mappedBase) file.unmap(mappedBase);
-    });
-
     std::uint64_t recordIndex = 0;
     while (recordIndex < header.recordCount) {
         if (isCanceled(cancel)) {
@@ -312,19 +300,15 @@ JosekiLoadResult YaneuraouBinBookCodec::load(const QString &filePath, const Canc
         const std::uint64_t batchCount = std::min(kIndexChunkRecords, header.recordCount - recordIndex);
         const std::uint64_t chunkBytes = batchCount * kYbbIndexRecordSize;
         const qint64 indexPos = static_cast<qint64>(kYbbHeaderSize + recordIndex * kYbbIndexRecordSize);
-        const unsigned char *chunkPtr = nullptr;
-        if (mappedBase) {
-            chunkPtr = mappedBase + indexPos;
-        } else {
-            indexChunk.resize(static_cast<qsizetype>(chunkBytes));
-            if (!JosekiRegularFile::readExactAt(file, indexPos, indexChunk.data(), static_cast<qint64>(chunkBytes))) {
-                result.book.clear();
-                result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-                    "バイナリ定跡ファイルの読み込み中にエラーが発生しました。\nファイル: %1")).arg(filePath);
-                return result;
-            }
-            chunkPtr = reinterpret_cast<const unsigned char *>(indexChunk.constData());
+        // 読込中の外部ファイル切詰めによる SIGBUS を避けるため mmap を使わずチャンク read で読む（L4）
+        indexChunk.resize(static_cast<qsizetype>(chunkBytes));
+        if (!JosekiRegularFile::readExactAt(file, indexPos, indexChunk.data(), static_cast<qint64>(chunkBytes))) {
+            result.book.clear();
+            result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
+                "バイナリ定跡ファイルの読み込み中にエラーが発生しました。\nファイル: %1")).arg(filePath);
+            return result;
         }
+        const auto *chunkPtr = reinterpret_cast<const unsigned char *>(indexChunk.constData());
 
         for (std::uint64_t i = 0; i < batchCount; ++i) {
             if ((((recordIndex + i) & 0x3FFu) == 0 || rawMovesRead >= nextCancelCheck) && isCanceled(cancel)) {
@@ -336,7 +320,7 @@ JosekiLoadResult YaneuraouBinBookCodec::load(const QString &filePath, const Canc
                 nextCancelCheck = rawMovesRead + kCancelRawMoveInterval;
             }
             const auto *rec = chunkPtr + static_cast<qsizetype>(i * kYbbIndexRecordSize);
-            if (!loadYbbRecord(file, mappedBase, header, filePath, rec, hasPrevious, previousPacked, totalMoves,
+            if (!loadYbbRecord(file, header, filePath, rec, hasPrevious, previousPacked, totalMoves,
                                rawMovesRead, movesBuffer, sfenKey, decoded, seenMoveCodes, builder,
                                result.errorMessage)) {
                 result.book.clear();

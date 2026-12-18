@@ -711,11 +711,17 @@ UsiEffects UsiProtocolMachine::onLineReceived(const QString& line, qint64 nowMs)
         return effects;
     }
 
-    // id name / id author / option はハンドシェイク中のみ記録する
+    // id name / id author / option はハンドシェイク中のみ記録する（上限付き・M14）
     if (std::holds_alternative<UsiStateHandshaking>(m_state)) {
+        constexpr qsizetype kMaxReportedOptions = 1024;
+        constexpr qsizetype kMaxOptionLineChars = 4096;
+        constexpr qsizetype kMaxIdChars = 256;
         if (head == u"option") {
+            if (m_reportedOptionEntries.size() >= kMaxReportedOptions) {
+                return effects;
+            }
             const QString trimmed = line.trimmed();
-            if (trimmed.startsWith(QLatin1String("option "))) {
+            if (trimmed.startsWith(QLatin1String("option ")) && trimmed.size() <= kMaxOptionLineChars) {
                 m_reportedOptionLines.append(trimmed);
                 QString parseError;
                 std::optional<EngineOption> option = UsiLineParser::parseOption(line, &parseError);
@@ -729,9 +735,9 @@ UsiEffects UsiProtocolMachine::onLineReceived(const QString& line, qint64 nowMs)
         }
         if (head == u"id") {
             if (const auto name = UsiLineParser::parseIdName(line)) {
-                m_reportedEngineName = *name;
+                m_reportedEngineName = name->left(kMaxIdChars);
             } else if (const auto author = UsiLineParser::parseIdAuthor(line)) {
-                m_reportedEngineAuthor = *author;
+                m_reportedEngineAuthor = author->left(kMaxIdChars);
             }
         }
     }

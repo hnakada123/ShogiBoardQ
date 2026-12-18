@@ -1883,6 +1883,61 @@ private slots:
         QCOMPARE(white.match->phase(), Match::Phase::Finished);
         QCOMPARE(white.match->settlement(), Settlement::SignatureMissing);
     }
+
+    /// M9: 引き分け申し出後に時間切れ提案へ切り替えたら、残存申し出枠は解除され相手からの引き分け返答を拒否する
+    void timeoutProposalClearsPriorDrawOfferSlot()
+    {
+        LoneMatch lone(true); // 自分が先手
+        lone.match->begin();
+        const GameState state0 = GameRules::initialState(lone.gameId, lone.terms);
+        lone.accept(state0);
+        lone.control(ControlKind::Ready, ControlBody::ready(state0.hash()));
+        QCOMPARE(lone.match->phase(), Match::Phase::Playing);
+        (void)lone.match->takeOutgoing();
+
+        // 先手が初手を指し、後手が承認する（後手番になる）
+        lone.clockMs += 1000;
+        QCOMPARE(lone.match->playMove(UsiMove::fromString(u"7g7f")), Match::MoveError::None);
+        const std::vector<Frame> moveFrames = lone.match->takeOutgoing();
+        QVERIFY(!moveFrames.empty());
+        const auto proposed = StateProposePayload::fromCbor(moveFrames.front().payload);
+        QVERIFY(proposed.has_value());
+        lone.accept(proposed->state);
+        QVERIFY(!lone.match->isMyTurn());
+
+        // 後手番の間に先手が引き分けを申し出る
+        QCOMPARE(lone.match->offer(Cause::AgreedDraw), Match::OfferResult::Sent);
+        (void)lone.match->takeOutgoing();
+
+        // 後手が時間切れになるまで時計を進め、先手側が Timeout を提案する
+        lone.clockMs += static_cast<qint64>(lone.terms.mainMs + lone.terms.byoyomiMs) + 60'000;
+        lone.match->tick();
+        const std::vector<Frame> timeoutFrames = lone.match->takeOutgoing();
+        bool proposedTimeout = false;
+        for (const Frame& f : timeoutFrames) {
+            if (f.type != FrameType::Control) continue;
+            const auto ctrl = ControlPayload::fromCbor(f.payload);
+            if (ctrl && ctrl->control.kind == ControlKind::ResultPropose) {
+                if (const auto* fr = std::get_if<FinalResult>(&ctrl->parsedBody); fr && fr->cause == Cause::Timeout) {
+                    proposedTimeout = true;
+                }
+            }
+        }
+        QVERIFY(proposedTimeout);
+        QVERIFY(!lone.match->offerAwaitingAnswer().has_value());
+
+        // 時間切れとなった後手が過去の引き分け申し出に合わせて AgreedDraw を返送しても自動合意・署名されない
+        const FinalResult drawResult = lone.resultFor(Outcome::Draw, Cause::AgreedDraw);
+        lone.control(ControlKind::ResultPropose, drawResult.toCbor());
+        QVERIFY(!lone.match->agreedResult().has_value());
+        QCOMPARE(lone.match->phase(), Match::Phase::Playing);
+        for (const Frame& f : lone.match->takeOutgoing()) {
+            QVERIFY(f.type != FrameType::ResultSignature);
+        }
+        QVERIFY(lone.match->hasPendingOffer());
+        lone.match->answerOffer(false);
+        QVERIFY(lone.declinedWithoutSigning());
+    }
 };
 
 QTEST_GUILESS_MAIN(TestP2pMatch)

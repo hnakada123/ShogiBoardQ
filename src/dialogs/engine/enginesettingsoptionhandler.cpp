@@ -85,7 +85,8 @@ bool EngineSettingsOptionHandler::isPathOption(const EngineOption& option)
         || option.name.contains(QLatin1String("Dir"), Qt::CaseInsensitive)
         || option.name.contains(QLatin1String("File"), Qt::CaseInsensitive)
         || option.name.contains(QLatin1String("Log"), Qt::CaseInsensitive)
-        || option.name.contains(QLatin1String("Path"), Qt::CaseInsensitive);
+        || option.name.contains(QLatin1String("Path"), Qt::CaseInsensitive)
+        || option.name.contains(QLatin1String("Weight"), Qt::CaseInsensitive);
 }
 
 // 選択したエンジンの保存したオプションを読み込む。

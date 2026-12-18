@@ -77,3 +77,17 @@ fn sandbox_self_test_denies_forbidden_operations() {
     #[cfg(target_os = "macos")]
     assert_eq!(v["results"]["main_bundle"], "allowed", "{v}");
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn no_netlink_flag_denies_netlink_route() {
+    let output = Command::new(BIN)
+        .arg("--no-netlink")
+        .env_clear()
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(0));
+    let v: Value = serde_json::from_slice(&output.stdout).expect("json");
+    assert_eq!(v["applied"], true);
+    assert_eq!(v["results"]["netlink_route"], "denied", "{v}");
+}

@@ -16,15 +16,11 @@ sha256sums=('@SQLITE_SHA256@')
 
 build() {
   cd "${srcdir}/sqlite-autoconf-@SQLITE_SRCVER@"
+  # 未使用の FTS3/FTS4/FTS5/FTS3_TOKENIZER/RTREE は無効化して攻撃面を削減する（セキュリティ監査 H8）
   CPPFLAGS="${CPPFLAGS} \
     -DSQLITE_ENABLE_COLUMN_METADATA=1 \
     -DSQLITE_ENABLE_UNLOCK_NOTIFY \
     -DSQLITE_ENABLE_DBSTAT_VTAB=1 \
-    -DSQLITE_ENABLE_FTS3 \
-    -DSQLITE_ENABLE_FTS3_TOKENIZER=1 \
-    -DSQLITE_ENABLE_FTS4 \
-    -DSQLITE_ENABLE_FTS5 \
-    -DSQLITE_ENABLE_RTREE \
     -DSQLITE_SECURE_DELETE" \
   ./configure --prefix=/usr --disable-static
   make

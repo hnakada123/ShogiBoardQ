@@ -295,7 +295,7 @@ bool KifuFileController::writeToPath(const QString& filePath, QWidget* dialogPar
 void KifuFileController::autoSaveKifu(const QString& saveDir, const QString& extension)
 {
     qCDebug(lcApp) << "autoSaveKifu: dir=" << saveDir << "extension=" << extension;
-    if (saveDir.isEmpty() || QFileInfo(saveDir).isSymLink() || !QDir().mkpath(saveDir)) {
+    if (!PrivateFileIO::ensureSafeDirectory(saveDir)) {
         emit statusMessage(tr("棋譜の自動保存先を作成できません: %1").arg(saveDir), 5000);
         return;
     }

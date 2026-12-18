@@ -13,6 +13,8 @@ authors = [{ name = "ShogiBoardQ contributors" }]
 dependencies = [
     "mcp>=2.2.0,<3",  # 2.2+ は DNS rebinding・セキュリティ修正済みかつ 2026-07-28 / 2024-11-05〜2025-11-25 対応
     "jsonschema>=4,<5",  # ツールの引数を inputSchema で検査する（mcp の lowlevel Server は検査しない）
+    "starlette>=1.0.1,<2",  # Streamable HTTP で直接 import（CVE 修正済み 1.x 系列）
+    "uvicorn>=0.34,<1",  # Streamable HTTP サーバ本体
 ]
 
 [project.optional-dependencies]

@@ -79,8 +79,8 @@ if [ -n "${EXPECTED_COMMIT:-}" ]; then
     echo "チェックアウトしたコミットが期待値と一致しません: got=$actual_commit expected=$EXPECTED_COMMIT" >&2
     exit 1
   fi
-elif [ "${REQUIRE_COMMIT:-0}" = "1" ]; then
-  echo "REQUIRE_COMMIT=1 のときは EXPECTED_COMMIT の指定が必要です" >&2
+elif [ "${SHOGIBOARDQ_ALLOW_UNPINNED:-0}" != "1" ]; then
+  echo "タグ差し替え対策のため EXPECTED_COMMIT（40桁 SHA-1）の指定が既定で必須です（明示的に省略する場合は SHOGIBOARDQ_ALLOW_UNPINNED=1 を設定してください）" >&2
   exit 1
 fi
 if git -C "$srcdir" submodule status | grep -q '^[+-U]'; then

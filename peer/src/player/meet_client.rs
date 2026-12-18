@@ -9,6 +9,7 @@ use libp2p::{PeerId, Stream, StreamProtocol};
 use sbq_protocol::meet::{Request, Response, MAX_MESSAGE_BYTES, MEET_PROTOCOL};
 use tokio::sync::Semaphore;
 
+use crate::stream;
 use crate::wire;
 
 /// 要求1つを終えるまでの時間（頼む側）
@@ -24,7 +25,7 @@ async fn write_message(stream: &mut Stream, body: &[u8]) -> Option<()> {
     wire::write(stream, body).await.ok()
 }
 
-async fn exchange_encoded(control: &mut libp2p_stream::Control, node: PeerId, body: &[u8]) -> Option<Response> {
+async fn exchange_encoded(control: &mut stream::Control, node: PeerId, body: &[u8]) -> Option<Response> {
     tokio::time::timeout(EXCHANGE_TIMEOUT, async {
         let mut stream = control
             .open_stream(node, StreamProtocol::new(MEET_PROTOCOL))
@@ -43,7 +44,7 @@ async fn exchange_encoded(control: &mut libp2p_stream::Control, node: PeerId, bo
 /// 要求を協力ノードへ並列ファンアウトで送る（同時実行数制限＋全体 5 秒上限）。
 /// 応答を返した協力ノードごとに `on_response` を呼び、真を返したら残りを即座に中断する
 pub async fn ask_nodes(
-    control: &mut libp2p_stream::Control,
+    control: &mut stream::Control,
     nodes: &[PeerId],
     request: &Request,
     mut on_response: impl FnMut(Response) -> bool,

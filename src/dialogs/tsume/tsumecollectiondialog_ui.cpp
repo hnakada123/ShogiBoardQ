@@ -3,6 +3,7 @@
 
 #include "tsumecollectiondialog.h"
 
+#include "automationmeta.h"
 #include "dialogfontscale.h"
 #include "flowlayout.h"
 #include "paginationbar.h"
@@ -32,6 +33,7 @@ void TsumeCollectionDialog::buildTopBar(QVBoxLayout* layout)
     auto* fileRow = new QHBoxLayout;
     auto* open = new QPushButton(tr("局面集を開く…"), this);
     open->setObjectName(QStringLiteral("tsumeOpenFile"));
+    AutomationMeta::setAccess(open, AutomationMeta::Access::Forbidden);
     connect(open, &QPushButton::clicked, this, &TsumeCollectionDialog::openFile);
     m_fileLabel = new QLabel(tr("局面集を選択してください。"), this);
     m_fileLabel->setTextFormat(Qt::PlainText);

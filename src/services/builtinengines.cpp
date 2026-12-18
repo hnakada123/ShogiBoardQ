@@ -4,6 +4,7 @@
 #include "builtinengines.h"
 
 #include "executabledirectory.h"
+#include "privatefileio.h"
 
 #include <QDir>
 #include <QFile>
@@ -37,6 +38,7 @@ bool isTrustedExecutableIn(const QString& candidate, const QString& canonicalBas
     if (candidate.isEmpty() || candidate.contains(QChar(u'\0'))) return false;
     const QFileInfo info(candidate);
     if (info.isSymLink() || !info.exists() || !info.isFile() || !info.isExecutable()) return false;
+    if (!PrivateFileIO::isNonSymlinkRegularOrAbsent(candidate)) return false;
     const QString canonical = info.canonicalFilePath();
     if (canonical.isEmpty() || canonicalBase.isEmpty()) return false;
     const QString prefix = canonicalBase.endsWith(QLatin1Char('/'))
@@ -49,10 +51,19 @@ bool isTrustedExecutableIn(const QString& candidate, const QString& canonicalBas
         || !S_ISREG(fileSt.st_mode) || !hasTrustedOwnershipAndMode(fileSt)) {
         return false;
     }
-    struct stat dirSt {};
-    if (::stat(QFile::encodeName(info.absolutePath()).constData(), &dirSt) != 0
-        || !S_ISDIR(dirSt.st_mode) || !hasTrustedOwnershipAndMode(dirSt)) {
-        return false;
+    // 候補ファイルから canonicalBase までの全親ディレクトリを lstat で辿り symlink と書込権限を検証する（L7）
+    const QString cleanBase = QDir::cleanPath(canonicalBase);
+    QString dirPath = QDir::cleanPath(info.absolutePath());
+    for (int depth = 0; depth < 32 && !dirPath.isEmpty(); ++depth) {
+        struct stat dirSt {};
+        if (::lstat(QFile::encodeName(dirPath).constData(), &dirSt) != 0
+            || !S_ISDIR(dirSt.st_mode) || !hasTrustedOwnershipAndMode(dirSt)) {
+            return false;
+        }
+        if (dirPath == cleanBase) break;
+        const QString parent = QFileInfo(dirPath).path();
+        if (parent == dirPath) break;
+        dirPath = parent;
     }
 #endif
     return true;
@@ -84,11 +95,23 @@ EngineOption makeString(const char* name, const QString& defaultValue)
             defaultValue, {}, {}, defaultValue, {}};
 }
 
+EngineOption makeFilename(const char* name, const QString& defaultValue)
+{
+    return {QString::fromLatin1(name), QString::fromLatin1(EngineOption::kTypeFilename),
+            defaultValue, {}, {}, defaultValue, {}};
+}
+
 EngineOption makeCombo(const char* name, const char* defaultValue, const QStringList& values)
 {
     const QString def = QString::fromLatin1(defaultValue);
     return {QString::fromLatin1(name), QString::fromLatin1(EngineOption::kTypeCombo),
             def, {}, {}, def, values};
+}
+
+bool isRegularNonSymlinkFile(const QString& path)
+{
+    const QFileInfo fi(path);
+    return !fi.isSymLink() && fi.exists() && fi.isFile() && PrivateFileIO::isNonSymlinkRegularOrAbsent(path);
 }
 
 } // namespace
@@ -139,12 +162,16 @@ QString shidareDefaultBookDir(const QString& executablePath)
 {
     if (!executablePath.isEmpty()) {
         const QDir exeDir(QFileInfo(executablePath).absolutePath());
-        if (QFileInfo::exists(exeDir.filePath(QStringLiteral("book/shidare_book.db")))) {
+        if (PrivateFileIO::isSafeExistingDirectory(exeDir.filePath(QStringLiteral("book")))
+            && isRegularNonSymlinkFile(exeDir.filePath(QStringLiteral("book/shidare_book.db")))) {
             return QStringLiteral("book");
         }
-        if (QFileInfo::exists(exeDir.filePath(QStringLiteral("../Resources/Shidare/book/shidare_book.db")))) {
+#ifdef Q_OS_MACOS
+        if (PrivateFileIO::isSafeExistingDirectory(exeDir.filePath(QStringLiteral("../Resources/Shidare/book")))
+            && isRegularNonSymlinkFile(exeDir.filePath(QStringLiteral("../Resources/Shidare/book/shidare_book.db")))) {
             return QStringLiteral("../Resources/Shidare/book");
         }
+#endif
     }
     return QStringLiteral("book");
 }
@@ -153,14 +180,14 @@ QString shidareDefaultEvalFile(const QString& executablePath)
 {
     if (!executablePath.isEmpty()) {
         const QDir exeDir(QFileInfo(executablePath).absolutePath());
-        const QFileInfo direct(exeDir.filePath(QStringLiteral("eval/shidare.nnue")));
-        if (direct.exists() && direct.isFile()) {
+        if (isRegularNonSymlinkFile(exeDir.filePath(QStringLiteral("eval/shidare.nnue")))) {
             return QStringLiteral("eval/shidare.nnue");
         }
-        const QFileInfo macRes(exeDir.filePath(QStringLiteral("../Resources/Shidare/eval/shidare.nnue")));
-        if (macRes.exists() && macRes.isFile()) {
+#ifdef Q_OS_MACOS
+        if (isRegularNonSymlinkFile(exeDir.filePath(QStringLiteral("../Resources/Shidare/eval/shidare.nnue")))) {
             return QStringLiteral("../Resources/Shidare/eval/shidare.nnue");
         }
+#endif
     }
     return QStringLiteral("<empty>");
 }
@@ -226,7 +253,7 @@ QList<EngineOption> defaultOptions(const QString& engineName, const QString& exe
         makeSpin("USI_Strength", "1", "-15", "6"),
         makeCheck("USI_AnalyseMode", false),
         makeString("EvalFile", evalFile),
-        makeString("EvalWeights", QStringLiteral("<empty>")),
+        makeFilename("EvalWeights", QStringLiteral("<empty>")),
         makeSpin("Threads", "1", "1", "128"),
         makeSpin("Hash", "16", "1", "65536"),
         makeSpin("USI_Hash", "16", "1", "65536"),

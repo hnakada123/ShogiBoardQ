@@ -121,7 +121,7 @@ async fn confirmed(stream: &mut Stream, expected: &[u8; 32]) -> bool {
 
 /// 対局ストリームを開き、招待のトークンを送る（write_frame にも deadline タイムアウトを掛ける）
 async fn open_task(
-    mut control: libp2p_stream::Control,
+    mut control: crate::stream::Control,
     internal: mpsc::Sender<Internal>,
     conn: u64,
     release: Release,
@@ -194,9 +194,9 @@ impl PlayerRuntime {
         }
         self.net.addr_book.remember(peer, &addrs, self.lobby.game_peer);
         if !connected {
+            // identify キャッシュ等から未検証アドレスが混入する経路を防ぐため extend_addresses_through_behaviour を使わない（M8）
             let opts = libp2p::swarm::dial_opts::DialOpts::peer_id(peer)
                 .addresses(addrs)
-                .extend_addresses_through_behaviour()
                 .build();
             if let Err(e) = self.swarm.dial(opts) {
                 if !matches!(e, DialError::DialPeerConditionFalse(_)) {
@@ -406,7 +406,7 @@ impl PlayerRuntime {
 
 /// 届いた対局ストリームの最初のフレームを読み、主ループの着信専用チャンネルへ渡す
 pub(super) async fn accept_task(
-    mut incoming: libp2p_stream::IncomingStreams,
+    mut incoming: crate::stream::IncomingStreams,
     inbound: mpsc::Sender<InboundStream>,
     gate: Arc<AcceptGate>,
 ) {

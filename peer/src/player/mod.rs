@@ -97,7 +97,7 @@ struct RuntimeChannels {
 /// IPC 出力・制御・内部通知チャンネル束
 struct IpcHandles {
     out: Out,
-    control: libp2p_stream::Control,
+    control: crate::stream::Control,
     conn_events: mpsc::Sender<ConnEvent>,
     internal: mpsc::Sender<Internal>,
     last_status: Option<ipc::NetworkStatus>,
@@ -306,7 +306,7 @@ struct BuiltRuntime {
     core: PeerCore,
     swarm: Swarm<PlayerBehaviour>,
     role: Role,
-    control: libp2p_stream::Control,
+    control: crate::stream::Control,
     conn_events: mpsc::Sender<ConnEvent>,
     internal: mpsc::Sender<Internal>,
     accept_gate: Arc<streams::AcceptGate>,

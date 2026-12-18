@@ -41,11 +41,20 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         env:
           INPUT_TAG: ${{ inputs.tag }}
+          IS_PUBLISH: ${{ inputs.publish == true }}
         run: |
           set -euo pipefail
-          if [[ ! "$INPUT_TAG" =~ ^[0-9A-Za-z][0-9A-Za-z._-]*$ ]]; then
-            echo "::error::Invalid tag or ref format: $INPUT_TAG"
-            exit 1
+          # L12: 公開時はリリースタグ形式（vX.Y.Z または YYYY.MM.DD[.N]）のみ許可し、main 等のブランチ誤公開を防止
+          if [[ "${IS_PUBLISH}" == "true" ]]; then
+            if [[ ! "$INPUT_TAG" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?(-[0-9A-Za-z._-]+)?$ ]]; then
+              echo "::error::Invalid release tag format for publish=true: $INPUT_TAG"
+              exit 1
+            fi
+          else
+            if [[ ! "$INPUT_TAG" =~ ^(main|v?[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?(-[0-9A-Za-z._-]+)?)$ ]]; then
+              echo "::error::Invalid tag or ref format: $INPUT_TAG"
+              exit 1
+            fi
           fi
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -278,7 +287,7 @@ jobs:
           security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
           security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
           security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-          security import "$CERT_PATH" -P "${MACOS_CERT_PASSWORD}" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "${MACOS_CERT_PASSWORD}" -T /usr/bin/codesign -T /usr/bin/security -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
           security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
           security list-keychains -d user -s "$KEYCHAIN_PATH"
           echo "enabled=true" >> "$GITHUB_OUTPUT"
@@ -503,8 +512,9 @@ jobs:
           fi
           unzip -q release-assets/ShogiBoardQ-macos.zip -d unpacked/macos-zip
           dmg="$(find unpacked/macos-zip -type f -name '*.dmg' | head -1)"
-          if [[ -n "$dmg" ]] && command -v 7z >/dev/null 2>&1; then
-            7z x -y -o"unpacked/macos-dmg" "$dmg" >/dev/null || true
+          if [[ -n "$dmg" ]]; then
+            command -v 7z >/dev/null 2>&1 || { echo "::error::7z is required to inspect macOS DMG for SBOM"; exit 1; }
+            7z x -y -o"unpacked/macos-dmg" "$dmg" >/dev/null
           fi
           ./syft dir:unpacked -o spdx-json > SBOM-artifacts.spdx.json
 
@@ -514,9 +524,10 @@ jobs:
             find . -maxdepth 1 -type f ! -name SHA256SUMS.txt -printf '%f\0' | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
           )
 
-          # 4. ソース SBOM と展開済みアーティファクト SBOM の双方を Grype で検査
-          ./grype sbom:SBOM-source.spdx.json --only-fixed --fail-on high -o json --file grype-source-report.json
-          ./grype sbom:SBOM-artifacts.spdx.json --only-fixed --fail-on high -o json --file grype-artifacts-report.json
+          # 4. ソース SBOM と展開済みアーティファクト SBOM の双方を Grype で検査（.grype.yaml VEX + 未修正可視化）
+          ./grype -c .grype.yaml sbom:SBOM-source.spdx.json --only-fixed --fail-on high -o json --file grype-source-report.json
+          ./grype -c .grype.yaml sbom:SBOM-artifacts.spdx.json --only-fixed --fail-on high -o json --file grype-artifacts-report.json
+          ./grype -c .grype.yaml sbom:SBOM-artifacts.spdx.json -o json --file grype-artifacts-unfixed-report.json || true
 
       - name: Retain verification reports in CI
         if: always()
@@ -530,6 +541,7 @@ jobs:
             SBOM-artifacts.spdx.json
             grype-source-report.json
             grype-artifacts-report.json
+            grype-artifacts-unfixed-report.json
           retention-days: 90
 
   publish-release:
@@ -562,11 +574,14 @@ jobs:
         run: |
           set -euo pipefail
           TAG="${PINNED_TAG}"
-          if [[ ! "$TAG" =~ ^[0-9A-Za-z][0-9A-Za-z._-]*$ ]]; then
+          if [[ ! "$TAG" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?(-[0-9A-Za-z._-]+)?$ ]]; then
             echo "::error::Invalid release tag: $TAG"
             exit 1
           fi
           VERSION="${TAG#v}"
+
+          # 公開直前にダウンロード済み成果物と検証済み SHA256SUMS.txt の一致を再確認する（L12）
+          (cd release-assets && sha256sum -c ../verification/SHA256SUMS.txt)
 
           {
             cat <<'EOF'
@@ -596,11 +611,22 @@ jobs:
           if gh release view -- "$TAG" >/dev/null 2>&1; then
             gh release upload --clobber -- "$TAG" "${ASSETS[@]}"
             gh release view --json body --jq .body -- "$TAG" > existing-notes.md
-            if ! grep -Fq '**SHA-256 チェックサム / SHA-256 Checksums:**' existing-notes.md; then
-              printf '\n\n' >> existing-notes.md
-              cat release-notes.md >> existing-notes.md
-              gh release edit --notes-file existing-notes.md -- "$TAG"
-            fi
+            # 既存リリース再公開時は古いチェックサム節を最新の SHA256SUMS.txt で必ず置換更新する（L12）
+            python3 - <<'PY'
+          import pathlib, re
+          existing = pathlib.Path("existing-notes.md").read_text(encoding="utf-8")
+          sums = pathlib.Path("verification/SHA256SUMS.txt").read_text(encoding="utf-8").strip()
+          header = "**SHA-256 チェックサム / SHA-256 Checksums:**"
+          block = f"{header}\n```text\n{sums}\n```"
+          pattern = re.compile(re.escape(header) + r"\s*```text\n.*?```", re.DOTALL)
+          if pattern.search(existing):
+              updated = pattern.sub(lambda _: block, existing, count=1)
+          else:
+              notes = pathlib.Path("release-notes.md").read_text(encoding="utf-8").strip()
+              updated = (existing.rstrip() + "\n\n" + notes + "\n") if existing.strip() else (notes + "\n")
+          pathlib.Path("existing-notes.md").write_text(updated, encoding="utf-8")
+          PY
+            gh release edit --notes-file existing-notes.md -- "$TAG"
           else
             gh release create --title "ShogiBoardQ ${VERSION}" \
               --target "$PINNED_SHA" \

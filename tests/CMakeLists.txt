@@ -523,6 +523,7 @@ add_executable(tst_tsumeshogi_verification
     ${SRC}/common/logcategories.cpp
     ${SRC}/common/errorbus.cpp
     ${SRC}/common/privatefileio.cpp
+    ${SRC}/common/privatefileio_atomic.cpp
     ${SRC}/core/shogiboard.cpp
     ${SRC}/core/shogiposition.cpp
     ${SRC}/core/usiposition.cpp
