@@ -122,13 +122,20 @@ private slots:
     void analysisPvWords()
     {
         KifuAnalysisRow row;
-        row.pv = PvText::play(SfenUtils::hirateSfen(), QStringList{kExternal});
+        row.ply = 0;
+        row.sfen = SfenUtils::hirateSfen();
+        row.pv = PvText::play(row.sfen, QStringList{kExternal});
         KifuAnalysisListModel model;
         model.appendRow(row);
-        QVERIFY(shownText(model.data(model.index(0, KifuAnalysisListModel::PvColumn), Qt::ToolTipRole).toString())
+        // 読み筋の列に出るのは、指す前の局面（直前の行）の読み筋
+        KifuAnalysisRow next;
+        next.ply = 1;
+        next.beforeSfen = row.sfen;
+        model.appendRow(next);
+        QVERIFY(shownText(model.data(model.index(1, KifuAnalysisListModel::PvColumn), Qt::ToolTipRole).toString())
                     .contains(kExternal));
         // 読み上げは文字のまま
-        QVERIFY(model.data(model.index(0, KifuAnalysisListModel::PvColumn), Qt::AccessibleTextRole).toString()
+        QVERIFY(model.data(model.index(1, KifuAnalysisListModel::PvColumn), Qt::AccessibleTextRole).toString()
                     .contains(kExternal));
     }
 

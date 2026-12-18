@@ -165,6 +165,29 @@ QString KifuAnalysisListModel::pvText(int row) const
     return row >= 0 && row < m_rows.size() ? display(m_rows.at(row), PvDisplay) : QString();
 }
 
+int KifuAnalysisListModel::bestLineRow(int row) const
+{
+    if (row <= 0 || row >= m_rows.size()) return -1;
+    const KifuAnalysisRow& r = m_rows.at(row).row;
+    const KifuAnalysisRow& before = m_rows.at(row - 1).row;
+    // 直前の行が、指す前の局面を解析した結果のときだけ（定跡の局面には読み筋が無い）
+    if (before.book || before.pv.isEmpty() || r.beforeSfen.isEmpty() || before.sfen != r.beforeSfen) return -1;
+    return row - 1;
+}
+
+QString KifuAnalysisListModel::bestLine(int row, bool full) const
+{
+    if (row < 0 || row >= m_rows.size()) return QString();
+    if (const int best = bestLineRow(row); best >= 0) return display(m_rows.at(best), PvDisplay, full);
+    // 読み筋が無ければ、定跡の手に定跡の印を出す
+    return m_rows.at(row).row.book ? KifuPresentation::bookLabel() : QString();
+}
+
+QString KifuAnalysisListModel::bestLineText(int row) const
+{
+    return bestLine(row, false);
+}
+
 // 先手から見た評価値の表示（符号付きの3桁区切り。詰みは思考の表と同じ「3手詰」。勝ち負けは形勢の言葉で示す）
 QString KifuAnalysisListModel::evaluationText(const UsiScore& score)
 {
@@ -347,13 +370,13 @@ QVariant KifuAnalysisListModel::data(const QModelIndex &index, int role) const
         switch (column) {
         case MoveColumn: value = display(entry, MoveDisplay, true); break;
         case CandidateColumn: value = display(entry, CandidateDisplay, true); break;
-        case PvColumn: value = display(entry, PvDisplay, true); break;
+        case PvColumn: value = bestLine(index.row(), true); break;
         case QualityColumn: value = verdictCriterion(entry.verdict); break;
         case EvaluationColumn:
             value = r.evaluation.isNone() ? QString()
                                           : tr("%1（%2）").arg(evaluationText(r.evaluation), judgementText(r.evaluation));
             break;
-        case BoardColumn: return tr("この局面からの読み筋を盤面で表示します。");
+        case BoardColumn: return tr("この行の読み筋を盤面で表示します。");
         default: value = data(index, Qt::DisplayRole).toString(); break;
         }
         const QString description = headerData(index.column(), Qt::Horizontal, Qt::ToolTipRole).toString();
@@ -379,11 +402,14 @@ QVariant KifuAnalysisListModel::data(const QModelIndex &index, int role) const
         return r.book ? QString() : evaluationText(r.evaluation);
     case CandidateColumn:
         return entry.matchesCandidate ? tr("指し手と同じ") : display(entry, CandidateDisplay);
-    case BoardColumn:
-        // 読み筋のある行だけボタンを出す（文字はボタンに描かず、盤の印を描く。自動化 API と読み上げの名前）
-        return !r.book && r.pv.isDisplayable() ? tr("盤面") : QString();
+    case BoardColumn: {
+        // 読み筋の列に盤で見られる読み筋のある行だけボタンを出す（文字はボタンに描かず、盤の印を描く。
+        // 自動化 API と読み上げの名前）
+        const int best = bestLineRow(index.row());
+        return best >= 0 && m_rows.at(best).row.pv.isDisplayable() ? tr("盤面") : QString();
+    }
     case PvColumn:
-        return display(entry, PvDisplay);
+        return bestLine(index.row(), false);
     default:
         return QVariant();
     }
@@ -408,7 +434,8 @@ QVariant KifuAnalysisListModel::headerData(int section, Qt::Orientation orientat
         case CandidateColumn:
             return tr("指す前の局面でエンジンが最善とした手。解析範囲の先頭では空欄になります。");
         case BoardColumn: return tr("クリックまたはEnterキーで読み筋を盤面に表示します。");
-        case PvColumn: return tr("この手を指した後の局面からの読み筋です。");
+        case PvColumn:
+            return tr("指す前の局面からの読み筋です。先頭の手がエンジンの最善手で、解析範囲の先頭では空欄になります。");
         default: return QVariant();
         }
     }
@@ -425,7 +452,7 @@ QVariant KifuAnalysisListModel::headerData(int section, Qt::Orientation orientat
         case EvaluationColumn: return tr("形勢（先手から見た評価値）");
         case CandidateColumn: return tr("最善手（指す前）");
         case BoardColumn: return tr("盤面");
-        case PvColumn: return tr("読み筋（指した後）");
+        case PvColumn: return tr("読み筋（指す前）");
         default: return QVariant();
         }
     } else {

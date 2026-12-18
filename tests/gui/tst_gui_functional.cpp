@@ -3721,6 +3721,8 @@ private slots:
             item.evaluationDifference = 25;
             // 開始局面の無い読み筋は、エンジンが送った語のまま表示する
             item.pv = PvText::play(QString(), QStringList{pv});
+            // 読み筋の列には、その手を指す前の局面（直前の行）の読み筋が出る
+            item.beforeSfen = item.sfen = SfenUtils::hirateSfen();
             item.candidateMove = QStringLiteral("▲７六歩(77)");
             model.appendRow(item);
         }
@@ -3730,10 +3732,10 @@ private slots:
         QCOMPARE(table->columnWidth(0), 200);
         QVERIFY(status->text().contains(QStringLiteral("解析完了")));
         // 列は番号で決め打ちせず、モデルの列の enum で指す（列が増えても「盤面」「読み筋」を指す）
-        QVERIFY(table->model()->index(0, KifuAnalysisListModel::PvColumn).data(Qt::ToolTipRole).toString().contains(pv));
+        QVERIFY(table->model()->index(1, KifuAnalysisListModel::PvColumn).data(Qt::ToolTipRole).toString().contains(pv));
         QVERIFY(container->grab().save(QStringLiteral(AUDIT_DIR "/screenshots/analysis-layout.png")));
         QSignalSpy boardRequests(&presenter, &AnalysisResultsPanel::boardRequested);
-        table->setCurrentIndex(table->model()->index(0, KifuAnalysisListModel::BoardColumn));
+        table->setCurrentIndex(table->model()->index(1, KifuAnalysisListModel::BoardColumn));
         table->setFocus();
         QTest::keyClick(table, Qt::Key_Return);
         QCOMPARE(boardRequests.size(), 1);

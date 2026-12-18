@@ -223,6 +223,9 @@ private slots:
         QCOMPARE(best->fullText(), f.model.pvText(1));
         QCOMPARE(actual->fullText(), f.model.moveText(2) + f.model.pvText(2));
         QVERIFY(f.model.pvText(1).startsWith(f.model.candidateText(2)));
+        // 表の読み筋の列も最善の進行（指す前の局面の読み筋）で、先頭が「最善手」の列の手
+        QCOMPARE(viewIndexForSourceRow(panel, 2).siblingAtColumn(KifuAnalysisListModel::PvColumn).data().toString(),
+                 best->fullText());
         QSignalSpy boards(&panel, &AnalysisResultsPanel::boardRequested);
         panel.findChild<QPushButton*>(QStringLiteral("analysisDetailBestBoard"))->click();
         panel.findChild<QPushButton*>(QStringLiteral("analysisDetailActualBoard"))->click();
@@ -240,6 +243,37 @@ private slots:
         // 選択を外すと案内の文に戻る
         panel.selectRow(-1);
         QCOMPARE(detail->row(), -1);
+    }
+
+    /// 表の「盤面」は、行に出している読み筋（その手を指す前の局面＝直前の行の読み筋）を持つ行を知らせる
+    void boardButtonOpensLineShownInRow()
+    {
+        Fixture f;
+        AnalysisResultsPanel panel;
+        panel.setModel(&f.model);
+        panel.resize(1200, 700);
+        panel.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&panel));
+        QSignalSpy boards(&panel, &AnalysisResultsPanel::boardRequested);
+        const auto click = [&panel](int sourceRow) {
+            const QModelIndex index = viewIndexForSourceRow(panel, sourceRow, KifuAnalysisListModel::BoardColumn);
+            panel.view()->scrollTo(index);
+            QTest::mouseClick(panel.view()->viewport(), Qt::LeftButton, Qt::NoModifier,
+                              panel.view()->visualRect(index).center());
+        };
+        click(2);
+        QCOMPARE(boards.count(), 1);
+        QCOMPARE(boards.constFirst().constFirst().toInt(), 1);
+        // 開始局面の行には指す前の局面の読み筋が無いので、開かない
+        click(0);
+        QCOMPARE(boards.count(), 1);
+        // 絞り込みで直前の行が隠れていても、同じ読み筋を開く
+        panel.setFilter(KifuAnalysisFilter::onlyQuality(KifuAnalysisFilter::Side::White,
+                                                        KifuAnalysisRow::MoveQuality::Mistake));
+        QVERIFY(!viewIndexForSourceRow(panel, 1).isValid());
+        click(2);
+        QCOMPARE(boards.count(), 2);
+        QCOMPARE(boards.at(1).constFirst().toInt(), 1);
     }
 
     /// 下段のドックで主画面を高くさせない: 畳んだ説明の最小の高さを数えず、表は見出しと2行あれば足りる

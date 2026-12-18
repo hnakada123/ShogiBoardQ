@@ -452,10 +452,11 @@ void AnalysisResultsPanel::onLayoutChanged()
 
 void AnalysisResultsPanel::onViewBoardRequested(int proxyRow)
 {
-    const int sourceRow = mapToSourceRow(proxyRow);
-    if (sourceRow < 0) return;
-    qCDebug(lcAnalysis).noquote() << "onViewBoardRequested: row=" << sourceRow;
-    Q_EMIT boardRequested(sourceRow);
+    // 表の読み筋は指す前の局面（直前の行）の読み筋。その読み筋を持つ行を知らせる
+    const int pvRow = m_sourceModel ? m_sourceModel->bestLineRow(mapToSourceRow(proxyRow)) : -1;
+    if (pvRow < 0) return;
+    qCDebug(lcAnalysis).noquote() << "onViewBoardRequested: row=" << pvRow;
+    Q_EMIT boardRequested(pvRow);
 }
 
 void AnalysisResultsPanel::onViewRowContextMenu(int proxyRow, QMenu* menu)

@@ -96,9 +96,10 @@ void JosekiRegistrationController::onThinkingRowContextMenu(ShogiEngineThinkingM
 
 void JosekiRegistrationController::onAnalysisRowContextMenu(int row, QMenu* menu)
 {
-    const KifuAnalysisRow* result = m_deps.analysisModel ? m_deps.analysisModel->row(row) : nullptr;
-    if (!result || !menu) return;
-    addRegisterAction(menu, targetOf(*result));
+    if (!m_deps.analysisModel || !m_deps.analysisModel->row(row) || !menu) return;
+    // 行に出している読み筋は、その手を指す前の局面（直前の行）の読み筋。先頭の手は「最善手」の列の手
+    const KifuAnalysisRow* shown = m_deps.analysisModel->row(m_deps.analysisModel->bestLineRow(row));
+    addRegisterAction(menu, shown ? targetOf(*shown) : Target{});
     QAction* all = menu->addAction(tr("結果をまとめて定跡に登録..."));
     all->setObjectName(QStringLiteral("josekiRegisterAnalysis"));
     all->setEnabled(canRegister());

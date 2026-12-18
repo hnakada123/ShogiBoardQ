@@ -72,7 +72,8 @@ signals:
     /// 中止ボタン押下時に発行（→ KifuAnalysisController::stop）
     void stopRequested();
 
-    /// 盤面列クリック時に発行（ソース行番号 → KifuAnalysisController が読み筋の盤を出す）
+    /// 「盤面」列・選んだ手の説明の「盤面で見る」で発行（開く読み筋を持つ行のソース行番号。「盤面」列は
+    /// 読み筋の列と同じく直前の行 → KifuAnalysisController がその行の局面からの読み筋の盤を出す）
     void boardRequested(int row);
 
     /// 行選択時に発行（ソース行番号 → KifuAnalysisController が棋譜をその手へ移す）
@@ -100,7 +101,7 @@ private slots:
     /// レイアウト変更時に再配置を行う
     void onLayoutChanged();
 
-    /// 「盤面」が押された（ビューの行番号をソース行番号に変換して通知）
+    /// 「盤面」が押された（その行の読み筋の列の読み筋を持つ行のソース行番号を通知）
     void onViewBoardRequested(int proxyRow);
 
     /// 行のコンテキストメニュー要求（ビューの行番号をソース行番号に変換して通知）

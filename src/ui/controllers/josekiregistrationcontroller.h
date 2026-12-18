@@ -59,7 +59,8 @@ public:
 
     explicit JosekiRegistrationController(const Deps& deps, QObject* parent = nullptr);
 
-    /// 棋譜解析の結果の1行を登録する読み筋にする（評価値は先手から見た値なので、局面の手番から見た値に直す）
+    /// 棋譜解析の結果の1行（解析した局面と、その局面からの読み筋）を登録する読み筋にする
+    /// （評価値は先手から見た値なので、局面の手番から見た値に直す）
     static Target targetOf(const KifuAnalysisRow& row);
     /// 棋譜解析の結果のうち、手数の範囲と手番に合う局面の読み筋をまとめて登録する
     BatchResult registerAnalysisRows(int fromPly, int toPly, bool black, bool white);
@@ -67,7 +68,8 @@ public:
 public slots:
     /// 思考の表の行の右クリック（ThinkingPanel・ConsiderationPanel::rowContextMenuAboutToShow）
     void onThinkingRowContextMenu(ShogiEngineThinkingModel* model, int row, QMenu* menu);
-    /// 棋譜解析の結果の表の行の右クリック（AnalysisResultsPanel::rowContextMenuAboutToShow）
+    /// 棋譜解析の結果の表の行の右クリック（AnalysisResultsPanel::rowContextMenuAboutToShow）。登録するのは、
+    /// 行に出している読み筋（指す前の局面の読み筋。KifuAnalysisListModel::bestLineRow）の最初の手
     void onAnalysisRowContextMenu(int row, QMenu* menu);
     /// 盤で指した手・対局で指された手（sfen は指す前の局面）。「盤の手を登録」がオンなら、
     /// まだ無い手を予想応手なし・評価値0・深さ0・出現頻度1で登録する（ある手は変えない）

@@ -225,11 +225,11 @@ void KifuAnalysisDetailView::refresh()
     m_actual.line->setFullText(r->ply > 0 && !r->book ? move + pv : pv);
     m_actual.board->setEnabled(!r->book && r->pv.isDisplayable());
 
-    // 最善の進行（指す前の局面の読み筋。直前の行の読み筋で、先頭がエンジンの最善手）
-    const KifuAnalysisRow* before = r->hasComparableCandidate() ? m_model->row(m_row - 1) : nullptr;
-    if (before && before->sfen == r->beforeSfen && !r->matchesCandidate()) m_bestRow = m_row - 1;
-    m_best.frame->setVisible(m_bestRow >= 0);
-    if (m_bestRow >= 0) {
+    // 最善の進行（指す前の局面の読み筋。表の読み筋の列と同じ直前の行の読み筋で、先頭がエンジンの最善手）
+    if (r->hasComparableCandidate() && !r->matchesCandidate()) m_bestRow = m_model->bestLineRow(m_row);
+    const KifuAnalysisRow* before = m_model->row(m_bestRow);
+    m_best.frame->setVisible(before != nullptr);
+    if (before) {
         m_best.title->setText(QStringLiteral("<b>%1</b>").arg(tr("最善の進行").toHtmlEscaped()) + QStringLiteral("&nbsp;&nbsp;")
                               + muted(tr("%1 を指した場合").arg(m_model->candidateText(m_row))));
         m_best.evaluation->setText(before->evaluation.isNone() ? QString() : scoreHtml(before->evaluation));

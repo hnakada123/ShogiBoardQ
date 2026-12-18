@@ -453,9 +453,10 @@ async def test_analysis_results_gui_and_batch_job(coverage_env, tmp_path):
         assert "解析完了" in (await ui.read("analysisStatusLabel"))["text"]
         table = await ui.read("analysisResultsTable")
         assert table["row_count"] == 3
-        # 列は見出しから引く（列が増えても「盤面」のボタンを押す）
+        # 列は見出しから引く（列が増えても「盤面」のボタンを押す）。読み筋の列は、その手を指す前の局面の
+        # 読み筋なので、開始局面の行（0行目）には無く、1手目の行から「盤面」で開ける
         board_column = table["rows"][0].index("盤面")
-        await ui.call("click_table_cell", widget="analysisResultsTable", row=0, column=board_column)
+        await ui.call("click_table_cell", widget="analysisResultsTable", row=1, column=board_column)
         windows = (await ui.call("list_dialogs"))["windows"]
         pv = next(w for w in windows if w["class"] == "PvBoardDialog")
         await ui.close(pv["selector"])

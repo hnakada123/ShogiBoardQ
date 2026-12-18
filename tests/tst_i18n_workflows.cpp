@@ -371,11 +371,14 @@ private slots:
         const auto cell = [&results](int resultRow, int column) { return results.index(resultRow, column).data().toString(); };
         // 手数は表が付ける（棋譜欄と同じ書式）
         QCOMPARE(cell(0, KifuAnalysisListModel::MoveColumn), western ? QStringLiteral("   1 ▲P-7f") : QStringLiteral("   1 ▲７六歩(77)"));
-        QCOMPARE(cell(0, KifuAnalysisListModel::PvColumn), pv);
+        // 読み筋の列に出すのは、その手を指す前の局面（直前の行）の読み筋。先頭の行には出さない
+        QCOMPARE(results.pvText(0), pv);
+        QCOMPARE(cell(0, KifuAnalysisListModel::PvColumn), QString());
         // 行ごとに、その行の値から表記を作る
         result.lastUsiMove = QStringLiteral("2g2f");
         results.appendRow(result);
         QCOMPARE(cell(1, KifuAnalysisListModel::MoveColumn), western ? QStringLiteral("   1 ▲P-2f") : QStringLiteral("   1 ▲７六歩(77)"));
+        QCOMPARE(cell(1, KifuAnalysisListModel::PvColumn), pv);
         result.beforeSfen.clear();
         result.branch = true;
         results.appendRow(result);
@@ -383,7 +386,9 @@ private slots:
                  western ? QStringLiteral("   1 2g2f [+]") : QStringLiteral("   1 ▲７六歩(77)+"));
         result.pv = PvText::play(imported.startSfen(), QStringLiteral("7g7f"));
         results.appendRow(result);
-        QCOMPARE(cell(3, KifuAnalysisListModel::PvColumn), western ? QStringLiteral("▲P-7f") : QStringLiteral("▲７六歩(77)"));
+        result.beforeSfen = imported.startSfen();
+        results.appendRow(result);
+        QCOMPARE(cell(4, KifuAnalysisListModel::PvColumn), western ? QStringLiteral("▲P-7f") : QStringLiteral("▲７六歩(77)"));
         // UIの書体と棋譜の書体を分け、ビュー個別の文字サイズを維持する。
         QFont viewFont = QApplication::font();
         viewFont.setPointSize(19);

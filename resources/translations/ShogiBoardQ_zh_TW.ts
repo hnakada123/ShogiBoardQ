@@ -74,7 +74,7 @@
 <context>
     <name>AnalysisResultsPanel</name>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="130"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="129"/>
         <source>棋譜解析結果</source>
         <translation>棋譜分析結果</translation>
     </message>
@@ -95,93 +95,93 @@
         <translation type="vanished">放大字型大小</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="152"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="151"/>
         <source>解析中止</source>
         <translation>停止分析</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="158"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="157"/>
         <source>判定の基準</source>
         <translation>判定標準</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="160"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="159"/>
         <source>評価値・形勢・損失・判定（緩手・疑問手・悪手）の基準と、一致率・平均損失の意味を表示します</source>
         <translation>顯示評價值、形勢、損失、判定（緩手・疑問手・惡手）的標準，以及一致率和平均損失的含義</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="168"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="167"/>
         <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="526"/>
         <source>解析条件を設定して、棋譜解析を開始してください。</source>
         <translation>請選擇分析設定，開始分析棋譜。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="174"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="173"/>
         <source>解析の進捗</source>
         <translation>分析進度</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="252"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="251"/>
         <source>表示する手</source>
         <translation>顯示著法</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="253"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="252"/>
         <source>すべての手</source>
         <translation>全部著法</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="254"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="253"/>
         <source>判定のついた手</source>
         <translation>有判定的著法</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="255"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="254"/>
         <source>最善手と違う手</source>
         <translation>與最善手不同</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="260"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="259"/>
         <source>手番</source>
         <translation>行棋方</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="261"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="260"/>
         <source>両方</source>
         <translation>雙方</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="262"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="261"/>
         <source>▲先手</source>
         <translation>▲先手</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="263"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="262"/>
         <source>△後手</source>
         <translation>△後手</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="267"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="266"/>
         <source>解析したすべての手を表示します</source>
         <translation>顯示已分析的全部著法</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="268"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="267"/>
         <source>緩手・疑問手・悪手の手だけを表示します</source>
         <translation>只顯示緩手・疑問手・惡手</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="269"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="268"/>
         <source>エンジンの最善手と違う手だけを表示します</source>
         <translation>只顯示與引擎最善手不同的著法</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="291"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="290"/>
         <source>絞り込みを解除して、すべての手を表示します</source>
         <translation>解除篩選，顯示全部著法</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="292"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="291"/>
         <source>絞り込みを解除</source>
         <translation>解除篩選</translation>
     </message>
@@ -8799,13 +8799,13 @@ OKを選択すると保存先が指定できます。</source>
         <translation>主要變化的第二手作為預期應手。已註冊的著法只改寫評價值、深度與預期應手</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="102"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="103"/>
         <source>結果をまとめて定跡に登録...</source>
         <translation>將結果批次註冊到定跡...</translation>
     </message>
     <message>
         <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="43"/>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="118"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="119"/>
         <source>%1 を定跡に登録しました</source>
         <translation>已將 %1 註冊到定跡</translation>
     </message>
@@ -8821,32 +8821,32 @@ OKを選択すると保存先が指定できます。</source>
     </message>
     <message>
         <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="76"/>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="106"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="107"/>
         <source>読み取り専用の定跡には登録できません</source>
         <translation>無法註冊到唯讀的定跡</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="121"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="122"/>
         <source>定跡の %1 の評価値・深さ・予想応手を書き換えました</source>
         <translation>已改寫定跡中 %1 的評價值、深度與預期應手</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="133"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="134"/>
         <source>解析結果の定跡登録</source>
         <translation>將分析結果登錄至定跡</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="168"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="169"/>
         <source>定跡に %1 手を登録し、%2 手を書き換えました（定跡ウィンドウで保存してください）</source>
         <translation>已向定跡註冊 %1 個著法，並改寫了 %2 個著法（請在定跡視窗中儲存）</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="169"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="170"/>
         <source>定跡に %1 手を登録しました（定跡ウィンドウで保存してください）</source>
         <translation>已向定跡註冊 %1 個著法（請在定跡視窗中儲存）</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="171"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="172"/>
         <source>結果をまとめて定跡に登録</source>
         <translation>將結果批次註冊到定跡</translation>
     </message>
@@ -10571,7 +10571,7 @@ OKを選択すると保存先が指定できます。</source>
         <translation>引擎錯誤：%1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="254"/>
+        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="255"/>
         <source>棋譜解析</source>
         <translation>棋譜分析</translation>
     </message>
@@ -11012,16 +11012,15 @@ OKを選択すると保存先が指定できます。</source>
 <context>
     <name>KifuAnalysisListModel</name>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="356"/>
         <source>この局面からの読み筋を盤面で表示します。</source>
-        <translation>在棋盤上顯示此局面的後續變化。</translation>
+        <translation type="vanished">在棋盤上顯示此局面的後續變化。</translation>
     </message>
     <message>
         <source>表示</source>
         <translation type="vanished">顯示</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="396"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="422"/>
         <source>棋譜で実際に指された手。この手を指した後の局面を評価します。</source>
         <translation>對局中實際指下的著法。評價值對應此著法後的局面。</translation>
     </message>
@@ -11039,160 +11038,174 @@ OKを選択すると保存先が指定できます。</source>
         <translation>=== 初始局面 ===</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="194"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="217"/>
         <source>先手勝ち</source>
         <translation>先手勝</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="194"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="217"/>
         <source>後手勝ち</source>
         <translation>後手勝</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="183"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="206"/>
         <source>互角</source>
         <translation>均勢</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="184"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="207"/>
         <source>やや有利</source>
         <translation>稍有利</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="185"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="208"/>
         <source>有利</source>
         <translation>有利</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="186"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="209"/>
         <source>優勢</source>
         <translation>優勢</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="187"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="210"/>
         <source>勝勢</source>
         <translation>勝勢</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="202"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="225"/>
         <source>先手</source>
         <translation>先手</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="202"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="225"/>
         <source>後手</source>
         <translation>後手</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="203"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="226"/>
         <source>%1：%2</source>
         <translation>%1：%2</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="216"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="239"/>
         <source>悪手</source>
         <translation>惡手</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="217"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="240"/>
         <source>疑問手</source>
         <translation>疑問手</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="218"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="241"/>
         <source>緩手</source>
         <translation>緩手</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="219"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="242"/>
         <source>最善手</source>
         <translation>最善手</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="220"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="243"/>
         <source>定跡</source>
         <translation>定跡</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="241"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="264"/>
         <source>損失 %1 点以上、または詰みを逃した・詰まされる局面にした</source>
         <translation>損失 %1 點以上，或錯失將死・走成被將死的局面</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="243"/>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="245"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="266"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="268"/>
         <source>損失 %1〜%2 点</source>
         <translation>損失 %1〜%2 點</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="247"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="270"/>
         <source>エンジンの最善手と同じ手</source>
         <translation>與引擎的最善手相同</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="249"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="272"/>
         <source>定跡の手は判定しません</source>
         <translation>定跡著法不作判定</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="259"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="282"/>
         <source>詰み逃し</source>
         <translation>錯失將死</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="260"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="283"/>
         <source>詰まされる</source>
         <translation>被將死</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="354"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="377"/>
         <source>%1（%2）</source>
         <translation>%1（%2）</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="381"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="379"/>
+        <source>この行の読み筋を盤面で表示します。</source>
+        <translation>在棋盤上顯示此列的主要變化。</translation>
+    </message>
+    <message>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="404"/>
         <source>指し手と同じ</source>
         <translation>與著法相同</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="398"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="424"/>
         <source>指した側から見た損失による判定です。緩手は損失 %1〜%2 点、疑問手は %3〜%4 点、悪手は %5 点以上か、詰みを逃した・詰まされる局面にした手。エンジンの最善手と同じ手は「最善手」、定跡の手は判定しません。</source>
         <translation>根據走這步的一方的損失判定。緩手為損失 %1〜%2 點，疑問手為 %3〜%4 點，惡手為 %5 點以上，或錯失將死・走成被將死的局面。與引擎最善手相同的著法標為「最善手」，定跡著法不作判定。</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="404"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="430"/>
         <source>その手を指した側から見て、指す前より評価値が何点下がったか。大きいほど悪い手です。評価値が上がった手と、エンジンの最善手と同じ手は 0。比べられない手は「-」で表示します。</source>
         <translation>從走這步的一方來看，評價值比著手前下降了多少點。越大越差。評價值上升的著法和與引擎最善手相同的著法為 0。無法比較時顯示「-」。</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="407"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="433"/>
         <source>先手から見た評価値と形勢です。＋は先手、−は後手が有利で、棒は有利な側へ伸びます。</source>
         <translation>以先手為基準的評價值與形勢。正值先手有利，負值後手有利，條形向有利的一方延伸。</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="409"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="435"/>
         <source>指す前の局面でエンジンが最善とした手。解析範囲の先頭では空欄になります。</source>
         <translation>引擎在著手前的局面中認為最好的著法。分析範圍的首個局面留空。</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="424"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="438"/>
+        <source>指す前の局面からの読み筋です。先頭の手がエンジンの最善手で、解析範囲の先頭では空欄になります。</source>
+        <translation>從著手前的局面開始的主要變化。第一手是引擎的最善手，分析範圍的首個局面留空。</translation>
+    </message>
+    <message>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="451"/>
         <source>損失（指した側）</source>
         <translation>損失（走子方）</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="425"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="452"/>
         <source>形勢（先手から見た評価値）</source>
         <translation>形勢（先手視角的評價值）</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="426"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="453"/>
         <source>最善手（指す前）</source>
         <translation>最善手（著手前）</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="428"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="455"/>
+        <source>読み筋（指す前）</source>
+        <translation>主要變化（著手前）</translation>
+    </message>
+    <message>
         <source>読み筋（指した後）</source>
-        <translation>主要變化（著手後）</translation>
+        <translation type="vanished">主要變化（著手後）</translation>
     </message>
     <message>
         <source>損失
@@ -11251,17 +11264,16 @@ OKを選択すると保存先が指定できます。</source>
         <translation type="vanished">依行棋方評價值損失所作的著法判定（?!：緩手 150〜、?：疑問手 300〜、??：惡手 500〜或漏殺）。</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="410"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="436"/>
         <source>クリックまたはEnterキーで読み筋を盤面に表示します。</source>
         <translation>按一下或按 Enter 在棋盤上顯示後續變化。</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="411"/>
         <source>この手を指した後の局面からの読み筋です。</source>
-        <translation>執行此著法後的局面變化。</translation>
+        <translation type="vanished">執行此著法後的局面變化。</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="422"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="449"/>
         <source>指し手</source>
         <translation>著法</translation>
     </message>
@@ -11286,13 +11298,13 @@ OKを選択すると保存先が指定できます。</source>
         <translation type="vanished">評價值變化</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="423"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="450"/>
         <source>判定</source>
         <translation>判定</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="384"/>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="427"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="409"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="454"/>
         <source>盤面</source>
         <translation>棋盤</translation>
     </message>

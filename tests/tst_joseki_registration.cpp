@@ -23,10 +23,13 @@
 
 namespace {
 
-KifuAnalysisRow analysisRow(int ply, const QString &sfen, const QString &usiPv, const UsiScore &blackScore, int depth)
+/// 解析結果の1行（sfen は解析した局面、beforeSfen はそこに至った手を指す前の局面）
+KifuAnalysisRow analysisRow(int ply, const QString &sfen, const QString &usiPv, const UsiScore &blackScore, int depth,
+                            const QString &beforeSfen = {})
 {
     KifuAnalysisRow row;
     row.ply = ply;
+    row.beforeSfen = beforeSfen;
     row.sfen = sfen;
     row.pv = PvText::play(sfen, usiPv);
     row.evaluation = blackScore;
@@ -44,13 +47,15 @@ private:
     static QString hirate() { return SfenUtils::hirateSfen(); }
     static QString afterBlack() { return Position::sfenAfter(hirate(), QStringLiteral("7g7f")); }
 
-    /// 0手目（先手番）・1手目（後手番）・2手目（定跡で読み筋なし）の解析結果
+    static QString afterWhite() { return Position::sfenAfter(afterBlack(), QStringLiteral("3c3d")); }
+
+    /// 0手目（先手番）・1手目（後手番）・2手目（定跡で読み筋なし）の解析結果。
+    /// 表の行には、その手を指す前の局面（直前の行）の読み筋が出る
     static void fillAnalysis(KifuAnalysisListModel &model)
     {
         model.appendRow(analysisRow(0, hirate(), QStringLiteral("7g7f 3c3d"), UsiScore::cp(50), 12));
-        model.appendRow(analysisRow(1, afterBlack(), QStringLiteral("3c3d 2g2f"), UsiScore::cp(80), 11));
-        model.appendRow(analysisRow(2, Position::sfenAfter(afterBlack(), QStringLiteral("3c3d")), QString(),
-                                    UsiScore{}, -1));
+        model.appendRow(analysisRow(1, afterBlack(), QStringLiteral("3c3d 2g2f"), UsiScore::cp(80), 11, hirate()));
+        model.appendRow(analysisRow(2, afterWhite(), QString(), UsiScore{}, -1, afterBlack()));
     }
 
     QTemporaryDir m_dir;
@@ -183,8 +188,9 @@ private slots:
         JosekiRegistrationController::Deps d = deps(&book, &model);
         d.statusBar = &statusBar;
         JosekiRegistrationController controller(d);
+        // 1手目の行に出している読み筋は、開始局面の読み筋（先頭が最善手の 7g7f）
         QMenu menu;
-        controller.onAnalysisRowContextMenu(0, &menu);
+        controller.onAnalysisRowContextMenu(1, &menu);
         auto *action = menu.findChild<QAction *>(QStringLiteral("josekiRegisterPv"));
         QVERIFY(action);
         const QString western = JosekiTableModel::moveText(QStringLiteral("7g7f"), hirate());
@@ -201,18 +207,33 @@ private slots:
         fillAnalysis(model);
         JosekiBookSession book;
         JosekiRegistrationController controller(deps(&book, &model));
+        // 行の登録は、行に出している読み筋（その手を指す前の局面の読み筋）の最初の手。
+        // 2手目の行は1手目を指した後の局面（後手番）の読み筋で、評価値は後手から見た値にする
         QMenu menu;
-        controller.onAnalysisRowContextMenu(1, &menu);
+        controller.onAnalysisRowContextMenu(2, &menu);
         QVERIFY(menu.findChild<QAction *>(QStringLiteral("josekiRegisterPv"))->isEnabled());
         QVERIFY(menu.findChild<QAction *>(QStringLiteral("josekiRegisterAnalysis"))->isEnabled());
         menu.findChild<QAction *>(QStringLiteral("josekiRegisterPv"))->trigger();
+        QCOMPARE(book.movesAt(afterBlack()).constFirst().move, QStringLiteral("3c3d"));
         QCOMPARE(book.movesAt(afterBlack()).constFirst().value, -80);
+        // 1手目の行は開始局面（先手番）の読み筋
+        QMenu firstMenu;
+        controller.onAnalysisRowContextMenu(1, &firstMenu);
+        firstMenu.findChild<QAction *>(QStringLiteral("josekiRegisterPv"))->trigger();
+        QCOMPARE(book.movesAt(hirate()).constFirst().move, QStringLiteral("7g7f"));
+        QCOMPARE(book.movesAt(hirate()).constFirst().value, 50);
 
-        // 読み筋の無い行（定跡）は、行の登録だけ押せない
-        QMenu bookMenu;
-        controller.onAnalysisRowContextMenu(2, &bookMenu);
-        QVERIFY(!bookMenu.findChild<QAction *>(QStringLiteral("josekiRegisterPv"))->isEnabled());
-        QVERIFY(bookMenu.findChild<QAction *>(QStringLiteral("josekiRegisterAnalysis"))->isEnabled());
+        // 読み筋を出していない行は、行の登録だけ押せない: 開始局面（指す前の局面が無い）と、
+        // 指す前の局面に読み筋の無い行（直前の行が定跡）
+        model.appendRow(analysisRow(3, Position::sfenAfter(afterWhite(), QStringLiteral("2g2f")),
+                                    QStringLiteral("8c8d"), UsiScore::cp(60), 10, afterWhite()));
+        for (const int row : {0, 3}) {
+            QMenu noLineMenu;
+            controller.onAnalysisRowContextMenu(row, &noLineMenu);
+            QVERIFY2(!noLineMenu.findChild<QAction *>(QStringLiteral("josekiRegisterPv"))->isEnabled(),
+                     qPrintable(QString::number(row)));
+            QVERIFY(noLineMenu.findChild<QAction *>(QStringLiteral("josekiRegisterAnalysis"))->isEnabled());
+        }
     }
 
     /// 「盤の手を登録」: オンの間だけ、まだ無い手を予想応手なし・評価値0・深さ0・出現頻度1で登録する（ある手は変えない）。
@@ -295,7 +316,7 @@ private slots:
         QVERIFY(statusBar.currentMessage().contains(QStringLiteral("読み取り専用")));
 
         QMenu analysisMenu;
-        controller.onAnalysisRowContextMenu(0, &analysisMenu);
+        controller.onAnalysisRowContextMenu(1, &analysisMenu);
         auto *pvAct = analysisMenu.findChild<QAction *>(QStringLiteral("josekiRegisterPv"));
         auto *allAct = analysisMenu.findChild<QAction *>(QStringLiteral("josekiRegisterAnalysis"));
         QVERIFY(pvAct && allAct);

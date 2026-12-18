@@ -742,8 +742,10 @@ private slots:
         QCOMPARE(h.analysisModel.rowCount(), 2);
         QCOMPARE(h.nav.currentPly(), 2);
 
+        // 1手目の行の「盤面」は、行に出している読み筋（指す前の開始局面からの読み筋）を開く
         auto* view = h.resultsPanel.view();
-        const QModelIndex board = view->model()->index(0, KifuAnalysisListModel::BoardColumn);
+        QVERIFY(view->model()->index(0, KifuAnalysisListModel::BoardColumn).data().toString().isEmpty());
+        const QModelIndex board = view->model()->index(1, KifuAnalysisListModel::BoardColumn);
         view->scrollTo(board);
         QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, view->visualRect(board).center());
         auto* dialog = h.resultsPanel.findChild<PvBoardDialog*>();

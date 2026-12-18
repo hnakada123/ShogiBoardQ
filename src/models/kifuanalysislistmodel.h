@@ -14,8 +14,11 @@
 /**
  * @brief 棋譜解析の結果の表（1行が1局面）
  *
- * 行は KifuAnalysisRow の値で持つ。手・候補手・読み筋の表示は表記の設定に合わせて作り、作った文字列は
- * 表記の設定が変わるまで（KifuPresentation::revision）覚えておく（英語表記では局面をたどって作るので重い）。
+ * 行は KifuAnalysisRow の値で持つ（1行が、その手を指した後の局面の解析結果）。手・候補手・読み筋の表示は
+ * 表記の設定に合わせて作り、作った文字列は表記の設定が変わるまで（KifuPresentation::revision）覚えておく
+ * （英語表記では局面をたどって作るので重い）。
+ * 読み筋の列には、その手を指す前の局面の読み筋（直前の行の読み筋。先頭が「最善手」の列の手）を出す
+ * （bestLineRow）。「盤面」のボタンもその読み筋を開く。指した後の局面の読み筋は、選んだ手の説明に出す。
  * 判定・損失・形勢の列は、文字（DisplayRole）のほかに、描き分けに使う値を独自の役割で返す。
  * 見出しの括弧の中は、何から見た値か（どの局面の値か）。
  */
@@ -24,7 +27,7 @@ class KifuAnalysisListModel : public QAbstractTableModel
     Q_OBJECT
 
 public:
-    /// 列（「盤面」はその行の読み筋の局面を開くボタン）
+    /// 列（「盤面」は、その行の読み筋の列に出している読み筋を開くボタン）
     enum Column {
         MoveColumn,        ///< 手数と指した手
         QualityColumn,     ///< 判定（緩手・疑問手・悪手・最善手・定跡）
@@ -32,7 +35,7 @@ public:
         EvaluationColumn,  ///< 形勢（先手から見た評価値と、形勢の言葉）
         CandidateColumn,   ///< エンジンの最善手（指す前の局面で）
         BoardColumn,
-        PvColumn,          ///< 読み筋（指した後の局面から）
+        PvColumn,          ///< 読み筋（指す前の局面から。先頭がエンジンの最善手）
         ColumnCount
     };
 
@@ -126,8 +129,17 @@ public:
     QString moveText(int row) const;
     /// エンジンの最善手（候補手）の表記
     QString candidateText(int row) const;
-    /// 読み筋の表記（定跡は定跡の印）
+    /// row の局面（その手を指した後）からの読み筋の表記（定跡は定跡の印）
     QString pvText(int row) const;
+    /**
+     * @brief row の手を指す前の局面の読み筋（最善の進行。先頭がエンジンの最善手）を持つ行
+     *
+     * 直前の行がその局面の解析結果で、読み筋があるときだけ直前の行（無ければ -1。開始局面・解析範囲の先頭・
+     * 直前の局面が定跡の行）。表の読み筋の列・「盤面」のボタン・選んだ手の説明の「最善の進行」で共通。
+     */
+    int bestLineRow(int row) const;
+    /// 読み筋の列の表記（指す前の局面の読み筋。無ければ、定跡の手は定跡の印、ほかは空）
+    QString bestLineText(int row) const;
     /// 末尾に行を足す
     void appendRow(const KifuAnalysisRow& row);
     /// すべての行を消す
@@ -154,6 +166,8 @@ private:
     void accumulateSummary(const Entry& entry);
     /// 表記の設定に合わせた手・候補手・読み筋
     QString display(const Entry& entry, DisplayKind kind, bool full = false) const;
+    /// 読み筋の列の表記（full なら移動元を省かない）
+    QString bestLine(int row, bool full) const;
     /// 役割 role の列 column の値（DisplayRole 以外）
     QVariant cellRole(const Entry& entry, int column, int role) const;
 

@@ -232,6 +232,7 @@
 | 2026-12-04 | 33〜41手詰問題集（各1000題・計5000題、`validation_long_20261203.json`）を追加してアプリと配布物に同梱し、詰将棋の検査・生成・詰将棋対局の判定で詰み探索エンジンを1スレッドで動かすようにしたのに合わせて、ディレクトリ構成（プロジェクトルート）の問題集の題数を更新（`TsumeMateEngineClient::requiredOptions()` に `Threads=1` を足した。KomoringHeights 1.1.0 は、複数スレッドのまま同じ接続で問い合わせを続けると同じ局面への答えが変わる。経緯と実測は tsume-play.md・tsumeshogi-collection-generation.md 第10節） |
 | 2026-12-07 | 2026-12-06 の作り替え（クラスの分割・移動と層の整理）に合わせて第1章〜第18章を更新。`GameSession` を棋譜の受け手と今の窓口への操作の `MatchRecordSession` とローカル対局の画面操作の `LocalGameUiController` に分け、盤・時計・棋譜・動作状態の共通の手順を3つの司令塔が値メンバで持つ `LiveMatchDriver` に、対局の窓口の組を `GameChannels` にした（§6・§14・§15）。`UsiProtocolHandler` を純粋な状態機械 `UsiProtocolMachine` と効果を実行する `UsiEngineSession` に分けた（§7）。`CsaClient` を `LineSocketTransport`（ソケット）と `CsaProtocolSession`（Sans-I/O の状態機械）の窓口にし、通信対局の自分のエンジンを `CsaEnginePlayer` に切り出した（§12・§15）。詰将棋を `src/tsume/`（`solver/`・`play/`・`gen/`）に移し、`TsumeCertificationPipeline`・`TsumeMateEngineClient`・`TsumeLocalSolver`・`TsumeRetrogradeScreener`・`TsumeAnalysisService` に合わせた（§9.11・§18）。未確定の画面の入力の確定を `KifuDocument::Hooks` から `PendingDocumentEditors` に、棋譜を移る前の確認を `KifuNavigationController::Guards` に、UI の規則の文脈を `AppCapabilities` に、以前の版の設定の引き継ぎを `SettingsMigrator`・`AppearanceSettings::migrateLegacy`・`UiSettingsMigrator` に、定跡の操作を `JosekiBookController` に、画像の書き出しを `ImageExportController`・`ImageFileWriter` に、部品の一覧を6つのサブシステム（`m_c.record` など）にしたのに合わせた（§8・§10・§12.5・§13・§14・§17）。駒音・秒読みの `src/audio/`、CLI の実行器の `src/cli/`、`src/kifu/model/`・`src/kifu/joseki/` への移動を、ディレクトリ構成・層の規則・第18章の表に反映。同梱の詰将棋問題集を 3〜61手詰の30ファイル・計30,000題にした（43〜61手詰も配布物に入れ、検証記録 `validation_long_20261204.json`・`validation_long_20261206.json` を `resources/tsumeshogi.qrc` でアプリに内蔵）のに合わせて、ディレクトリ構成の題数を更新 |
 | 2026-12-10 | 責務分離監査（Phase 1〜3）に合わせて第1章のビルド構成・ディレクトリ構成・テスト構成を更新。`MainWindowComposer` を6ドメインモジュール（`src/app/modules/`）へ分割し、実行時コントローラを `src/ui/controllers/` へ整理。P2P プロトコル/IPC 定数を `protocol/schema.json` 単一正本生成に統一し、`peer` クレートを `core`/`player`/`service` 3層 DAG へ分離。さらに `src/kifu/text/`・`src/views/render/`（`sbq_board_render` として独立させ `shogiboardq-cli` を `sbq_views`/`sbq_widgets` 非依存化）・`src/network/{csa,p2p/{peer,storage,match,lobby}}/`・`src/widgets/panels/`・`src/dialogs/{engine,joseki,kifu,match,p2p,settings,tsume}/`・`src/audio/config/`・`src/tsume/common/` へ階層整理し、ドメイン固有設定・UI 契約ヘッダと起動時マイグレータ（`src/app/appsettingsmigration.{h,cpp}`）を各所有層へ分散。`sbq_core` の `src/` ルート PUBLIC include を撤去し、`tests/CMakeLists.txt` を層別静的ライブラリ直接リンクへ近代化 |
+| 2026-12-18 | 棋譜解析の結果の表の読み筋の列を、その手を指す前の局面の読み筋（先頭が「最善手（指す前）」の列の手）にしたのに合わせて §9.6・§9.8・§9.9 を更新（見出しは「読み筋（指す前）」。行の値 `KifuAnalysisRow` は変えず、表のモデルが直前の行の読み筋を出す `KifuAnalysisListModel::bestLineRow()`・`bestLineText()`。「盤面」のボタン・選んだ手の説明の「最善の進行」・右クリックの「読み筋の最初の手を定跡に登録」も同じ行の読み筋を使う。行の局面（指した後）からの読み筋は、選んだ手の説明の「実戦の進行」に出す） |
 
 <!-- chapter-0-end -->
 
@@ -5536,17 +5537,17 @@ showDialogAndStart()
 
 | 処理 | 説明 |
 |------|------|
-| 定跡手判定 | `PlyAnalysis::book`（info を1件も受け取らずに `bestmove` が来た）なら評価値なし・読み筋なしにし、行の `book` を立てる（表は読み筋の欄に表示言語の「（定跡）」を出す） |
+| 定跡手判定 | `PlyAnalysis::book`（info を1件も受け取らずに `bestmove` が来た）なら評価値なし・読み筋なしにし、行の `book` を立てる（表は、読み筋の欄に出す読み筋（指す前の局面の読み筋）が無ければ、表示言語の「（定跡）」を出す） |
 | 評価値符号反転 | 局面の手番が後手（SFEN の手番が `w`。局面がなければ奇数手）の場合、エンジンの評価値（`PlyAnalysis::score`。手番側から見た値）の符号を反転して先手基準に統一 |
 | 詰み表示 | 評価値が詰みなら `UsiScore` が持つ。表示の `"mate N"` 形式への変換は `KifuAnalysisListModel::evaluationText` |
-| 読み筋 | `PlyAnalysis::pv`（`PvText`）をそのまま行に入れる。表記は表のモデルが表示のたびに作り、読み筋盤面ダイアログにも同じ値を渡す |
+| 読み筋 | `PlyAnalysis::pv`（`PvText`）をそのまま行に入れる（その行の局面＝指した後の局面からの読み筋）。表記は表のモデルが表示のたびに作り、読み筋盤面ダイアログにも同じ値を渡す。表の読み筋の列には、次の行（次の手）がこの読み筋を出す（9.9節の `bestLineRow`） |
 | 候補手抽出 | 前行の読み筋の最初の指し手を候補手として設定（前行の局面がこの手の前の局面と同じときだけ） |
 | 「同」表記 | 候補手の移動先が直前の手の移動先と同じなら「同　」と書く |
 | 評価値差 | 直前の数値の評価値との差分を計算（比較できなければ `-`） |
 
 #### PV盤面ダイアログ
 
-結果テーブルの「盤面」列（列6）をクリックすると `AnalysisResultsPanel::rowDoubleClicked` から `KifuAnalysisController::onResultRowDoubleClicked()` が呼ばれ、行の読み筋と、その局面に至った手で `PvBoardController::showPvBoard()` が `PvBoardDialog`（`src/dialogs/`）を開く（思考・検討の表と同じ開き方。定跡の行は開かない）。このダイアログは、その局面のSFENから読み筋の指し手を順に再生できるミニ盤面ビューアである。
+結果テーブルの「盤面」列（列5）をクリックすると、`AnalysisResultsPanel` が、その行の読み筋の列に出している読み筋を持つ行（`KifuAnalysisListModel::bestLineRow()`。指す前の局面を解析した直前の行）を `boardRequested` で知らせ、`KifuAnalysisController::onResultRowDoubleClicked()` が、知らされた行の読み筋と、その局面に至った手で `PvBoardController::showPvBoard()` から `PvBoardDialog`（`src/dialogs/`）を開く（思考・検討の表と同じ開き方。読み筋の列に読み筋の無い行は開かない）。このダイアログは、その局面のSFENから読み筋の指し手を順に再生できるミニ盤面ビューアである。
 
 ### 9.7 TsumeSearchController — 詰将棋探索
 
@@ -5641,7 +5642,7 @@ QDockWidget
 
 #### 選んだ手の説明
 
-`KifuAnalysisDetailView` は、表の現在の行（解析中は最後に確定した行）について、指す前と指した後の評価値と形勢、指した側から見た損失と判定の理由（「後手から見て 358 点の損失 → 疑問手（損失 300〜499 点）」・詰み逃し・最善手と同じ手）、実戦の進行（指した手＋その行の読み筋）と最善の進行（直前の行の読み筋。先頭がその行の候補手）を出す。「盤面で見る」は、実戦の進行はその行、最善の進行は直前の行を `boardRequested` で知らせる（読み筋盤は表の「盤面」と同じく `KifuAnalysisController` が開く）。
+`KifuAnalysisDetailView` は、表の現在の行（解析中は最後に確定した行）について、指す前と指した後の評価値と形勢、指した側から見た損失と判定の理由（「後手から見て 358 点の損失 → 疑問手（損失 300〜499 点）」・詰み逃し・最善手と同じ手）、実戦の進行（指した手＋その行の読み筋）と最善の進行（表の読み筋の列と同じ、直前の行の読み筋 `bestLineRow()`。先頭がその行の候補手）を出す。「盤面で見る」は、実戦の進行はその行、最善の進行は直前の行を `boardRequested` で知らせる（読み筋盤は表の「盤面」と同じく `KifuAnalysisController` が開く）。
 
 #### 解析中の動作制御
 
@@ -5664,7 +5665,9 @@ A-/A+ ボタンで8pt〜24ptの範囲でフォントサイズを調整でき（�
 
 **ソース**: `src/models/kifuanalysislistmodel.h`, `src/models/kifuanalysislistmodel.cpp`
 
-`QAbstractTableModel` の派生の7列テーブルモデルである。解析結果の各行を `KifuAnalysisRow` の値で持ち、`appendRow()` で末尾に足し、`clear()` で消す。`row(int)` は指定行を返す（範囲外は nullptr。行を足す・消すまで有効）。手・候補手・読み筋の表示は表記の設定に合わせてモデルが作り、`KifuPresentation::revision()` が変わるまで覚えておく（選んだ手の説明・まとめも `moveText`・`candidateText`・`pvText` で同じ表記を使う）。判定・損失・形勢の列は、文字（DisplayRole）のほかに描き分けに使う値を独自の役割（`VerdictRole`・`LossRole`・`BalanceRole`・`JudgementRole`）で返す。
+`QAbstractTableModel` の派生の7列テーブルモデルである。解析結果の各行を `KifuAnalysisRow` の値で持ち（1行が、その手を指した後の局面の解析結果）、`appendRow()` で末尾に足し、`clear()` で消す。`row(int)` は指定行を返す（範囲外は nullptr。行を足す・消すまで有効）。手・候補手・読み筋の表示は表記の設定に合わせてモデルが作り、`KifuPresentation::revision()` が変わるまで覚えておく（選んだ手の説明・まとめも `moveText`・`candidateText`・`pvText` で同じ表記を使う）。
+
+読み筋の列には、行の局面（指した後）の読み筋ではなく、その手を指す前の局面の読み筋を出す。先頭の手が「最善手（指す前）」の列の手になり、最善手とその後の進行を同じ行で読める。その読み筋を持つ行は `bestLineRow(row)`（直前の行がその局面の解析結果で、読み筋があるときだけ直前の行。開始局面・解析範囲の先頭・直前の局面が定跡の行は -1）で、読み筋の列の文字（`bestLineText`）・「盤面」のボタン（`AnalysisResultsPanel` が `boardRequested` でその行を知らせる）・選んだ手の説明の「最善の進行」・右クリックの「読み筋の最初の手を定跡に登録」（`JosekiRegistrationController::onAnalysisRowContextMenu`）がこれを使う。行の局面からの読み筋（`pvText(row)`）は、選んだ手の説明の「実戦の進行」に出す。判定・損失・形勢の列は、文字（DisplayRole）のほかに描き分けに使う値を独自の役割（`VerdictRole`・`LossRole`・`BalanceRole`・`JudgementRole`）で返す。
 
 #### 列定義
 
@@ -5677,8 +5680,8 @@ A-/A+ ボタンで8pt〜24ptの範囲でフォントサイズを調整でき（�
 | 2 `LossColumn` | 損失（指した側） | Loss (mover's view) | `lossText()`（`effectiveLoss()` の点数、詰み逃し・詰まされる、比べられなければ `-`） |
 | 3 `EvaluationColumn` | 形勢（先手から見た評価値） | Position (Black's score) | `evaluationText()`（符号付きの3桁区切り。詰みは「3手詰」）。形勢の言葉は `JudgementRole` |
 | 4 `CandidateColumn` | 最善手（指す前） | Best move (before) | `candidateMove`（最善手と同じ手は「指し手と同じ」） |
-| 5 `BoardColumn` | 盤面 | Board | 読み筋のある行だけ「盤面」（ボタンには盤の印を描く） |
-| 6 `PvColumn` | 読み筋（指した後） | PV (after the move) | `pv`（表記の設定に合わせる） |
+| 5 `BoardColumn` | 盤面 | Board | 読み筋の列に盤で見られる読み筋のある行だけ「盤面」（ボタンには盤の印を描く） |
+| 6 `PvColumn` | 読み筋（指す前） | PV (before the move) | `bestLineText()`（指す前の局面の読み筋 `bestLineRow(row)` の `pv`。表記の設定に合わせる。無ければ、定跡の手は「（定跡）」、ほかは空） |
 
 #### 判定と損失
 

@@ -243,6 +243,7 @@ void KifuAnalysisController::onResultRowSelected(int row)
 
 void KifuAnalysisController::onResultRowDoubleClicked(int row)
 {
+    // row は開く読み筋を持つ行（表の「盤面」は、読み筋の列に出している直前の行の読み筋）。
     // 読み筋の無い行（定跡）は開かない。行は解析した局面と、そこに至った手を持つ
     const KifuAnalysisRow* item = m_deps.analysisModel->row(row);
     if (!m_deps.pvBoards || !item || item->book || !item->pv.isDisplayable() || item->pv.baseSfen().isEmpty()) return;

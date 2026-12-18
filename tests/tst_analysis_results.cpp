@@ -214,6 +214,69 @@ private slots:
         QVERIFY(model.row(2)->matchesCandidate());
     }
 
+    /// 読み筋の列には、その手を指す前の局面（直前の行）の読み筋を出す。先頭の手が「最善手」の列の手で、
+    /// 「盤面」のボタンもその読み筋のある行にだけ出す
+    void pvColumnShowsLineBeforeTheMove()
+    {
+        const QString hirate = SfenUtils::hirateSfen();
+        const QStringList moves{QStringLiteral("7g7f"), QStringLiteral("3c3d"), QStringLiteral("2g2f"),
+                                QStringLiteral("8c8d")};
+        const RecordLine line = TestReplay::recordLine(TestReplay::buildSfenRecord(hirate, moves, false),
+                                                       TestReplay::buildGameMoves(hirate, moves));
+        KifuAnalysisListModel model;
+        KifuAnalysisRowPresenter::Refs refs;
+        refs.analysisModel = &model;
+        refs.line = line;
+        KifuAnalysisRowPresenter rows(refs);
+        const auto analyzed = [&line](int ply, const QStringList& pv) {
+            PlyAnalysis analysis;
+            analysis.ply = ply;
+            analysis.blackScore = UsiScore::cp(10);
+            analysis.pv = PvText::play(line.sfenAt(ply), pv);
+            return analysis;
+        };
+        const auto cell = [&model](int row, int column) { return model.index(row, column).data().toString(); };
+        rows.append(analyzed(0, {QStringLiteral("7g7f"), QStringLiteral("3c3d")}));
+        // 開始局面の行: 指す前の局面が無いので、読み筋も「盤面」も出さない（開始局面からの読み筋は行が持つ）
+        QCOMPARE(model.bestLineRow(0), -1);
+        QCOMPARE(cell(0, KifuAnalysisListModel::PvColumn), QString());
+        QCOMPARE(cell(0, KifuAnalysisListModel::BoardColumn), QString());
+        QCOMPARE(model.pvText(0), QStringLiteral("▲７六歩(77)△３四歩(33)"));
+
+        rows.append(analyzed(1, {QStringLiteral("8c8d"), QStringLiteral("2g2f")}));
+        rows.append(analyzed(2, {QStringLiteral("2g2f")}));
+        // 1手目（最善手と同じ手）: 開始局面からの読み筋で、先頭が指した手
+        QCOMPARE(model.bestLineRow(1), 0);
+        QCOMPARE(cell(1, KifuAnalysisListModel::CandidateColumn), QStringLiteral("指し手と同じ"));
+        QCOMPARE(cell(1, KifuAnalysisListModel::PvColumn), QStringLiteral("▲７六歩(77)△３四歩(33)"));
+        QCOMPARE(cell(1, KifuAnalysisListModel::BoardColumn), QStringLiteral("盤面"));
+        // 2手目（最善手と違う手）: 1手目を指した後の局面からの読み筋で、先頭が最善手の △８四歩
+        QCOMPARE(model.bestLineRow(2), 1);
+        QCOMPARE(cell(2, KifuAnalysisListModel::CandidateColumn), QStringLiteral("△８四歩(83)"));
+        QCOMPARE(cell(2, KifuAnalysisListModel::PvColumn), QStringLiteral("△８四歩(83)▲２六歩(27)"));
+        QCOMPARE(model.bestLineText(2), cell(2, KifuAnalysisListModel::PvColumn));
+        QVERIFY(model.bestLineText(2).startsWith(model.candidateText(2)));
+        // ツールチップは移動元を省かない読み筋と列の説明
+        const QString toolTip = model.index(2, KifuAnalysisListModel::PvColumn).data(Qt::AccessibleTextRole).toString();
+        QVERIFY2(toolTip.startsWith(QStringLiteral("△８四歩(83)▲２六歩(27)\n")), qPrintable(toolTip));
+
+        // 定跡の手の行も、指す前の局面に読み筋があればその読み筋を出す
+        PlyAnalysis book;
+        book.ply = 3;
+        book.book = true;
+        rows.append(book);
+        QCOMPARE(cell(3, KifuAnalysisListModel::PvColumn), QStringLiteral("▲２六歩(27)"));
+        // 指す前の局面が定跡（読み筋なし）の行と、直前の行が指す前の局面でない行には出さない
+        rows.append(analyzed(4, {QStringLiteral("2f2e")}));
+        QCOMPARE(model.bestLineRow(4), -1);
+        QCOMPARE(cell(4, KifuAnalysisListModel::PvColumn), QString());
+        QCOMPARE(cell(4, KifuAnalysisListModel::BoardColumn), QString());
+        KifuAnalysisRow elsewhere = *model.row(2);
+        model.appendRow(elsewhere);
+        QCOMPARE(model.bestLineRow(5), -1);
+        QCOMPARE(cell(5, KifuAnalysisListModel::PvColumn), QString());
+    }
+
     void bookResultHasNoScoreOrPv()
     {
         KifuAnalysisListModel model;
