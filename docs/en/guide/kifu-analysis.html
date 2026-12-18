@@ -148,8 +148,8 @@
                         <tr><td><strong>Loss (mover's view)</strong></td><td>How many points the score dropped for the side that played the move. The longer the bar, the worse the move. Moves that raised the score and moves that match the engine's best move are 0; moves that cannot be compared show -. A move that missed a winning mate shows Missed mate, and a move that allowed a forced mate shows Allowed mate</td></tr>
                         <tr><td><strong>Position (Black's score)</strong></td><td>The assessment and the score from Black's point of view (+ favors Black, − favors White). The bar grows from the center toward the side that is better (blue for Black, orange for White). A mate is shown like Mate in 3 plies</td></tr>
                         <tr><td><strong>Best move (before)</strong></td><td>The move the engine judged best in the position before the move. Same as played is shown when the played move is that move</td></tr>
-                        <tr><td><strong>Board</strong></td><td>The board button shows the principal variation on a board</td></tr>
-                        <tr><td><strong>PV (after the move)</strong></td><td>The continuation the engine expects from the position after this move</td></tr>
+                        <tr><td><strong>Board</strong></td><td>The board button shows the principal variation of the same row on a board</td></tr>
+                        <tr><td><strong>PV (before the move)</strong></td><td>The continuation the engine expects from the position before the move. It starts with the move in Best move (before). It is empty in the row of the starting position and in the first row of the analyzed range. The continuation after the played move is shown as Game continuation below the table when you select the row</td></tr>
                     </tbody>
                 </table>
                 <p class="guide-step-text">Select a row to move the board, the game record, and the evaluation graph to that position; the explanation of that move appears below the table. The results stay until you start another analysis, load another record, or start a new game. Right-click a row to register the first PV move in the book, for one position or for all of them (<a href="joseki.html#joseki-engine">Joseki</a>).</p>
@@ -188,7 +188,7 @@
                     <li>The position and score before and after the move</li>
                     <li>The loss for the side that moved, with the rating and its criterion (for example, White lost 358 pts → Mistake (Loss of 300-499 pts))</li>
                     <li>Game continuation: the played move and the principal variation after it</li>
-                    <li>Best continuation: the principal variation if the engine's best move had been played in the position before the move. It is not shown when the played move was the best move</li>
+                    <li>Best continuation: the principal variation if the engine's best move had been played in the position before the move (the same line as PV (before the move) in the table). It is not shown when the played move was the best move</li>
                 </ul>
                 <p class="guide-step-text">Click Show on board to view each continuation in the Principal Variation Display window. You can drag the border between the table and the explanation. When the panel is short, the explanation is folded so the table gets the space; drag the border below the table upward to show it.</p>
             </div>
@@ -210,7 +210,7 @@
                     <span class="guide-step-number">6</span>
                     <span class="guide-step-title">View the PV on a Board</span>
                 </div>
-                <p class="guide-step-text">Click the board button in the Board column (or press Enter) to open the Principal Variation Display window, where you can step through the variation from that position. Show on board in the explanation of the selected move opens it too. You can also flip and resize the board.</p>
+                <p class="guide-step-text">Click the board button in the Board column (or press Enter) to open the Principal Variation Display window, where you can step through that row's variation from the position before the move (its first move is the engine's best move). Show on board in the explanation of the selected move opens it too. You can also flip and resize the board.</p>
                 <div class="screenshot-item screenshot-item--compact">
                     <img src="../../images/en/kifu-analysis/analysis-04-pv-board.png" alt="Principal Variation Display window" width="752" height="830" loading="lazy">
                     <p class="screenshot-caption">Principal Variation Display: step through the variation from the analyzed position</p>
