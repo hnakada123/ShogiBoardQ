@@ -552,3 +552,174 @@ async def test_tasks_extension_input_required_and_update(monkeypatch, server_env
             assert final.structured_content["output_path"] == str(target)
     finally:
         await bundle.shutdown()
+
+
+async def test_mrtr_overwrite_for_save_kifu_and_render_board_image(monkeypatch, tmp_path: Path):
+    from collections import OrderedDict
+    from shogiboardq_mcp import handlers_cli, paths as mcp_paths
+
+    monkeypatch.setenv("SHOGIBOARDQ_ALLOWED_DIRS", str(tmp_path))
+    monkeypatch.delenv("SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI", raising=False)
+    monkeypatch.setattr(
+        mcp_paths,
+        "allowed_suffixes",
+        lambda key: {"kifu_save_suffixes": ["kifu", "kif"], "image_write_suffixes": ["png"]}[key],
+    )
+    monkeypatch.setattr(mcp_paths, "_images_written", OrderedDict())
+
+    kifu_target = tmp_path / "existing.kifu"
+    kifu_target.write_text("old-kifu", encoding="utf-8")
+    img_target = (tmp_path / "board.png").resolve()
+    img_target.write_bytes(b"old-png")
+    mcp_paths.remember_image_written(img_target)
+
+    bundle = build_server_bundle()
+    saved_calls: list[dict[str, Any]] = []
+
+    async def _fake_app_call(method: str, params=None, timeout=30.0):
+        assert method == "kifu.save"
+        saved_calls.append(dict(params or {}))
+        return {"path": params["path"], "format": "kifu", "lost": []}
+
+    rendered_calls: list[list[str]] = []
+
+    async def _fake_run_cli(args: list[str], timeout: float = 60.0):
+        rendered_calls.append(args)
+        return {"output_path": str(img_target), "width": 400, "height": 400}
+
+    monkeypatch.setattr(bundle.client, "call", _fake_app_call)
+    monkeypatch.setattr(handlers_cli, "run_cli", _fake_run_cli)
+
+    prompts_seen: list[str] = []
+
+    async def accept_overwrite(_ctx, params):
+        prompts_seen.append(params.message)
+        return types.ElicitResult(action="accept", content={"overwrite": True})
+
+    async def decline_overwrite(_ctx, _params):
+        return types.ElicitResult(action="decline")
+
+    try:
+        # Declining stops both save_kifu and render_board_image before touching the backend.
+        async with Client(bundle.server, mode="auto", elicitation_callback=decline_overwrite) as client:
+            for tool_name, arguments in (
+                ("save_kifu", {"path": str(kifu_target)}),
+                ("render_board_image", {"sfen": "startpos", "output_path": str(img_target)}),
+            ):
+                text, _, is_err = result_data(await client.call_tool(tool_name, arguments))
+                assert is_err and "not_allowed" in text, tool_name
+        assert not saved_calls and not rendered_calls
+
+        # Accepting retries with overwrite=True for both tools.
+        async with Client(bundle.server, mode="auto", elicitation_callback=accept_overwrite) as client:
+            _, save_data, is_err = result_data(await client.call_tool("save_kifu", {"path": str(kifu_target)}))
+            assert not is_err
+            assert save_data["path"] == str(kifu_target.resolve())
+            assert saved_calls[-1]["overwrite"] is True
+
+            _, img_data, is_err = result_data(
+                await client.call_tool("render_board_image", {"sfen": "startpos", "output_path": str(img_target)})
+            )
+            assert not is_err
+            assert img_data["output_path"] == str(img_target)
+            assert len(rendered_calls) == 1
+            assert '"overwrite": true' in rendered_calls[0][-1]
+        assert len(prompts_seen) == 2
+    finally:
+        await bundle.shutdown()
+
+
+async def test_mrtr_discard_unsaved_for_set_position_and_load_kifu(monkeypatch):
+    from shogiboardq_mcp.errors import ToolError
+
+    bundle = build_server_bundle()
+    calls: list[tuple[str, dict[str, Any]]] = []
+
+    async def _fake_app_call(method: str, params=None, timeout=30.0):
+        payload = dict(params or {})
+        calls.append((method, payload))
+        if not payload.get("discard_unsaved"):
+            raise ToolError("unsaved_changes", "Record has unsaved changes")
+        if method == "position.set":
+            return {"sfen": payload["sfen"]}
+        return {"total_plies": 1, "kifu_file": ""}
+
+    monkeypatch.setattr(bundle.client, "call", _fake_app_call)
+
+    async def accept_discard(_ctx, params):
+        assert "unsaved changes" in params.message
+        return types.ElicitResult(action="accept", content={"discard_unsaved": True})
+
+    async def decline_discard(_ctx, _params):
+        return types.ElicitResult(action="decline")
+
+    try:
+        async with Client(bundle.server, mode="auto", elicitation_callback=decline_discard) as client:
+            for tool_name, arguments in (
+                ("set_position", {"sfen": "startpos"}),
+                ("load_kifu", {"text": "position startpos moves 7g7f"}),
+            ):
+                text, _, is_err = result_data(await client.call_tool(tool_name, arguments))
+                assert is_err and "not_allowed" in text, tool_name
+
+        async with Client(bundle.server, mode="auto", elicitation_callback=accept_discard) as client:
+            _, pos_data, is_err = result_data(await client.call_tool("set_position", {"sfen": "startpos"}))
+            assert not is_err and pos_data["sfen"] == "startpos"
+
+            _, load_data, is_err = result_data(
+                await client.call_tool("load_kifu", {"text": "position startpos moves 7g7f"})
+            )
+            assert not is_err and load_data["total_plies"] == 1
+        assert ("position.set", {"sfen": "startpos", "discard_unsaved": True}) in calls
+        assert ("kifu.load", {"text": "position startpos moves 7g7f", "discard_unsaved": True}) in calls
+    finally:
+        await bundle.shutdown()
+
+
+async def test_set_position_and_load_kifu_notify_kifu_and_position_resources(monkeypatch):
+    bundle = build_server_bundle()
+
+    async def _fake_app_call(method: str, params=None, timeout=30.0):
+        if method == "position.set":
+            return {"sfen": "startpos"}
+        if method == "kifu.load":
+            return {"total_plies": 1, "kifu_file": ""}
+        if method == "kifu.goto":
+            return {"ply": 0, "sfen": "startpos"}
+        raise AssertionError(f"unexpected call: {method}")
+
+    monkeypatch.setattr(bundle.client, "call", _fake_app_call)
+    pos_uri = "shogiboardq://position/current"
+    kifu_uri = "shogiboardq://kifu/current"
+    received: list[Any] = []
+    try:
+        async with Client(bundle.server, mode="auto") as client:
+            async with client.listen(resource_subscriptions=[pos_uri, kifu_uri]) as sub:
+                async def reader() -> None:
+                    async for ev in sub:
+                        received.append(ev)
+                        if len(received) >= 5:
+                            break
+
+                async with anyio.create_task_group() as tg:
+                    tg.start_soon(reader)
+                    await anyio.sleep(0.05)
+                    _, _, is_err = result_data(await client.call_tool("set_position", {"sfen": "startpos"}))
+                    assert not is_err
+                    _, _, is_err = result_data(
+                        await client.call_tool("load_kifu", {"text": "position startpos moves 7g7f"})
+                    )
+                    assert not is_err
+                    _, _, is_err = result_data(await client.call_tool("goto_ply", {"ply": 0}))
+                    assert not is_err
+                    await anyio.sleep(0.05)
+                    bundle.subscriptions.close()
+        assert received == [
+            ResourceUpdated(uri=pos_uri),
+            ResourceUpdated(uri=kifu_uri),
+            ResourceUpdated(uri=pos_uri),
+            ResourceUpdated(uri=kifu_uri),
+            ResourceUpdated(uri=pos_uri),
+        ]
+    finally:
+        await bundle.shutdown()

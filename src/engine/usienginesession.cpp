@@ -240,6 +240,7 @@ void UsiEngineSession::executeEffect(UsiEffect&& effect, const QPointer<UsiEngin
             if (e.timeoutMs > 0) m_phaseTimer.start(e.timeoutMs);
             else m_phaseTimer.stop();
         } else if constexpr (std::is_same_v<T, UsiEffectScheduleLaunchFailure>) {
+            m_deferredSearch.reset();
             QMetaObject::invokeMethod(this, &UsiEngineSession::reportLaunchFailure, Qt::QueuedConnection);
         } else if constexpr (std::is_same_v<T, UsiEffectScheduleRecoveryFailure>) {
             m_recoveryFailurePending = true;
@@ -263,6 +264,7 @@ void UsiEngineSession::executeEffect(UsiEffect&& effect, const QPointer<UsiEngin
         } else if constexpr (std::is_same_v<T, UsiEffectEmitSearchTimedOut>) {
             emit searchTimedOut();
         } else if constexpr (std::is_same_v<T, UsiEffectEmitRecoveryFinished>) {
+            if (!e.ok) m_deferredSearch.reset();
             emit recoveryFinished(e.ok);
         } else if constexpr (std::is_same_v<T, UsiEffectEmitError>) {
             m_deferredSearch.reset();
@@ -278,7 +280,12 @@ void UsiEngineSession::startQueuedSearch(UsiQueuedSearch&& queued, const QPointe
 {
     if (!guard) return;
     const std::optional<bool> stopImmediately = m_machine.takePendingStart(queued.token);
-    if (!stopImmediately) return;
+    if (!stopImmediately) {
+        if (queued.deferredId != 0 && m_deferredSearch && m_deferredSearch->id == queued.deferredId) {
+            m_deferredSearch.reset();
+        }
+        return;
+    }
 
     UsiSearchRequest request;
     if (queued.deferredId != 0) {

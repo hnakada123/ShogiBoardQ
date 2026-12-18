@@ -10,6 +10,7 @@
 #include <QStringList>
 #include <memory>
 #include <optional>
+#include <utility>
 #include <variant>
 
 #include "asynctaskrunner.h"
@@ -63,39 +64,39 @@ public:
 
     const QString &filePath() const { return m_filePath; }
     bool isModified() const { return m_modified; }
-    bool isReadOnly() const { return std::holds_alternative<std::shared_ptr<const JosekiBookSource>>(m_storage); }
+    bool isReadOnly() const { return m_view.isReadOnly(); }
     bool isBusy() const { return m_activity != Activity::Idle; }
     Activity activity() const { return m_activity; }
     /// 定跡を変えられるか（読み書き中・読み取り専用でなく、前回のファイルの読み込みを待っていない）
     bool canEdit() const { return !isBusy() && !isReadOnly() && m_history.deferredLoadPath().isEmpty(); }
 
-    // --- 定跡データの読み取り（単独所有している JosekiBook または JosekiBookSource から直接参照） ---
+    // --- 定跡データの読み取り（JosekiBookView へ委譲） ---
 
-    bool isEmpty() const;
+    bool isEmpty() const { return m_view.isEmpty(); }
     /// 総局面数（オンザフライ形式で事前に分からない場合は std::nullopt）
-    std::optional<int> knownPositionCount() const;
-    int positionCount() const { return knownPositionCount().value_or(0); }
+    std::optional<int> knownPositionCount() const { return m_view.knownPositionCount(); }
+    int positionCount() const { return m_view.positionCount(); }
     /// 局面の定跡手（無ければ空）
-    QList<JosekiMove> movesAt(const QString &sfen) const;
+    QList<JosekiMove> movesAt(const QString &sfen) const { return m_view.movesAt(sfen); }
     /// 局面の登録の手数付きの SFEN（手数違いの登録があれば sfen と同じ手数のもの、無ければ最初のもの。無ければ空）
-    QString registeredSfen(const QString &sfen) const;
+    QString registeredSfen(const QString &sfen) const { return m_view.registeredSfen(sfen); }
     /// 局面を登録した手数（ファイルの順。手数違いで別々に登録していれば複数。無ければ空）
-    QList<int> registeredPlies(const QString &sfen) const;
+    QList<int> registeredPlies(const QString &sfen) const { return m_view.registeredPlies(sfen); }
     /// 1 回の探索で存在・登録 SFEN・登録手数・定跡手一覧をまとめて返す
-    JosekiPositionLookup lookupPosition(const QString &sfen) const;
-    bool hasPosition(const QString &sfen) const;
-    bool hasMove(const QString &sfen, const QString &usiMove) const;
+    JosekiPositionLookup lookupPosition(const QString &sfen) const { return m_view.lookupPosition(sfen); }
+    bool hasPosition(const QString &sfen) const { return m_view.contains(sfen); }
+    bool hasMove(const QString &sfen, const QString &usiMove) const { return m_view.hasMove(sfen, usiMove); }
     /// 局面の定跡手のうち、やねうら王が先頭に並べる手（JosekiBook::leadingMove。無ければ空）
-    QString leadingMove(const QString &sfen) const;
+    QString leadingMove(const QString &sfen) const { return m_view.leadingMove(sfen); }
     /// 今の定跡の読み取りスナップショット（対局・棋譜展開など境界受け渡し時のみ生成する）
-    JosekiBookView snapshot() const;
+    JosekiBookView snapshot() const { return m_view; }
     /// 現在の編集可能定跡が使用している情報項目（読取専用時は None）
     JosekiCapabilities usedCapabilities() const;
 
 #ifdef SHOGIBOARDQ_TESTING
     bool isEditableBookDetachedForTesting() const
     {
-        const JosekiBook *book = std::get_if<JosekiBook>(&m_storage);
+        const JosekiBook *book = m_view.editableBook();
         return book != nullptr && book->isPositionTableDetachedForTesting();
     }
 #endif
@@ -187,7 +188,6 @@ private slots:
 private:
     using JobPayload = std::variant<JosekiLoadResult, JosekiSaveResult, JosekiBookMergeResult, JosekiImport::Result>;
     using JobResult = std::shared_ptr<JobPayload>;
-    using Storage = std::variant<JosekiBook, std::shared_ptr<const JosekiBookSource>>;
 
     /// 最近使ったファイル・前回ファイル・遅延読み込みパスの永続化管理ヘルパ
     class HistoryStore
@@ -212,11 +212,13 @@ private:
         QString m_restoredLastFilePath;
     };
 
-    JosekiBook *editableBook() { return std::get_if<JosekiBook>(&m_storage); }
-    const JosekiBook *editableBook() const { return std::get_if<JosekiBook>(&m_storage); }
-    const JosekiBookSource *readOnlySource() const;
-    void setEditableBook(JosekiBook book);
-    void setReadOnlySource(std::shared_ptr<const JosekiBookSource> source);
+    JosekiBook *editableBook() { return m_view.editableBook(); }
+    const JosekiBook *editableBook() const { return m_view.editableBook(); }
+    void setEditableBook(JosekiBook book) { m_view.setEditableBook(std::move(book)); }
+    void setReadOnlySource(std::shared_ptr<const JosekiBookSource> source)
+    {
+        m_view.setReadOnlySource(std::move(source));
+    }
     void setActivity(Activity activity);
     void markSaved(const QString &filePath);
     void commitPositionChange(JosekiBook::PositionSnapshot before, const QString &description);
@@ -227,7 +229,7 @@ private:
     void finishMergeBook(JosekiBookMergeResult result, const QString &filePath);
     void finishImport(JosekiImport::Result result, bool watcherCanceled);
 
-    Storage m_storage;
+    JosekiBookView m_view;
     QString m_filePath;
     bool m_modified = false;
     JosekiBookUndoHistory m_undo;

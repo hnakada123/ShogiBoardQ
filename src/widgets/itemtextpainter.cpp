@@ -3,6 +3,7 @@
 
 #include "itemtextpainter.h"
 #include "tablestyles.h"
+#include "texttruncate.h"
 
 #include <QApplication>
 #include <QFontMetrics>
@@ -22,10 +23,7 @@ constexpr qsizetype kMaxPreparedChars = 2048;
 
 QString clipPreparedText(const QString& text)
 {
-    if (text.size() <= kMaxPreparedChars) return text;
-    qsizetype end = kMaxPreparedChars;
-    if (end > 0 && text.at(end - 1).isHighSurrogate()) --end;
-    return text.left(end) + QChar(u'…');
+    return TextTruncate::truncateWithEllipsis(text, kMaxPreparedChars);
 }
 
 // 省略された後半に、前半に現れない別フォントの文字が混ざり得るかを保守的に調べる

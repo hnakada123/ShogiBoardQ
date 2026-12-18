@@ -111,7 +111,7 @@ public:
                             bool canActivateSelected, const QString &activateButtonText);
 
     /// 深さを表示領域の横幅に合わせて自動調整するモードか
-    bool isAutoDepth() const { return m_autoDepth; }
+    bool isAutoDepth() const { return m_treeView && m_treeView->isAutoDepthEnabled(); }
     void setAutoDepth(bool enabled);
 
     /// 自動深さモード時に現在のビュー横幅から深さスピンボックスを同期する（値が変化したら true）
@@ -217,7 +217,6 @@ private:
 
     bool m_loadingSettings = false;
     bool m_updatingNavigation = false;
-    bool m_autoDepth = true;
     bool m_pinned = false;
     bool m_navigationEnabled = true;
     bool m_breadcrumbsFollowKifu = true;

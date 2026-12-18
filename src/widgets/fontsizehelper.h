@@ -8,6 +8,7 @@
 #include <functional>
 
 #include "setting.h"
+#include "settingscommon.h"
 
 /**
  * @brief 文字の大きさの増減（範囲に収め、変えたら保存して知らせる）

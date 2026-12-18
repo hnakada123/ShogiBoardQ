@@ -2,6 +2,7 @@
 /// @brief グローバルツールチップクラスの実装
 
 #include "globaltooltip.h"
+#include "texttruncate.h"
 
 #include <QHBoxLayout>
 #include <QLabel>
@@ -72,13 +73,7 @@ void GlobalToolTip::setPointSizeF(qreal pt)
 void GlobalToolTip::showText(const QPoint& globalPos, const QString& plainText)
 {
     constexpr qsizetype kMaxToolTipChars = 2000;
-    QString clipped = plainText;
-    if (clipped.size() > kMaxToolTipChars) {
-        qsizetype end = kMaxToolTipChars;
-        if (clipped.at(end - 1).isHighSurrogate()) --end;
-        clipped.truncate(end);
-        clipped += QChar(u'…');
-    }
+    const QString clipped = TextTruncate::truncateWithEllipsis(plainText, kMaxToolTipChars);
     // ラベルは PlainText なので、エスケープせずに渡す（エスケープすると「&amp;」などが見えてしまう）
     m_label->setText(clipped);
     adjustSize();

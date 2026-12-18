@@ -51,7 +51,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--transport",
         choices=("stdio", "streamable-http"),
-        default=os.environ.get("SHOGIBOARDQ_MCP_TRANSPORT", "stdio"),
+        default=None,
         help="Transport mode (default: stdio, or SHOGIBOARDQ_MCP_TRANSPORT).",
     )
     parser.add_argument(
@@ -62,8 +62,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--port",
         type=int,
-        default=int(os.environ.get("SHOGIBOARDQ_MCP_HTTP_PORT", "8765")),
-        help="Bind port for streamable-http (default: 8765).",
+        default=None,
+        help="Bind port for streamable-http (default: 8765, or SHOGIBOARDQ_MCP_HTTP_PORT).",
     )
     parser.add_argument(
         "--path",
@@ -100,14 +100,34 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     args = build_arg_parser().parse_args(argv)
-    if args.transport == "streamable-http":
+    transport = args.transport
+    if transport is None:
+        transport = os.environ.get("SHOGIBOARDQ_MCP_TRANSPORT", "").strip() or "stdio"
+    if transport not in ("stdio", "streamable-http"):
+        print(f"Error: invalid SHOGIBOARDQ_MCP_TRANSPORT: {transport!r} (expected 'stdio' or 'streamable-http')",
+              file=sys.stderr)
+        return 2
+
+    if transport == "streamable-http":
         from .http_transport import HttpTransportConfig, resolve_http_token, run_streamable_http
+
+        port = args.port
+        if port is None:
+            raw_port = os.environ.get("SHOGIBOARDQ_MCP_HTTP_PORT", "").strip()
+            if raw_port:
+                try:
+                    port = int(raw_port)
+                except ValueError:
+                    print(f"Error: invalid SHOGIBOARDQ_MCP_HTTP_PORT: {raw_port!r}", file=sys.stderr)
+                    return 2
+            else:
+                port = 8765
 
         try:
             token, generated = resolve_http_token(generate=args.generate_token)
             config = HttpTransportConfig(
                 host=args.host,
-                port=args.port,
+                port=port,
                 path=args.path,
                 token=token,
                 stateless_http=args.stateless_http,

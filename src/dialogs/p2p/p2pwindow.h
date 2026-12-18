@@ -17,7 +17,6 @@ class P2pInvitePanel;
 class P2pPeersPanel;
 class P2pSettingsPanel;
 class P2pStatusStrip;
-class QMessageBox;
 class QTabWidget;
 class QTimer;
 
@@ -28,7 +27,7 @@ class QTimer;
  * 場所・相手とのつなぎ方・協力ノード。P2pConnectionPanel）→「招待」（名乗る名前と対局の条件・招待を作る・招待を
  * 受ける。P2pInvitePanel）→「対局中」（P2pGamePanel）。続けて「対局記録」「相手」「設定」。
  * 招待・友だちへの申し込みでつながらなかった知らせ（P2pLobbyService::connectAttemptFailed）は、ここで1つに受け、
- * 招待の欄の下か、知らせの箱に出す。
+ * 招待の欄の下に出すか、上位へ通知要求シグナルで伝える。
  *
  * 通常の画面では鍵の用語を主な操作に使わず、「招待を受ける」のような行動の分かる語にする。対局の相手は招待で決める
  * （不特定の相手との公開募集は持たない）。自分や相手のアドレス（IP）は出さない（例外は、受け取った招待文字列を確かめた
@@ -105,6 +104,8 @@ signals:
     void hideUnknownNamesChanged(bool hide);
     /// 対局記録と相手の表の再読み込みを要求する
     void recordsReloadRequested();
+    /// 回線接続の失敗や友だちへの申し込み結果の知らせを表示するよう要求する
+    void connectFailureNoticeRequested(bool isWarning, const QString& title, const QString& text);
 
 public slots:
     /// 接続・招待・対局の状態を出し直す（通信プロセスの知らせのたびに呼ばれるので、記録の表は作り直さない）
@@ -117,7 +118,7 @@ private slots:
     /// 「接続」タブの設定を変えた（保存して、状態の帯と招待の説明を合わせる）
     void onConnectionSettingsChanged();
     void showConnectionTab();
-    /// 招待・友だちへの申し込みでつながらなかった（招待の欄の下か、知らせの箱に出す）
+    /// 招待・友だちへの申し込みでつながらなかった（招待の欄の下に出すか、通知要求シグナルを出す）
     void onConnectAttemptFailed(const P2pLobbyService::ConnectFailure& failure);
     void onCopyPlayerId();
     void saveSettings();
@@ -148,7 +149,6 @@ private:
     P2pInvitePanel* m_invite = nullptr;
     P2pGamePanel* m_gamePanel = nullptr;
     P2pSettingsPanel* m_settings = nullptr;
-    QPointer<QMessageBox> m_connectFailedBox;   ///< つながらなかった知らせ（モードレス。閉じたら消える）
 
     // 記録・相手
     P2pHistoryPanel* m_history = nullptr;

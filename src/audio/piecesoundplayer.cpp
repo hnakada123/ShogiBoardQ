@@ -58,10 +58,10 @@ void PieceSoundPlayer::setVolume(int percent)
 {
     const int clamped = qBound(SoundSettings::pieceSoundVolume.minimum(), percent,
                                SoundSettings::pieceSoundVolume.maximum());
-    SoundSettings::pieceSoundVolume.set(clamped);
     if (m_volume == clamped) return;
 
     m_volume = clamped;
+    SoundSettings::pieceSoundVolume.set(clamped);
     applyVolume();
 }
 

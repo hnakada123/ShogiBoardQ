@@ -17,7 +17,8 @@ from typing import Any
 from . import formatting as fmt
 from . import paths
 from . import specs
-from .cli_backend import run_cli
+from .cli_backend import list_registered_engines, run_cli
+from .environment import unrestricted_ui_allowed
 from .errors import ToolError
 from .jobs import Job, JobManager
 
@@ -45,12 +46,11 @@ class CliTools:
 
     @staticmethod
     @contextmanager
-    def kifu_input(args: dict[str, Any]) -> Iterator[tuple[str, dict[str, Any]]]:
-        """The record a tool reads: input_path (checked against the allowed directories) or text.
+    def kifu_input(args: dict[str, Any]) -> Iterator[tuple[str | None, dict[str, Any]]]:
+        """Validate the record source (``input_path`` or ``text``) without mutating ``args``.
 
-        Yields ``(input_path, effective_args)`` without mutating the caller's ``args`` dictionary.
-        Long records do not fit on a command line, so text is handed over as a temporary file that is removed
-        when the block ends; none may be left behind, even on errors.
+        Yields ``(resolved_input_path_or_none, effective_args)``. For ``text`` inputs, callers pass parameters
+        via ``--params-file`` (``kifu_command``) so the CLI parses text via ``parseText`` rather than a ``.txt`` file.
         """
         effective = dict(args)
         if effective.get("input_path"):
@@ -63,23 +63,35 @@ class CliTools:
                 effective["input_format"] = "jkf"
             yield str(resolved), effective
             return
-        # The format names are the choices of convert-kifu in specs.json (the C++ KifuFormats table);
-        # each name is also the file suffix of its format
         input_format = effective.get("input_format", "auto")
         choices = specs.operation("command", "convert-kifu")["properties"]["input_format"]["enum"]
         if input_format not in choices:
-            raise ValueError(f"input_format must be one of {', '.join(choices)}")
-        suffix = ".txt" if input_format == "auto" else f".{input_format}"
-        fd, name = tempfile.mkstemp(prefix="shogiboardq-mcp-", suffix=suffix)
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as fh:
-                fh.write(effective["text"])
-            yield name, effective
-        finally:
+            raise ToolError("invalid_argument", f"input_format must be one of {', '.join(choices)}")
+        yield None, effective
+
+    @classmethod
+    @contextmanager
+    def kifu_command(cls, command: str, args: dict[str, Any], **values: Any) -> Iterator[tuple[list[str], dict[str, Any]]]:
+        """Build CLI args for kifu commands; pass ``text`` via a temporary ``--params-file`` JSON file."""
+        with cls.kifu_input(args) as (input_path, effective_args):
+            if input_path is not None:
+                yield cls.command(command, effective_args, text=None, input_path=input_path, **values), effective_args
+                return
+            params = {
+                key: value
+                for key, value in specs.passed_on("command", command, {**effective_args, "input_path": None, **values}).items()
+                if value is not None
+            }
+            fd, name = tempfile.mkstemp(prefix="shogiboardq-mcp-", suffix=".json")
             try:
-                Path(name).unlink()
-            except OSError:
-                pass
+                with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                    json.dump(params, fh, ensure_ascii=False)
+                yield [command, "--params-file", name], effective_args
+            finally:
+                try:
+                    Path(name).unlink()
+                except OSError:
+                    pass
 
     # ------------------------------------------------------------------ simple tools
     async def convert_kifu(self, args: dict[str, Any]) -> Result:
@@ -87,14 +99,14 @@ class CliTools:
         output_path = None
         if args.get("output_path"):
             output_path = paths.resolve_write_path(args["output_path"], bool(args.get("overwrite")))
-        with self.kifu_input(args) as (input_path, effective_args):
-            cli_args = self.command("convert-kifu", effective_args, text=None, input_path=input_path,
-                                    output_path=str(output_path) if output_path is not None else None)
+        with self.kifu_command("convert-kifu", args,
+                               output_path=str(output_path) if output_path is not None else None) as (cli_args, _):
             result = await run_cli(cli_args, timeout=120)
 
         structured = {k: result[k] for k in ("input_format", "output_format", "initial_sfen", "is_hirate", "ply_count",
-                                              "usi_moves", "sfens", "moves", "opening_comment", "opening_bookmark",
-                                              "game_info", "has_branches", "variations_dropped", "lost", "warnings")
+                                              "line_count", "usi_moves", "sfens", "moves", "opening_comment",
+                                              "opening_bookmark", "game_info", "has_branches", "variations_dropped",
+                                              "lost", "warnings")
                       if k in result}
         # The lists follow the record, so cap them like the text (max_chars): a long record must not flood the client.
         max_moves = int(args["max_moves"])
@@ -159,11 +171,9 @@ class CliTools:
         return text, structured
 
     async def list_engines(self, args: dict[str, Any]) -> Result:
-        result = await run_cli(["list-engines"])
-        raw_engines = result.get("engines", [])
-        unrestricted = os.environ.get("SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI") == "1"
+        unrestricted = unrestricted_ui_allowed()
         # 制限モードではエンジンの実行ファイルフルパスを開示しない（L12）
-        engines = raw_engines if unrestricted else [{k: v for k, v in e.items() if k != "path"} for e in raw_engines]
+        engines = await list_registered_engines(unrestricted=unrestricted, runner=run_cli)
         if not engines:
             text = "No USI engines are registered in ShogiBoardQ. Register engines via Settings > Engine Settings in the GUI."
         else:
@@ -205,7 +215,7 @@ class CliTools:
         cli_args = self.command("analyze", args)
         summary = {"engine": args["engine"], "seconds": seconds, "multipv": multipv,
                    "sfen": args.get("sfen") or "startpos", "moves": args.get("moves") or []}
-        job = await self.jobs.start("analysis", cli_args, summary)
+        job = await self.jobs.start("analysis", cli_args, summary, until="started")
         return (
             f"Started analysis job {job.id} with {args['engine']} for {seconds} s (MultiPV {multipv}). "
             f"Call analysis_status or analysis_result with this job_id.",
@@ -261,12 +271,13 @@ class CliTools:
 
     async def search_mate(self, args: dict[str, Any]) -> Result:
         seconds = int(args["seconds"])
+        engine_name = (args.get("engine") or "").strip() or "builtin"
         cli_args = self.command("mate", args)
-        summary = {"engine": args["engine"], "seconds": seconds, "sfen": args["sfen"], "moves": args.get("moves") or []}
-        job = await self.jobs.start("mate", cli_args, summary)
+        summary = {"engine": engine_name, "seconds": seconds, "sfen": args["sfen"], "moves": args.get("moves") or []}
+        job = await self.jobs.start("mate", cli_args, summary, until="started")
         return (
-            f"Started mate search job {job.id} with {args['engine']} for up to {seconds} s. Poll mate_status.",
-            {"job_id": job.id, "state": job.state, "engine": args["engine"]},
+            f"Started mate search job {job.id} with {engine_name} for up to {seconds} s. Poll mate_status.",
+            {"job_id": job.id, "state": job.state, "engine": engine_name},
         )
 
     async def mate_status(self, args: dict[str, Any]) -> Result:
@@ -302,7 +313,7 @@ class CliTools:
         cli_args = self.command("generate-tsume", args)
         summary = {"engine": engine_name, "target_moves": target,
                    "max_positions": int(args["max_positions"])}
-        job = await self.jobs.start("tsume_generation", cli_args, summary)
+        job = await self.jobs.start("tsume_generation", cli_args, summary, until="started")
         return (
             f"Started tsume generation job {job.id} ({target}-ply problems, up to {summary['max_positions']}) with "
             f"{engine_name}. Poll tsume_generation_status; stop with stop_tsume_generation.",
@@ -353,10 +364,9 @@ class CliTools:
         return f"job {job.id} is now {job.state}", {"job_id": job.id, "state": job.state}
 
     async def analyze_kifu(self, args: dict[str, Any]) -> Result:
-        # Text is handed over as a temporary file (a long record does not fit on a command line); the CLI reads it
-        # before it reports "started", and the file is removed then.
-        with self.kifu_input(args) as (input_path, effective_args):
-            cli_args = self.command("analyze-kifu", effective_args, text=None, input_path=input_path)
+        # Text is handed over via a temporary --params-file JSON (a long record does not fit on a command line);
+        # the CLI reads it before it reports "started", and the file is removed then.
+        with self.kifu_command("analyze-kifu", args) as (cli_args, effective_args):
             summary = {"engine": effective_args["engine"],
                        "seconds_per_position": int(effective_args["seconds_per_position"]),
                        "multipv": int(effective_args["multipv"])}

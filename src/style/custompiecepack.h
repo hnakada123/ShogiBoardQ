@@ -72,9 +72,6 @@ public:
         bool gyokuFallsBackToOu = false;
     };
 
-    /// 15 種の駒識別子一覧（fu, kyou, ..., ryuu）
-    static QStringList pieceIdentifiers();
-
     /// ID 操作（"custom:<pack_id>"）
     static bool isCustomStyleId(const QString& styleId);
     static bool isSafePackId(const QString& packId);

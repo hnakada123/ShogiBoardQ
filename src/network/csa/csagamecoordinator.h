@@ -5,9 +5,11 @@
 /// @brief CSA通信対局コーディネータクラスの定義
 
 #include <QElapsedTimer>
+#include <QJsonObject>
 #include <QObject>
 #include <QString>
 #include <QTimer>
+#include <optional>
 
 #include "appactivitystate.h"
 #include "csaclient.h"
@@ -104,6 +106,8 @@ public:
     void stopGame();
 
     GameState gameState() const;
+    /// 自動化 API 等へ返す現在状態の JSON スナップショット（Idle 時は std::nullopt）
+    std::optional<QJsonObject> statusJson() const;
     bool isConnected() const
     {
         // RemoteHostClosedErrorではソケットの状態が切り替わる前に切断通知が届く。
@@ -146,6 +150,8 @@ signals:
     void connectionStateChanged(bool connected);
     void gameStateChanged(CsaGameCoordinator::GameState state);
     void errorOccurred(const QString& message);
+    /// 通信対局を開始する（サーバーへ接続する前。前の対局の通信ログを消す）
+    void engineStarting();
     /// 対局が始まった（棋譜を作って再開局面の既存手順を書き、通信対局中にした後）
     void gameStarted(const QString& blackName, const QString& whiteName);
     /// 自分のエンジンで指す対局が始まった（gameStarted の後。side は自分の手番、engineName は登録名）

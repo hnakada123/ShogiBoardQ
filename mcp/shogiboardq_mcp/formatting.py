@@ -103,3 +103,21 @@ def untrusted(text: str) -> str:
         return text
     safe = text.replace(_UNTRUSTED_CLOSE, "</untrusted-data\u200b>").replace(_UNTRUSTED_OPEN, "<untrusted-data\u200b>")
     return f"{_UNTRUSTED_OPEN}{safe}{_UNTRUSTED_CLOSE}"
+
+
+UNTRUSTED_ERROR_CODES = frozenset({
+    "parse_error",
+    "file_error",
+    "cli_failed",
+    "job_failed",
+    "engine_error",
+})
+
+
+def sanitize_error_message(code: str, message: str, max_chars: int = 4000) -> str:
+    """Truncate and wrap error text that may reflect untrusted file/engine output."""
+    shown = str(message)
+    if code in UNTRUSTED_ERROR_CODES:
+        shown, _ = truncate_text(shown, max_chars)
+        shown = untrusted(shown)
+    return shown

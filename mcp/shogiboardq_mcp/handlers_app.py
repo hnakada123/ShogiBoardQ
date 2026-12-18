@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import ntpath
-import os
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -12,6 +11,7 @@ from . import formatting as fmt
 from . import paths
 from . import specs
 from .app_client import AppClient
+from .environment import unrestricted_ui_allowed
 from .tooldefs import TOOL_SPECS, ToolSpec
 
 Result = tuple[str, dict[str, Any]]
@@ -46,7 +46,7 @@ class AppTools:
 
     async def get_app_state(self, args: dict[str, Any]) -> Result:
         state = await self.client.call("app.state")
-        if os.environ.get("SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI") != "1":
+        if not unrestricted_ui_allowed():
             # Defense in depth when connected to a manually started unrestricted app (H-1).
             state = dict(state)
             raw_file = state.get("kifu_file")
@@ -105,7 +105,7 @@ class AppTools:
         # The extensions of the application's Save As (kifu.save refuses the position-only .sfen)
         path = paths.resolve_write_path(args["path"], bool(args.get("overwrite")), "path", paths.KIFU_SAVE)
         params: dict[str, Any] = {"path": str(path), "overwrite": bool(args.get("overwrite"))}
-        if os.environ.get("SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI") != "1":
+        if not unrestricted_ui_allowed():
             # Keep the user's Save target and dirty state intact even if connected to an unrestricted app (H-1).
             params["export_only"] = True
         result = await self.client.call("kifu.save", params)

@@ -280,9 +280,8 @@ int CliCommands::analyzeKifu(const QJsonObject& params)
 
 int CliCommands::mate(const QJsonObject& params)
 {
-
     QString error;
-    const auto engine = CliArgs::resolveEngine(params, &error);
+    const auto engine = CliArgs::resolveTsumeEngine(params, &error);
     if (!engine) return CliOutput::failEvent(ErrorKind::EngineNotFound, error);
     const auto resolved = CliArgs::resolvePosition(params, &error);
     if (!resolved) return CliOutput::failEvent(ErrorKind::InvalidArgument, error);

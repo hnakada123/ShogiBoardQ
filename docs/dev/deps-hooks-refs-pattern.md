@@ -79,14 +79,14 @@ struct Deps {
     BranchTreeView* branchTree = nullptr;            ///< 分岐ツリーのクリック
     ConsiderationPanel* consideration = nullptr;     ///< 検討ドックの「検討開始」
     JosekiWindow* joseki = nullptr;                  ///< 定跡ウィンドウの「定跡を外れた手」・「棋譜に展開...」
-    const OperationPolicy* policy = nullptr;         ///< 能力の算出元（未指定時は空の Context で計算）
+    const OperationPolicy* policy = nullptr;         ///< 能力の算出元（未指定時は OperationPolicy::resolveCapabilities 経由で既定計算）
     const AppActivityState* activity = nullptr;      ///< 動作状態（必須）
 };
 
 explicit UiStatePolicyManager(const Deps& deps, QObject* parent = nullptr);
 ```
 
-全メンバが非所有ポインタで、コールバックなし。最もシンプルな形。
+全メンバが非所有ポインタで、コールバックなし。最もシンプルな形。能力算出フォールバックは `OperationPolicy::resolveCapabilities(policy, activity, fallback)` へ統一し、各ドックパネルへの初期投影は `syncWidgetPolicies()` で一括同期する。
 
 ### 2.5 実例: MatchRecordSession（省略可の依存つき）
 
@@ -101,7 +101,7 @@ struct Deps {
 };
 ```
 
-合成モジュールは `MatchModule::setupUi()` で各メンバに部品を入れてから作る（`MatchRecordSession::Deps rsd; rsd.reset = ...;`）。投了・中断・即指し・入玉宣言などのチャネル経由操作は `MatchCommandController` へ分離している。
+合成モジュールは `MatchModule` のコンストラクタで各メンバに部品を入れてから作る（`MatchRecordSession::Deps rsd; rsd.reset = ...;`）。投了・中断・即指し・入玉宣言などのチャネル経由操作は `MatchCommandController` へ分離している。
 
 ## 3. Hooks パターン
 
@@ -149,11 +149,9 @@ private:
 - **抽象クラスで表せるものは抽象クラスにする**: 対局の進め方（Strategy）が司令塔に頼む操作は、関数の組ではなく
   インターフェース `MatchStrategyHost`（`src/game/gamemodestrategy.h`）で受け取る
 
-### 3.4 呼び出しごとのフック
+### 3.4 呼び出しごとのフックを避ける 3 ステップ API
 
-1回の呼び出しの引数に入れる `std::function` は、部品に持たせる Hooks とは別に扱う。例えば対局の共通の土台
-`LiveMatchDriver::finishMatch()` の引数 `EndingParams` は、終局行を足す前・棋譜を確定する前に呼ぶ関数
-（`beforeAppendEnding`・`beforeFinishRecord`）を持ち、各司令塔が終局のたびに自分の後始末を入れる。
+対局の共通の土台 `LiveMatchDriver` は、終局時のコールバック逆転（旧 `finishMatch(EndingParams)` の `beforeAppendEnding` / `beforeFinishRecord`）を廃止し、`beginFinish()` → `appendEndingRecord()` → `completeFinish()` の 3 ステップ直線 API としている。呼び出し側（`MatchCoordinator`・`CsaGameCoordinator`・`P2pGameCoordinator`）は各ステップの間に自身の後始末を素直に記述でき、制御の流れを追いやすく保てる。
 
 ## 4. Refs パターン
 

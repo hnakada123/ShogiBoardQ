@@ -27,7 +27,7 @@ class EpitopeLibrary;
 }
 
 /**
- * @brief TsumeCandidateJob（ランダム生成）と TsumeStrictCertifier（逆算厳密証明）の共通 4 段階ステートマシン
+ * @brief ランダム生成・逆算厳密証明・手順接合で共有する 4 段階認証ステートマシン
  *
  * CheckBase → VerifyBase → TrimProbe → VerifyTrimmed → Certified / Rejected の状態遷移を
  * 直交サブ構造体（TargetSpec / BudgetSpec / RuleSpec / DriverSpec）に整理された Policy で制御する。

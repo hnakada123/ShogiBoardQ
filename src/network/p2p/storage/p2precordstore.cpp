@@ -8,8 +8,6 @@
 #include <QDirIterator>
 #include <QFileInfo>
 
-#include <algorithm>
-
 #ifdef Q_OS_WIN
 #include <io.h>
 #else

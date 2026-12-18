@@ -69,8 +69,22 @@ bool hasImmediateMate(const shogi::Position& pos);
 /// 攻方手番の局面で1手詰の王手一覧を返す（maxCount > 0 なら上限で打ち切り）
 std::vector<shogi::Move> findImmediateMates(const shogi::Position& pos, int maxCount = -1);
 
+/// 玉方合法応手の列挙要素（指し手・USI 文字列・指した後の SFEN）
+struct LegalReply {
+    shogi::Move move;
+    QString usi;
+    QString afterSfen;
+};
+
 /// 玉方の応手が反駁（不詰）になりやすい順の優先度（小さいほど先に調べる）
 int defenseRefutationPriority(const shogi::Position& beforeDefense, const shogi::Move& defense);
+
+/// 局面の合法応手と指した後の SFEN 一覧を列挙する。
+/// sortByRefutationPriority が true のとき defenseRefutationPriority 昇順で安定ソートする。
+std::vector<LegalReply> enumerateLegalReplies(const shogi::Position& pos,
+                                              bool sortByRefutationPriority = false);
+std::vector<LegalReply> enumerateLegalReplies(const QString& sfen,
+                                              bool sortByRefutationPriority = false);
 
 /// 手数なし正規化キャッシュキー
 std::string cacheKey(const shogi::Position& pos);

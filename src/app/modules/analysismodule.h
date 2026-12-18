@@ -7,9 +7,6 @@
 #include <QObject>
 #include <QPointer>
 #include <memory>
-#include <optional>
-
-#include "analysisoptions.h"
 
 class AnalysisResultsPanel;
 class AnalysisSession;
@@ -32,6 +29,8 @@ class QMainWindow;
 class ShogiEngineThinkingModel;
 class ShogiView;
 class ThinkingPanel;
+class TsumeSearchUiController;
+class UsiCommandController;
 class UsiLogPanel;
 
 QT_BEGIN_NAMESPACE
@@ -42,7 +41,7 @@ QT_END_NAMESPACE
  * @brief 思考・検討・棋譜解析・詰み探索・評価値グラフ・通信ログを束ねる自己完結モジュール（Layer 2 / 順位 3）
  *
  * AppCoreServices・RecordModule・BoardModule のみに依存し、単一コンストラクタで全コントローラを生成する。
- * USI コンソール送信と詰み探索ダイアログ起動も本モジュールが直接担う。
+ * USI コンソール送信は UsiCommandController、詰み探索ダイアログ起動は TsumeSearchUiController へ委譲する。
  */
 class AnalysisModule : public QObject
 {
@@ -62,9 +61,6 @@ public:
     /// 解析・詰み探索関連のメニュー項目を接続する
     void wireMenuActions(Ui::MainWindow& ui);
 
-    /// 表示中の局面に対する詰み探索用 position コマンド（局面が無ければ空）
-    std::optional<UsiPosition> positionForMate() const;
-
     ShogiEngineThinkingModel* thinking1() const { return m_thinking1.get(); }
     ShogiEngineThinkingModel* thinking2() const { return m_thinking2.get(); }
     ShogiEngineThinkingModel* consideration() const { return m_consideration.get(); }
@@ -82,22 +78,13 @@ public:
     EvaluationGraphPresenter* evalGraph() const { return m_evalGraph.get(); }
     KifuAnalysisController* kifuAnalysis() const { return m_kifuAnalysis.get(); }
     PvBoardController* pvBoardController() const { return m_pvBoardController.get(); }
-
-public slots:
-    /// USI ログパネルから入力されたコマンドを稼働中エンジンへ送信する
-    void sendUsiCommand(int target, const QString& command);
-    /// 詰み探索ダイアログを開き、確定後に探索を開始する
-    void startTsumeSearch();
-
-private slots:
-    void startPendingTsumeSearch();
+    UsiCommandController* usiCommand() const { return m_usiCommand.get(); }
+    TsumeSearchUiController* tsumeSearch() const { return m_tsumeSearch.get(); }
 
 private:
     void createPanels(QMainWindow& window, BoardArrowActions* boardArrows);
-    void createControllers(QMainWindow& window, ShogiView* shogiView, KifuNavigationController* navController);
-
-    QMainWindow& m_window;
-    AppCoreServices& m_core;
+    void createControllers(QMainWindow& window, AppCoreServices& core, ShogiView* shogiView,
+                           KifuNavigationController* navController);
 
     // パネル（QMainWindow / ドックが所有）
     QPointer<ThinkingPanel> m_thinkingPanel;
@@ -121,8 +108,8 @@ private:
     std::unique_ptr<PvBoardController> m_pvBoardController;
     std::unique_ptr<ConsiderationUiController> m_considerationUi;
     std::unique_ptr<KifuAnalysisController> m_kifuAnalysis;
-
-    std::optional<AnalysisOptions> m_pendingTsume;
+    std::unique_ptr<UsiCommandController> m_usiCommand;
+    std::unique_ptr<TsumeSearchUiController> m_tsumeSearch;
 };
 
 #endif // ANALYSISMODULE_H

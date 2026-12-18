@@ -7,10 +7,29 @@
 
 #include <utility>
 
-CliControlProtocol::CliControlProtocol(Handlers handlers, QObject* parent)
+CliControlProtocol::CliControlProtocol(StopHandler onStop, QObject* parent)
     : QObject(parent)
-    , m_handlers(std::move(handlers))
+    , m_onStop(std::move(onStop))
 {
+}
+
+void CliControlProtocol::setStopHandler(StopHandler onStop)
+{
+    m_onStop = std::move(onStop);
+}
+
+void CliControlProtocol::registerPrefix(QString command, PrefixHandler handler)
+{
+    const QString trimmed = command.trimmed();
+    if (trimmed.isEmpty() || !handler) return;
+    const QString prefix = trimmed + QLatin1Char(' ');
+    for (PrefixEntry& entry : m_prefixes) {
+        if (entry.prefix == prefix) {
+            entry.handler = std::move(handler);
+            return;
+        }
+    }
+    m_prefixes.append({prefix, std::move(handler)});
 }
 
 void CliControlProtocol::bind(CliStopWatcher& watcher)
@@ -21,18 +40,15 @@ void CliControlProtocol::bind(CliStopWatcher& watcher)
 
 void CliControlProtocol::onStopRequested()
 {
-    if (m_handlers.onStop) m_handlers.onStop();
+    if (m_onStop) m_onStop();
 }
 
 void CliControlProtocol::onControlLine(const QString& line)
 {
-    if (m_handlers.onExclude && line.startsWith(QLatin1String("exclude "))) {
-        m_handlers.onExclude(line.mid(8).trimmed());
-    } else if (m_handlers.onSeed && line.startsWith(QLatin1String("seed "))) {
-        m_handlers.onSeed(line.mid(5).trimmed());
-    } else if (m_handlers.onDonor && line.startsWith(QLatin1String("donor "))) {
-        m_handlers.onDonor(line.mid(6).trimmed());
-    } else if (m_handlers.onEpitope && line.startsWith(QLatin1String("epitope "))) {
-        m_handlers.onEpitope(line.mid(8).trimmed());
+    for (const PrefixEntry& entry : std::as_const(m_prefixes)) {
+        if (entry.handler && line.startsWith(entry.prefix)) {
+            entry.handler(line.mid(entry.prefix.size()).trimmed());
+            return;
+        }
     }
 }

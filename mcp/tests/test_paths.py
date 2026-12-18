@@ -116,7 +116,7 @@ def test_a_set_but_unusable_allowed_dirs_is_an_error(monkeypatch, value):
 
 
 def test_network_paths_are_refused_by_text_before_opening():
-    # Path.resolve() would already connect to the server and send the user's credentials on Windows.
+    # Matches C++ PathPolicy::hasUnsafeSyntax: UNC network paths are refused unconditionally on all platforms.
     roots = [Path("/allowed")]
     for raw in (
         r"\\attacker\share\x.kif",
@@ -126,10 +126,10 @@ def test_network_paths_are_refused_by_text_before_opening():
         r"\\?\UNC\attacker\share\x.kif",
     ):
         assert paths._is_unc(raw, windows=True)
+        assert paths._is_unc(raw, windows=False)
         assert not paths._unc_allowed(Path(raw), roots, windows=True)
     assert not paths._is_unc(r"C:\Users\me\x.kif", windows=True)
-    assert paths._unc_allowed(Path(r"\\host\share\sub\x.kif"), [Path(r"\\host\share")], windows=True) or os.name != "nt"
-    assert not paths._is_unc(r"\\attacker\share\x.kif", windows=False)
+    assert not paths._unc_allowed(Path(r"\\host\share\sub\x.kif"), [Path(r"\\host\share")], windows=True)
 
 
 def test_images_are_only_replaced_when_this_server_wrote_them(monkeypatch, tmp_path, cli_path):
@@ -245,9 +245,14 @@ def test_hidden_directory_given_as_allowed_directory_is_usable(monkeypatch, tmp_
     monkeypatch.setenv("SHOGIBOARDQ_ALLOWED_DIRS", os.pathsep.join([str(tmp_path), str(root)]))
     assert paths.resolve_read_path(str(root / "a.kif")) == (root / "a.kif").resolve()
     assert paths.resolve_output_dir(str(root)) == root.resolve()
+    hidden = tmp_path / ".hidden"
+    hidden.mkdir()
     with pytest.raises(ToolError) as error:
-        paths.resolve_output_dir(str(tmp_path / ".kifu" / ".." / ".hidden"))
+        paths.resolve_output_dir(str(hidden))
     assert error.value.code == "not_allowed"
+    with pytest.raises(ToolError) as dotdot_err:
+        paths.resolve_output_dir(str(tmp_path / ".kifu" / ".." / ".hidden"))
+    assert dotdot_err.value.code == "invalid_argument"
 
 
 def test_symlink_to_a_hidden_file_is_rejected(monkeypatch, tmp_path):
@@ -311,3 +316,77 @@ async def test_a_json_file_is_only_read_as_jkf(monkeypatch, tmp_path, cli_path):
     args = await _convert_json(original)
     assert args["input_format"] == "jkf"
     assert original["input_format"] == "auto"
+
+
+def test_images_written_lru_eviction_and_recency_refresh(monkeypatch, tmp_path):
+    from collections import OrderedDict
+
+    monkeypatch.setenv("SHOGIBOARDQ_ALLOWED_DIRS", str(tmp_path))
+    monkeypatch.delenv("SHOGIBOARDQ_ALLOW_IMAGE_OVERWRITE", raising=False)
+    monkeypatch.setattr(paths, "_images_written", OrderedDict())
+    assert paths.MAX_IMAGES_WRITTEN == 1024
+
+    first = (tmp_path / "img-0.png").resolve()
+    second = (tmp_path / "img-1.png").resolve()
+    for i in range(paths.MAX_IMAGES_WRITTEN):
+        paths.remember_image_written((tmp_path / f"img-{i}.png").resolve())
+    assert len(paths._images_written) == paths.MAX_IMAGES_WRITTEN
+
+    # Re-recording img-0 refreshes it to the MRU end so img-1 becomes the oldest entry to evict.
+    paths.remember_image_written(first)
+    newest = (tmp_path / "img-overflow.png").resolve()
+    paths.remember_image_written(newest)
+
+    assert len(paths._images_written) == paths.MAX_IMAGES_WRITTEN
+    assert first in paths._images_written
+    assert newest in paths._images_written
+    assert second not in paths._images_written
+
+    first.write_bytes(b"png")
+    second.write_bytes(b"png")
+    assert paths.resolve_image_write_path(str(first), overwrite=True) == first
+    with pytest.raises(ToolError) as err:
+        paths.resolve_image_write_path(str(second), overwrite=True)
+    assert err.value.code == "not_allowed"
+
+
+def test_endpoint_module_separation_and_paths_reexport(monkeypatch, tmp_path):
+    from shogiboardq_mcp import endpoint
+
+    assert paths.endpoint_file is endpoint.endpoint_file
+    assert paths.read_endpoint is endpoint.read_endpoint
+    assert paths.default_socket_path is endpoint.default_socket_path
+
+    monkeypatch.setenv("SHOGIBOARDQ_AUTOMATION_SOCKET", "/tmp/reexport.sock")
+    assert endpoint.default_socket_path() == "/tmp/reexport.sock"
+    assert paths.default_socket_path() == "/tmp/reexport.sock"
+
+    ep_path = tmp_path / "automation-endpoint.json"
+    ep_path.write_text('{"socket": "/tmp/ep.sock", "pid": 42}', encoding="utf-8")
+    monkeypatch.setattr(endpoint, "endpoint_file", lambda: ep_path)
+    assert endpoint.read_endpoint() == {"socket": "/tmp/ep.sock", "pid": 42}
+    assert paths.read_endpoint() == {"socket": "/tmp/ep.sock", "pid": 42}
+
+
+def test_unrestricted_ui_env_helpers(monkeypatch):
+    from shogiboardq_mcp import environment, server
+
+    assert server.require_unrestricted_ui is environment.require_unrestricted_ui
+
+    monkeypatch.delenv("SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI", raising=False)
+    assert environment.unrestricted_ui_allowed() is False
+    with pytest.raises(ToolError) as err:
+        environment.require_unrestricted_ui()
+    assert err.value.code == "not_allowed"
+
+    for val in ("0", "true", "yes", ""):
+        monkeypatch.setenv("SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI", val)
+        assert environment.unrestricted_ui_allowed() is False
+        with pytest.raises(ToolError) as custom_err:
+            environment.require_unrestricted_ui("custom denied")
+        assert custom_err.value.code == "not_allowed"
+        assert custom_err.value.message == "custom denied"
+
+    monkeypatch.setenv("SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI", "1")
+    assert environment.unrestricted_ui_allowed() is True
+    environment.require_unrestricted_ui()

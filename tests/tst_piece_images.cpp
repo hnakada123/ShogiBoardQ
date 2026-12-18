@@ -826,10 +826,10 @@ private slots:
         QCOMPARE(okJson.value(QStringLiteral("valid")).toBool(), true);
         QVERIFY(okJson.value(QStringLiteral("errors")).toArray().isEmpty());
 
-        // 必須駒を 1 枚消すと exit=1, valid=false, errors に missing_piece が出る
+        // 必須駒を 1 枚消すと exit=0, valid=false, errors に missing_piece が出る（validate-sfen / verify-match と統一）
         QVERIFY(QFile::remove(QDir(validDir.path()).filePath(QStringLiteral("sente_fu.svg"))));
         const auto [badCode, badOut] = runCli(validDir.path());
-        QCOMPARE(badCode, 1);
+        QCOMPARE(badCode, 0);
         const QJsonObject badJson = QJsonDocument::fromJson(badOut).object();
         QCOMPARE(badJson.value(QStringLiteral("ok")).toBool(), true);
         QCOMPARE(badJson.value(QStringLiteral("valid")).toBool(), false);

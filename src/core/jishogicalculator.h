@@ -4,9 +4,6 @@
 /// @file jishogicalculator.h
 /// @brief 持将棋（入玉宣言法）の点数計算・判定ロジック
 
-#include <QList>
-#include <QMap>
-#include <QString>
 #include "shogiposition.h"
 #include "shogitypes.h"
 

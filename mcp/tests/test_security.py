@@ -128,7 +128,7 @@ async def test_kifu_save_refuses_other_files(monkeypatch, app_path, tmp_path):
             assert error.value.code == "invalid_argument"
             assert not (tmp_path / "elsewhere.kif").exists()
         saved = await client.call("kifu.save", {"path": str(tmp_path / "game.kifu")})
-        assert saved["format"] == "kifu"
+        assert saved["format"] == "kif"
     finally:
         await client.shutdown()
 
@@ -309,7 +309,7 @@ async def test_paths_reject_dotdot_hide_roots_and_read_endpoint_rejects_symlink(
     monkeypatch.setenv("SHOGIBOARDQ_ALLOWED_DIRS", str(allowed))
     with pytest.raises(ToolError) as err:
         mcp_paths.resolve_read_path(str(allowed / ".." / "secret.kif"))
-    assert err.value.code == "not_allowed"
+    assert err.value.code == "invalid_argument"
 
     with pytest.raises(ToolError) as outside_err:
         mcp_paths.resolve_read_path(str(tmp_path / "outside.kif"))

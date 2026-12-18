@@ -1,7 +1,6 @@
 #ifndef TSUMECOLLECTIONDIALOG_H
 #define TSUMECOLLECTIONDIALOG_H
 
-#include "asynctaskrunner.h"
 #include "boardstaticlayer.h"
 #include "tsumecollectionsession.h"
 
@@ -21,6 +20,7 @@ class QSpinBox;
 class QStackedWidget;
 class QVBoxLayout;
 class TsumeAnalysisService;
+class TsumeCollectionLoader;
 class TsumePlayDialog;
 class TsumeProblemCard;
 
@@ -38,12 +38,11 @@ signals:
 
 protected:
     void done(int result) override;
-    bool eventFilter(QObject* watched, QEvent* event) override;
 
 private slots:
     void openFile();
     void restoreLastFile();
-    void onAsyncFileLoaded();
+    void onFileLoaded(const QString& path, int restorePage, const TsumeCollectionSession::ReadFile& read);
     void filterChanged();
     void pageChanged();
     void engineChanged();
@@ -65,11 +64,6 @@ private:
     void buildContentArea(QVBoxLayout* layout);
     void buildBottomBar(QVBoxLayout* layout);
     void loadFileAsync(const QString& path, int restorePage);
-    /// 読みかけ・読み終えて入れていない読み込みを捨てる
-    void cancelPendingLoad();
-    bool flushDeferredLoad();
-    void watchBlockingModal(QWidget* modal);
-    void clearBlockingModal();
     bool applyLoadedFile(const QString& path, const TsumeCollectionSession::ReadFile& read);
     void playProblemAt(int position, int timeoutSec);
     void showStoreError();
@@ -86,12 +80,8 @@ private:
     TsumeCollectionSession* m_session = nullptr;
     /// 全プレビューカードで共有する盤面静的レイヤーキャッシュ（非静的寿命）
     BoardStaticLayer::SharedCache m_previewLayerCache;
-
-    AsyncTaskRunner<TsumeCollectionSession::ReadFile> m_loadRunner;
-    QString m_pendingLoadPath;
-    int m_pendingRestorePage = 0;
-    bool m_deferredLoadPending = false;
-    QPointer<QWidget> m_blockingModal;
+    /// 非同期局面集読み込みとモーダル待機（QObject parent 所有）
+    TsumeCollectionLoader* m_loader = nullptr;
 
     QList<int> m_filtered;             // 絞り込んだ問題の添字（表示の並び）
     QList<TsumeProblemCard*> m_cards;

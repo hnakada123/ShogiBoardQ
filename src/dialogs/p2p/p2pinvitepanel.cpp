@@ -197,6 +197,7 @@ QWidget* P2pInvitePanel::createInviteInBox()
     m_inviteIn->setObjectName(QStringLiteral("p2pInviteIn"));
     m_inviteIn->setMaximumHeight(56);
     AutomationMeta::setAccess(m_inviteIn, AutomationMeta::Access::Sensitive);
+    connect(m_inviteIn, &QPlainTextEdit::textChanged, this, &P2pInvitePanel::onInviteInTextChanged);
     layout->addWidget(m_inviteIn);
     m_inspectInvite = new QPushButton(tr("確かめる"), box);
     m_inspectInvite->setObjectName(QStringLiteral("p2pInspectInvite"));
@@ -469,6 +470,17 @@ void P2pInvitePanel::onInspectRejected(PeerIpc::InviteRejection rejection)
     emit contentResized();
 }
 
+void P2pInvitePanel::onInviteInTextChanged()
+{
+    m_inspectedKind.reset();
+    m_inspectingCode = false;
+    m_connectInvite->setEnabled(false);
+    m_allowPrivate->setChecked(false);
+    m_allowPrivate->setVisible(false);
+    if (!m_connecting) setInviteInText(QString());
+    emit contentResized();
+}
+
 void P2pInvitePanel::onConnectInvite()
 {
     if (!m_lobby || !checkDisplayName()) return;
@@ -482,7 +494,15 @@ void P2pInvitePanel::onConnectInvite()
                                                                               : Attempt::NodeCode;
     emit connectInviteRequested(P2pWindowText::inviteInput(input), attempt, m_allowPrivate->isChecked());
     // 招待文字列・合言葉はもう使わない（ログ・設定に残さない）
-    m_inviteIn->clear();
+    m_inspectedKind.reset();
+    m_inspectingCode = false;
+    m_allowPrivate->setChecked(false);
+    m_allowPrivate->setVisible(false);
+    {
+        const QSignalBlocker block(m_inviteIn);
+        m_inviteIn->clear();
+    }
     setInviteInText(tr("接続しています…"));
     m_connecting = true;
+    emit contentResized();
 }

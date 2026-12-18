@@ -281,8 +281,10 @@ set(SRC_COMMON
     src/common/appactivitystate.cpp
     src/common/appactivitystate.h
     src/common/asynctaskrunner.h
+    src/common/automationmeta.h
     src/common/boundedcache.h
     src/common/boundedfile.h
+    src/common/branchtreeitemroles.h
     src/common/errorbus.cpp
     src/common/errorbus.h
     src/common/executabledirectory.cpp
@@ -296,6 +298,7 @@ set(SRC_COMMON
     src/common/securememory.h
     src/common/systemspec.cpp
     src/common/systemspec.h
+    src/common/texttruncate.h
     src/common/threadtypes.h
 )
 
@@ -307,7 +310,6 @@ set(SRC_CORE
     src/core/enginemovevalidator.h
     src/core/fmvattacks.cpp
     src/core/fmvattacks.h
-    src/core/fmvbitboard81.cpp
     src/core/fmvbitboard81.h
     src/core/fmvconverter.cpp
     src/core/fmvconverter.h
@@ -485,6 +487,10 @@ set(SRC_KIFU
     src/kifu/joseki/shogiguibookcodec.h
     src/kifu/joseki/yaneuraoubinbookcodec.cpp
     src/kifu/joseki/yaneuraoubinbookcodec.h
+    src/kifu/joseki/yaneuraoubinbookformat.cpp
+    src/kifu/joseki/yaneuraoubinbookformat.h
+    src/kifu/joseki/yaneuraoubinbookonthefly.cpp
+    src/kifu/joseki/yaneuraoubinbookonthefly.h
     src/kifu/joseki/yaneuraoubookcodec.cpp
     src/kifu/joseki/yaneuraoubookcodec.h
     src/kifu/joseki/yaneuraoubookonthefly.cpp
@@ -557,7 +563,6 @@ set(SRC_ENGINE
     src/engine/matchtimesource.h
     src/engine/mateoracle.cpp
     src/engine/mateoracle.h
-    src/engine/matequeryloop.h
     src/engine/thinkinginfoformatter.cpp
     src/engine/thinkinginfoformatter.h
     src/engine/thinkinginforow.h
@@ -633,6 +638,7 @@ set(SRC_TSUME_SOLVER
     src/tsume/solver/asyncmatebackend.cpp
     src/tsume/solver/asyncmatebackend.h
     src/tsume/solver/matebackend.h
+    src/tsume/solver/matequeryloop.h
     src/tsume/solver/tsumecertificationpipeline.cpp
     src/tsume/solver/tsumecertificationpipeline.h
     src/tsume/solver/tsumecertificationserializer.cpp
@@ -706,6 +712,8 @@ set(SRC_TSUME_GEN
     src/tsume/gen/tsumeeditboard.h
     src/tsume/gen/tsumeeditrandom.h
     src/tsume/gen/tsumeedittypes.h
+    src/tsume/gen/tsumeexonops.cpp
+    src/tsume/gen/tsumeexonops.h
     src/tsume/gen/tsumeexonsplicer.cpp
     src/tsume/gen/tsumeexonsplicer.h
     src/tsume/gen/tsumefirstmovecheck.cpp
@@ -817,7 +825,6 @@ set(SRC_STYLE
     src/style/applicationstyle.h
     src/style/apptheme.cpp
     src/style/apptheme.h
-    src/style/automationmeta.h
     src/style/boardappearance.cpp
     src/style/boardappearance.h
     src/style/boardappearancecatalog.cpp
@@ -826,7 +833,6 @@ set(SRC_STYLE
     src/style/boardcolorpresets.h
     src/style/boardcolors.h
     src/style/boardvisuals.h
-    src/style/branchtreeitemroles.h
     src/style/custompiecepack.cpp
     src/style/custompiecepack.h
     src/style/custompiecetemplate.cpp
@@ -837,6 +843,8 @@ set(SRC_STYLE
     src/style/piecebundledfont.h
     src/style/piececatalogmeta.cpp
     src/style/piececatalogmeta.h
+    src/style/piecefontresolver.cpp
+    src/style/piecefontresolver.h
     src/style/piecegraingenerator.cpp
     src/style/piecegraingenerator.h
     src/style/pieceimageface.cpp
@@ -859,12 +867,12 @@ set(SRC_STYLE
     src/style/piecestylecatalog.h
     src/style/piecesurfacepainter.cpp
     src/style/piecesurfacepainter.h
+    src/style/piecesvgserializer.cpp
+    src/style/piecesvgserializer.h
     src/style/plaintooltip.cpp
     src/style/plaintooltip.h
     src/style/safepackstorage.cpp
     src/style/safepackstorage.h
-    src/style/screenshotservice.cpp
-    src/style/screenshotservice.h
     src/style/tablestyles.h
 )
 
@@ -920,8 +928,12 @@ set(SRC_WIDGETS
     src/widgets/columnwidthmemory.h
     src/widgets/countspinbox.cpp
     src/widgets/countspinbox.h
+    src/widgets/dialogcontentfit.cpp
+    src/widgets/dialogcontentfit.h
     src/widgets/dialogfontscale.cpp
     src/widgets/dialogfontscale.h
+    src/widgets/dialogfooterlayout.cpp
+    src/widgets/dialogfooterlayout.h
     src/widgets/dialoglayout.cpp
     src/widgets/dialoglayout.h
     src/widgets/dialogutils.cpp
@@ -1185,6 +1197,10 @@ set(SRC_DIALOGS
     src/dialogs/tsume/tsumecollectiondialog.cpp
     src/dialogs/tsume/tsumecollectiondialog.h
     src/dialogs/tsume/tsumecollectiondialog_ui.cpp
+    src/dialogs/tsume/tsumecollectionloader.cpp
+    src/dialogs/tsume/tsumecollectionloader.h
+    src/dialogs/tsume/tsumegeneratorprogressformatter.cpp
+    src/dialogs/tsume/tsumegeneratorprogressformatter.h
     src/dialogs/tsume/tsumehintcontrol.cpp
     src/dialogs/tsume/tsumehintcontrol.h
     src/dialogs/tsume/tsumepiecerolewindow.cpp
@@ -1215,6 +1231,8 @@ set(SRC_AUDIO
     src/audio/config/piecesoundtone.h
     src/audio/config/soundequalizer.h
     src/audio/config/soundsettings.h
+    src/audio/byoyomisoundcache.cpp
+    src/audio/byoyomisoundcache.h
     src/audio/byoyomisoundplayer.cpp
     src/audio/byoyomisoundplayer.h
     src/audio/piecesoundplayer.cpp
@@ -1226,6 +1244,8 @@ set(SRC_AUDIO
 set(SRC_UI
     src/ui/controllers/boardmovecontroller.cpp
     src/ui/controllers/boardmovecontroller.h
+    src/ui/controllers/boardsynccontroller.cpp
+    src/ui/controllers/boardsynccontroller.h
     src/ui/controllers/branchtreeeditcontroller.cpp
     src/ui/controllers/branchtreeeditcontroller.h
     src/ui/controllers/commentcontroller.cpp
@@ -1234,6 +1254,8 @@ set(SRC_UI
     src/ui/controllers/considerationuicontroller.h
     src/ui/controllers/csagameuicontroller.cpp
     src/ui/controllers/csagameuicontroller.h
+    src/ui/controllers/debugscreenshotshortcut.cpp
+    src/ui/controllers/debugscreenshotshortcut.h
     src/ui/controllers/dialoglauncher.cpp
     src/ui/controllers/dialoglauncher.h
     src/ui/controllers/imageexportcontroller.cpp
@@ -1244,6 +1266,8 @@ set(SRC_UI
     src/ui/controllers/josekimoveeditservice.h
     src/ui/controllers/josekiregistrationcontroller.cpp
     src/ui/controllers/josekiregistrationcontroller.h
+    src/ui/controllers/josekitreebrowsestate.cpp
+    src/ui/controllers/josekitreebrowsestate.h
     src/ui/controllers/josekitreebuildcoordinator.cpp
     src/ui/controllers/josekitreebuildcoordinator.h
     src/ui/controllers/josekitreekifubridge.cpp
@@ -1264,6 +1288,8 @@ set(SRC_UI
     src/ui/controllers/languagecontroller.h
     src/ui/controllers/localgameuicontroller.cpp
     src/ui/controllers/localgameuicontroller.h
+    src/ui/controllers/mainwindowactions.cpp
+    src/ui/controllers/mainwindowactions.h
     src/ui/controllers/mainwindowappearancecontroller.cpp
     src/ui/controllers/mainwindowappearancecontroller.h
     src/ui/controllers/matchcommandcontroller.cpp
@@ -1275,12 +1301,18 @@ set(SRC_UI
     src/ui/controllers/pendingdocumenteditors.h
     src/ui/controllers/pvboardcontroller.cpp
     src/ui/controllers/pvboardcontroller.h
+    src/ui/controllers/screenshotservice.cpp
+    src/ui/controllers/screenshotservice.h
     src/ui/controllers/sessionresetcoordinator.cpp
     src/ui/controllers/sessionresetcoordinator.h
     src/ui/controllers/settingsresetcontroller.cpp
     src/ui/controllers/settingsresetcontroller.h
+    src/ui/controllers/tsumesearchuicontroller.cpp
+    src/ui/controllers/tsumesearchuicontroller.h
     src/ui/controllers/uisettingsmigrator.cpp
     src/ui/controllers/uisettingsmigrator.h
+    src/ui/controllers/usicommandcontroller.cpp
+    src/ui/controllers/usicommandcontroller.h
     src/ui/docks/docklayoutmanager.cpp
     src/ui/docks/docklayoutmanager.h
     src/ui/docks/dockregistry.cpp
@@ -1304,6 +1336,8 @@ set(SRC_UI
     src/ui/presenters/enginedisplaypresenter.h
     src/ui/presenters/evaluationgraphpresenter.cpp
     src/ui/presenters/evaluationgraphpresenter.h
+    src/ui/presenters/josekitreetextformatter.cpp
+    src/ui/presenters/josekitreetextformatter.h
     src/ui/presenters/kifuanalysisrowpresenter.cpp
     src/ui/presenters/kifuanalysisrowpresenter.h
     src/ui/presenters/kifudisplaypresenter.cpp
@@ -1350,6 +1384,10 @@ set(SRC_AUTOMATION
     src/automation/automationserver.h
     src/automation/automationwidgetadapters.cpp
     src/automation/automationwidgetadapters.h
+    src/automation/automationwidgetadapters_app.cpp
+    src/automation/automationwidgetadapters_internal.h
+    src/automation/automationwidgetadapters_read.cpp
+    src/automation/automationwidgetadapters_write.cpp
     src/automation/automationwidgets.cpp
     src/automation/automationwidgets.h
 )
@@ -1394,6 +1432,7 @@ set(SRC_CLI
     src/cli/clicommands_tsume.cpp
     src/cli/clicommandspecs.cpp
     src/cli/clicommandspecs.h
+    src/cli/clicommandspecs_parse.cpp
     src/cli/clicontrolprotocol.cpp
     src/cli/clicontrolprotocol.h
     src/cli/clieventstream.h
@@ -1410,6 +1449,7 @@ set(SRC_CLI
     src/cli/sfenvalidationjson.h
     src/cli/tsumeclifields.cpp
     src/cli/tsumeclifields.h
+    src/cli/tsumeclihelpers.h
     src/cli/tsumeverificationrunner.cpp
     src/cli/tsumeverificationrunner.h
 )
@@ -1539,6 +1579,8 @@ if(ENABLE_P2P_PLAY)
         src/network/p2p/lobby/p2plobbyservice.h
         src/network/p2p/match/p2pclockmonitor.cpp
         src/network/p2p/match/p2pclockmonitor.h
+        src/network/p2p/match/p2penginecontroller.cpp
+        src/network/p2p/match/p2penginecontroller.h
         src/network/p2p/match/p2pgamechannel.cpp
         src/network/p2p/match/p2pgamechannel.h
         src/network/p2p/match/p2pgamecoordinator.cpp

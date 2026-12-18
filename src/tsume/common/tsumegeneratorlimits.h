@@ -10,7 +10,7 @@
  * @brief 詰将棋生成（ランダム配置・逆算編集）の条件範囲と目標手数規則
  *
  * GUI の生成ダイアログ、TsumeshogiSettings、CLI の generate-tsume / grow-tsume / verify-tsume、
- * TsumeshogiGenerator / TsumeRetrogradeGenerator / TsumeshogiVerifier / TsumeStrictCertifier の
+ * TsumeshogiGenerator / TsumeRetrogradeGenerator / TsumeshogiVerifier / TsumeCertificationPipeline の
  * すべてがこの構造体を単一正本（SSoT）として参照する。
  */
 struct TsumeGeneratorLimits {

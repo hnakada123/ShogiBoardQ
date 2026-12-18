@@ -10,6 +10,7 @@
 #include "kifubranchtree.h"
 #include "kifupresentation.h"
 #include "logcategories.h"
+#include "texttruncate.h"
 #include "treenodedrawing.h"
 
 #include <QAction>
@@ -38,12 +39,9 @@ constexpr qreal kMaxColumnSpacing = 320.0;
 constexpr int kMaxDrawnNodes = 10000;
 constexpr int kMaxDrawnPlies = 2000;
 
-QString clipText(QString text, qsizetype maxChars)
+QString clipText(const QString& text, qsizetype maxChars)
 {
-    if (text.size() <= maxChars) return text;
-    qsizetype end = maxChars;
-    if (end > 0 && text.at(end - 1).isHighSurrogate()) --end;
-    return text.left(end) + QChar(u'…');
+    return TextTruncate::truncateWithEllipsis(text, maxChars);
 }
 
 QFont labelFont(const KifuBranchNode* node)

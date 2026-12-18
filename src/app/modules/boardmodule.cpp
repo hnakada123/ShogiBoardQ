@@ -10,19 +10,17 @@
 #include <functional>
 
 #include "boardarrowactions.h"
-#include "boardcoordinates.h"
 #include "boardinteractioncontroller.h"
 #include "boardmovecontroller.h"
+#include "boardsynccontroller.h"
 #include "byoyomisoundplayer.h"
 #include "gameboard.h"
-#include "kifubranchnode.h"
 #include "kifunavigationstate.h"
 #include "mainwindowappearancecontroller.h"
 #include "piecesoundplayer.h"
 #include "playerinfopresenter.h"
 #include "positioneditsession.h"
 #include "promotedialog.h"
-#include "shogiboard.h"
 #include "shogiclock.h"
 #include "shogiview.h"
 #include "timedisplaypresenter.h"
@@ -37,12 +35,23 @@ void bindCheck(QAction* action, bool checked, Receiver* receiver, void (Receiver
 }
 } // namespace
 
+BoardModule::ShogiViewBoardGuard::ShogiViewBoardGuard(ShogiView* v)
+    : view(v)
+{
+}
+
+BoardModule::ShogiViewBoardGuard::~ShogiViewBoardGuard()
+{
+    if (view) view->setBoard(nullptr);
+}
+
 BoardModule::BoardModule(QMainWindow& window, Ui::MainWindow& ui, AppCoreServices& core,
                          BranchTreeEditController* branchEdit)
     : QObject(nullptr)
     , m_core(core)
+    , m_shogiView(new ShogiView(&window))
+    , m_shogiViewBoardGuard(m_shogiView)
 {
-    m_shogiView = new ShogiView(&window);
     m_shogiView->setBoard(m_core.gameBoard()->board());
 
     m_timePresenter = std::make_unique<TimeDisplayPresenter>(m_shogiView, m_core.clock());
@@ -84,26 +93,19 @@ BoardModule::BoardModule(QMainWindow& window, Ui::MainWindow& ui, AppCoreService
     pid.shogiView = m_shogiView;
     m_playerInfo = std::make_unique<PlayerInfoPresenter>(pid);
 
-    connect(m_core.navState(), &KifuNavigationState::changed, this, &BoardModule::syncToCurrentNode);
+    m_boardSync = std::make_unique<BoardSyncController>(
+        BoardSyncController::Deps{m_core.navState(), m_core.gameBoard()->board(), m_boardController.get()});
 }
 
-BoardModule::~BoardModule()
-{
-    disconnect(m_core.navState(), nullptr, this, nullptr);
-    m_playerInfo.reset();
-    m_boardMoves.reset();
-    m_positionEdit.reset();
-    m_boardController.reset();
-    m_appearance.reset();
-    m_timePresenter.reset();
-    if (m_shogiView) m_shogiView->setBoard(nullptr);
-}
+BoardModule::~BoardModule() = default;
 
 void BoardModule::wireInternal()
 {
     connect(m_shogiView, &ShogiView::clicked, m_boardController.get(), &BoardInteractionController::onLeftClick);
     connect(m_shogiView, &ShogiView::rightClicked, m_boardController.get(), &BoardInteractionController::onRightClick);
     connect(m_core.gameBoard(), &GameBoard::piecePlaced, m_pieceSoundPlayer.get(), &PieceSoundPlayer::playMoveSound);
+    connect(m_core.navState(), &KifuNavigationState::changed,
+            m_boardSync.get(), &BoardSyncController::syncToCurrentNode);
 }
 
 void BoardModule::wireMenuActions(Ui::MainWindow& ui)
@@ -121,25 +123,6 @@ void BoardModule::wireMenuActions(Ui::MainWindow& ui)
               m_pieceSoundPlayer.get(), &PieceSoundPlayer::setEnabled);
     bindCheck(ui.actionByoyomiSound, m_byoyomiSoundPlayer->isEnabled(),
               m_byoyomiSoundPlayer.get(), &ByoyomiSoundPlayer::setEnabled);
-}
-
-void BoardModule::syncToCurrentNode()
-{
-    const KifuBranchNode* node = m_core.navState()->currentNode();
-    ShogiBoard* board = m_core.gameBoard()->board();
-    if (!node) return;
-
-    const QString sfen = node->sfen();
-    if (!sfen.isEmpty() && board->toSfen() != sfen) board->setSfen(sfen);
-
-    m_boardController->cancelPendingClick();
-    if (node->isActualMove()) {
-        const ShogiMove move = node->move();
-        m_boardController->showMoveHighlights(BoardCoordinates::fromLocation(move.move, move.mover()),
-                                              BoardCoordinates::toLocation(move.move));
-    } else {
-        m_boardController->clearAllHighlights();
-    }
 }
 
 GameBoard* BoardModule::gameBoard() const { return m_core.gameBoard(); }

@@ -3,9 +3,10 @@
 
 #include "tsumeretrogradegenerator.h"
 
+#include "asyncmatebackend.h"
 #include "logcategories.h"
 #include "tsumegeneratorlimits.h"
-#include "tsumelineio.h"
+#include "tsumeimmunefilter.h"
 #include "tsumemateengineclient.h"
 #include "tsumepositionops.h"
 #include "tsumeretrogradeops.h"
@@ -32,17 +33,22 @@ constexpr qint64 kIngestSliceMs = 30;
 TsumeRetrogradeGenerator::TsumeRetrogradeGenerator(QObject* parent)
     : QObject(parent)
     , m_engine(new TsumeMateEngineClient(this))
+    , m_backend(new MateEngineClientBackend(m_engine, false, this))
+    , m_driver(new AsyncMateQueryDriver(m_backend, this, AsyncMateQueryDriver::TimeoutPolicy::PauseForRecovery))
     , m_localSolver(std::make_shared<TsumeLocalSolver>())
 {
     connect(m_engine, &TsumeMateEngineClient::ready, this, &TsumeRetrogradeGenerator::onEngineReady);
     connect(m_engine, &TsumeMateEngineClient::aboutToAsk, this, &TsumeRetrogradeGenerator::onQuerySent);
-    connect(m_engine, &TsumeMateEngineClient::answered, this, &TsumeRetrogradeGenerator::onOracleAnswered);
-    connect(m_engine, &TsumeMateEngineClient::unsupported, this, &TsumeRetrogradeGenerator::onEngineUnsupported);
     connect(m_engine, &TsumeMateEngineClient::shortestMateUnsupported,
             this, &TsumeRetrogradeGenerator::onShortestMateUnsupported);
-    connect(m_engine, &TsumeMateEngineClient::timedOut, this, &TsumeRetrogradeGenerator::onOracleTimedOut);
     connect(m_engine, &TsumeMateEngineClient::unresponsive, this, &TsumeRetrogradeGenerator::onEngineUnresponsive);
     connect(m_engine, &TsumeMateEngineClient::errorOccurred, this, &TsumeRetrogradeGenerator::onOracleError);
+    connect(m_backend, &IAsyncMateBackend::answered, this, &TsumeRetrogradeGenerator::onOracleAnswered);
+    connect(m_backend, &IAsyncMateBackend::unsupported, this, &TsumeRetrogradeGenerator::onEngineUnsupported);
+    connect(m_backend, &IAsyncMateBackend::timedOut, this, &TsumeRetrogradeGenerator::onOracleTimedOut);
+    connect(m_driver, &AsyncMateQueryDriver::finished, this, &TsumeRetrogradeGenerator::onCertifierFinished);
+    connect(m_driver, &AsyncMateQueryDriver::unsupported, this, &TsumeRetrogradeGenerator::onEngineUnsupported);
+    connect(m_driver, &AsyncMateQueryDriver::timedOut, this, &TsumeRetrogradeGenerator::onCertifierTimedOut);
     m_stepTimer.setSingleShot(true);
     connect(&m_stepTimer, &QTimer::timeout, this, &TsumeRetrogradeGenerator::onStepTimer);
     connect(&m_progressTimer, &QTimer::timeout, this, &TsumeRetrogradeGenerator::onProgressTimer);
@@ -61,6 +67,7 @@ TsumeRetrogradeGenerator::~TsumeRetrogradeGenerator()
     m_checkpoints.stopPeriodic();
     m_localRunner.cancelAndWait();
     m_checkpoints.waitForAsync();
+    if (m_driver) m_driver->cancel();
     if (m_running) {
         m_running = false;
         m_engine->shutdown();
@@ -103,6 +110,7 @@ bool TsumeRetrogradeGenerator::start(const Settings& settings)
 {
     if (m_running) return false;
     m_checkpoints.invalidate();
+    m_driver->cancel();
     m_localRunner.cancelAndWait();
     m_checkpoints.waitForAsync();
     m_settings = settings.normalized();
@@ -162,9 +170,9 @@ void TsumeRetrogradeGenerator::addDonorLine(const QString& raw) { m_beam.addDono
 
 void TsumeRetrogradeGenerator::addImmuneEpitope(const QString& token)
 {
-    if (m_settings.enableImmuneFilter && m_queryCache.addImmuneEpitope(token)) {
-        const auto parts = token.split(QLatin1Char('|'));
-        if (parts.size() == 4) m_beam.noteCookPair(parts.at(2), parts.at(3));
+    if (!m_settings.enableImmuneFilter || !m_queryCache.addImmuneEpitope(token)) return;
+    if (const auto parsed = TsumeImmuneFilter::EpitopeLibrary::parseToken(token)) {
+        m_beam.noteCookPair(parsed->moveA, parsed->moveB);
     }
 }
 
@@ -193,16 +201,7 @@ bool TsumeRetrogradeGenerator::ingestInputs(StateIngesting& ingest)
                 m_beam.addSeedLine(line);
                 break;
             case StateIngesting::Stage::SeedExonsOnly:
-                if (const auto parsed = TsumeLineIo::parseSfenMovesLine(line);
-                    parsed && parsed->hasMoves && parsed->pv.size() >= 5 && parsed->pv.size() % 2 == 1) {
-                    const QString norm = TsumeRetrogradeOps::normalizeProblemSfen(
-                        parsed->sfen, m_settings.addRemainingToDefenderHand);
-                    if (!norm.isEmpty()) {
-                        if (const auto donor = TsumeProblemLine::fromSfenAndPv(norm, parsed->pv)) {
-                            m_beam.addDonorLine(*donor);
-                        }
-                    }
-                }
+                m_beam.addSeedLine(line, true);
                 break;
             case StateIngesting::Stage::Donors:
                 m_beam.addDonorLine(line);
@@ -240,6 +239,10 @@ bool TsumeRetrogradeGenerator::canSaveCheckpoint() const
 void TsumeRetrogradeGenerator::onEngineReady()
 {
     if (!m_running) return;
+    if (m_driver->isRunning()) {
+        m_driver->resume();
+        return;
+    }
     scheduleStep();
 }
 
@@ -257,7 +260,10 @@ void TsumeRetrogradeGenerator::onEngineUnresponsive()
 
 void TsumeRetrogradeGenerator::scheduleStep()
 {
-    if (!m_running || !m_engine->isReady() || m_engine->isQuerying() || m_localRunner.isRunning()) return;
+    if (!m_running || !m_engine->isReady() || m_engine->isQuerying()
+        || m_driver->isRunning() || m_localRunner.isRunning()) {
+        return;
+    }
     if (!m_stepTimer.isActive()) m_stepTimer.start(0);
 }
 
@@ -268,7 +274,10 @@ void TsumeRetrogradeGenerator::onStepTimer()
 
 void TsumeRetrogradeGenerator::driveNext()
 {
-    if (!m_running || !m_engine->isReady() || m_engine->isQuerying() || m_localRunner.isRunning()) return;
+    if (!m_running || !m_engine->isReady() || m_engine->isQuerying()
+        || m_driver->isRunning() || m_localRunner.isRunning()) {
+        return;
+    }
 
     if (m_settings.maxPositionsToFind > 0
         && static_cast<int>(m_beam.foundPositions().size()) >= m_settings.maxPositionsToFind) {
@@ -292,7 +301,7 @@ void TsumeRetrogradeGenerator::driveNext()
 
     // 1. 進行中の厳密証明ジョブがあれば最優先
     if (std::holds_alternative<StateCertifying>(m_state)) {
-        stepCertifier();
+        startCertifierDriver();
         return;
     }
 
@@ -332,7 +341,7 @@ void TsumeRetrogradeGenerator::beginCertification(const TsumeRetrogradeBeam::Pen
     m_state = StateCertifying{std::move(cert), item.allowTrimOnReject};
     m_engine->resetHashIfDirty();
     if (!m_settings.checkpointPath.isEmpty()) saveCheckpointAsync();
-    stepCertifier();
+    startCertifierDriver();
 }
 
 void TsumeRetrogradeGenerator::evaluateQueuedCandidates()
@@ -346,7 +355,7 @@ void TsumeRetrogradeGenerator::evaluateQueuedCandidates()
         if (const MateAnswer* cached = cachedAnswer(item.sfen)) {
             m_state = StateEvaluating{item};
             submitEvalAnswer(item, *cached);
-            if (!m_running || m_engine->isQuerying() || m_localRunner.isRunning()) return;
+            if (!m_running || m_engine->isQuerying() || m_driver->isRunning() || m_localRunner.isRunning()) return;
             if (!std::holds_alternative<StateIdle>(m_state) && !std::holds_alternative<StateEvaluating>(m_state)) {
                 scheduleStep();
                 return;
@@ -473,7 +482,7 @@ void TsumeRetrogradeGenerator::handleFirstMoveInitResult(FirstMoveInitResult&& r
 
 void TsumeRetrogradeGenerator::askEngine(const QString& sfen, int limitMs, bool strictInfinite, int maxPlies)
 {
-    if (m_engine->ask(sfen, limitMs, strictInfinite, false, maxPlies) != TsumeMateEngineClient::AskResult::Sent) {
+    if (!m_backend->ask(MateQuery{sfen, limitMs, strictInfinite, false, maxPlies})) {
         handleQueryUnknownOrTimeout(false);
     }
 }
@@ -483,7 +492,7 @@ void TsumeRetrogradeGenerator::onQuerySent()
     ++m_beam.stats().engineQueries;
 }
 
-void TsumeRetrogradeGenerator::onOracleAnswered(const MateAnswer& answer, qint64 elapsedMs)
+void TsumeRetrogradeGenerator::onOracleAnswered(const MateAnswer& answer, qint64 /*elapsedMs*/)
 {
     if (!m_running) return;
 
@@ -494,8 +503,8 @@ void TsumeRetrogradeGenerator::onOracleAnswered(const MateAnswer& answer, qint64
         submitEvalAnswer(item, answer);
     } else if (std::holds_alternative<StateFirstMoveChecking>(m_state)) {
         submitFirstMoveCheckAnswer(answer);
-    } else if (std::holds_alternative<StateCertifying>(m_state)) {
-        submitCertifierAnswer(answer, elapsedMs);
+    } else {
+        return;
     }
     scheduleStep();
 }
@@ -516,12 +525,26 @@ void TsumeRetrogradeGenerator::onShortestMateUnsupported()
 void TsumeRetrogradeGenerator::onOracleTimedOut()
 {
     if (!m_running) return;
-    handleQueryUnknownOrTimeout(true);
+    if (std::holds_alternative<StateEvaluating>(m_state)
+        || std::holds_alternative<StateFirstMoveChecking>(m_state)) {
+        handleQueryUnknownOrTimeout(true);
+    }
+}
+
+void TsumeRetrogradeGenerator::onCertifierFinished()
+{
+    if (!m_running) return;
+    finishCertifier();
+}
+
+void TsumeRetrogradeGenerator::onCertifierTimedOut()
+{
+    if (!m_running) return;
+    restartEngineForRecovery();
 }
 
 void TsumeRetrogradeGenerator::handleQueryUnknownOrTimeout(bool dueToTimeout)
 {
-    const qint64 elapsed = m_engine->lastQueryElapsedMs();
     const MateAnswer unknown{MateAnswer::Kind::Unknown, {}};
 
     if (const auto* eval = std::get_if<StateEvaluating>(&m_state)) {
@@ -529,8 +552,6 @@ void TsumeRetrogradeGenerator::handleQueryUnknownOrTimeout(bool dueToTimeout)
         submitEvalAnswer(item, unknown);
     } else if (std::holds_alternative<StateFirstMoveChecking>(m_state)) {
         submitFirstMoveCheckAnswer(unknown);
-    } else if (std::holds_alternative<StateCertifying>(m_state)) {
-        submitCertifierAnswer(unknown, elapsed);
     }
 
     if (!m_running) return;
@@ -717,30 +738,11 @@ void TsumeRetrogradeGenerator::finishFirstMoveCheck()
 // 厳密証明・不要駒トリミングフェーズ
 // ============================================================
 
-void TsumeRetrogradeGenerator::stepCertifier()
+void TsumeRetrogradeGenerator::startCertifierDriver()
 {
-    while (auto* certState = std::get_if<StateCertifying>(&m_state)) {
-        const auto stepRes = certState->certifier->step();
-        if (std::holds_alternative<TsumeCertificationPipeline::Finished>(stepRes)) {
-            finishCertifier();
-            return;
-        }
-        if (std::holds_alternative<TsumeCertificationPipeline::YieldSlice>(stepRes)) {
-            scheduleStep();
-            return;
-        }
-        const auto& query = std::get<MateQuery>(stepRes);
-        askEngine(query.sfen, query.limitMs, m_settings.strictMinLength, query.maxPlies);
-        return;
+    if (auto* certState = std::get_if<StateCertifying>(&m_state); certState && certState->certifier) {
+        m_driver->run(certState->certifier.get());
     }
-}
-
-void TsumeRetrogradeGenerator::submitCertifierAnswer(const MateAnswer& answer, qint64 elapsed)
-{
-    auto* certState = std::get_if<StateCertifying>(&m_state);
-    if (!certState || !certState->certifier) return;
-    certState->certifier->submit(answer, elapsed);
-    if (certState->certifier->isDone()) finishCertifier();
 }
 
 void TsumeRetrogradeGenerator::finishCertifier()
@@ -909,6 +911,7 @@ bool TsumeRetrogradeGenerator::stopRunInternal()
     m_checkpoints.stopPeriodic();
     m_localRunner.cancelAndWait();
     m_checkpoints.waitForAsync();
+    m_driver->cancel();
     m_engine->shutdown();
     return true;
 }

@@ -59,11 +59,19 @@ ParamSpec boardFile()
         .require();
 }
 
+QJsonObject queuedOutput(QJsonObject properties, QStringList required)
+{
+    properties[QStringLiteral("queued")] = outField(QStringLiteral("boolean"));
+    properties[QStringLiteral("interaction")] = outField(QStringLiteral("integer"));
+    if (!required.contains(QStringLiteral("queued"))) required.append(QStringLiteral("queued"));
+    if (!required.contains(QStringLiteral("interaction"))) required.append(QStringLiteral("interaction"));
+    return outObject(properties, required);
+}
+
 QJsonObject queuedObjectOutput()
 {
-    return outObject({{QStringLiteral("queued"), outField(QStringLiteral("boolean"))},
-                      {QStringLiteral("object_name"), outField(QStringLiteral("string"))}},
-                     {QStringLiteral("queued"), QStringLiteral("object_name")});
+    return queuedOutput({{QStringLiteral("object_name"), outField(QStringLiteral("string"))}},
+                        {QStringLiteral("object_name")});
 }
 
 constexpr OperationMeta kReadOnly{true, std::nullopt, std::nullopt};
@@ -172,28 +180,26 @@ QList<OperationSpec> buildUiMethodSpecs()
           integer(QStringLiteral("rank"), QString(), 1, 9).require(),
           choice(QStringLiteral("button"), QString(), {QStringLiteral("left"), QStringLiteral("right")})
               .withDefault(QStringLiteral("left"))},
-         outObject({{QStringLiteral("target"), outField(QStringLiteral("string"))},
-                    {QStringLiteral("file"), outField(QStringLiteral("integer"))},
-                    {QStringLiteral("rank"), outField(QStringLiteral("integer"))},
-                    {QStringLiteral("queued"), outField(QStringLiteral("boolean"))}},
-                   {QStringLiteral("target"), QStringLiteral("file"), QStringLiteral("rank"), QStringLiteral("queued")}),
+         queuedOutput({{QStringLiteral("target"), outField(QStringLiteral("string"))},
+                       {QStringLiteral("file"), outField(QStringLiteral("integer"))},
+                       {QStringLiteral("rank"), outField(QStringLiteral("integer"))}},
+                      {QStringLiteral("target"), QStringLiteral("file"), QStringLiteral("rank")}),
          kUnrestrictedQueued},
         {QStringLiteral("dialog.list"), QStringLiteral("Open top-level windows and dialogs."), {},
          outObject({{QStringLiteral("windows"), outArray(QStringLiteral("object"))}}, {QStringLiteral("windows")}),
          kUnrestrictedReadOnly},
         {QStringLiteral("dialog.close"), QStringLiteral("Close (reject) an open dialog."), {dialogTarget()},
-         outObject({{QStringLiteral("closed"), outField(QStringLiteral("boolean"))},
-                    {QStringLiteral("object_name"), outField(QStringLiteral("string"))},
-                    {QStringLiteral("title"), outField(QStringLiteral("string"))}},
-                   {QStringLiteral("closed")}),
+         queuedOutput({{QStringLiteral("closed"), outField(QStringLiteral("boolean"))},
+                       {QStringLiteral("object_name"), outField(QStringLiteral("string"))},
+                       {QStringLiteral("title"), outField(QStringLiteral("string"))}},
+                      {QStringLiteral("closed")}),
          kUnrestrictedQueued},
         {QStringLiteral("dialog.clickButton"), QStringLiteral("Click a button of an open dialog by widget or text."),
          {dialogTarget(), widget(), string(QStringLiteral("text"), QStringLiteral("Exact button text.")).length(1, 1000),
           integer(QStringLiteral("index"), QStringLiteral("Zero-based occurrence among matches."), 0, 1000).withDefault(0)},
-         outObject({{QStringLiteral("queued"), outField(QStringLiteral("boolean"))},
-                    {QStringLiteral("object_name"), outField(QStringLiteral("string"))},
-                    {QStringLiteral("text"), outField(QStringLiteral("string"))}},
-                   {QStringLiteral("queued"), QStringLiteral("object_name"), QStringLiteral("text")}),
+         queuedOutput({{QStringLiteral("object_name"), outField(QStringLiteral("string"))},
+                       {QStringLiteral("text"), outField(QStringLiteral("string"))}},
+                      {QStringLiteral("object_name"), QStringLiteral("text")}),
          kUnrestrictedQueued},
         {QStringLiteral("action.list"), QStringLiteral("Menu actions that action.trigger may run."), {},
          outObject({{QStringLiteral("actions"), outArray(QStringLiteral("object"))}}, {QStringLiteral("actions")}),
@@ -201,9 +207,9 @@ QList<OperationSpec> buildUiMethodSpecs()
         {QStringLiteral("action.trigger"), QStringLiteral("Trigger an allow-listed menu action."),
          {string(QStringLiteral("name"), QStringLiteral("QAction object name (see action.list)."))
               .length(1, 1000).matching(QStringLiteral("^action[A-Za-z0-9_]+$")).require()},
-         outObject({{QStringLiteral("name"), outField(QStringLiteral("string"))},
-                    {QStringLiteral("triggered"), outField(QStringLiteral("boolean"))}},
-                   {QStringLiteral("name"), QStringLiteral("triggered")}),
+         queuedOutput({{QStringLiteral("name"), outField(QStringLiteral("string"))},
+                       {QStringLiteral("triggered"), outField(QStringLiteral("boolean"))}},
+                      {QStringLiteral("name"), QStringLiteral("triggered")}),
          kUnrestrictedQueued},
         {QStringLiteral("screenshot.capture"), QStringLiteral("Save a PNG of the main window or a dialog."),
          {target(), string(QStringLiteral("output_dir"), QStringLiteral("Directory for the PNG.")).length(0, 4096)},
@@ -278,9 +284,7 @@ QList<OperationSpec> buildUiMethodSpecs()
         {QStringLiteral("menu.select"), QStringLiteral("Trigger a menu item by a path of indices."),
          {target(), widget().require(),
           integerArray(QStringLiteral("path"), QStringLiteral("Indices from menu.items."), 0).length(1, 10).require()},
-         outObject({{QStringLiteral("queued"), outField(QStringLiteral("boolean"))},
-                    {QStringLiteral("text"), outField(QStringLiteral("string"))}},
-                   {QStringLiteral("queued"), QStringLiteral("text")}),
+         queuedOutput({{QStringLiteral("text"), outField(QStringLiteral("string"))}}, {QStringLiteral("text")}),
          kUnrestrictedQueued},
         {QStringLiteral("menu.favorites"), QStringLiteral("Read, or replace with actions, the menu favorites."),
          {stringArray(QStringLiteral("actions"), QStringLiteral("Ordered favorite action names.")).atMost(200)},
@@ -291,15 +295,19 @@ QList<OperationSpec> buildUiMethodSpecs()
         {QStringLiteral("branch.click"), QStringLiteral("Click a branch tree node."),
          {target(), widget().withDefault(QStringLiteral("branchTreeView")),
           integer(QStringLiteral("id"), QStringLiteral("Node id from widget.text."), 1, 1000000000).require()},
-         outObject({{QStringLiteral("queued"), outField(QStringLiteral("boolean"))},
-                    {QStringLiteral("id"), outField(QStringLiteral("integer"))}},
-                   {QStringLiteral("queued"), QStringLiteral("id")}),
+         queuedOutput({{QStringLiteral("id"), outField(QStringLiteral("integer"))}}, {QStringLiteral("id")}),
          kUnrestrictedQueued},
         {QStringLiteral("ui.interaction"),
          QStringLiteral("State of a queued UI operation: pending, running, done, failed (with error) or cancelled."),
          {integer(QStringLiteral("id"), QStringLiteral("The interaction number returned by the queued operation."), 1,
                   2147483647).require()},
-         {}, kUnrestrictedReadOnly},
+         outObject({{QStringLiteral("interaction"), outField(QStringLiteral("integer"))},
+                    {QStringLiteral("state"),
+                     outEnum({QStringLiteral("pending"), QStringLiteral("running"), QStringLiteral("done"),
+                              QStringLiteral("failed"), QStringLiteral("cancelled")})},
+                    {QStringLiteral("error"), outField(QStringLiteral("object"))}},
+                   {QStringLiteral("interaction"), QStringLiteral("state")}),
+         kUnrestrictedReadOnly},
     };
 }
 

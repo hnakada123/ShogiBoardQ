@@ -12,7 +12,7 @@
  *
  * 1回の問い合わせは kQueryMaxMs まで（難しい1問で総予算を使い切らず、ほかの攻手の余詰も調べる）。
  * 答えにかかった時間の合計が総予算を超えたら検査を打ち切り、結果は Unknown になる。
- * 詰将棋生成（TsumeCandidateJob）と CLI の余詰検査（TsumeVerificationRunner）が同じ手順で使う。
+ * 詰将棋生成（TsumeCertificationPipeline）と CLI の余詰検査（TsumeVerificationRunner）が同じ手順で使う。
  */
 class TsumeVerificationJob : public MateQuerySource
 {

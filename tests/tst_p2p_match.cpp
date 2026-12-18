@@ -1816,6 +1816,73 @@ private slots:
         QCOMPARE(pair.applicant.negotiation->stage(), Negotiation::Stage::Failed);
         QCOMPARE(pair.applicant.negotiation->failure(), std::optional<ErrorCode>(ErrorCode::Busy));
     }
+
+    /// 再接続中は canResign() も resign() も false を返す（監査 2026-12-18 H2）
+    void resignUnavailableWhileReconnecting()
+    {
+        Pair pair;
+        pair.negotiateAndStart();
+        Side& black = pair.black();
+        Side& white = pair.white();
+        QVERIFY(black.match->isMyTurn());
+        QVERIFY(black.match->canResign());
+        QVERIFY(!white.match->canResign());
+
+        black.match->connectionLost();
+        QCOMPARE(black.match->phase(), Match::Phase::Reconnecting);
+        QVERIFY(!black.match->canResign());
+        QVERIFY(!black.match->resign());
+
+        white.match->connectionLost();
+        black.match->connectionEstablished();
+        white.match->connectionEstablished();
+        pair.pump();
+        QCOMPARE(black.match->phase(), Match::Phase::Playing);
+        QVERIFY(black.match->canResign());
+    }
+
+    /// 結果合意後の署名待ち（Finishing）中に自側から abort しても、合意済み結果を Aborted で上書きせず
+    /// SignatureMissing として閉じる（相手にも ABORT を送出する）
+    void localAbortDuringFinishingKeepsSignatureMissing()
+    {
+        Pair pair;
+        pair.negotiateAndStart();
+        Side& black = pair.black();
+        Side& white = pair.white();
+        pair.play(black, "7g7f");
+        pair.dropToHost = [](const Frame& f) { return f.type == FrameType::ResultSignature; };
+        pair.dropToApplicant = [](const Frame& f) { return f.type == FrameType::ResultSignature; };
+        QVERIFY(white.match->resign());
+        pair.pump();
+        QCOMPARE(black.match->phase(), Match::Phase::Finishing);
+        QCOMPARE(white.match->phase(), Match::Phase::Finishing);
+        QVERIFY(black.match->agreedResult().has_value());
+
+        black.match->abort(ErrorCode::Cancelled);
+        QCOMPARE(black.match->phase(), Match::Phase::Finished);
+        QCOMPARE(black.match->settlement(), Settlement::SignatureMissing);
+        QVERIFY(!black.match->endingError().has_value());
+        QVERIFY(black.match->agreedResult().has_value());
+        QCOMPARE(black.match->agreedResult()->cause, Cause::Resign);
+        QCOMPARE(black.match->agreedResult()->outcome, Outcome::BlackWins);
+
+        // 相手へ ABORT 制御フレームが送出され、相手側も SignatureMissing で閉じる
+        const std::vector<Frame> sent = black.match->takeOutgoing();
+        bool sentAbort = false;
+        for (const Frame& f : sent) {
+            if (f.type == FrameType::Control) {
+                const std::optional<ControlPayload> ctrl = ControlPayload::fromCbor(f.payload);
+                if (ctrl && ctrl->control.kind == ControlKind::Abort) {
+                    const auto* body = std::get_if<ControlBody::Abort>(&ctrl->parsedBody);
+                    if (body && body->reason == ErrorCode::Cancelled) sentAbort = true;
+                }
+            }
+            white.match->receive(f);
+        }
+        QVERIFY(sentAbort);
+        QCOMPARE(white.match->phase(), Match::Phase::Finished);
+        QCOMPARE(white.match->settlement(), Settlement::SignatureMissing);
+    }
 };
 
 QTEST_GUILESS_MAIN(TestP2pMatch)

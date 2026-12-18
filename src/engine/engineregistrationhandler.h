@@ -5,8 +5,10 @@
 /// @brief エンジン登録ハンドラクラスの定義（エンジンの起動・USI オプションの読み取り・設定の保存）
 
 #include <QObject>
+#include <QSet>
 #include "engineoption.h"
 #include "registeredengines.h"
+#include "usiprotocolmachine.h"
 
 class UsiEngineSession;
 
@@ -73,12 +75,16 @@ private slots:
     void onProbeError(const QString& message);
 
 private:
-    /// エンジンが報告した名前・作者・オプションで登録する
+    /// エンジンが報告した名前・作者・解析済みオプションで登録する
+    void registerEngine(const QString& engineName, const QString& engineAuthor,
+                        const QList<UsiProtocolMachine::ReportedOptionEntry>& optionEntries);
+    /// テスト互換口: オプション行文字列から解析して登録する
     void registerEngine(const QString& engineName, const QString& engineAuthor, const QStringList& optionLines);
     void setRegistrationInProgress(bool inProgress);
 
-    // USIプロトコル解析
-    void parseEngineOptionsFromUsiOutput();
+    // USIプロトコル解析・検証
+    void collectValidatedOptions(const QList<UsiProtocolMachine::ReportedOptionEntry>& entries);
+    void appendValidatedOption(const UsiProtocolMachine::ReportedOptionEntry& entry, QSet<QString>& seenNames);
     void parseOptionLine(const QString& line);
     void addOption(const QString& name, const QString& type, const QString& defaultValue,
                    const QString& min, const QString& max, const QString& currentValue);
@@ -91,7 +97,6 @@ private:
 
     // 状態
     bool m_errorOccurred = false;
-    QStringList m_optionLines;
     QString m_fileName;
     QString m_engineIdName;
     QString m_engineIdAuthor;

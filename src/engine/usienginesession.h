@@ -73,6 +73,10 @@ public:
     QString reportedEngineName() const { return m_machine.reportedEngineName(); }
     QString reportedEngineAuthor() const { return m_machine.reportedEngineAuthor(); }
     QStringList reportedOptionLines() const { return m_machine.reportedOptionLines(); }
+    const QList<UsiProtocolMachine::ReportedOptionEntry>& reportedOptionEntries() const
+    {
+        return m_machine.reportedOptionEntries();
+    }
     std::optional<EngineOption> reportedOption(const QString& name) const { return m_machine.reportedOption(name); }
 
     // --- 探索・同期・コマンド ---

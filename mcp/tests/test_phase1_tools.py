@@ -294,3 +294,45 @@ async def test_generate_tsume_and_stop(server_env):
 
         text, data, is_error = await _call(session, "generate_tsume", engine="TestMate", target_moves=2)
         assert is_error and "odd" in text
+
+
+async def test_list_registered_engines_redaction_and_callers(monkeypatch):
+    import json
+    from shogiboardq_mcp import cli_backend, completions, resources
+    from shogiboardq_mcp.app_client import AppClient
+    from shogiboardq_mcp.jobs import JobManager
+
+    sample = {
+        "engines": [
+            {"name": "Shidare", "author": "Author", "path": "/secret/bin/shidare", "exists": True},
+        ]
+    }
+    calls: list[list[str]] = []
+
+    async def _fake_runner(args: list[str]) -> dict:
+        calls.append(args)
+        return sample
+
+    monkeypatch.delenv("SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI", raising=False)
+    restricted = await cli_backend.list_registered_engines(runner=_fake_runner)
+    assert calls[-1] == ["list-engines"]
+    assert restricted == [{"name": "Shidare", "author": "Author", "exists": True}]
+
+    monkeypatch.setenv("SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI", "1")
+    unrestricted = await cli_backend.list_registered_engines(runner=_fake_runner)
+    assert unrestricted == sample["engines"]
+
+    # Explicit unrestricted flag overrides environment variable.
+    assert await cli_backend.list_registered_engines(unrestricted=False, runner=_fake_runner) == restricted
+
+    # resources.py and completions.py honor module-level run_cli monkeypatching via list_registered_engines.
+    monkeypatch.delenv("SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI", raising=False)
+    monkeypatch.setattr(resources, "run_cli", _fake_runner)
+    text, mime = await resources.read_text_resource("shogiboardq://engines", client=AppClient(), jobs=JobManager())
+    assert mime == "application/json"
+    parsed = json.loads(text)
+    assert parsed == [{"name": "Shidare", "author": "Author", "exists": True}]
+
+    monkeypatch.setattr(completions, "run_cli", _fake_runner)
+    assert await completions._engine_names(include_builtin=True) == ["builtin", "Shidare"]
+    assert await completions._engine_names(include_builtin=False) == ["Shidare"]

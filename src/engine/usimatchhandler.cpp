@@ -39,7 +39,10 @@ void UsiMatchHandler::requestMove(const UsiPosition& position)
     // 先読みの予想が当たれば ponderhit で続ける（応答期限は UsiEngineSession 単一タイマーへ一元化）
     if (!prevPonder.isEmpty() && position == prevPonder && m_session->isPondering()) {
         const SearchTiming timing = searchTiming(m_position.sideToMove());
-        if (timing.expired) return;
+        if (timing.expired) {
+            m_session->cancelSearch();
+            return;
+        }
         if (m_session->sendPonderHit(timing.timeoutMs)) {
             m_pending = Pending::Move;
             return;
@@ -140,14 +143,19 @@ void UsiMatchHandler::onBestMoveReceived(const UsiBestMove& result)
     if (m_pending != Pending::Move || result.pondering) return;
     m_pending = Pending::None;
     const Turn side = m_position.sideToMove();
-    // 投了・宣言勝ちは時計を確定する前に知らせる（終局の処理が時計を止める）
-    if (result.special == SpecialMove::Resign) {
+    // 投了・宣言勝ち・非対応特殊手は時計を確定する前に知らせる（終局・異常中断の処理が時計を止める）
+    switch (result.special) {
+    case SpecialMove::Resign:
         emit resigned(side);
         return;
-    }
-    if (result.special == SpecialMove::Win) {
+    case SpecialMove::Win:
         emit declaredWin(side);
         return;
+    case SpecialMove::Draw:
+        emit errorOccurred(tr("Invalid bestmove format: \"%1\"").arg(result.move));
+        return;
+    case SpecialMove::None:
+        break;
     }
     if (!finishTurn() || !result.isMove()) return;
     const std::optional<UsiMove> move = UsiMove::parse(result.move.trimmed());

@@ -11,6 +11,7 @@
 #include <QtGlobal>
 #include "boardsquaresize.h"
 #include "setting.h"
+#include "settingscommon.h"
 #include "tsumegeneratorlimits.h"
 
 namespace TsumeshogiSettings {

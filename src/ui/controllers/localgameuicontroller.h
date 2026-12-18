@@ -57,10 +57,6 @@ public:
     /// 計画どおりに対局を始める。beginSeries なら連続対局の1局目として局数を数え始める
     bool startGame(const GameStartPlan& plan, bool beginSeries);
 
-signals:
-    /// ローカル対局を始める（連続対局の次局も。棋譜を作り直してエンジンを起動する前。通信ログを消す）
-    void gameStarting();
-
 public slots:
     /// 対局開始ダイアログを出し、選んだ条件で対局を始める
     void startGameFromDialog();

@@ -1311,6 +1311,94 @@ private slots:
         QVERIFY(!CsaGameProgress::forSummary(mismatch).startLine(&problem).has_value());
         QVERIFY(!problem.isEmpty());
     }
+
+    /// 着手確認待ち中に stopGame() を呼んでも「相手の手番です」エラーを誤発火しない（監査 2026-12-18 H3）
+    void stopGameDuringAwaitingConfirmationDoesNotEmitTurnError()
+    {
+        Harness h;
+        QVERIFY(h.start("+"));
+        QSignalSpy errors(&h.coordinator, &CsaGameCoordinator::errorOccurred);
+        QVERIFY(h.coordinator.sendHumanMove(*UsiMove::parse(u"7g7f")));
+        QCOMPARE(h.coordinator.turnState(), CsaGameCoordinator::TurnState::AwaitingConfirmation);
+        h.coordinator.stopGame();
+        QCOMPARE(errors.count(), 0);
+        QCOMPARE(h.activity.activity(), AppActivityState::Activity::Idle);
+    }
+
+    /// Q2: #CHUDAN 終局・対局中切断・failGame() では自動保存フラグが false になる（MatchCoordinator と統一）
+    void breakOffDisconnectAndFailGameSuppressAutoSave()
+    {
+        // 1) サーバーからの #CHUDAN 終局
+        {
+            Harness h;
+            QVERIFY(h.start("-"));
+            h.server.send("#CHUDAN");
+            QTRY_COMPARE(h.sink.finishes.size(), 1);
+            QCOMPARE(h.sink.finishes, QList<bool>({false}));
+        }
+        // 2) 対局中のサーバー切断
+        {
+            Harness h;
+            QVERIFY(h.start("-"));
+            h.server.peer->disconnectFromHost();
+            QTRY_COMPARE(h.sink.finishes.size(), 1);
+            QCOMPARE(h.sink.finishes, QList<bool>({false}));
+        }
+        // 3) failGame() 経路（玉を取る手）
+        {
+            Harness h;
+            h.positionLines = {"P1 *  *  *  * -OU *  *  *  * ",
+                               "P2 *  *  *  *  * +HI *  *  * ",
+                               "P3 *  *  *  *  *  *  *  *  * ",
+                               "P4 *  *  *  *  *  *  *  *  * ",
+                               "P5 *  *  *  *  *  *  *  *  * ",
+                               "P6 *  *  *  *  *  *  *  *  * ",
+                               "P7 *  *  *  *  *  *  *  *  * ",
+                               "P8 *  *  *  *  *  *  *  *  * ",
+                               "P9 *  *  *  * +OU *  *  *  * ",
+                               "+"};
+            QVERIFY(h.start("-"));
+            QSignalSpy errors(&h.coordinator, &CsaGameCoordinator::errorOccurred);
+            h.server.send("+4251HI,T1");
+            QTRY_VERIFY(!errors.isEmpty());
+            QCOMPARE(h.sink.finishes, QList<bool>({false}));
+        }
+    }
+
+    /// CsaGameChannel::engineStarting は startGame() 冒頭（接続前）に発火し、
+    /// 前回の通信ログを消しつつ今回の LOGIN〜START・usiok〜readyok は残す
+    void channelEngineStartingClearsPreviousLogsBeforeLogin()
+    {
+        Harness h;
+        EngineStatusModel commLog1;
+        EngineStatusModel commLog2;
+        UsiLogPanel usiLog;
+        usiLog.setModels(&commLog1, &commLog2);
+        CsaLogPanel csaLog;
+        EngineDisplayPresenter::Deps deps;
+        deps.engines = &h.engines;
+        deps.commLog1 = &commLog1;
+        deps.commLog2 = &commLog2;
+        deps.usiLog = &usiLog;
+        deps.csaLog = &csaLog;
+        EngineDisplayPresenter display(deps);
+        CsaGameChannel channel(&h.coordinator);
+        connect(&h.coordinator, &CsaGameCoordinator::csaCommLogAppended, &csaLog, &CsaLogPanel::append);
+        connect(&channel, &GameChannel::engineStarting, &display, &EngineDisplayPresenter::clearEngineLogs);
+
+        csaLog.append(QStringLiteral("STALE_CSA_LOG"));
+        QSignalSpy starting(&channel, &GameChannel::engineStarting);
+        QVERIFY(h.start("-", {}, true));
+        QCOMPARE(starting.count(), 1);
+
+        const QString csaText = csaLog.findChild<QPlainTextEdit*>(QStringLiteral("csaLogView"))->toPlainText();
+        QVERIFY2(!csaText.contains(QStringLiteral("STALE_CSA_LOG")), qPrintable(csaText));
+        QVERIFY2(csaText.contains(QStringLiteral("LOGIN")) && csaText.contains(QStringLiteral("START:g1")),
+                 qPrintable(csaText));
+        const QString usiText = usiLog.findChild<QPlainTextEdit*>(QStringLiteral("usiLogView"))->toPlainText();
+        QVERIFY2(usiText.contains(QStringLiteral("usiok")) && usiText.contains(QStringLiteral("readyok")),
+                 qPrintable(usiText));
+    }
 };
 
 QTEST_MAIN(TestCsaGameCoordinator)

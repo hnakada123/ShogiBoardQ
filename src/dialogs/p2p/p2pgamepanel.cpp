@@ -131,8 +131,7 @@ void P2pGamePanel::refresh()
         lines << (*offer == P2p::Cause::AgreedDraw ? tr("引き分けを申し出ています（相手の返事を待っています）")
                                                    : tr("中断を申し出ています（相手の返事を待っています）"));
     }
-    const qint64 disconnectLeft = static_cast<qint64>(P2p::NetworkPolicy::v1().disconnectTotalMs) - match->reconnectTotalMs();
-    lines << tr("切断時間の残り: %1 秒").arg(qMax<qint64>(0, disconnectLeft) / 1000);
+    lines << tr("切断時間の残り: %1 秒").arg(match->disconnectTotalRemainingMs() / 1000);
     if (match->agreedResult()) {
         lines << tr("結果: %1").arg(P2pWindowText::outcomeText(match->agreedResult()->outcome, match->agreedResult()->cause));
     }

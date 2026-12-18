@@ -28,6 +28,8 @@
 #include <optional>
 #include <variant>
 
+class AsyncMateQueryDriver;
+class MateEngineClientBackend;
 class TsumeMateEngineClient;
 
 /**
@@ -82,6 +84,8 @@ private slots:
     void onEngineUnresponsive();
     void onOracleTimedOut();
     void onOracleError(const QString& message, bool duringStartup);
+    void onCertifierFinished();
+    void onCertifierTimedOut();
     void onStepTimer();
     void onProgressTimer();
     void onPeriodicCheckpointRequested();
@@ -164,8 +168,7 @@ private:
     void stepFirstMoveCheck();
     void submitFirstMoveCheckAnswer(const MateAnswer& answer);
     void finishFirstMoveCheck();
-    void stepCertifier();
-    void submitCertifierAnswer(const MateAnswer& answer, qint64 elapsedMs);
+    void startCertifierDriver();
     void finishCertifier();
     void askEngine(const QString& sfen, int limitMs, bool strictInfinite, int maxPlies = 0);
     void handleQueryUnknownOrTimeout(bool dueToTimeout);
@@ -185,7 +188,9 @@ private:
     /// チェックポイント復元直後、インジェスト完了まで保留する厳密証明パイプライン
     TsumeRetrogradeCheckpointManager::RestoredCertifier m_resumedCertifier;
 
-    TsumeMateEngineClient* m_engine = nullptr; ///< QObject parent 所有
+    TsumeMateEngineClient* m_engine = nullptr;    ///< QObject parent 所有
+    MateEngineClientBackend* m_backend = nullptr; ///< QObject parent 所有
+    AsyncMateQueryDriver* m_driver = nullptr;     ///< QObject parent 所有
     QTimer m_stepTimer;
     QTimer m_progressTimer;
     QElapsedTimer m_sessionTimer;

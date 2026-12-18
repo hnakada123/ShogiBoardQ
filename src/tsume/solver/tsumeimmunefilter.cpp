@@ -284,32 +284,42 @@ QString EpitopeLibrary::learnFromLine(const QString& startSfen, const QStringLis
     return learn(pos, mainMove, cookMove);
 }
 
-bool EpitopeLibrary::addSerialized(const QString& token)
+std::optional<EpitopeLibrary::ParsedToken> EpitopeLibrary::parseToken(const QString& token)
 {
     const QStringList parts = token.trimmed().split(QLatin1Char('|'));
-    if (parts.size() != 4) return false;
+    if (parts.size() != 4) return std::nullopt;
     const QString boardPart = parts.at(0);
     const std::string handHex = parts.at(1).toStdString();
-    const QString mvA = parts.at(2);
-    const QString mvB = parts.at(3);
-    if (boardPart.isEmpty() || boardPart.size() > 140 || boardPart.contains(QLatin1Char(' '))) return false;
+    QString mvA = parts.at(2);
+    QString mvB = parts.at(3);
+    if (boardPart.isEmpty() || boardPart.size() > 140 || boardPart.contains(QLatin1Char(' '))) {
+        return std::nullopt;
+    }
     Position boardCheck;
-    if (!TsumePositionOps::loadSingleKingProblem(boardPart + QStringLiteral(" b - 1"), boardCheck)) return false;
-    if (handHex.size() != 14) return false;
+    if (!TsumePositionOps::loadSingleKingProblem(boardPart + QStringLiteral(" b - 1"), boardCheck)) {
+        return std::nullopt;
+    }
+    if (handHex.size() != 14) return std::nullopt;
     AttackerHand reqHand;
     for (int k = 0; k < AttackerHand::kKinds; ++k) {
         std::uint8_t v = 0;
         const int maxHand = PieceRules::setCount(static_cast<PieceKind>(k));
         if (!decodeHexByte(handHex, static_cast<std::size_t>(k * 2), v) || v > maxHand) {
-            return false;
+            return std::nullopt;
         }
         reqHand.set(k, v);
     }
-    if (!UsiMove::parse(mvA) || !UsiMove::parse(mvB) || mvA == mvB) return false;
-    std::string a = mvA.toStdString();
-    std::string b = mvB.toStdString();
-    if (a > b) std::swap(a, b);
-    return insertEntry(boardCheck.board_key(), extractBoardSfen(boardCheck), reqHand, a, b);
+    if (!UsiMove::parse(mvA) || !UsiMove::parse(mvB) || mvA == mvB) return std::nullopt;
+    if (mvA > mvB) std::swap(mvA, mvB);
+    return ParsedToken{boardCheck.board_key(), extractBoardSfen(boardCheck), reqHand, std::move(mvA), std::move(mvB)};
+}
+
+bool EpitopeLibrary::addSerialized(const QString& token)
+{
+    const std::optional<ParsedToken> parsed = parseToken(token);
+    if (!parsed) return false;
+    return insertEntry(parsed->boardKey, parsed->boardSfen, parsed->reqHand,
+                       parsed->moveA.toStdString(), parsed->moveB.toStdString());
 }
 
 bool EpitopeLibrary::matchesPosition(const Position& pos) const

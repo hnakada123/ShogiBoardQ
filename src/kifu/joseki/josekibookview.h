@@ -47,6 +47,20 @@ public:
     QString leadingMove(const QString &sfen) const;
 
 private:
+    friend class JosekiBookSession;
+
+    JosekiBook *editableBook() { return std::get_if<JosekiBook>(&m_storage); }
+    const JosekiBook *editableBook() const { return std::get_if<JosekiBook>(&m_storage); }
+    void setEditableBook(JosekiBook book) { m_storage.emplace<JosekiBook>(std::move(book)); }
+    void setReadOnlySource(std::shared_ptr<const JosekiBookSource> source)
+    {
+        if (source) {
+            m_storage.emplace<std::shared_ptr<const JosekiBookSource>>(std::move(source));
+        } else {
+            m_storage.emplace<JosekiBook>();
+        }
+    }
+
     std::variant<JosekiBook, std::shared_ptr<const JosekiBookSource>> m_storage;
 };
 

@@ -2,11 +2,12 @@
 
 ## 概要
 
-アプリの部品は `MainWindowComposer`（`src/app/mainwindowcomposer.cpp`）が起動時に 6 つのドメインモジュール（`src/app/modules/` の `RecordModule`・`BoardModule`・`MatchModule`・`AnalysisModule`・`JosekiModule`・`ShellModule`）として依存順に全部作る。
-各モジュールは自身の非ウィジェット部品を `std::unique_ptr` で所有し（C++ の逆順破棄 LIFO により安全な破棄順を保証）、モジュール内部の配線とメニュー項目の接続を自己完結させる。
+アプリの部品は `MainWindowComposer`（`src/app/mainwindowcomposer.cpp`）が起動時に **2 層 DAG** として依存順に全部作る。
+第 1 層は共有ドメイン基盤 `AppCoreServices`（`src/app/modules/appcoreservices.{h,cpp}`：`AppActivityState`・`EngineSlots`・`KifuDocument`・`KifuNavigationState`・`LiveGameSession`・`GameBoard`・`ShogiClock`・`GameChannels`・`OperationPolicy`・`PendingDocumentEditors` 等）、第 2 層は 6 つのドメインモジュール（`src/app/modules/` の `RecordModule`・`BoardModule`・`MatchModule`・`AnalysisModule`・`JosekiModule`・`ShellModule`）である。
+各モジュールは単一コンストラクタで自身の非ウィジェット部品を `std::unique_ptr` で所有し（C++ の逆順破棄 LIFO により安全な破棄順を保証）、モジュール内部の配線とメニュー項目の接続を自己完結させる。
 部品どうしで共有する動作状態は `AppActivityState`（`src/common/appactivitystate.h`）に1つだけ置く。`MainWindow` は `.ui` と閉じるときの確認・終了処理だけを持つ。
 
-2026-10-15 に従来のレジストリ構成（`MainWindowServiceRegistry`・`MainWindowFoundationRegistry`・`KifuSubRegistry` と約50個の `ensure*`）を合成ルートへ置き換え、2026-12-10 に単一の `MainWindowComponents` 構造体・`mainwindowcomposer_create.cpp`・`mainwindowcomposer_wire.cpp`・`MenuActionsWiring` を現行の 6 モジュール構成へ分割した。また `LocalGameUiController`・`MatchRecordSession`・`MatchCommandController`・`UsiCommandController`・`TsumeSearchUiController`・`SessionResetCoordinator`・`MainWindowActions` は `src/ui/controllers/` へ整理し、`app` ↔ `app/modules` の循環とモジュール内の実行時 UI 制御を無くしている。
+2026-10-15 に従来のレジストリ構成（`MainWindowServiceRegistry`・`MainWindowFoundationRegistry`・`KifuSubRegistry` と約50個の `ensure*`）を合成ルートへ置き換え、2026-12-10 に単一の `MainWindowComponents` 構造体・`mainwindowcomposer_create.cpp`・`mainwindowcomposer_wire.cpp`・`MenuActionsWiring` を現行の 6 モジュール構成へ分割した。また `MainWindowActions`・`DebugScreenshotShortcut`・`BoardSyncController`・`UsiCommandController`・`TsumeSearchUiController`・`LocalGameUiController`・`MatchRecordSession`・`MatchCommandController`・`SessionResetCoordinator` は `src/ui/controllers/` へ整理し、`app` ↔ `app/modules` の循環とモジュール内の実行時 UI 制御を無くしている。`MainWindowActionPolicy`（`src/ui/policy/mainwindowactionpolicy.{h,cpp}`）は `Ui::MainWindow` の全 74 `QAction` の自動化 API 許可/拒否ポリシーを起動時に一括適用する。
 
 ## 置き換えた理由
 
@@ -25,9 +26,9 @@
 
 | 段階 | 実装箇所 | 内容 |
 |---|---|---|
-| モジュール本体とドックの生成 | `MainWindowComposer::buildModules()`（`src/app/mainwindowcomposer.cpp`） | 共有基盤 `EngineSlots` を生成後、`RecordModule` → `BoardModule` → `MatchModule` → `AnalysisModule` → `JosekiModule` → `ShellModule` の依存順に本体とドックを生成（`RecordModule::setupControllers()`・`BoardModule::setupMoves()`・`AnalysisModule::setupSessions()`・`BoardModule::setupPresenters()`・`ShellModule::setupDocks()`・`JosekiModule::attachDocks()`・`AnalysisModule::setupKifuAnalysis()`） |
-| 仕上げと内部・メニュー配線 | `MainWindowComposer::finishModuleSetup()`（`src/app/mainwindowcomposer.cpp`） | `MatchModule::setupUi()`（`SessionResetCoordinator`・`MatchRecordSession`・`MatchCommandController`・`LocalGameUiController`・`CsaGameUiController`・`P2pGameUiController`）と `ShellModule::setupControllers()` を構築し、各モジュールの `wireInternal()`・`wireMenuActions(m_ui)` を実行 |
-| モジュール間配線 | `MainWindowComposer::wireCrossModule()`（`src/app/mainwindowcomposer.cpp`） | 6 モジュールをまたぐシグナル接続のみを記述 |
+| UI 構築・アクションポリシー適用 | `MainWindowComposer::compose()`（`src/app/mainwindowcomposer.cpp`） | `m_ui.setupUi(&m_window)`・`MainWindowActionPolicy::apply(m_ui)`・`setDockNestingEnabled(true)` を実行 |
+| 2 層 DAG 構築とドック接続 | `MainWindowComposer::buildModules()`（`src/app/mainwindowcomposer.cpp`） | Layer 1 `AppCoreServices` を生成後、Layer 2 の `RecordModule` → `BoardModule` → `MatchModule` → `AnalysisModule` → `JosekiModule` → `ShellModule` を各モジュールの単一コンストラクタで依存順に構築。生成済みドックを `JosekiModule::attachDocks()`・`AnalysisModule::attachResultsDock()` へ渡す |
+| 内部・メニュー・モジュール間配線 | `MainWindowComposer::wireModules()`（`src/app/mainwindowcomposer.cpp`） | 各モジュールの `wireInternal()`・`wireMenuActions(m_ui)` を実行し、`wireUiPolicyProjections()`（`UiStatePolicyManager::syncWidgetPolicies()` で全投影の初期値を一括同期）と `wireCrossModule()`（モジュールをまたぐシグナル接続のみ）を完了する |
 | 初期表示 | `RecordModule::initializeDisplay()` → `ShellModule::finalizeUi()` | 盤・棋譜欄・対局者名を表示し、ウィンドウの大きさとドックの配置を復元する |
 
 自動化 API のサーバーは `mainwindowcomposer_automation.cpp` の `startAutomationServer()` が作り、`ShellModule::setAutomationServer()` に所有権を渡す。
@@ -37,7 +38,8 @@
 
 ## 規則
 
-1. 新しい部品は該当するドメインモジュール（`src/app/modules/*module.{h,cpp}`）のメンバ（非ウィジェットは `std::unique_ptr`）に足し、起動時に1回だけ作る。`src/app/modules/` は `src/app/` 直下のヘッダへ逆依存しない（`tests/tst_layer_dependencies.cpp` で強制）。
+1. 新しい部品は該当するドメインモジュール（`src/app/modules/*module.{h,cpp}`）のメンバ（非ウィジェットは `std::unique_ptr`）に足し、起動時に1回だけ作る。構成モジュールは「生成・所有・配線」のみを担い、実行時 UI 制御は `src/ui/controllers/` へ置く。`src/app/modules/` は `src/app/` 直下のヘッダへ逆依存しない（`tests/tst_layer_dependencies.cpp` で強制）。
+   `BoardModule` の `ShogiView` への盤ポインタ接続は RAII ガード `ShogiViewBoardGuard` で自動的に解除し、`~BoardModule() = default;` を維持する。
 2. 依存は部品のポインタで渡す。`std::function<X*()>` のゲッターや `ensure*` コールバックは使わない。
 3. 動作状態は `AppActivityState` に置く。部品のメンバに状態のコピーを持たない（例: アプリが何をしているかは `AppActivityState::activity()` だけ）。
    状態を変えるのは `AppActivityState::begin()` が返す `ActivityLease` を持つ部品だけで、終えられるのも持ち主だけ
@@ -53,15 +55,13 @@
    つないだ順には頼らない。
 5. 層の境界をまたぐときだけ関数で受け取る。例: `AutomationContext` は widgets 層の
    メニューウィンドウ（`MenuWindow`）を触れないので、お気に入りの取得・設定を関数で受け取る。
-6. テストは `MainWindow::composer()` の各モジュールアクセサ（`record()`・`board()`・`match()`・`analysis()`・`joseki()`・`shell()`）と `activity()` で部品と動作状態を読む。`#define private public` は使わない。
+6. テストは `MainWindow::composer()` の `core()` および各モジュールアクセサ（`record()`・`board()`・`match()`・`analysis()`・`joseki()`・`shell()`）と `activity()` で部品と動作状態を読む。`#define private public` は使わない。
 
 `tests/tst_structural_kpi.cpp` の `appLayerHasNoLazyEnsure` と `testsDoNotRedefinePrivate` が 2 と 6 を確かめる。
 
 ## 例外
 
-- 司令塔（`MatchCoordinator`・`CsaGameCoordinator`、P2P対局を含むビルドでは `P2pGameCoordinator` も）は棋譜の受け手の
-  `MatchRecordSession` より先に作るので、受け手だけは `MatchModule::setupUi()` で対局の窓口の組の
-  `GameChannels::setRecordSinkAll()` によってすべての司令塔へ渡す（合成ルートと `MatchModule` を破棄するときは先に `nullptr` に戻す）。
+- 司令塔（`MatchCoordinator`・`CsaGameCoordinator`、P2P対局を含むビルドでは `P2pGameCoordinator` も）は `AppCoreServices` で先に作るため、棋譜の受け手（`MatchRecordSession`）だけは `MatchModule` のコンストラクタで `GameChannels::setRecordSinkAll()` によってすべての司令塔へ渡す（破棄時は `MatchModule::~MatchModule()` が単独で `nullptr` に戻す）。
 - P2P対局（`ENABLE_P2P_PLAY`）の通信プロセス・プレイヤー鍵・保存先を持つ `P2pLobbyService` と、そのウィンドウは、
   利用者が「P2P対局」を開いたときに `P2pGameUiController` が作る（使わない利用者の PC で通信プロセスを動かさない）。
   `--automation` で起動したときは `startAutomationServer()` が `P2pGameUiController::disableForAutomation()` を呼び、作らない。

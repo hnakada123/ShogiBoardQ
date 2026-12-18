@@ -3,7 +3,6 @@
 
 #include "appearancesettings.h"
 #include "custompiecepack.h"
-#include "settingscommon.h"
 #include "settingsstore.h"
 
 #include <QSettings>
@@ -96,11 +95,15 @@ BoardColors boardColors()
 void setBoardColors(const BoardColors& colors)
 {
     const BoardColors normalized = colors.normalized();
-    for (const BoardColors::Field& field : BoardColors::fields()) {
-        const QColor color = normalized.*field.member;
-        SettingsStore::writeVariant(QLatin1StringView(field.key),
-                                    color.name(color.alpha() == 255 ? QColor::HexRgb : QColor::HexArgb));
-    }
+    SettingsStore::withWriteAccess(
+        [&normalized](QSettings& s) {
+            for (const BoardColors::Field& field : BoardColors::fields()) {
+                const QColor color = normalized.*field.member;
+                s.setValue(QLatin1StringView(field.key),
+                           color.name(color.alpha() == 255 ? QColor::HexRgb : QColor::HexArgb));
+            }
+        },
+        u"BoardColors");
 }
 
 BoardVisuals boardVisuals()

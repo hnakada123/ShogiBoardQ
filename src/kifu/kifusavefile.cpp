@@ -5,6 +5,7 @@
 
 #include "privatefileio.h"
 #include "shiftjiscodec.h"
+#include "texttruncate.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -58,11 +59,7 @@ QString sanitizeForFileName(const QString& s, const QString& placeholder)
     t.replace(badChars, QStringLiteral("_"));
     t = t.simplified();
     t.replace(QLatin1Char(' '), QLatin1Char('_'));
-    if (t.size() > kMaxNamePartLength) {
-        qsizetype end = kMaxNamePartLength;
-        if (t.at(end - 1).isHighSurrogate()) --end;   // サロゲートペアを分けない
-        t.truncate(end);
-    }
+    t = TextTruncate::truncate(t, kMaxNamePartLength);
     t.truncate(lengthWithinUtf8Bytes(t, kMaxNamePartBytes));   // 全角の名前は文字数の上限でも 255 バイトを超える
     return t.isEmpty() ? placeholder : t;
 }

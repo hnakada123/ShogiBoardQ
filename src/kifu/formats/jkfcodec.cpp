@@ -7,6 +7,8 @@
 #include "shoginotation.h"
 #include "shogiposition.h"
 
+#include <QJsonArray>
+
 namespace {
 
 // JKF の relative の記号と KI2 の修飾語（並びは修飾語にするときの順）

@@ -15,6 +15,7 @@
 #include "outputpath.h"
 #include "sfenvalidator.h"
 #include "tsumeclifields.h"
+#include "tsumeclihelpers.h"
 #include "tsumecollectionwriter.h"
 #include "tsumegeneratorlimits.h"
 #include "tsumelinemetrics.h"
@@ -161,7 +162,7 @@ public slots:
     {
         ++m_found;
         const auto prog = m_generator->progress();
-        if (!m_stream.appendRecord(m_appender, sfen, pv, true)) {
+        if (!TsumeCliHelpers::appendRecord(m_stream, m_appender, sfen, pv, true)) {
             m_generator->stop();
             return;
         }
@@ -171,9 +172,9 @@ public slots:
         obj[QStringLiteral("sfen")] = sfen;
         obj[QStringLiteral("pv")] = QJsonArray::fromStringList(pv);
         obj[QStringLiteral("plies")] = static_cast<int>(pv.size());
-        if (const auto metrics = TsumeLineMetrics::analyzeLine(sfen, pv)) {
-            obj[QStringLiteral("mdl_bits")] = std::round(metrics->positionMdlBits * 10.0) / 10.0;
-            obj[QStringLiteral("logical_depth")] = std::round(metrics->logicalDepthIndex * 100.0) / 100.0;
+        if (const auto complexity = TsumeLineMetrics::analyzeComplexity(sfen, pv)) {
+            obj[QStringLiteral("mdl_bits")] = std::round(complexity->positionMdlBits * 10.0) / 10.0;
+            obj[QStringLiteral("logical_depth")] = std::round(complexity->logicalDepthIndex * 100.0) / 100.0;
         }
         obj[QStringLiteral("removed_pieces")] = removedPieces;
         obj[QStringLiteral("verify_queries")] = verifyQueries;
@@ -199,7 +200,7 @@ public slots:
 
     void onImmuneEpitopeLearned(const QString& token)
     {
-        m_stream.emitEpitope(token);
+        TsumeCliHelpers::emitEpitope(m_stream, token);
     }
 
     void onFinished(bool stopped)
@@ -259,16 +260,16 @@ std::optional<int> checkGrowPaths(const QString& checkpointPath, bool resume, co
     if (!checkpointPath.isEmpty()) {
         if (resume) {
             if (const auto failure = InputPath::check(checkpointPath)) {
-                return CliOutput::failEvent(failure->kind, failure->message);
+                return CliOutput::failEvent(*failure);
             }
         }
         if (const auto failure = OutputPath::check(checkpointPath, true, QString())) {
-            return CliOutput::failEvent(failure->kind, failure->message);
+            return CliOutput::failEvent(*failure);
         }
     }
     if (!outputPath.isEmpty()) {
         if (const auto failure = OutputPath::check(outputPath, true, QString())) {
-            return CliOutput::failEvent(failure->kind, failure->message);
+            return CliOutput::failEvent(*failure);
         }
     }
     if (!checkpointPath.isEmpty() && !outputPath.isEmpty()) {
@@ -328,12 +329,10 @@ int CliCommands::generateTsume(const QJsonObject& params)
     TsumeshogiGenerator generator;
     CliAsyncJobLoop job(params.value(QStringLiteral("stdin_control")).toBool());
     GenerateReporter reporter(&job);
-    CliControlProtocol control(CliControlProtocol::Handlers{
-        [&job, &generator]() {
-            job.markStopped();
-            generator.stop();
-        },
-        {}, {}, {}, {}});
+    CliControlProtocol control([&job, &generator]() {
+        job.markStopped();
+        generator.stop();
+    });
     control.bind(job.watcher());
     QObject::connect(&generator, &TsumeshogiGenerator::positionFound, &reporter, &GenerateReporter::onPositionFound);
     QObject::connect(&generator, &TsumeshogiGenerator::progressUpdated, &reporter, &GenerateReporter::onProgress);
@@ -410,15 +409,16 @@ int CliCommands::growTsume(const QJsonObject& params)
     TsumeRetrogradeGenerator generator;
     CliAsyncJobLoop job(params.value(QStringLiteral("stdin_control")).toBool());
     GrowReporter reporter(&generator, &job, outputPath.isEmpty() ? nullptr : &appender);
-    CliControlProtocol control(CliControlProtocol::Handlers{
-        [&job, &generator]() {
-            job.markStopped();
-            generator.stop();
-        },
+    CliControlProtocol control([&job, &generator]() {
+        job.markStopped();
+        generator.stop();
+    });
+    TsumeCliHelpers::registerControlHandlers(control, {
         [&generator](const QString& line) { generator.addExcludeLine(line); },
         [&generator](const QString& line) { generator.addSeedLine(line); },
         [&generator](const QString& line) { generator.addDonorLine(line); },
-        [&generator](const QString& token) { generator.addImmuneEpitope(token); }});
+        [&generator](const QString& token) { generator.addImmuneEpitope(token); },
+    });
     control.bind(job.watcher());
     QObject::connect(&generator, &TsumeRetrogradeGenerator::positionFound, &reporter, &GrowReporter::onPositionFound);
     QObject::connect(&generator, &TsumeRetrogradeGenerator::immuneEpitopeLearned, &reporter, &GrowReporter::onImmuneEpitopeLearned);

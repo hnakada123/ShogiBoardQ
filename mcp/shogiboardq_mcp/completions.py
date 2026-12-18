@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import mcp.types as types
 
-from .cli_backend import run_cli
+from .cli_backend import list_registered_engines, run_cli
 from .errors import ToolError
 from .jobs import JobManager
 from .prompts import FOCUS_CHOICES, OUTPUT_FORMAT_CHOICES, PROMPTS_BY_NAME, TARGET_MOVES_CHOICES
@@ -28,8 +28,7 @@ async def _engine_names(*, include_builtin: bool) -> list[str]:
     if include_builtin:
         names.append("builtin")
     try:
-        result = await run_cli(["list-engines"])
-        for entry in result.get("engines", []):
+        for entry in await list_registered_engines(runner=run_cli):
             name = entry.get("name")
             if isinstance(name, str) and name and name not in names:
                 names.append(name)

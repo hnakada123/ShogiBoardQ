@@ -10,12 +10,28 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QSaveFile>
+#include <QUuid>
 
 #ifndef Q_OS_WIN
 #include <sys/stat.h>
 #endif
 
 namespace SafePackStorage {
+
+namespace {
+
+QString allocateBackupDirPath(const QDir& rootDir, const QString& packId)
+{
+    for (int attempt = 0; attempt < 8; ++attempt) {
+        const QString token = QUuid::createUuid().toString(QUuid::Id128);
+        const QString candidate = rootDir.filePath(QStringLiteral(".backup_%1_%2").arg(packId, token));
+        const QFileInfo info(candidate);
+        if (!info.exists() && !info.isSymLink()) return candidate;
+    }
+    return {};
+}
+
+} // namespace
 
 QString withTrailingSlash(const QString& dirPath)
 {
@@ -164,6 +180,49 @@ bool prepareWritableDirectory(const QString& dirPath, QString& canonicalOut, QSt
     return true;
 }
 
+bool prepareCustomRoot(const QString& rootPath, QString& canonicalOut, QString* errorOut)
+{
+    canonicalOut.clear();
+    if (rootPath.isEmpty() || rootPath.contains(QChar(u'\0'))) {
+        if (errorOut) {
+            *errorOut = QCoreApplication::translate("CustomPiecePack",
+                                                    "カスタム駒フォルダの保存先を決定できませんでした。");
+        }
+        return false;
+    }
+    const QString cleaned = stripTrailingSlashes(rootPath);
+    if (QFileInfo(cleaned).isSymLink()) {
+        if (errorOut) {
+            *errorOut = QCoreApplication::translate("CustomPiecePack",
+                                                    "カスタム駒フォルダが安全ではありません: %1").arg(rootPath);
+        }
+        return false;
+    }
+    if (!QFileInfo::exists(cleaned) && !QDir().mkpath(cleaned)) {
+        if (errorOut) {
+            *errorOut = QCoreApplication::translate("CustomPiecePack",
+                                                    "カスタム駒フォルダを作成できませんでした: %1").arg(rootPath);
+        }
+        return false;
+    }
+    if (!isRegularDirNoSymlink(cleaned)) {
+        if (errorOut) {
+            *errorOut = QCoreApplication::translate("CustomPiecePack",
+                                                    "カスタム駒フォルダが安全ではありません: %1").arg(rootPath);
+        }
+        return false;
+    }
+    canonicalOut = QFileInfo(cleaned).canonicalFilePath();
+    if (canonicalOut.isEmpty()) {
+        if (errorOut) {
+            *errorOut = QCoreApplication::translate("CustomPiecePack",
+                                                    "カスタム駒フォルダが安全ではありません: %1").arg(rootPath);
+        }
+        return false;
+    }
+    return true;
+}
+
 QString resolvePackDirectory(const QString& customRoot, const QString& packId, QString* errorOut)
 {
     if (!isSafePackId(packId)) {
@@ -250,6 +309,67 @@ bool writeBytesAtomically(const QString& targetPath, const QByteArray& bytes, QS
     return true;
 }
 
+bool commitStagedPack(const QString& canonicalRoot, const QString& stagingDirPath,
+                      const QString& targetPackId, bool overwrite, QString* errorOut)
+{
+    if (canonicalRoot.isEmpty() || !isRegularDirNoSymlink(canonicalRoot)) {
+        if (errorOut) {
+            *errorOut = QCoreApplication::translate("CustomPiecePack",
+                                                    "カスタム駒フォルダが安全ではありません: %1").arg(canonicalRoot);
+        }
+        return false;
+    }
+    const QString resolvedRoot = QFileInfo(stripTrailingSlashes(canonicalRoot)).canonicalFilePath();
+    QString canonicalStaging;
+    if (resolvedRoot.isEmpty() || !isRegularDirWithin(stagingDirPath, resolvedRoot, canonicalStaging)) {
+        if (errorOut) {
+            *errorOut = QCoreApplication::translate("PieceSetGenerator", "一時作業フォルダを作成できませんでした。");
+        }
+        return false;
+    }
+
+    const auto failAndCleanup = [&](const QString& message) {
+        (void)QDir(canonicalStaging).removeRecursively();
+        if (errorOut) *errorOut = message;
+        return false;
+    };
+
+    if (!isSafePackId(targetPackId) || targetPackId.startsWith(QLatin1Char('.'))) {
+        return failAndCleanup(QStringLiteral("Invalid custom piece style ID."));
+    }
+
+    const QDir rootDir(resolvedRoot);
+    const QString targetDir = rootDir.filePath(targetPackId);
+    const QString saveFailedMsg =
+        QCoreApplication::translate("PieceSetGenerator", "保存先フォルダを作成できませんでした。");
+
+    if (!overwrite) {
+        const QFileInfo targetInfo(targetDir);
+        if (targetInfo.exists() || targetInfo.isSymLink() || !QDir().rename(canonicalStaging, targetDir)) {
+            return failAndCleanup(saveFailedMsg);
+        }
+        return true;
+    }
+
+    QString canonicalTarget;
+    if (!isRegularDirWithin(targetDir, resolvedRoot, canonicalTarget) || canonicalTarget == canonicalStaging) {
+        return failAndCleanup(QStringLiteral("Custom piece pack directory does not exist."));
+    }
+
+    const QString backupDir = allocateBackupDirPath(rootDir, targetPackId);
+    if (backupDir.isEmpty() || !QDir().rename(canonicalTarget, backupDir)) {
+        return failAndCleanup(saveFailedMsg);
+    }
+
+    if (!QDir().rename(canonicalStaging, canonicalTarget)) {
+        (void)QDir().rename(backupDir, canonicalTarget);
+        return failAndCleanup(saveFailedMsg);
+    }
+
+    (void)QDir(backupDir).removeRecursively();
+    return true;
+}
+
 QString sanitizePackId(const QString& rawName, const QString& fallback)
 {
     QString out;
@@ -288,6 +408,20 @@ QString allocateUniquePackId(const QDir& rootDir, const QString& baseId, QString
         }
     }
     return packId;
+}
+
+bool validateMetadata(const Manifest& manifest, QString* errorOut)
+{
+    if (manifest.name.trimmed().size() > kMaxMetadataFieldLength
+        || manifest.author.trimmed().size() > kMaxMetadataFieldLength
+        || manifest.license.trimmed().size() > kMaxMetadataFieldLength
+        || manifest.description.trimmed().size() > kMaxDescriptionLength) {
+        if (errorOut) {
+            *errorOut = QCoreApplication::translate("CustomPiecePack", "入力文字数が上限を超えています。");
+        }
+        return false;
+    }
+    return true;
 }
 
 bool parseManifestFile(const QString& manifestPath, Manifest& out, QList<ManifestIssue>& errorsOut)

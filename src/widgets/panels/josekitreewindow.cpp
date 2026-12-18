@@ -399,9 +399,9 @@ void JosekiTreeWindow::loadSettings()
     const int rootIdx = m_rootModeCombo->findData(JosekiSettings::josekiTreeRootMode());
     if (rootIdx >= 0) m_rootModeCombo->setCurrentIndex(rootIdx);
 
-    m_autoDepth = JosekiSettings::josekiTreeAutoDepth();
-    m_treeView->setAutoDepthEnabled(m_autoDepth);
-    m_depthSpin->setValue(m_autoDepth ? m_treeView->fittingMaxDepth() : JosekiSettings::josekiTreeMaxDepth());
+    const bool autoDepth = JosekiSettings::josekiTreeAutoDepth();
+    m_treeView->setAutoDepthEnabled(autoDepth);
+    m_depthSpin->setValue(autoDepth ? m_treeView->fittingMaxDepth() : JosekiSettings::josekiTreeMaxDepth());
     updateDepthSpinToolTip();
     m_movesSpin->setValue(JosekiSettings::josekiTreeMovesPerPosition());
     m_minRatioSpin->setValue(JosekiSettings::josekiTreeMinRatioPercent());
@@ -411,7 +411,7 @@ void JosekiTreeWindow::loadSettings()
     const int sortIdx = m_sortCombo->findData(JosekiSettings::josekiTreeSortOrder());
     if (sortIdx >= 0) m_sortCombo->setCurrentIndex(sortIdx);
 
-    const int subIdx = m_subLabelCombo->findData(JosekiSettings::josekiTreeSubLabelMode());
+    const int subIdx = m_subLabelCombo->findData(static_cast<int>(m_treeView->subLabelMode()));
     if (subIdx >= 0) m_subLabelCombo->setCurrentIndex(subIdx);
 
     const bool previewVisible = JosekiSettings::josekiTreePreviewVisible();
@@ -430,9 +430,10 @@ void JosekiTreeWindow::loadSettings()
 
 void JosekiTreeWindow::saveFilterSettings() const
 {
+    const bool autoDepth = isAutoDepth();
     JosekiSettings::josekiTreeRootMode.set(m_rootModeCombo->currentData().toInt());
-    JosekiSettings::josekiTreeAutoDepth.set(m_autoDepth);
-    if (!m_autoDepth) JosekiSettings::josekiTreeMaxDepth.set(m_depthSpin->value());
+    JosekiSettings::josekiTreeAutoDepth.set(autoDepth);
+    if (!autoDepth) JosekiSettings::josekiTreeMaxDepth.set(m_depthSpin->value());
     JosekiSettings::josekiTreeMovesPerPosition.set(m_movesSpin->value());
     JosekiSettings::josekiTreeMinRatioPercent.set(m_minRatioSpin->value());
     JosekiSettings::josekiTreeMinFrequency.set(m_minFreqSpin->value());
@@ -608,8 +609,7 @@ void JosekiTreeWindow::setSelectionDetail(const QString &detailText, const QStri
 
 void JosekiTreeWindow::setAutoDepth(bool enabled)
 {
-    const bool modeChanged = (m_autoDepth != enabled);
-    m_autoDepth = enabled;
+    const bool modeChanged = (isAutoDepth() != enabled);
     if (m_treeView) m_treeView->setAutoDepthEnabled(enabled);
     updateDepthSpinToolTip();
     const bool depthChanged = enabled ? syncAutoDepth() : false;
@@ -621,7 +621,7 @@ void JosekiTreeWindow::setAutoDepth(bool enabled)
 
 bool JosekiTreeWindow::syncAutoDepth()
 {
-    if (!m_autoDepth || !m_treeView || !m_depthSpin) return false;
+    if (!isAutoDepth() || !m_treeView || !m_depthSpin) return false;
     const int target = m_treeView->fittingMaxDepth();
     if (m_depthSpin->value() == target) return false;
     const bool prev = m_depthSpin->blockSignals(true);
@@ -633,7 +633,7 @@ bool JosekiTreeWindow::syncAutoDepth()
 void JosekiTreeWindow::updateDepthSpinToolTip()
 {
     if (!m_depthSpin) return;
-    m_depthSpin->setToolTip(m_autoDepth
+    m_depthSpin->setToolTip(isAutoDepth()
                                 ? tr("起点局面から何手先まで自動で展開するか（横幅に合わせて自動調整中）")
                                 : tr("起点局面から何手先まで自動で展開するか"));
 }
@@ -659,7 +659,6 @@ void JosekiTreeWindow::onRootModeChanged(int index)
 void JosekiTreeWindow::onDepthSpinChanged()
 {
     if (m_loadingSettings) return;
-    m_autoDepth = false;
     if (m_treeView) m_treeView->setAutoDepthEnabled(false);
     updateDepthSpinToolTip();
     saveFilterSettings();
@@ -668,7 +667,7 @@ void JosekiTreeWindow::onDepthSpinChanged()
 
 void JosekiTreeWindow::onFittingMaxDepthChanged(int maxDepth)
 {
-    if (m_loadingSettings || !m_autoDepth || !m_depthSpin) return;
+    if (m_loadingSettings || !isAutoDepth() || !m_depthSpin) return;
     if (m_depthSpin->value() == maxDepth) return;
     const bool prev = m_depthSpin->blockSignals(true);
     m_depthSpin->setValue(maxDepth);
@@ -678,12 +677,18 @@ void JosekiTreeWindow::onFittingMaxDepthChanged(int maxDepth)
 
 void JosekiTreeWindow::onAutoDepthToggled(bool enabled)
 {
-    setAutoDepth(enabled);
+    // m_treeView はシグナル送出前に自身の状態を更新済みのため、ツールチップ同期と設定保存を確実に行う
+    if (m_treeView) m_treeView->setAutoDepthEnabled(enabled);
+    updateDepthSpinToolTip();
+    const bool depthChanged = enabled ? syncAutoDepth() : false;
+    if (!m_loadingSettings) {
+        saveFilterSettings();
+        if (depthChanged) emit filterSettingsChanged();
+    }
 }
 
 void JosekiTreeWindow::onResetButtonClicked()
 {
-    m_autoDepth = true;
     if (m_treeView) m_treeView->setAutoDepthEnabled(true);
     updateDepthSpinToolTip();
     (void)syncAutoDepth();

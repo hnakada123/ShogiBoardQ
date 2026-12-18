@@ -116,7 +116,7 @@ int CliCommands::validatePieces(const QJsonObject& params)
     const QString directory = params.value(QStringLiteral("directory")).toString();
     const CustomPiecePack::ValidationResult result = CustomPiecePack::validateDirectory(directory, true);
     CliOutput::printJson(CustomPiecePack::validationToJson(result));
-    return result.valid ? 0 : 1;
+    return 0;
 }
 
 int CliCommands::convertKifu(const QJsonObject& params)

@@ -3,11 +3,11 @@
 
 #include "yaneuraoubinbookcodec.h"
 
-#include "cachedontheflybooksource.h"
 #include "josekibookio.h"
 #include "logcategories.h"
 #include "packedsfen.h"
-#include "sfenutils.h"
+#include "yaneuraoubinbookformat.h"
+#include "yaneuraoubinbookonthefly.h"
 
 #include <QByteArray>
 #include <QCoreApplication>
@@ -16,293 +16,24 @@
 #include <QSet>
 
 #include <algorithm>
-#include <array>
 #include <cstdint>
 #include <cstring>
 #include <limits>
-#include <memory>
+#include <utility>
 #include <vector>
 
 namespace {
 
 using namespace JosekiBinary;
+using namespace YaneuraouYbbFormat;
 
-constexpr char kYbbMagic[16] = "YANE-BINBOOK-V1";
-constexpr std::uint64_t kYbbHeaderSize = 32;
-constexpr std::uint64_t kYbbIndexRecordSize = 44;
-constexpr std::uint64_t kYbbFlagMoveDepth = 1ULL;
-constexpr std::uint64_t kYbbKnownFlags = kYbbFlagMoveDepth;
 constexpr std::uint64_t kIndexChunkRecords = 4096;
-constexpr std::uint16_t kMaxYbbMovesPerPosition = 1024;
 constexpr std::uint64_t kCancelRawMoveInterval = 4096;
 
 QString translated(const char *source)
 {
     return QCoreApplication::translate("JosekiBook", source);
 }
-
-struct YbbHeader {
-    std::uint64_t recordCount = 0;
-    std::uint64_t movesBase = 0;
-    std::uint64_t movesAreaSize = 0;
-    bool hasDepth = false;
-
-    std::uint64_t moveRecordSize() const { return hasDepth ? 6u : 4u; }
-};
-
-struct DecodedYbbMove {
-    QByteArray moveText;
-    std::int16_t value = 0;
-    std::uint16_t depth = 0;
-};
-
-/// フル読込・オンザフライ共通の .ybb ヘッダ読み込み＋検証
-bool readAndValidateYbbHeader(QFile &file, std::uint64_t fileSize, const QString &filePath,
-                              bool enforcePositionLimit, YbbHeader &outHeader, QString &errorMessage)
-{
-    if (fileSize < kYbbHeaderSize) {
-        errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-            "このファイルはやねうら王バイナリ定跡フォーマット(YANE-BINBOOK-V1)ではありません。\n"
-            "ファイル: %1")).arg(filePath);
-        return false;
-    }
-
-    std::array<unsigned char, kYbbHeaderSize> raw{};
-    if (!JosekiRegularFile::readExactAt(file, 0, reinterpret_cast<char *>(raw.data()),
-                                        static_cast<qint64>(kYbbHeaderSize))
-        || std::memcmp(raw.data(), kYbbMagic, sizeof(kYbbMagic)) != 0) {
-        errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-            "このファイルはやねうら王バイナリ定跡フォーマット(YANE-BINBOOK-V1)ではありません。\n"
-            "ファイル: %1")).arg(filePath);
-        return false;
-    }
-
-    const std::uint64_t recordCount = readU64Le(raw.data() + 16);
-    const std::uint64_t flags = readU64Le(raw.data() + 24);
-    if ((flags & ~kYbbKnownFlags) != 0u) {
-        errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-            "未対応のフラグ（0x%1）を含むバイナリ定跡ファイルです。\nファイル: %2"))
-                           .arg(QString::number(flags, 16), filePath);
-        return false;
-    }
-    if (enforcePositionLimit && recordCount > static_cast<std::uint64_t>(JosekiBookLimits::kMaxBookPositions)) {
-        errorMessage = QStringLiteral("Joseki book exceeds entry limits: %1").arg(filePath);
-        return false;
-    }
-    if (recordCount > (std::numeric_limits<std::uint64_t>::max() - kYbbHeaderSize) / kYbbIndexRecordSize) {
-        errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-            "バイナリ定跡ファイルのインデックス領域が破損しています。\nファイル: %1")).arg(filePath);
-        return false;
-    }
-
-    const std::uint64_t movesBase = kYbbHeaderSize + recordCount * kYbbIndexRecordSize;
-    if (fileSize < movesBase) {
-        errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-            "バイナリ定跡ファイルのインデックス領域が破損しています。\nファイル: %1")).arg(filePath);
-        return false;
-    }
-
-    outHeader.recordCount = recordCount;
-    outHeader.movesBase = movesBase;
-    outHeader.movesAreaSize = fileSize - movesBase;
-    outHeader.hasDepth = (flags & kYbbFlagMoveDepth) != 0u;
-    return true;
-}
-
-/// フル読込・オンザフライ共通の指し手ブロック復号（strict=true なら不正指し手で即 false）
-bool decodeYbbMoveBlock(const char *bufData, std::uint16_t moveCount, bool hasDepth, bool strict,
-                        std::vector<DecodedYbbMove> &outMoves)
-{
-    outMoves.clear();
-    outMoves.reserve(moveCount);
-    const std::uint64_t moveRecSize = hasDepth ? 6u : 4u;
-    QByteArray moveText;
-    moveText.reserve(8);
-
-    for (std::uint16_t m = 0; m < moveCount; ++m) {
-        const auto *mp = reinterpret_cast<const unsigned char *>(bufData)
-                         + static_cast<qsizetype>(m * moveRecSize);
-        const std::uint16_t move16 = readU16Le(mp);
-        const std::int16_t eval = readI16Le(mp + 2);
-        const std::uint16_t depth = hasDepth ? readU16Le(mp + 4) : 0u;
-
-        moveText.resize(0);
-        if (!YaneuraouPacked::appendDecodedMove16(move16, moveText)) {
-            if (strict) return false;
-            continue;
-        }
-        outMoves.push_back(DecodedYbbMove{moveText, eval, depth});
-    }
-    return true;
-}
-
-bool decodeYbbMoveBlock(const QByteArray &buf, std::uint16_t moveCount, bool hasDepth, bool strict,
-                        std::vector<DecodedYbbMove> &outMoves)
-{
-    return decodeYbbMoveBlock(buf.constData(), moveCount, hasDepth, strict, outMoves);
-}
-
-struct PackedSfenHash {
-    std::size_t operator()(const YaneuraouPacked::PackedSfen &p) const noexcept
-    {
-        std::uint64_t h = 14695981039346656037ULL;
-        for (const std::uint8_t b : p) {
-            h ^= b;
-            h *= 1099511628211ULL;
-        }
-        return static_cast<std::size_t>(h);
-    }
-};
-
-struct YbbCachedEntry {
-    int ply = 1;
-    QList<JosekiMove> moves;
-};
-
-class YbbOnTheFlyBookSource final
-    : public CachedOnTheFlyBookSource<YaneuraouPacked::PackedSfen, YbbCachedEntry, PackedSfenHash>
-{
-public:
-    YbbOnTheFlyBookSource(std::unique_ptr<QFile> file, const YbbHeader &header)
-        : CachedOnTheFlyBookSource(std::move(file))
-        , m_header(header)
-    {
-    }
-
-    bool isEmpty() const override { return m_header.recordCount == 0u; }
-
-    std::optional<int> positionCount() const override
-    {
-        if (m_header.recordCount > static_cast<std::uint64_t>(std::numeric_limits<int>::max())) {
-            return std::numeric_limits<int>::max();
-        }
-        return static_cast<int>(m_header.recordCount);
-    }
-
-    bool contains(const QString &sfen) const override
-    {
-        return !lookupSfen(sfen).moves.isEmpty();
-    }
-
-    QString registeredSfen(const QString &sfen) const override
-    {
-        const QByteArray key = JosekiBook::positionKeyOf(sfen);
-        const CachedEntry entry = lookupKeyBytes(key);
-        if (entry.moves.isEmpty()) return QString();
-        return QString::fromUtf8(key) + QLatin1Char(' ') + QString::number(entry.ply);
-    }
-
-    QList<int> registeredPlies(const QString &sfen) const override
-    {
-        const CachedEntry entry = lookupSfen(sfen);
-        if (entry.moves.isEmpty()) return {};
-        return {entry.ply};
-    }
-
-    QList<JosekiMove> movesAt(const QString &sfen) const override
-    {
-        return lookupSfen(sfen).moves;
-    }
-
-    QList<JosekiMove> movesAt(const Position &position) const override
-    {
-        const std::optional<YaneuraouPacked::PackedSfen> target = YaneuraouPacked::pack(position);
-        if (!target) return {};
-        return lookupPacked(*target).moves;
-    }
-
-    JosekiPositionLookup lookupPosition(const QString &sfen) const override
-    {
-        JosekiPositionLookup result;
-        const QByteArray key = JosekiBook::positionKeyOf(sfen);
-        const CachedEntry entry = lookupKeyBytes(key);
-        if (entry.moves.isEmpty()) return result;
-        result.found = true;
-        result.registeredSfen = QString::fromUtf8(key) + QLatin1Char(' ') + QString::number(entry.ply);
-        result.registeredPlies = {entry.ply};
-        result.moves = entry.moves;
-        return result;
-    }
-
-private:
-    using CachedEntry = YbbCachedEntry;
-
-    CachedEntry lookupSfen(const QString &sfen) const
-    {
-        return lookupKeyBytes(JosekiBook::positionKeyOf(sfen));
-    }
-
-    CachedEntry lookupKeyBytes(const QByteArray &key) const
-    {
-        if (key.isEmpty()) return {};
-        const std::optional<YaneuraouPacked::PackedSfen> target = YaneuraouPacked::packFromSfenKey(key);
-        if (!target) return {};
-        return lookupPacked(*target);
-    }
-
-    CachedEntry lookupPacked(const YaneuraouPacked::PackedSfen &target) const
-    {
-        if (m_header.recordCount == 0u) return {};
-        return lookupCached(target);
-    }
-
-    CachedEntry loadEntryLocked(QFile &file, const YaneuraouPacked::PackedSfen &target) const override
-    {
-        CachedEntry entry;
-        std::uint64_t lo = 0;
-        std::uint64_t hi = m_header.recordCount;
-        std::array<unsigned char, kYbbIndexRecordSize> rec{};
-        while (lo < hi) {
-            const std::uint64_t mid = lo + (hi - lo) / 2u;
-            const qint64 offset = static_cast<qint64>(kYbbHeaderSize + mid * kYbbIndexRecordSize);
-            if (!JosekiRegularFile::readExactAt(file, offset,
-                                                reinterpret_cast<char *>(rec.data()),
-                                                static_cast<qint64>(kYbbIndexRecordSize))) {
-                break;
-            }
-            const int cmp = std::memcmp(rec.data(), target.data(), target.size());
-            if (cmp < 0) {
-                lo = mid + 1u;
-            } else if (cmp > 0) {
-                hi = mid;
-            } else {
-                const std::uint64_t movesOffset = readU64Le(rec.data() + 32);
-                const std::uint16_t rawPly = readU16Le(rec.data() + 40);
-                const std::uint16_t rawMoveCount = readU16Le(rec.data() + 42);
-                const std::uint16_t moveCount =
-                    std::min(rawMoveCount, static_cast<std::uint16_t>(JosekiBookLimits::kMaxMovesPerPositionOnTheFly));
-                const std::uint64_t rawMovesBytes = static_cast<std::uint64_t>(rawMoveCount) * m_header.moveRecordSize();
-                const std::uint64_t movesBytes = static_cast<std::uint64_t>(moveCount) * m_header.moveRecordSize();
-                if (moveCount > 0u && movesOffset <= m_header.movesAreaSize
-                    && rawMovesBytes <= m_header.movesAreaSize - movesOffset) {
-                    QByteArray buf(static_cast<qsizetype>(movesBytes), Qt::Uninitialized);
-                    const qint64 movesPos = static_cast<qint64>(m_header.movesBase + movesOffset);
-                    if (JosekiRegularFile::readExactAt(file, movesPos, buf.data(), buf.size())) {
-                        std::vector<DecodedYbbMove> decoded;
-                        (void)decodeYbbMoveBlock(buf, moveCount, m_header.hasDepth, false, decoded);
-                        entry.ply = (rawPly == 0u) ? 1 : static_cast<int>(rawPly);
-                        entry.moves.reserve(static_cast<qsizetype>(decoded.size()));
-                        QSet<QString> seen;
-                        for (const DecodedYbbMove &dm : decoded) {
-                            const QString usi = QString::fromLatin1(dm.moveText);
-                            if (seen.contains(usi)) continue;
-                            seen.insert(usi);
-                            JosekiMove jm;
-                            jm.move = usi;
-                            jm.value = static_cast<int>(dm.value);
-                            jm.depth = static_cast<int>(dm.depth);
-                            entry.moves.append(std::move(jm));
-                        }
-                    }
-                }
-                break;
-            }
-        }
-        return entry;
-    }
-
-    YbbHeader m_header;
-};
 
 struct EncodedYbbRecord {
     YaneuraouPacked::PackedSfen packed{};
@@ -339,9 +70,11 @@ bool encodeMovesForYbb(const JosekiBook &book, const JosekiBook::MoveList &moves
                                .arg(packedMove.depth);
             return false;
         }
-        if (record.moveCount == std::numeric_limits<std::uint16_t>::max()) {
-            errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-                "1局面の指し手数が .ybb 形式の上限（65535手）を超えています。"));
+        if (record.moveCount >= static_cast<std::uint16_t>(JosekiBookLimits::kMaxMovesPerPosition)) {
+            errorMessage = QCoreApplication::translate(
+                               "JosekiBook",
+                               "1局面の指し手数が .ybb 形式の上限（%1手）を超えています。")
+                               .arg(JosekiBookLimits::kMaxMovesPerPosition);
             return false;
         }
 
@@ -437,9 +170,9 @@ bool loadYbbRecord(QFile &file, const uchar *mappedBase, const YbbHeader &header
     previousPacked = packed;
     hasPrevious = true;
 
-    if (moveCount > kMaxYbbMovesPerPosition
+    if (moveCount > static_cast<std::uint16_t>(JosekiBookLimits::kMaxMovesPerPosition)
         || static_cast<std::uint64_t>(moveCount) > static_cast<std::uint64_t>(JosekiBookLimits::kMaxBookMoves) - rawMovesRead) {
-        errorMessage = QStringLiteral("Joseki book exceeds entry limits: %1").arg(filePath);
+        errorMessage = JosekiBookLimits::entryLimitExceededMessage(filePath);
         return false;
     }
     rawMovesRead += moveCount;
@@ -485,7 +218,7 @@ bool loadYbbRecord(QFile &file, const uchar *mappedBase, const YbbHeader &header
         if (seenMoveCodes.contains(code)) continue;
         seenMoveCodes.insert(code);
         if (++totalMoves > static_cast<std::uint64_t>(JosekiBookLimits::kMaxBookMoves)) {
-            errorMessage = QStringLiteral("Joseki book exceeds entry limits: %1").arg(filePath);
+            errorMessage = JosekiBookLimits::entryLimitExceededMessage(filePath);
             return false;
         }
         JosekiBook::StoredMove stored;
@@ -524,62 +257,7 @@ bool YaneuraouBinBookCodec::hasYbbMagic(const QString &filePath)
 
 JosekiLoadResult YaneuraouBinBookCodec::openOnTheFly(const QString &filePath, const CancelFlag &cancel)
 {
-    JosekiLoadResult result;
-    if (isCanceled(cancel)) {
-        result.canceled = true;
-        return result;
-    }
-
-    auto file = std::make_unique<QFile>();
-    qint64 fileSizeSigned = 0;
-    if (!JosekiRegularFile::openReadOnly(filePath, 0, *file, fileSizeSigned, &result.errorMessage)) {
-        return result;
-    }
-
-    YbbHeader header;
-    if (!readAndValidateYbbHeader(*file, static_cast<std::uint64_t>(fileSizeSigned), filePath,
-                                  false, header, result.errorMessage)) {
-        return result;
-    }
-
-    constexpr std::uint64_t kSampleCount = 16;
-    if (header.recordCount > 1u) {
-        std::array<unsigned char, kYbbIndexRecordSize> prevRec{};
-        std::array<unsigned char, kYbbIndexRecordSize> curRec{};
-        const std::uint64_t steps = std::min(header.recordCount - 1u, kSampleCount);
-        if (!JosekiRegularFile::readExactAt(*file, static_cast<qint64>(kYbbHeaderSize),
-                                            reinterpret_cast<char *>(prevRec.data()),
-                                            static_cast<qint64>(kYbbIndexRecordSize))) {
-            result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-                "バイナリ定跡ファイルの読み込み中にエラーが発生しました。\nファイル: %1")).arg(filePath);
-            return result;
-        }
-        for (std::uint64_t s = 1; s <= steps; ++s) {
-            if (isCanceled(cancel)) {
-                result.canceled = true;
-                return result;
-            }
-            const std::uint64_t idx = ((header.recordCount - 1u) * s) / steps;
-            const qint64 offset = static_cast<qint64>(kYbbHeaderSize + idx * kYbbIndexRecordSize);
-            if (!JosekiRegularFile::readExactAt(*file, offset, reinterpret_cast<char *>(curRec.data()),
-                                                static_cast<qint64>(kYbbIndexRecordSize))) {
-                result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-                    "バイナリ定跡ファイルの読み込み中にエラーが発生しました。\nファイル: %1")).arg(filePath);
-                return result;
-            }
-            if (std::memcmp(prevRec.data(), curRec.data(), 32) >= 0) {
-                result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-                    "バイナリ定跡ファイルのインデックスが昇順に並んでいません。\nファイル: %1")).arg(filePath);
-                return result;
-            }
-            prevRec = curRec;
-        }
-    }
-
-    result.readOnlySource = std::make_shared<YbbOnTheFlyBookSource>(std::move(file), header);
-    result.success = true;
-    qCInfo(lcKifu) << "Opened YBB on-the-fly with" << header.recordCount << "positions:" << filePath;
-    return result;
+    return YaneuraouYbbOnTheFly::open(filePath, cancel);
 }
 
 JosekiLoadResult YaneuraouBinBookCodec::load(const QString &filePath, const CancelFlag &cancel)

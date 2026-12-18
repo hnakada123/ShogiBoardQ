@@ -6,6 +6,7 @@
 #include "josekibook.h"
 #include "josekibookio.h"
 #include "shogiposition.h"
+#include "texttruncate.h"
 #include "usimove.h"
 
 #include <QCoreApplication>
@@ -130,13 +131,7 @@ QString decodeUtf8Bounded(QByteArrayView raw, qsizetype maxChars)
             --limit;
         }
     }
-    QString text = QString::fromUtf8(raw.sliced(0, limit));
-    if (text.size() > maxChars) {
-        qsizetype cut = maxChars;
-        if (cut > 0 && text.at(cut - 1).isHighSurrogate()) --cut;
-        text.truncate(cut);
-    }
-    return text;
+    return TextTruncate::truncate(QString::fromUtf8(raw.sliced(0, limit)), maxChars);
 }
 
 void appendBoundedComment(QString &comment, QByteArrayView rawExtra)

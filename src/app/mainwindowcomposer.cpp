@@ -13,7 +13,6 @@
 #include "candidatearrowpresenter.h"
 #include "considerationpanel.h"
 #include "csagamecoordinator.h"
-#include "csagameuicontroller.h"
 #include "csalogpanel.h"
 #include "dialoglauncher.h"
 #include "dockregistry.h"
@@ -29,8 +28,9 @@
 #include "kifudocument.h"
 #include "kifuloader.h"
 #include "kifunavigationcontroller.h"
-#include "localgameuicontroller.h"
+#include "livegamesession.h"
 #include "mainwindowactionpolicy.h"
+#include "mainwindowactions.h"
 #include "matchcoordinator.h"
 #include "matchrecordsession.h"
 #include "notificationpresenter.h"
@@ -52,7 +52,6 @@ MainWindowComposer::~MainWindowComposer()
 {
     if (m_core) {
         disconnect(&m_core->activity(), &AppActivityState::changed, nullptr, nullptr);
-        if (m_core->channels()) m_core->channels()->setRecordSinkAll(nullptr);
     }
 }
 
@@ -135,17 +134,7 @@ void MainWindowComposer::wireUiPolicyProjections()
     connect(uiPolicy, &UiStatePolicyManager::recordEditEnabledChanged,
             josekiWindow, &JosekiWindow::setExpandEnabled);
 
-    const bool navEnabled = uiPolicy->isEnabled(UiStatePolicyManager::UiElement::WidgetNavigation);
-    nav->setStepActionsEnabled(navEnabled);
-    recordPane->setNavigationEnabled(navEnabled);
-    chart->setNavigationEnabled(navEnabled);
-    branchTree->setClickEnabled(navEnabled);
-    josekiWindow->setDeviationEnabled(navEnabled);
-    josekiTreeWindow->setNavigationEnabled(navEnabled);
-    considerationTab->setStartConsiderationEnabled(
-        uiPolicy->isEnabled(UiStatePolicyManager::UiElement::WidgetConsiderationStart));
-    josekiWindow->setExpandEnabled(
-        uiPolicy->isEnabled(UiStatePolicyManager::UiElement::WidgetJosekiExpand));
+    uiPolicy->syncWidgetPolicies();
 }
 
 void MainWindowComposer::wireCrossModule()
@@ -174,9 +163,9 @@ void MainWindowComposer::wireCrossModule()
 
     // Board -> Shell
     connect(m_board->positionEdit(), &PositionEditSession::editingStarted,
-            m_shell.get(), &ShellModule::resetRecordForEditedPosition);
+            m_shell->actions(), &MainWindowActions::resetRecordForEditedPosition);
     connect(m_board->positionEdit(), &PositionEditSession::editingFinished,
-            m_shell.get(), &ShellModule::resetRecordForEditedPosition);
+            m_shell->actions(), &MainWindowActions::resetRecordForEditedPosition);
 
     // Match -> Analysis / Shell
     GameChannels* channels = m_core->channels();
@@ -186,10 +175,8 @@ void MainWindowComposer::wireCrossModule()
     connect(m_core->coordinator(), &MatchCoordinator::movesUndone, m_analysis->evalGraph(), &EvaluationGraphPresenter::trimToPly);
     connect(m_core->coordinator(), &MatchCoordinator::resumeAvailabilityChanged,
             m_shell->uiStatePolicy(), &UiStatePolicyManager::refreshResumeAvailability);
-    connect(m_match->localGameUi(), &LocalGameUiController::gameStarting,
-            m_analysis->engineDisplay(), &EngineDisplayPresenter::clearEngineLogs);
-    connect(m_match->csaUi(), &CsaGameUiController::gameStarting,
-            m_analysis->engineDisplay(), &EngineDisplayPresenter::clearEngineLogs);
+    connect(m_core->liveGameSession(), &LiveGameSession::activeChanged,
+            m_shell->uiStatePolicy(), &UiStatePolicyManager::refreshRecordEditAvailability);
 
     CsaGameCoordinator* csa = m_core->csaGame();
     CsaLogPanel* csaLog = m_analysis->csaLog();

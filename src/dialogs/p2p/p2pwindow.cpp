@@ -383,13 +383,10 @@ void P2pWindow::onConnectAttemptFailed(const P2pLobbyService::ConnectFailure& fa
         return;
     }
     if (!friendAttempt) m_invite->clearConnectProgress();
-    // 回線でつながらなかったとき・友だちへの申し込みの結果は、知らせの箱で出す。通信プロセスの知らせの処理の中なので、
-    // 閉じるのを待たない（監査 2026-11-13 P4）。続けて届いたら前の箱を閉じる
+    // 回線でつながらなかったとき・友だちへの申し込みの結果は、上位の NotificationPresenter 経由で非モーダル表示する
+    // （通信プロセスの知らせの処理の中なので閉じるのを待たない。監査 2026-11-13 P4）
     const bool notOpened = failure.stage == Stage::NotOpened;
-    if (m_connectFailedBox) m_connectFailedBox->close();
-    m_connectFailedBox = DialogUtils::createNoticeBox(this, notOpened ? QMessageBox::Warning : QMessageBox::Information,
-                                                      notOpened ? tr("接続") : tr("対局の申し込み"), text);
-    if (m_connectFailedBox) m_connectFailedBox->show();
+    emit connectFailureNoticeRequested(notOpened, notOpened ? tr("接続") : tr("対局の申し込み"), text);
 }
 
 void P2pWindow::onCopyPlayerId()

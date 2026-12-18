@@ -17,6 +17,7 @@
 
 #include "aperybookcodec.h"
 #include "josekibookfile.h"
+#include "josekibookio.h"
 #include "josekibookview.h"
 #include "josekibookregistry.h"
 #include "josekilines.h"
@@ -138,6 +139,10 @@ private slots:
     void session_editingKeepsBookDetachedWithoutFullCopy();
     void db_onTheFlyMultibyteCommentMatchesInMemoryWithoutReplacementChar();
     void josekiBookFile_filtersAndSuffixesFollowRegistry();
+
+    // --- .ybb 1局面指し手数上限統一・上限超過エラー翻訳（H11） ---
+    void ybb_saveEnforcesPerPositionMoveLimit();
+    void limitExceededErrors_useLocalizedMessages();
 };
 
 const QString TestJosekiBook::kHirateSfen =
@@ -3262,6 +3267,161 @@ void TestJosekiBook::josekiBookFile_filtersAndSuffixesFollowRegistry()
              QStringLiteral("book.ybb"));
     QCOMPARE(JosekiBookFile::pathForSaving(QStringLiteral("book"), QStringLiteral("すべてのファイル (*)")),
              QStringLiteral("book.db"));
+}
+
+void TestJosekiBook::ybb_saveEnforcesPerPositionMoveLimit()
+{
+    QTemporaryDir tmpDir;
+    QVERIFY(tmpDir.isValid());
+
+    const auto makeDistinctUsiMove = [](int idx) -> QString {
+        const int fromSq = idx / 80;
+        int toSq = idx % 80;
+        if (toSq >= fromSq) ++toSq;
+        QString usi;
+        usi.reserve(4);
+        usi.append(QLatin1Char(static_cast<char>('1' + fromSq / 9)));
+        usi.append(QLatin1Char(static_cast<char>('a' + fromSq % 9)));
+        usi.append(QLatin1Char(static_cast<char>('1' + toSq / 9)));
+        usi.append(QLatin1Char(static_cast<char>('a' + toSq % 9)));
+        return usi;
+    };
+
+    JosekiBook book;
+    for (int i = 0; i < JosekiBookLimits::kMaxMovesPerPosition; ++i) {
+        book.putMove(kHirateSfenWithPly, makeMove(makeDistinctUsiMove(i), i, 10, 0));
+    }
+
+    // 上限ちょうど（1024手）は .ybb 保存でき、読み込みとも整合する
+    const QString exactPath = tmpDir.filePath(QStringLiteral("exact_1024.ybb"));
+    const JosekiSaveResult exactSaved = YaneuraouBinBookCodec::save(exactPath, book);
+    QVERIFY2(exactSaved.success, qPrintable(exactSaved.errorMessage));
+    QCOMPARE(exactSaved.savedCount, 1);
+
+    const JosekiLoadResult exactLoaded = YaneuraouBinBookCodec::load(exactPath);
+    QVERIFY2(exactLoaded.success, qPrintable(exactLoaded.errorMessage));
+    QCOMPARE(exactLoaded.book.movesAt(kHirateSfen).size(),
+             static_cast<qsizetype>(JosekiBookLimits::kMaxMovesPerPosition));
+
+    // 上限超過（1025手）は .ybb 保存時にエラーで拒否される
+    book.putMove(kHirateSfenWithPly, makeMove(makeDistinctUsiMove(JosekiBookLimits::kMaxMovesPerPosition), 0, 10, 0));
+    const QString overPath = tmpDir.filePath(QStringLiteral("over_1025.ybb"));
+    const JosekiSaveResult overSaved = YaneuraouBinBookCodec::save(overPath, book);
+    QVERIFY(!overSaved.success);
+    QVERIFY(!overSaved.errorMessage.isEmpty());
+    QVERIFY(!overSaved.errorMessage.contains(QStringLiteral("Joseki book exceeds")));
+    QCOMPARE(overSaved.errorMessage,
+             QStringLiteral("1局面の指し手数が .ybb 形式の上限（%1手）を超えています。")
+                 .arg(JosekiBookLimits::kMaxMovesPerPosition));
+    QVERIFY(!QFileInfo::exists(overPath));
+}
+
+void TestJosekiBook::limitExceededErrors_useLocalizedMessages()
+{
+    QTemporaryDir tmpDir;
+    QVERIFY(tmpDir.isValid());
+
+    // 1. ファイルサイズ上限超過（openReadOnly / readBounded）
+    {
+        constexpr qint64 kOneMiB = qint64(1024) * 1024;
+        const QString bigPath = tmpDir.filePath(QStringLiteral("over_1mib.db"));
+        {
+            QFile f(bigPath);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            QVERIFY(f.resize(kOneMiB + 1));
+        }
+
+        QFile opened;
+        qint64 outSize = 0;
+        QString openErr;
+        QVERIFY(!JosekiRegularFile::openReadOnly(bigPath, kOneMiB, opened, outSize, &openErr));
+        QCOMPARE(openErr, JosekiBookLimits::fileSizeExceededMessage(kOneMiB, bigPath));
+        QVERIFY(!openErr.contains(QStringLiteral("Joseki book exceeds")));
+        QVERIFY(openErr.contains(QStringLiteral("1 MB")));
+        QVERIFY(openErr.contains(bigPath));
+
+        QByteArray buf;
+        bool canceled = false;
+        QString readErr;
+        QVERIFY(!JosekiRegularFile::readBounded(bigPath, kOneMiB, {}, buf, canceled, readErr));
+        QVERIFY(!canceled);
+        QCOMPARE(readErr, JosekiBookLimits::fileSizeExceededMessage(kOneMiB, bigPath));
+        QVERIFY(!readErr.contains(QStringLiteral("Joseki book exceeds")));
+    }
+
+    // 2. 1行長上限超過（.db 読み込み）
+    {
+        const QString linePath = tmpDir.filePath(QStringLiteral("over_line.db"));
+        {
+            QFile f(linePath);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write("#YANEURAOU-DB2016 1.00\n");
+            f.write("sfen " + kHirateSfen.toUtf8() + " 1\n");
+            f.write("#" + QByteArray(static_cast<qsizetype>(JosekiBookLimits::kMaxBookLineBytes) + 64, 'X') + "\n");
+        }
+        const JosekiLoadResult lineRes = YaneuraouBookCodec::load(linePath);
+        QVERIFY(!lineRes.success);
+        QCOMPARE(lineRes.errorMessage,
+                 JosekiBookLimits::lineSizeExceededMessage(JosekiBookLimits::kMaxBookLineBytes, linePath));
+        QVERIFY(!lineRes.errorMessage.contains(QStringLiteral("Joseki book")));
+        QVERIFY(lineRes.errorMessage.contains(QStringLiteral("1024 KB")));
+        QVERIFY(lineRes.errorMessage.contains(linePath));
+    }
+
+    // 3. 登録数上限超過（.ybb ヘッダ record_count 超過および 1 局面 move_count 超過）
+    {
+        const auto appendU64 = [](QByteArray &out, std::uint64_t v) {
+            for (int i = 0; i < 8; ++i) out.append(static_cast<char>((v >> (i * 8)) & 0xFFu));
+        };
+        const auto appendU16 = [](QByteArray &out, std::uint16_t v) {
+            out.append(static_cast<char>(v & 0xFFu));
+            out.append(static_cast<char>((v >> 8) & 0xFFu));
+        };
+
+        const QString tooManyPosPath = tmpDir.filePath(QStringLiteral("too_many_positions.ybb"));
+        {
+            QByteArray raw;
+            raw.append("YANE-BINBOOK-V1\0", 16);
+            appendU64(raw, static_cast<std::uint64_t>(JosekiBookLimits::kMaxBookPositions) + 1u);
+            appendU64(raw, 0u);
+            QFile f(tooManyPosPath);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            QCOMPARE(f.write(raw), raw.size());
+        }
+        const JosekiLoadResult posRes = YaneuraouBinBookCodec::load(tooManyPosPath);
+        QVERIFY(!posRes.success);
+        QCOMPARE(posRes.errorMessage, JosekiBookLimits::entryLimitExceededMessage(tooManyPosPath));
+        QVERIFY(!posRes.errorMessage.contains(QStringLiteral("Joseki book exceeds")));
+        QVERIFY(posRes.errorMessage.contains(tooManyPosPath));
+
+        const QString tooManyMovesPath = tmpDir.filePath(QStringLiteral("too_many_moves.ybb"));
+        {
+            const auto packed = YaneuraouPacked::packFromSfenKey(kHirateSfen.toUtf8());
+            const auto move16 = YaneuraouPacked::encodeMove16(QStringLiteral("7g7f"));
+            QVERIFY(packed.has_value() && move16.has_value());
+            const auto overMoves = static_cast<std::uint16_t>(JosekiBookLimits::kMaxMovesPerPosition + 1);
+            QByteArray raw;
+            raw.append("YANE-BINBOOK-V1\0", 16);
+            appendU64(raw, 1u);
+            appendU64(raw, 0u);
+            raw.append(reinterpret_cast<const char *>(packed->data()), 32);
+            appendU64(raw, 0u);
+            appendU16(raw, 1u);
+            appendU16(raw, overMoves);
+            for (std::uint16_t i = 0; i < overMoves; ++i) {
+                appendU16(raw, *move16);
+                appendU16(raw, i);
+            }
+            QFile f(tooManyMovesPath);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            QCOMPARE(f.write(raw), raw.size());
+        }
+        const JosekiLoadResult moveRes = YaneuraouBinBookCodec::load(tooManyMovesPath);
+        QVERIFY(!moveRes.success);
+        QCOMPARE(moveRes.errorMessage, JosekiBookLimits::entryLimitExceededMessage(tooManyMovesPath));
+        QVERIFY(!moveRes.errorMessage.contains(QStringLiteral("Joseki book exceeds")));
+        QVERIFY(moveRes.errorMessage.contains(tooManyMovesPath));
+    }
 }
 
 QTEST_MAIN(TestJosekiBook)

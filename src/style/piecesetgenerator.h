@@ -4,6 +4,7 @@
 /// @file piecesetgenerator.h
 /// @brief アプリ内駒制作機能の生成エンジン（フォント検証・ライブプレビュー描画・パス化 SVG パック書き出し）
 
+#include "piecefontresolver.h"
 #include "piecesetrecipe.h"
 #include "shogitypes.h"
 
@@ -26,27 +27,12 @@ class PieceSetGenerator
 
 public:
     /// 外部フォントファイル（.ttf / .otf / .ttc）の読み込み上限（32 MiB）
-    static constexpr qint64 kMaxFontFileBytes = 32LL * 1024 * 1024;
+    static constexpr qint64 kMaxFontFileBytes = PieceFontResolver::kMaxFontFileBytes;
     /// ライブプレビュー用の既定ピクセル解像度（正方形）
     static constexpr int kDefaultPreviewPixelSize = 140;
 
-    struct MissingGlyphEntry {
-        QString pieceId;
-        QString pieceName;
-        QString missingChars;
-    };
-
-    struct FontCheckResult {
-        bool fontValid = false;
-        QString errorMessage;
-        QList<MissingGlyphEntry> missingGlyphs;
-        QStringList emptyLabelPieces;
-
-        bool canGenerate() const
-        {
-            return fontValid && missingGlyphs.isEmpty() && emptyLabelPieces.isEmpty();
-        }
-    };
+    using MissingGlyphEntry = PieceFontResolver::MissingGlyphEntry;
+    using FontCheckResult = PieceFontResolver::FontCheckResult;
 
     /// ライブプレビュー用にメモリ内で描画した 15 種 × 先後のアイコン集合
     struct PreviewSet {

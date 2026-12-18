@@ -15,6 +15,7 @@
 
 #include "asynctaskrunner.h"
 #include "josekitree.h"
+#include "josekitreebrowsestate.h"
 #include "josekitreekifubridge.h"
 #include "josekitreewindow.h"
 
@@ -56,7 +57,7 @@ public:
     void setSelectedNodeId(int nodeId);
 
     bool isPinned() const { return m_pinnedRoot.has_value(); }
-    bool isBrowsing() const { return !m_browseTrail.isEmpty(); }
+    bool isBrowsing() const { return m_browseState.isBrowsing(); }
     JosekiTreeWindow::NavigationState currentNavigationState() const;
     const JosekiTree::Snapshot &snapshot() const { return m_snapshot; }
     const JosekiTreeRootSpec &activeRoot() const { return m_activeRoot; }
@@ -98,22 +99,6 @@ private slots:
     void onBuildFinished();
 
 private:
-    enum class JumpMode {
-        None = 0,
-        ToOffset,
-        ToEnd,
-        NextBranch,
-    };
-
-    struct PendingJump {
-        JumpMode mode = JumpMode::None;
-        int targetOffset = 0;
-        QList<JosekiTree::LineStep> seedTrail;
-        bool checkSeedEndAsBranch = false;
-
-        bool isActive() const { return mode != JumpMode::None; }
-    };
-
     struct BuildTaskResult {
         JosekiTree::Snapshot snapshot;
         QList<JosekiTree::LineStep> resolvedTrail;
@@ -123,45 +108,33 @@ private:
 
     bool isActive() const { return !m_deps.isActive || m_deps.isActive(); }
     bool isDisplayEnabled() const;
+    bool canNavigate() const;
     JosekiTreeRootSpec resolveBaseRoot() const;
-    JosekiTreeRootSpec buildEffectiveRoot(const JosekiTreeRootSpec &baseRoot,
-                                          const QList<JosekiTree::LineStep> &trail) const;
     QList<JosekiTreeWindow::BreadcrumbItem> buildBreadcrumbs() const;
-    QList<JosekiTree::LineStep> stepsFromRootToSelectedNode() const;
-    bool matchesForwardLinePrefix(const QList<JosekiTree::LineStep> &steps) const;
-    void navigateToOffset(int targetOffset, bool toEnd, bool immediate);
-    void clearBrowseState();
+    void applyNavigationResult(const JosekiTreeBrowseState::NavigationResult &result);
+    void resetExpansionAnchor(const QString &anchorKey);
     void enterEmptyState(const QString &message, const QString &status);
     JosekiTree::Options makeBuildOptions(const JosekiTreeRootSpec &root,
                                          bool bookReadOnly,
                                          bool ignoreExpansions) const;
     static BuildTaskResult executeBuildTask(const JosekiBookView &book,
                                             JosekiTree::Options options,
-                                            const PendingJump &pendingJump,
+                                            const JosekiTreeBrowseState::PendingJump &pendingJump,
                                             const JosekiTreeRootSpec &baseRoot,
                                             const CancelFlag &cancel);
     void syncBookSourceChange();
     void startBuild();
-    QString buildStatusText(const JosekiTree::Snapshot &snapshot) const;
 
     Deps m_deps;
     QTimer m_debounceTimer;
     AsyncTaskRunner<BuildTaskResult> m_runner;
     JosekiTree::Snapshot m_snapshot;
 
-    JosekiTreeRootSpec m_baseRoot;
-    QString m_baseAnchorKey;
+    JosekiTreeBrowseState m_browseState;
     JosekiTreeRootSpec m_pendingRoot;
     JosekiTreeRootSpec m_activeRoot;
     std::optional<JosekiTreeRootSpec> m_pinnedRoot;
-
-    // 定跡ツリー内探索状態（棋譜は動かさず、基準局面から辿った手順と前方本線を保持）
     bool m_bookAvailable = false;
-    QList<JosekiTree::LineStep> m_browseTrail;
-    QList<JosekiTree::LineStep> m_forwardLine;
-    bool m_forwardTruncated = false;
-    int m_selectedNodeId = 0;
-    PendingJump m_pendingJump;
 
     // オンデマンド展開状態（ルートが変わるとリセット）
     QString m_lastBookSourceKey;

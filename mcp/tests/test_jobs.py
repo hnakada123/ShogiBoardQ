@@ -99,3 +99,59 @@ async def test_long_json_line_over_64kib_and_kind_mismatch(monkeypatch):
         assert manager.get(job.id, expected_kind="mate") is job
     finally:
         await manager.shutdown()
+
+
+async def test_start_preserves_cli_not_found_error_code(monkeypatch):
+    def _missing_cli():
+        raise ToolError("cli_not_found", "shogiboardq-cli was not found")
+
+    monkeypatch.setattr(jobs, "require_cli", _missing_cli)
+    manager = jobs.JobManager()
+    try:
+        with pytest.raises(ToolError) as exc_info:
+            await manager.start("analysis", ["analyze"], {}, until="started")
+        assert exc_info.value.code == "cli_not_found"
+        listed = manager.list()
+        assert len(listed) == 1
+        assert listed[0].state == "failed"
+        assert listed[0].error_code == "cli_not_found"
+        assert listed[0].status_base()["error_code"] == "cli_not_found"
+    finally:
+        await manager.shutdown()
+
+
+async def test_pump_runtime_timeout_fails_job_with_timeout_code(monkeypatch):
+    monkeypatch.setattr(jobs, "require_cli", lambda: sys.executable)
+    monkeypatch.setattr(jobs, "MAX_JOB_RUNTIME_SECONDS", 0.25)
+    manager = jobs.JobManager()
+    code = 'import time; print(\'{"event":"started"}\', flush=True); time.sleep(30)'
+    job = await manager.start("analysis", script(code), {}, until="started")
+    try:
+        await asyncio.wait_for(job.task, 5)
+        assert job.state == "failed"
+        assert job.error_code == "timeout"
+        assert job.status_base()["error_code"] == "timeout"
+        assert job.process is not None and job.process.returncode is not None
+    finally:
+        await manager.shutdown()
+
+
+async def test_start_propagates_cli_error_code_and_hint(monkeypatch):
+    monkeypatch.setattr(jobs, "require_cli", lambda: sys.executable)
+    manager = jobs.JobManager()
+    code = (
+        'print(\'{"event":"error","code":"invalid_argument",'
+        '"message":"target_moves must be odd","hint":"pass 3, 5, or 7"}\', flush=True)'
+    )
+    try:
+        with pytest.raises(ToolError) as exc_info:
+            await manager.start("tsume_generation", script(code), {}, until="started")
+        assert exc_info.value.code == "invalid_argument"
+        assert "odd" in exc_info.value.message
+        assert exc_info.value.data == {"hint": "pass 3, 5, or 7"}
+        listed = manager.list()
+        assert len(listed) == 1
+        assert listed[0].error_code == "invalid_argument"
+        assert listed[0].status_base()["error_code"] == "invalid_argument"
+    finally:
+        await manager.shutdown()

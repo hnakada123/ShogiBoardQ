@@ -7,7 +7,9 @@
 #include <QTextEdit>
 #include "appactivitystate.h"
 #include "mainwindow.h"
+#include "mainwindowactions.h"
 #include "mainwindowcomposer.h"
+#include "tsumesearchuicontroller.h"
 #include "csagamecoordinator.h"
 #include "csagameuicontroller.h"
 #include "analysissession.h"
@@ -199,7 +201,10 @@ private slots:
         QVERIFY(composer.analysis().analysisSession());
         QVERIFY(composer.analysis().pvBoardController());
         QVERIFY(composer.analysis().kifuAnalysis());
-        QVERIFY(composer.analysis().positionForMate().has_value());
+        QVERIFY(composer.analysis().usiCommand());
+        QVERIFY(composer.analysis().tsumeSearch());
+        QVERIFY(composer.analysis().tsumeSearch()->positionForMate().has_value());
+        QVERIFY(composer.shell().actions());
         QVERIFY(composer.record().kifuDisplay());
         QVERIFY(composer.record().commentController());
         QVERIFY(composer.board().boardMoves());
@@ -208,7 +213,7 @@ private slots:
         auto* editing = composer.board().positionEdit();
         QSignalSpy started(editing, &PositionEditSession::editingStarted);
         QSignalSpy finished(editing, &PositionEditSession::editingFinished);
-        composer.shell().beginPositionEditing();
+        composer.shell().actions()->beginPositionEditing();
         composer.board().positionEdit()->finish();
         QCOMPARE(started.count(), 1);
         QCOMPARE(finished.count(), 1);
@@ -222,7 +227,7 @@ private slots:
         auto& parts = window.composer();
         AppActivityState& activity = window.composer().activity();
         QSignalSpy finished(parts.board().positionEdit(), &PositionEditSession::editingFinished);
-        parts.shell().beginPositionEditing();
+        parts.shell().actions()->beginPositionEditing();
         QVERIFY(parts.board().positionEdit()->isEditing());
         QVERIFY(parts.board().shogiView()->positionEditMode());
 
@@ -234,7 +239,7 @@ private slots:
         // 取り上げた部品の動作状態は変わらない。編集は待機中でなければ始めない
         QCOMPARE(activity.activity(), AppActivityState::Activity::DuringConsideration);
         parts.record().document()->markSaved(QString());
-        parts.shell().beginPositionEditing();
+        parts.shell().actions()->beginPositionEditing();
         QVERIFY(!parts.board().positionEdit()->isEditing());
         consideration.reset();
         QCOMPARE(activity.activity(), AppActivityState::Activity::Idle);
@@ -252,8 +257,8 @@ private slots:
         const QPointer<AnalysisSession> analysis = parts.analysis().analysisSession();
         QVERIFY(first && engines && analysis);
 
-        parts.shell().startNewRecord();
-        parts.shell().startNewRecord();
+        parts.shell().actions()->startNewRecord();
+        parts.shell().actions()->startNewRecord();
 
         QVERIFY(first && engines && analysis);
         QCOMPARE(parts.match().coordinator(), first.data());
@@ -301,13 +306,13 @@ private slots:
         QSignalSpy started(editing, &PositionEditSession::editingStarted);
 
         answerMessageBox(QMessageBox::RejectRole);
-        parts.shell().beginPositionEditing();
+        parts.shell().actions()->beginPositionEditing();
         QVERIFY(m_answered);
         QCOMPARE(started.count(), 0);
         QVERIFY(parts.record().document()->isModified());
 
         answerMessageBox(QMessageBox::DestructiveRole);
-        parts.shell().beginPositionEditing();
+        parts.shell().actions()->beginPositionEditing();
         QVERIFY(m_answered);
         QCOMPARE(started.count(), 1);
         parts.board().positionEdit()->finish();
@@ -471,7 +476,7 @@ private slots:
     {
         MainWindow window;
         auto& parts = window.composer();
-        parts.shell().beginPositionEditing();
+        parts.shell().actions()->beginPositionEditing();
         QVERIFY(parts.board().positionEdit()->isEditing());
         auto* white = parts.board().shogiView()->findChild<QToolButton*>(QStringLiteral("pieceBoxWhiteButton"));
         QVERIFY(white);
@@ -580,7 +585,7 @@ private slots:
         emit parts.board().shogiView()->rightClicked(BoardLocation::board(8, 8));
         QCOMPARE(board->pieceAt({8, 8}), Piece::BlackBishop);
 
-        parts.shell().beginPositionEditing();
+        parts.shell().actions()->beginPositionEditing();
         QVERIFY(parts.board().positionEdit()->isEditing());
         emit parts.board().shogiView()->rightClicked(BoardLocation::board(8, 8));
         QCOMPARE(board->pieceAt({8, 8}), Piece::BlackHorse);
@@ -602,7 +607,7 @@ private slots:
         auto& parts = window.composer();
         QAction* changeTurn = window.findChild<QAction*>(QStringLiteral("actionChangeTurn"));
         QVERIFY(changeTurn);
-        parts.shell().beginPositionEditing();
+        parts.shell().actions()->beginPositionEditing();
         QVERIFY(parts.board().positionEdit()->isEditing());
         const Turn before = parts.board().gameBoard()->board()->currentPlayer();
         changeTurn->trigger();

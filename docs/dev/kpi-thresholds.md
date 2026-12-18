@@ -10,7 +10,7 @@
 | files_over_1000 (largeFileCount) | 0 | — | 1000行を超えるファイルは作らない |
 | mw_friend_classes | 0 | 2026-10-15 | 部品は MainWindowComposer が持ち、MainWindow の非公開メンバを外から触らない |
 | mw_ensure_methods | 0 | — | MainWindow に ensure* を置かない |
-| app_ensure_methods (appLayerHasNoLazyEnsure) | 0 | 2026-10-15 | 部品は合成ルートが起動時に依存順で作る。`src/app/*.h` に遅延生成の ensure* を置かない |
+| app_ensure_methods (appLayerHasNoLazyEnsure) | 0 | 2026-10-15 | 部品は合成ルートが起動時に依存順で作る。`src/app/` 配下（サブディレクトリ含む）に遅延生成の ensure* を置かない |
 | testsDoNotRedefinePrivate | 0 | 2026-10-15 | テストは `#define private public` を使わず、`MainWindow::composer()` などの公開 API で検証する |
 | mw_public_slots | 0 | 2026-10-13 | MainWindow public slots 数の上限（実測 0） |
 | delete_count | 1 | — | flowlayout.cpp の1件のみ許容 |
@@ -22,7 +22,7 @@
 | KPI | 閾値 | 設定日 | 根拠 |
 |---|---|---|---|
 | mainwindow_include_count | 6 | 2026-12-10 | 実測 5。6 モジュール分割・合成ルート分離後ラチェット更新 |
-| long_functions_over_100 | 11 | 2026-12-18 | EngineOptionDescriptions 宣言テーブル化（14 → 12）と KifuAnalysisHelpDialog 分割（12 → 11）に伴いラチェット更新 |
+| long_functions_over_100 | 10 | 2026-12-18 | 責務整理リファクタリング（`TsumeLineMetrics::analyzeLine` 等の分割）に伴いラチェット更新（11 → 10） |
 
 files_over_550・files_over_500 の監視は 2026-10-13 に外した（files_over_1000 の根拠と同じ理由）。
 

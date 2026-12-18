@@ -73,6 +73,52 @@ bool hasDotDotSegment(QStringView path)
     return false;
 }
 
+namespace {
+
+bool isOsSystemSymlink(QStringView cleanPath)
+{
+#ifdef Q_OS_MACOS
+    // macOS では /tmp・/var 自体が OS 管理のシンボリックリンク（/private/...）
+    return cleanPath == u"/tmp" || cleanPath == u"/var";
+#else
+    Q_UNUSED(cleanPath);
+    return false;
+#endif
+}
+
+QString stripTrailingSeparators(QString text)
+{
+    while (text.size() > 1 && (text.endsWith(QLatin1Char('/')) || text.endsWith(QLatin1Char('\\')))) {
+        if (text.size() == 3 && text.at(1) == QLatin1Char(':')) break; // Windows "C:/"
+        text.chop(1);
+    }
+    return text;
+}
+
+} // namespace
+
+std::optional<QString> findSymlinkAncestor(const QString& path, bool includeSelf)
+{
+    QString cur = stripTrailingSeparators(QDir::cleanPath(stripTrailingSeparators(path)));
+    if (cur.isEmpty()) return std::nullopt;
+    if (!includeSelf) {
+        const QFileInfo selfInfo(cur);
+        if (selfInfo.isRoot()) return std::nullopt;
+        const QString parent = stripTrailingSeparators(selfInfo.path());
+        if (parent == cur) return std::nullopt;
+        cur = parent;
+    }
+    while (!cur.isEmpty()) {
+        const QFileInfo info(cur);
+        if (!isOsSystemSymlink(cur) && info.isSymLink()) return cur;
+        if (info.isRoot()) break;
+        const QString parent = stripTrailingSeparators(info.path());
+        if (parent.isEmpty() || parent == cur) break;
+        cur = parent;
+    }
+    return std::nullopt;
+}
+
 std::optional<Failure> checkExistingDirectory(const QString& path, const QString& label, bool rejectSymLink)
 {
     if (path.isEmpty()) {
@@ -86,23 +132,18 @@ std::optional<Failure> checkExistingDirectory(const QString& path, const QString
                        QStringLiteral("%1 contains invalid characters or syntax").arg(label)};
     }
     // 末尾スラッシュや "/." を正規化してから isSymLink() を評価しないと Unix でディレクトリ symlink を検出できない（M2）
-    QString trimmed = path;
-    while (trimmed.size() > 1 && (trimmed.endsWith(QLatin1Char('/')) || trimmed.endsWith(QLatin1Char('\\')))) {
-        trimmed.chop(1);
-    }
+    QString trimmed = stripTrailingSeparators(path);
     if (hasDotDotSegment(trimmed)) {
         return Failure{ErrorKind::InvalidArgument,
                        QStringLiteral("%1 must not contain '..' segments").arg(label)};
     }
-    trimmed = QDir::cleanPath(trimmed);
-    while (trimmed.size() > 1 && (trimmed.endsWith(QLatin1Char('/')) || trimmed.endsWith(QLatin1Char('\\')))) {
-        trimmed.chop(1);
-    }
+    trimmed = stripTrailingSeparators(QDir::cleanPath(trimmed));
     const QFileInfo dirInfo(trimmed);
     if (!dirInfo.isAbsolute()) {
         return Failure{ErrorKind::InvalidArgument, QStringLiteral("%1 must be absolute: %2").arg(label, path)};
     }
-    if ((rejectSymLink && dirInfo.isSymLink()) || !dirInfo.exists() || !dirInfo.isDir()) {
+    if ((rejectSymLink && findSymlinkAncestor(trimmed, /*includeSelf=*/true).has_value())
+        || !dirInfo.exists() || !dirInfo.isDir()) {
         return Failure{ErrorKind::InvalidArgument,
                        QStringLiteral("%1 must be an existing non-symlink directory").arg(label)};
     }

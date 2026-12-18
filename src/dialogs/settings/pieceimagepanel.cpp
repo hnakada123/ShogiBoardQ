@@ -5,6 +5,7 @@
 
 #include "appearancesettings.h"
 #include "appnotice.h"
+#include "dialoglayout.h"
 #include "pieceimageplacementview.h"
 #include "pieceimagesource.h"
 #include "piecesetgenerator.h"
@@ -20,11 +21,9 @@
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QMimeData>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSignalBlocker>
-#include <QUrl>
 #include <QVBoxLayout>
 
 #include <cmath>
@@ -40,14 +39,6 @@ constexpr ImageFace::LabelPlace kLabelPlaces[] = {
     ImageFace::LabelPlace::Top,
 };
 
-QLabel* wrappedLabel(const QString& text, QWidget* parent)
-{
-    auto* label = new QLabel(text, parent);
-    label->setWordWrap(true);
-    label->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
-    return label;
-}
-
 } // namespace
 
 PieceImagePanel::PieceImagePanel(QWidget* parent)
@@ -56,7 +47,8 @@ PieceImagePanel::PieceImagePanel(QWidget* parent)
 {
     setAcceptDrops(true);
     auto* layout = new QVBoxLayout(this);
-    layout->addWidget(wrappedLabel(tr("画像を割り当てた駒だけが画像の駒になります（ほかの駒は文字の駒のまま）。"), this));
+    layout->addWidget(
+        DialogUtils::wrappedLabel(tr("画像を割り当てた駒だけが画像の駒になります（ほかの駒は文字の駒のまま）。"), this));
     buildImageSection(this);
     buildPlacementSection(this);
     buildLabelSection(this);
@@ -112,7 +104,7 @@ void PieceImagePanel::buildPlacementSection(QWidget* page)
     m_view->setToolTip(tr("ドラッグ・矢印キーで位置、マウスホイール・＋−キーで大きさを変えます。"));
     layout->addWidget(m_view);
 
-    m_fixedNote = wrappedLabel(
+    m_fixedNote = DialogUtils::wrappedLabel(
         tr("この駒は元の画像が保存されていないため、位置・大きさ・文字を変えられません。"
            "画像を選び直すか、画像を外して文字の駒に戻せます。"),
         group);
@@ -259,17 +251,15 @@ void PieceImagePanel::assignImageFile(const QString& path)
 void PieceImagePanel::dragEnterEvent(QDragEnterEvent* event)
 {
     // 手元のファイル1つだけを受ける
-    const QMimeData* mime = event->mimeData();
-    if (mime->hasUrls() && mime->urls().size() == 1 && mime->urls().constFirst().isLocalFile())
-        event->acceptProposedAction();
+    if (DialogUtils::localPaths(event->mimeData()).size() == 1) event->acceptProposedAction();
 }
 
 void PieceImagePanel::dropEvent(QDropEvent* event)
 {
-    const QList<QUrl> urls = event->mimeData()->urls();
-    if (urls.size() != 1 || !urls.constFirst().isLocalFile()) return;
+    const QStringList paths = DialogUtils::localPaths(event->mimeData());
+    if (paths.size() != 1) return;
     event->acceptProposedAction();
-    assignImageFile(urls.constFirst().toLocalFile());
+    assignImageFile(paths.constFirst());
 }
 
 void PieceImagePanel::removeImage()

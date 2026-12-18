@@ -73,7 +73,7 @@ std::optional<int> CliArgs::appendInputLines(const QString& path, const QString&
 {
     if (path.isEmpty()) return std::nullopt;
     if (const auto failure = InputPath::check(path)) {
-        return CliOutput::failEvent(failure->kind, failure->message);
+        return CliOutput::failEvent(*failure);
     }
     QString fileError;
     const auto read = TsumeLineIo::readInputLines(path, &fileError);

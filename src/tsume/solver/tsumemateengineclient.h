@@ -25,7 +25,7 @@ class TsumeLocalSolver;
 /**
  * @brief 外部詰将棋エンジン 1 台との接続・問い合わせ・タイムアウト復旧を統一管理するクライアント
  *
- * TsumeMateEngine（対局・一覧判定）と TsumeMateQueryLink（逆算生成）の共通基盤。
+ * 対局・一覧判定（TsumeAnalysisService）と生成・検証（TsumeRetrogradeGenerator / TsumeshogiGenerator 等）の共通基盤。
  * - 明示的状態機械（Stopped / Starting / Probing / Ready / Querying / Recovering）
  * - RegisteredEngines からの登録名自動解決・最短手数確認オプション（KomoringHeights 等。スレッド数は1）の適用と検証
  * - タイムアウト時はまず MateOracle::recoverAfterTimeout() によるソフト復旧（プロセス・ハッシュ維持）を試み、

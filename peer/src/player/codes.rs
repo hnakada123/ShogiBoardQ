@@ -191,24 +191,23 @@ impl PlayerRuntime {
             // 応答（connection の番号）を返した後で知らせる。「直接接続を使わない」で宛先が残らなかったときも
             // unreachable のまま（no_relay_route の画面の文は、招待文字列と協力ノードの登録を案内するため。
             // 監査 2026-11-21 U4）
-            return self.conns.connect(Err(ipc::CloseReason::Unreachable), Instant::now());
+            return self.lobby.conns.connect(Err(ipc::CloseReason::Unreachable), Instant::now());
         }
-        let conn = self.conns.dial(addrs, dials, Instant::now());
+        let conn = self.lobby.conns.dial(addrs, dials, Instant::now());
         // Argon2id 鍵導出は同時実行数を制限して主ループの外で行う
-        let internal = self.internal.clone();
+        let internal = self.ipc.internal.clone();
         let network_id = self.core.network_id();
-        let kdf_limit = self.kdf_limit.clone();
-        let handle = self.tasks.spawn(async move {
+        let kdf_limit = self.tasks.kdf_limit();
+        self.tasks.spawn_conn(conn, async move {
             let key = run_kdf(&kdf_limit, move || code.derive_key(&network_id)).await;
             let _ = internal.send(Internal::CodeKey { conn, key }).await;
         });
-        self.track_conn_task(conn, handle);
         conn
     }
 
     /// PeerId を決めずに始めたダイヤルがつながった
     pub(super) fn on_code_dial_established(&mut self, connection: ConnectionId, peer: PeerId) {
-        match self.conns.dial_established(connection, peer) {
+        match self.lobby.conns.dial_established(connection, peer) {
             DialStep::Wait => {}
             DialStep::CloseExtra => {
                 self.swarm.close_connection(connection);
@@ -219,14 +218,14 @@ impl PlayerRuntime {
 
     /// PeerId を決めずに始めたダイヤルが失敗した
     pub(super) fn on_code_dial_failed(&mut self, connection: ConnectionId) {
-        if let DialStep::Ready(ready) = self.conns.dial_failed(connection) {
+        if let DialStep::Ready(ready) = self.lobby.conns.dial_failed(connection) {
             self.connect_code_peer(ready);
         }
     }
 
     /// 合言葉の鍵を作り終えた（作れなければ None）
     pub(super) fn on_code_key(&mut self, conn: u64, key: Option<[u8; 32]>) {
-        if let DialStep::Ready(ready) = self.conns.code_key(conn, key) {
+        if let DialStep::Ready(ready) = self.lobby.conns.code_key(conn, key) {
             self.connect_code_peer(ready);
         }
     }

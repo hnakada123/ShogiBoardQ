@@ -17,7 +17,6 @@
 #include "dialogfontscale.h"
 #include "dialogutils.h"
 #include "networksettings.h"
-#include "p2pdisplayname.h"
 #include "p2pgamecoordinator.h"
 #include "p2pknownpeers.h"
 #include "p2pwindowtext.h"
@@ -67,35 +66,8 @@ P2pConfirmDialog::P2pConfirmDialog(const P2pGameCoordinator* game, const P2pKnow
     scroll->setWidget(content);
     layout->addWidget(scroll, 1);
 
-    auto* opponentBox = new QGroupBox(tr("相手"), content);
-    auto* opponentLayout = new QVBoxLayout(opponentBox);
-    m_opponent = selectableLabel(opponentBox);
-    m_identity = selectableLabel(opponentBox);
-    // プレイヤーID は省略せずに出す（同一性を省略した表示だけで判断させない）
-    m_playerId = selectableLabel(opponentBox);
-    m_playerId->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-    m_warning = selectableLabel(opponentBox);
-    AppTheme::setRole(m_warning, AppTheme::Role::ErrorText);
-    opponentLayout->addWidget(m_opponent);
-    opponentLayout->addWidget(new QLabel(tr("相手のプレイヤーID"), opponentBox));
-    opponentLayout->addWidget(m_playerId);
-    opponentLayout->addWidget(m_identity);
-    opponentLayout->addWidget(m_warning);
-    contentLayout->addWidget(opponentBox);
-
-    auto* conditionBox = new QGroupBox(tr("対局の条件と記録"), content);
-    auto* conditionLayout = new QVBoxLayout(conditionBox);
-    // だれが指すかは、ほかの条件に埋もれないよう先頭に太字で出す
-    m_players = selectableLabel(conditionBox);
-    m_players->setObjectName(QStringLiteral("p2pConfirmPlayers"));
-    QFont playersFont = m_players->font();
-    playersFont.setBold(true);
-    m_players->setFont(playersFont);
-    conditionLayout->addWidget(m_players);
-    m_conditions = selectableLabel(conditionBox);
-    m_conditions->setObjectName(QStringLiteral("p2pConfirmConditions"));
-    conditionLayout->addWidget(m_conditions);
-    contentLayout->addWidget(conditionBox);
+    contentLayout->addWidget(buildOpponentBox(content));
+    contentLayout->addWidget(buildConditionBox(content));
     contentLayout->addStretch();
 
     m_remaining = selectableLabel(this);
@@ -130,30 +102,50 @@ P2pConfirmDialog::P2pConfirmDialog(const P2pGameCoordinator* game, const P2pKnow
     showRemaining();
 }
 
-void P2pConfirmDialog::refresh()
+QGroupBox* P2pConfirmDialog::buildOpponentBox(QWidget* parent)
 {
-    const P2p::Negotiation* n = m_game ? m_game->negotiation() : nullptr;
-    if (!n || !n->opponent()) return;
-    const P2p::OpponentHello& opponent = *n->opponent();
-    const bool verified = n->opponentVerified();
-    // 手元の記録（付けた名前・確認済みか・対局数）は、相手の開始署名を確かめてから引く。申告だけの ID で引くと、
-    // 確認済みの友人の ID を名乗るだけで、その友人の名前と「確認済み」が出る（実装仕様 3.4節。監査 2026-11-13 P14）
-    const P2pKnownPeer* known = verified && m_knownPeers ? m_knownPeers->find(opponent.playerKey) : nullptr;
+    auto* opponentBox = new QGroupBox(tr("相手"), parent);
+    auto* opponentLayout = new QVBoxLayout(opponentBox);
+    m_opponent = selectableLabel(opponentBox);
+    m_identity = selectableLabel(opponentBox);
+    // プレイヤーID は省略せずに出す（同一性を省略した表示だけで判断させない）
+    m_playerId = selectableLabel(opponentBox);
+    m_playerId->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    m_warning = selectableLabel(opponentBox);
+    AppTheme::setRole(m_warning, AppTheme::Role::ErrorText);
+    opponentLayout->addWidget(m_opponent);
+    opponentLayout->addWidget(new QLabel(tr("相手のプレイヤーID"), opponentBox));
+    opponentLayout->addWidget(m_playerId);
+    opponentLayout->addWidget(m_identity);
+    opponentLayout->addWidget(m_warning);
+    return opponentBox;
+}
 
-    // 表示名は相手が自由に書ける文。かぎ括弧で囲む。対局したことのない相手の名前を出さない設定も守る
-    // （確かめる前は、対局したことのある相手かも分からないので出さない）
-    const bool hideName = m_hideUnknownNames && !known;
-    // 開いた後に文が替わる（相手の開始署名を確かめると、相手の欄の行が増える）。替えたら最後に高さを決め直す
-    bool changed = replaceText(m_opponent, hideName ? tr("表示名: 名前は非表示")
-                                                    : tr("表示名（自己申告）: 「%1」").arg(opponent.displayName));
-    changed = replaceText(m_playerId, P2pWindowText::playerIdText(opponent.playerKey)) || changed;
+QGroupBox* P2pConfirmDialog::buildConditionBox(QWidget* parent)
+{
+    auto* conditionBox = new QGroupBox(tr("対局の条件と記録"), parent);
+    auto* conditionLayout = new QVBoxLayout(conditionBox);
+    // だれが指すかは、ほかの条件に埋もれないよう先頭に太字で出す
+    m_players = selectableLabel(conditionBox);
+    m_players->setObjectName(QStringLiteral("p2pConfirmPlayers"));
+    QFont playersFont = m_players->font();
+    playersFont.setBold(true);
+    m_players->setFont(playersFont);
+    conditionLayout->addWidget(m_players);
+    m_conditions = selectableLabel(conditionBox);
+    m_conditions->setObjectName(QStringLiteral("p2pConfirmConditions"));
+    conditionLayout->addWidget(m_conditions);
+    return conditionBox;
+}
 
+QString P2pConfirmDialog::buildIdentityText(const P2pGameCoordinator* game, bool verified, const P2pKnownPeer* known)
+{
     QStringList identity;
     // 友だち一覧からの申し込み（招待と違い、受ける側は前もって招待を作っていない）。手元の記録から作る表示なので、
     // 相手がその友だちだと確かめてから出す（監査 2026-11-13 P14 と同じ）
-    if (m_game->isFriendNegotiation() && verified) {
-        identity << (m_game->isHost() ? tr("友だちからの対局の申し込みです。受けるときは「開始」を押します。")
-                                      : tr("友だちへの対局の申し込みです。"));
+    if (game->isFriendNegotiation() && verified) {
+        identity << (game->isHost() ? tr("友だちからの対局の申し込みです。受けるときは「開始」を押します。")
+                                    : tr("友だちへの対局の申し込みです。"));
     }
     if (!verified) {
         identity << tr("相手がこのIDの持ち主かは、まだ確かめていません。このIDは相手の申告です。");
@@ -169,31 +161,42 @@ void P2pConfirmDialog::refresh()
     } else {
         identity << tr("初めての相手です。");
     }
-    changed = replaceText(m_identity, identity.join(QLatin1Char('\n'))) || changed;
+    return identity.join(QLatin1Char('\n'));
+}
 
+QString P2pConfirmDialog::buildWarningText(const P2pKnownPeers* knownPeers, const QString& displayName,
+                                           const QByteArray& playerKey)
+{
     // 名前を付けた相手と同じ表示名で、プレイヤーID が違う
     QStringList warnings;
-    if (m_knownPeers) {
-        const QList<P2pKnownPeer> sameName = m_knownPeers->sameNameDifferentId(opponent.displayName, opponent.playerKey);
+    if (knownPeers) {
+        const QList<P2pKnownPeer> sameName = knownPeers->sameNameDifferentId(displayName, playerKey);
         for (const P2pKnownPeer& other : sameName) {
             warnings << tr("「%1」と名付けた相手と同じ表示名ですが、プレイヤーIDが違います。別人の可能性があります。")
                             .arg(other.localName);
         }
     }
-    changed = replaceText(m_warning, warnings.join(QLatin1Char('\n'))) || changed;
-    m_warning->setVisible(!warnings.isEmpty());
+    return warnings.join(QLatin1Char('\n'));
+}
 
+QString P2pConfirmDialog::buildPlayersText(const P2pGameCoordinator* game)
+{
+    const P2p::Negotiation* n = game->negotiation();
     // だれが指すか。相手の種別は相手の申告で、双方が確定する条件（開始合意）に入る
     QStringList players;
-    const P2pGameCoordinator::PlayerSetup& me = m_game->player();
+    const P2pGameCoordinator::PlayerSetup& me = game->player();
     players << (me.isEngine() ? tr("あなたの手は、エンジン「%1」が指します。").arg(BuiltinEngines::displayName(me.engineName))
                               : tr("あなたの手は、あなた（人間）が盤で指します。"));
     if (const std::optional<P2p::PlayerKind> opponentKind = n->opponentKind()) {
         players << (*opponentKind == P2p::PlayerKind::Engine ? tr("相手の手は、エンジンが指します（相手の申告）。")
                                                              : tr("相手の手は、人間が指します（相手の申告）。"));
     }
-    changed = replaceText(m_players, players.join(QLatin1Char('\n'))) || changed;
+    return players.join(QLatin1Char('\n'));
+}
 
+QString P2pConfirmDialog::buildConditionsText(const P2pGameCoordinator* game)
+{
+    const P2p::Negotiation* n = game->negotiation();
     QStringList conditions;
     if (n->agreement()) {
         // 2つの文のつなぎ方は言語で違う（英語は間に空白が要る）ので、つなぐ形も訳に任せる
@@ -206,17 +209,59 @@ void P2pConfirmDialog::refresh()
     conditions << tr("持ち時間: %1").arg(P2pWindowText::timeControlText(n->terms()));
     conditions << P2pWindowText::rulesText(n->rules());
     conditions << P2pWindowText::recordContentsText();
-    changed = replaceText(m_conditions, conditions.join(QLatin1Char('\n'))) || changed;
+    return conditions.join(QLatin1Char('\n'));
+}
+
+P2pConfirmDialog::ViewModel P2pConfirmDialog::buildViewModel(const P2pGameCoordinator* game,
+                                                             const P2pKnownPeers* knownPeers, bool hideUnknownNames,
+                                                             bool startArmed)
+{
+    ViewModel vm;
+    const P2p::Negotiation* n = game ? game->negotiation() : nullptr;
+    if (!n || !n->opponent()) return vm;
+    const P2p::OpponentHello& opponent = *n->opponent();
+    const bool verified = n->opponentVerified();
+    // 手元の記録（付けた名前・確認済みか・対局数）は、相手の開始署名を確かめてから引く。申告だけの ID で引くと、
+    // 確認済みの友人の ID を名乗るだけで、その友人の名前と「確認済み」が出る（実装仕様 3.4節。監査 2026-11-13 P14）
+    const P2pKnownPeer* known = verified && knownPeers ? knownPeers->find(opponent.playerKey) : nullptr;
+    // 表示名は相手が自由に書ける文。かぎ括弧で囲む。対局したことのない相手の名前を出さない設定も守る
+    // （確かめる前は、対局したことのある相手かも分からないので出さない）
+    const bool hideName = hideUnknownNames && !known;
+    vm.valid = true;
+    vm.opponentText = hideName ? tr("表示名: 名前は非表示")
+                               : tr("表示名（自己申告）: 「%1」").arg(opponent.displayName);
+    vm.playerIdText = P2pWindowText::playerIdText(opponent.playerKey);
+    vm.identityText = buildIdentityText(game, verified, known);
+    vm.warningText = buildWarningText(knownPeers, opponent.displayName, opponent.playerKey);
+    vm.playersText = buildPlayersText(game);
+    vm.conditionsText = buildConditionsText(game);
+    // エンジンで指すときは、エンジンの初期化が済むまで開始を押せない（対局が始まるとすぐ時計が動く）
+    const bool engineStarting = game->isEngineStarting();
+    vm.canStart =
+        n->stage() == P2p::Negotiation::Stage::Confirming && !n->confirmed() && !engineStarting && startArmed;
+    vm.startButtonText =
+        n->confirmed() ? tr("相手を待っています…") : engineStarting ? tr("エンジンを起動しています…") : tr("開始");
+    return vm;
+}
+
+void P2pConfirmDialog::refresh()
+{
+    const ViewModel vm = buildViewModel(m_game, m_knownPeers, m_hideUnknownNames, m_startArmed);
+    if (!vm.valid) return;
+    // 開いた後に文が替わる（相手の開始署名を確かめると、相手の欄の行が増える）。替えたら最後に高さを決め直す
+    bool changed = replaceText(m_opponent, vm.opponentText);
+    changed = replaceText(m_playerId, vm.playerIdText) || changed;
+    changed = replaceText(m_identity, vm.identityText) || changed;
+    changed = replaceText(m_warning, vm.warningText) || changed;
+    m_warning->setVisible(!vm.warningText.isEmpty());
+    changed = replaceText(m_players, vm.playersText) || changed;
+    changed = replaceText(m_conditions, vm.conditionsText) || changed;
     // 囲みの中のラベルまでこの場で決め直す（DialogFontScale に任せると、囲みが広がる前の、行の欠けた形を一度描く）。
     // 表示の前は何もしない（表示したときに DialogFontScale が合わせる）
     if (changed) DialogUtils::fitWrappedLabels(this);
 
-    // エンジンで指すときは、エンジンの初期化が済むまで開始を押せない（対局が始まるとすぐ時計が動く）
-    const bool engineStarting = m_game->isEngineStarting();
-    const bool canStart =
-        n->stage() == P2p::Negotiation::Stage::Confirming && !n->confirmed() && !engineStarting && m_startArmed;
-    m_start->setEnabled(canStart);
-    m_start->setText(n->confirmed() ? tr("相手を待っています…") : engineStarting ? tr("エンジンを起動しています…") : tr("開始"));
+    m_start->setEnabled(vm.canStart);
+    m_start->setText(vm.startButtonText);
 }
 
 void P2pConfirmDialog::armStart()

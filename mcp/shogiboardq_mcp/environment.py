@@ -85,3 +85,25 @@ def environment() -> dict:
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise ToolError("cli_failed", f"shogiboardq-cli environment failed: {exc}") from exc
     return _store(key, _parse_environment_output(out.stdout, out.returncode))
+
+
+def unrestricted_ui_allowed() -> bool:
+    """Whether the operator opted into unrestricted GUI automation via ``SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1``."""
+    return os.environ.get("SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI") == "1"
+
+
+def require_unrestricted_ui(message: str | None = None) -> None:
+    """Raise ``ToolError('not_allowed')`` unless ``SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1`` is set."""
+    # Generic widget actions can open files, enable auto-save, register engines,
+    # or accept dialogs. They cannot enforce a filesystem allowlist.
+    if not unrestricted_ui_allowed():
+        raise ToolError(
+            "not_allowed",
+            message
+            or (
+                "Generic GUI control is disabled in restricted mode. "
+                "Use dedicated position/kifu tools. The operator may set "
+                "SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1 to grant full GUI control; "
+                "GUI operations then have the application's filesystem permissions."
+            ),
+        )

@@ -80,8 +80,6 @@ public:
 
     /// 同梱外部 pieces/ フォルダを明示指定する（空文字列は「外部フォルダ無し」を再現。主にテスト用）
     static void setBundledPiecesDirectoryOverride(const QString& directory);
-    /// 外部 pieces/ フォルダの明示指定を解除し、自動探索に戻す
-    static void clearBundledPiecesDirectoryOverride();
     /// ユーザー自作駒フォルダを明示指定する（空文字列は「カスタム駒無し」を再現。主にテスト用）
     static void setCustomPiecesDirectoryOverride(const QString& directory);
     /// ユーザー自作駒フォルダの明示指定を解除し、既定の AppPaths::dataDirectory()/pieces へ戻す

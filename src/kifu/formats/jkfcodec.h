@@ -4,7 +4,6 @@
 /// @file jkfcodec.h
 /// @brief JKF 形式の値の符号表（preset と開始局面・指し手・消費時間・修飾語。読み込みと書き出しで共通）
 
-#include <QJsonArray>
 #include <QJsonObject>
 #include <QString>
 #include <QStringView>

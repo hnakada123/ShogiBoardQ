@@ -158,9 +158,7 @@ UiStatePolicyManager::UiStatePolicyManager(const Deps& deps, QObject* parent)
 
 AppCapabilities UiStatePolicyManager::computeCapabilities() const
 {
-    return m_deps.policy
-        ? m_deps.policy->capabilities()
-        : AppCapabilities::compute(currentState());
+    return OperationPolicy::resolveCapabilities(m_deps.policy, m_deps.activity);
 }
 
 UiStatePolicyManager::Policy UiStatePolicyManager::policyFor(UiElement element) const
@@ -185,6 +183,16 @@ bool UiStatePolicyManager::isEnabled(UiElement element) const
     return policyFor(element) == Policy::Enabled;
 }
 
+void UiStatePolicyManager::syncWidgetPolicies()
+{
+    const AppCapabilities caps = computeCapabilities();
+    for (const UiElement element : {UiElement::WidgetNavigation,
+                                    UiElement::WidgetConsiderationStart,
+                                    UiElement::WidgetJosekiExpand}) {
+        applyPolicy(element, policyFor(element, caps));
+    }
+}
+
 void UiStatePolicyManager::refreshActivity()
 {
     const AppCapabilities caps = computeCapabilities();
@@ -197,6 +205,11 @@ void UiStatePolicyManager::refreshActivity()
 void UiStatePolicyManager::refreshResumeAvailability()
 {
     applyPolicy(UiElement::GameResume, policyFor(UiElement::GameResume));
+}
+
+void UiStatePolicyManager::refreshRecordEditAvailability()
+{
+    applyPolicy(UiElement::WidgetJosekiExpand, policyFor(UiElement::WidgetJosekiExpand));
 }
 
 void UiStatePolicyManager::applyPolicy(UiElement element, Policy policy)

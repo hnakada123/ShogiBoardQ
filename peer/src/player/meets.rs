@@ -181,18 +181,18 @@ async fn fetch_in_windows(
 
 impl PlayerRuntime {
     pub(super) fn note_meet_node(&mut self, peer: PeerId, info: &identify::Info) {
-        self.meets.nodes.retain(|p| p != &peer);
+        self.lobby.meets.nodes.retain(|p| p != &peer);
         if supports_meet(info) {
-            self.meets.nodes.push(peer);
+            self.lobby.meets.nodes.push(peer);
         }
     }
 
     pub(super) fn forget_meet_node(&mut self, peer: &PeerId) {
-        self.meets.nodes.retain(|p| p != peer);
+        self.lobby.meets.nodes.retain(|p| p != peer);
     }
 
     pub(super) fn can_meet(&self) -> bool {
-        !self.meets.nodes.is_empty()
+        !self.lobby.meets.nodes.is_empty()
     }
 
     pub(super) fn start_meet_invite(&mut self, mut ready: ReadyInvite, body: Vec<u8>) {
@@ -202,12 +202,12 @@ impl PlayerRuntime {
         let now = unix_now();
         let ttl_secs = ready.expires_at.saturating_sub(now).clamp(1, MAX_TTL_SECS);
         let window = protocol::window_of(now);
-        let nodes = self.meets.nodes.clone();
-        let mut control = self.control.clone();
-        let internal = self.internal.clone();
+        let nodes = self.lobby.meets.nodes.clone();
+        let mut control = self.ipc.control.clone();
+        let internal = self.ipc.internal.clone();
         let network_id = self.core.network_id();
-        let kdf_limit = self.kdf_limit.clone();
-        self.tasks.spawn(async move {
+        let kdf_limit = self.tasks.kdf_limit();
+        self.tasks.spawn_bg(async move {
             let keys = run_kdf(&kdf_limit, move || code.derive(&network_id, window)).await;
             let sealed = keys.and_then(|keys| {
                 let blob = protocol::seal(&keys.key, &network_id, &nonce, &body)?;
@@ -236,12 +236,12 @@ impl PlayerRuntime {
     }
 
     pub(super) fn delete_meets(&mut self, slots: Vec<[u8; 32]>) {
-        if slots.is_empty() || self.meets.nodes.is_empty() {
+        if slots.is_empty() || self.lobby.meets.nodes.is_empty() {
             return;
         }
-        let nodes = self.meets.nodes.clone();
-        let mut control = self.control.clone();
-        self.delete_tasks.spawn(async move {
+        let nodes = self.lobby.meets.nodes.clone();
+        let mut control = self.ipc.control.clone();
+        self.tasks.spawn_delete(async move {
             for slot in slots {
                 meet_client::ask_nodes(&mut control, &nodes, &Request::Delete { slot }, |_| false).await;
             }
@@ -249,42 +249,42 @@ impl PlayerRuntime {
     }
 
     pub(super) fn release_meets(&mut self) {
-        let slots = self.invites.take_released();
+        let slots = self.lobby.invites.take_released();
         self.delete_meets(slots);
     }
 
     pub(super) fn cached_meet(&self, code: &MeetCode) -> Option<&Fetched> {
-        self.meets.find(code.secret, unix_now())
+        self.lobby.meets.find(code.secret, unix_now())
     }
 
     pub(super) fn take_cached_meet(&mut self, code: &MeetCode) -> Option<Fetched> {
-        self.meets.take(code.secret, unix_now())
+        self.lobby.meets.take(code.secret, unix_now())
     }
 
     pub(super) fn start_meet_fetch(&mut self, code: MeetCode, purpose: Purpose) -> Result<(), IpcError> {
         if !self.can_meet() {
             return Err(no_node());
         }
-        if let Some(entry) = self.meets.inflight.get_mut(&code.secret) {
+        if let Some(entry) = self.lobby.meets.inflight.get_mut(&code.secret) {
             entry.waiting.push(purpose);
             return Ok(());
         }
-        let nodes = self.meets.nodes.clone();
-        let own_slots = self.invites.meet_slots();
-        let mut control = self.control.clone();
-        let internal = self.internal.clone();
+        let nodes = self.lobby.meets.nodes.clone();
+        let own_slots = self.lobby.invites.meet_slots();
+        let mut control = self.ipc.control.clone();
+        let internal = self.ipc.internal.clone();
         let network_id = self.core.network_id();
-        let kdf_limit = self.kdf_limit.clone();
+        let kdf_limit = self.tasks.kdf_limit();
         let windows = protocol::fetch_windows(unix_now());
-        self.meets.next_fetch_id = self.meets.next_fetch_id.wrapping_add(1);
-        let fetch_id = self.meets.next_fetch_id;
-        let abort = self.tasks.spawn(async move {
+        self.lobby.meets.next_fetch_id = self.lobby.meets.next_fetch_id.wrapping_add(1);
+        let fetch_id = self.lobby.meets.next_fetch_id;
+        let abort = self.tasks.spawn_bg(async move {
             let guard = InflightGuard::new(code.secret, fetch_id, internal);
             let outcome =
                 fetch_in_windows(&mut control, &nodes, code, network_id, &windows, &own_slots, &kdf_limit).await;
             guard.finish(outcome).await;
         });
-        self.meets.inflight.insert(
+        self.lobby.meets.inflight.insert(
             code.secret,
             InflightFetch {
                 fetch_id,
@@ -296,10 +296,10 @@ impl PlayerRuntime {
     }
 
     pub(super) fn start_meet_put(&mut self, request_id: String, put: Request) {
-        let nodes = self.meets.nodes.clone();
-        let mut control = self.control.clone();
-        let internal = self.internal.clone();
-        self.tasks.spawn(async move {
+        let nodes = self.lobby.meets.nodes.clone();
+        let mut control = self.ipc.control.clone();
+        let internal = self.ipc.internal.clone();
+        self.tasks.spawn_bg(async move {
             let mut stored: usize = 0;
             meet_client::ask_nodes(&mut control, &nodes, &put, |response| {
                 if response.status == Status::Ok {
@@ -313,10 +313,10 @@ impl PlayerRuntime {
     }
 
     pub(super) fn start_meet_get(&mut self, request_id: String, slot: [u8; 32]) {
-        let nodes = self.meets.nodes.clone();
-        let mut control = self.control.clone();
-        let internal = self.internal.clone();
-        self.tasks.spawn(async move {
+        let nodes = self.lobby.meets.nodes.clone();
+        let mut control = self.ipc.control.clone();
+        let internal = self.ipc.internal.clone();
+        self.tasks.spawn_bg(async move {
             let mut blobs: Vec<Vec<u8>> = Vec::new();
             meet_client::ask_nodes(&mut control, &nodes, &Request::Get { slot }, |response| {
                 if response.status == Status::Ok && !response.blob.is_empty() {
@@ -330,12 +330,13 @@ impl PlayerRuntime {
     }
 
     pub(super) fn on_meet_got(&mut self, request_id: &str, blobs: Vec<Vec<u8>>) {
-        self.out.result(request_id, Response::MeetBlobs { blobs });
+        self.ipc.out.result(request_id, Response::MeetBlobs { blobs });
     }
 
     pub(super) fn on_meet_fetched(&mut self, result: FetchResult) {
         // キャンセル済みの旧タスクから遅延到達した通知が新しい引き取りを誤消去しないよう世代番号を照合する（L10）
         let matches = self
+            .lobby
             .meets
             .inflight
             .get(&result.secret)
@@ -344,6 +345,7 @@ impl PlayerRuntime {
             return;
         }
         let waiting = self
+            .lobby
             .meets
             .inflight
             .remove(&result.secret)
@@ -375,17 +377,17 @@ impl PlayerRuntime {
         for purpose in waiting {
             match purpose {
                 Purpose::Inspect { request_id } => match &inspected {
-                    Ok(value) => self.out.result(&request_id, value.clone()),
-                    Err(e) => self.out.error(&request_id, e),
+                    Ok(value) => self.ipc.out.result(&request_id, value.clone()),
+                    Err(e) => self.ipc.out.error(&request_id, e),
                 },
                 Purpose::Connect { conn, allow_private } => {
-                    if !self.conns.is_fetching(conn) {
+                    if !self.lobby.conns.is_fetching(conn) {
                         continue;
                     }
                     if connect.is_none() && fetched.is_ok() {
                         connect = Some((conn, allow_private));
                     } else {
-                        self.conns.fail(conn, ipc::CloseReason::Unreachable);
+                        self.lobby.conns.fail(conn, ipc::CloseReason::Unreachable);
                     }
                 }
             }
@@ -395,7 +397,7 @@ impl PlayerRuntime {
                 let start = self.invite_outbound(f.inv.token, f.peer, f.addrs, allow_private);
                 self.proceed(conn, start);
             }
-            (None, Ok(f)) => self.meets.cache(f, unix_now()),
+            (None, Ok(f)) => self.lobby.meets.cache(f, unix_now()),
             _ => {}
         }
     }

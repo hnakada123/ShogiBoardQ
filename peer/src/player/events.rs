@@ -46,7 +46,7 @@ impl PlayerRuntime {
             }
             SwarmEvent::ListenerClosed { listener_id, .. } => {
                 // 中継の待受が閉じた（予約を断られた・協力ノードとの接続が切れた）。少し待って頼み直す
-                self.reservations.closed(listener_id, Instant::now());
+                self.net.reservations.closed(listener_id, Instant::now());
             }
             SwarmEvent::ExpiredListenAddr { address, .. } => {
                 self.core.on_expired_listen_addr(&address);
@@ -66,7 +66,7 @@ impl PlayerRuntime {
                 match decide_established_action(
                     relayed,
                     inbound_addr.is_some(),
-                    self.conns.has_relayed_stream_to(&peer_id),
+                    self.lobby.conns.has_relayed_stream_to(&peer_id),
                     self.core.policy().relay_only(),
                 ) {
                     InboundAction::CloseRedundantDirect => {
@@ -78,7 +78,7 @@ impl PlayerRuntime {
                         if let Some(addr) = inbound_addr {
                             if !self
                                 .core
-                                .admit_inbound(connection_id, addr, self.role.limits().inbound_per_source)
+                                .admit_inbound(connection_id, addr, self.net.role.limits().inbound_per_source)
                             {
                                 self.swarm.close_connection(connection_id);
                                 return;
@@ -143,8 +143,9 @@ impl PlayerRuntime {
             return;
         }
         let route = to_ipc_route(self.core.links().route_of(peer));
-        for id in self.conns.reroute(peer, route) {
-            self.out
+        for id in self.lobby.conns.reroute(peer, route) {
+            self.ipc
+                .out
                 .notify(ipc::Notification::ConnectionRoute { connection: id, route });
         }
     }
@@ -165,14 +166,14 @@ impl PlayerRuntime {
                 relay_peer_id,
                 ..
             }) => {
-                self.reservations.accepted(relay_peer_id);
+                self.net.reservations.accepted(relay_peer_id);
             }
             PlayerBehaviourEvent::Dcutr(dcutr::Event {
                 remote_peer_id,
                 result: Err(_),
             }) => self.give_up_hole_punching(&remote_peer_id),
             PlayerBehaviourEvent::AutonatClient(autonat::v2::client::Event { result, .. }) => {
-                self.reachability = match (result, self.reachability) {
+                self.net.reachability = match (result, self.net.reachability) {
                     (Ok(()), _) => ipc::Reachability::Public,
                     (Err(_), ipc::Reachability::Public) => ipc::Reachability::Public,
                     (Err(_), _) => ipc::Reachability::Private,
@@ -186,17 +187,17 @@ impl PlayerRuntime {
         let is_node = self.core.bootstrap().contains_key(&peer);
         // 協力ノードの直接接続先は利用者が bootstrap に明示指定した宛先だけに限り、
         // Identify.listen_addrs からの自動追加は行わない（A7: relay_only 迂回・node_addrs 枯渇対策）
-        if self.addr_book.contains(&peer) || self.game_peer == Some(peer) {
+        if self.net.addr_book.contains(&peer) || self.lobby.game_peer == Some(peer) {
             let addrs = self
                 .core
                 .policy()
                 .filter_addrs_for(peer, info.listen_addrs.iter().cloned());
-            self.addr_book.remember(peer, &addrs, self.game_peer);
+            self.net.addr_book.remember(peer, &addrs, self.lobby.game_peer);
         }
         if is_node {
             self.note_meet_node(peer, &info);
             if supports_relay_hop(&info) {
-                self.reservations.add_hop_node(peer);
+                self.net.reservations.add_hop_node(peer);
                 self.request_reservation(peer);
             }
         }
@@ -204,7 +205,7 @@ impl PlayerRuntime {
 
     /// 協力ノードに中継の予約を頼む（中継の待受を始める）
     pub(super) fn request_reservation(&mut self, peer: PeerId) {
-        if !self.reservations.may_request(&peer, Instant::now()) {
+        if !self.net.reservations.may_request(&peer, Instant::now()) {
             return;
         }
         let Some(base) = self.core.bootstrap().get(&peer).cloned() else {
@@ -212,7 +213,7 @@ impl PlayerRuntime {
         };
         let circuit = base.with(Protocol::P2p(peer)).with(Protocol::P2pCircuit);
         if let Ok(listener) = self.swarm.listen_on(circuit) {
-            self.reservations.requested(peer, listener);
+            self.net.reservations.requested(peer, listener);
         }
     }
 }

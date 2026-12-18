@@ -3,7 +3,6 @@
 //! ライフサイクルを `SessionPhase`（`AwaitingHello` -> `AwaitingStart` -> `Running`）で明示し、
 //! 主ループは各サブシステムの次回期限（`next_deadline`）に基づく `sleep_until` イベント駆動で動作する。
 
-use std::collections::HashMap;
 use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -14,8 +13,7 @@ use libp2p::{PeerId, StreamProtocol, Swarm};
 use sbq_peer_sandbox::SandboxReport;
 use sbq_protocol::frame::GAME_PROTOCOL;
 use sbq_protocol::network;
-use tokio::sync::{mpsc, Semaphore};
-use tokio::task::{AbortHandle, JoinSet};
+use tokio::sync::mpsc;
 
 use crate::addr::AddrPolicy;
 use crate::core::peerlinks::LinkRoute;
@@ -40,6 +38,7 @@ mod requests;
 mod reservations;
 mod streams;
 mod swarm;
+mod tasks;
 
 use self::addr_book::AddrBook;
 use self::game::ConnEvent;
@@ -50,6 +49,7 @@ use self::ipc::{
 };
 use self::outbound::HOLE_PUNCH_WAIT;
 use self::swarm::{PlayerBehaviour, PlayerSwarmOptions};
+use self::tasks::run_kdf;
 
 /// IPC リクエスト受信キューの容量
 const REQ_CHANNEL_CAPACITY: usize = 64;
@@ -57,8 +57,6 @@ const REQ_CHANNEL_CAPACITY: usize = 64;
 const CONN_EVENT_CHANNEL_CAPACITY: usize = 128;
 /// バックグラウンドタスクからの内部通知キューの容量
 const INTERNAL_CHANNEL_CAPACITY: usize = 128;
-/// 同時に走らせる Argon2id 鍵導出の上限（1件 64 MiB のため同時実行数を制限）
-const MAX_CONCURRENT_KDF: usize = 2;
 /// 終了時に未送信フレームや待ち合わせ削除を流し切る最大待ち時間
 const SHUTDOWN_DRAIN_TIMEOUT: Duration = Duration::from_millis(500);
 
@@ -83,16 +81,6 @@ pub(super) fn to_ipc_route(route: LinkRoute) -> ipc::Route {
     }
 }
 
-/// 同時実行数を制限しつつ Argon2id 鍵導出などを blocking スレッドプールで実行する
-pub(super) async fn run_kdf<T, F>(kdf_limit: &Semaphore, f: F) -> Option<T>
-where
-    T: Send + 'static,
-    F: FnOnce() -> Option<T> + Send + 'static,
-{
-    let _permit = kdf_limit.acquire().await.ok()?;
-    tokio::task::spawn_blocking(f).await.ok().flatten()
-}
-
 /// ビルドの使用期限を過ぎたか
 pub fn build_expired(now: u64) -> bool {
     let lifetime = network::BUILD_LIFETIME_DAYS.saturating_mul(86_400);
@@ -106,34 +94,41 @@ struct RuntimeChannels {
     inbound: mpsc::Receiver<InboundStream>,
 }
 
-/// プレイヤー通信プロセスの実行状態（全フィールド非公開）
-pub(crate) struct PlayerRuntime {
-    core: PeerCore,
-    swarm: Swarm<PlayerBehaviour>,
+/// IPC 出力・制御・内部通知チャンネル束
+struct IpcHandles {
     out: Out,
-    role: Role,
     control: libp2p_stream::Control,
     conn_events: mpsc::Sender<ConnEvent>,
     internal: mpsc::Sender<Internal>,
-    kdf_limit: Arc<Semaphore>,
+    last_status: Option<ipc::NetworkStatus>,
+}
+
+/// 対局接続・招待・協力ノード待ち合わせ・着信許可のロビー状態
+struct LobbyState {
     conns: conns::Conns,
     invites: InviteManager,
     meets: meets::Meets,
     game_peer: Option<PeerId>,
     accept_gate: Arc<streams::AcceptGate>,
+}
+
+/// ネットワーク役割・ピアアドレス帳・中継予約・到達性の状態
+struct NetState {
+    role: Role,
     addr_book: AddrBook,
     reservations: reservations::Reservations,
     reachability: ipc::Reachability,
-    last_status: Option<ipc::NetworkStatus>,
+}
+
+/// プレイヤー通信プロセスの実行状態（全フィールド非公開）
+pub(crate) struct PlayerRuntime {
+    core: PeerCore,
+    swarm: Swarm<PlayerBehaviour>,
     shutting_down: bool,
-    /// バックグラウンドタスク（accept / open / meet / KDF）の一元管理
-    tasks: JoinSet<()>,
-    /// 接続 ID ごとの進行中タスク中断ハンドル（closeConnection で即時キャンセル）
-    conn_tasks: HashMap<u64, AbortHandle>,
-    /// 送信タスク（終了時にキュー済み ABORT フレーム等を流し切る）
-    writer_tasks: JoinSet<()>,
-    /// 協力ノードの待ち合わせ削除タスク（終了時に短時間だけ完了を待つ）
-    delete_tasks: JoinSet<()>,
+    tasks: tasks::TaskPool,
+    ipc: IpcHandles,
+    lobby: LobbyState,
+    net: NetState,
 }
 
 /// セッション開始フェーズ（`PreparedRuntime` や `pending_streams: Option<...>` を廃止）
@@ -315,7 +310,7 @@ struct BuiltRuntime {
     conn_events: mpsc::Sender<ConnEvent>,
     internal: mpsc::Sender<Internal>,
     accept_gate: Arc<streams::AcceptGate>,
-    tasks: JoinSet<()>,
+    tasks: tasks::TaskPool,
     channels: RuntimeChannels,
 }
 
@@ -324,26 +319,28 @@ impl BuiltRuntime {
         let runtime = PlayerRuntime {
             core: self.core,
             swarm: self.swarm,
-            out,
-            role: self.role,
-            control: self.control,
-            conn_events: self.conn_events,
-            internal: self.internal,
-            kdf_limit: Arc::new(Semaphore::new(MAX_CONCURRENT_KDF)),
-            conns: conns::Conns::default(),
-            invites: InviteManager::default(),
-            meets: meets::Meets::default(),
-            game_peer: None,
-            accept_gate: self.accept_gate,
-            addr_book: AddrBook::default(),
-            reservations: reservations::Reservations::default(),
-            reachability: ipc::Reachability::Unknown,
-            last_status: None,
             shutting_down: false,
             tasks: self.tasks,
-            conn_tasks: HashMap::new(),
-            writer_tasks: JoinSet::new(),
-            delete_tasks: JoinSet::new(),
+            ipc: IpcHandles {
+                out,
+                control: self.control,
+                conn_events: self.conn_events,
+                internal: self.internal,
+                last_status: None,
+            },
+            lobby: LobbyState {
+                conns: conns::Conns::default(),
+                invites: InviteManager::default(),
+                meets: meets::Meets::default(),
+                game_peer: None,
+                accept_gate: self.accept_gate,
+            },
+            net: NetState {
+                role: self.role,
+                addr_book: AddrBook::default(),
+                reservations: reservations::Reservations::default(),
+                reachability: ipc::Reachability::Unknown,
+            },
         };
         (runtime, self.channels)
     }
@@ -394,8 +391,8 @@ impl PlayerRuntime {
             .accept(StreamProtocol::new(GAME_PROTOCOL))
             .map_err(|e| IpcError::new(ErrorCode::Internal, e.to_string()))?;
 
-        let mut tasks = JoinSet::new();
-        tasks.spawn(streams::accept_task(incoming, inbound_tx, accept_gate.clone()));
+        let mut tasks = tasks::TaskPool::new();
+        tasks.spawn_bg(streams::accept_task(incoming, inbound_tx, accept_gate.clone()));
 
         let mut core = PeerCore::new(local_peer, spec, policy);
         core.connect_nodes(&mut swarm, &p.bootstrap);
@@ -429,41 +426,19 @@ impl PlayerRuntime {
     }
 
     fn into_out(self) -> Out {
-        self.out
-    }
-
-    /// 接続 ID に対応する進行中タスクを登録（既存があれば先に中断）
-    pub(super) fn track_conn_task(&mut self, conn: u64, handle: AbortHandle) {
-        if let Some(prev) = self.conn_tasks.insert(conn, handle) {
-            prev.abort();
-        }
-    }
-
-    /// 接続 ID に紐づく進行中タスクを即時中断する
-    pub(super) fn abort_conn_task(&mut self, conn: u64) {
-        if let Some(handle) = self.conn_tasks.remove(&conn) {
-            handle.abort();
-        }
-    }
-
-    /// 完了済みのバックグラウンドタスクを回収してメモリ蓄積を防ぐ
-    fn reap_finished_tasks(&mut self) {
-        while self.tasks.try_join_next().is_some() {}
-        while self.writer_tasks.try_join_next().is_some() {}
-        while self.delete_tasks.try_join_next().is_some() {}
-        self.conn_tasks.retain(|_, handle| !handle.is_finished());
+        self.ipc.out
     }
 
     /// 各サブシステムの次回期限の最小値を計算する（イベント駆動タイマー。待機中 250ms ポーリングを撤廃）
     fn next_deadline(&self, now_mono: Instant, now_unix: u64) -> Option<Instant> {
-        let mut earliest: Option<Instant> = self.conns.next_deadline();
+        let mut earliest: Option<Instant> = self.lobby.conns.next_deadline();
         let mut consider = |t: Instant| {
             earliest = Some(earliest.map_or(t, |cur| cur.min(t)));
         };
 
         // 穴あけ待機中の中継接続について、HOLE_PUNCH_WAIT 経過時刻を期限に積む
-        if self.role.uses_direct() {
-            for peer in self.conns.waiting_hole_punch_peers() {
+        if self.net.role.uses_direct() {
+            for peer in self.lobby.conns.waiting_hole_punch_peers() {
                 if let Some(since) = self.core.links().oldest_relayed_only_since(&peer) {
                     consider(since.checked_add(HOLE_PUNCH_WAIT).unwrap_or(now_mono));
                 }
@@ -471,12 +446,16 @@ impl PlayerRuntime {
         }
 
         // 招待・在席の知らせの最短失効時刻
-        if let Some(expiry) = self.invites.next_expiry_at(now_mono, now_unix) {
+        if let Some(expiry) = self.lobby.invites.next_expiry_at(now_mono, now_unix) {
             consider(expiry);
         }
 
         // 協力ノードとの接続が生きている中継予約の再試行時刻
-        if let Some(retry) = self.reservations.next_retry_at(|peer| self.core.links().contains(peer)) {
+        if let Some(retry) = self
+            .net
+            .reservations
+            .next_retry_at(|peer| self.core.links().contains(peer))
+        {
             consider(retry);
         }
 
@@ -490,12 +469,12 @@ impl PlayerRuntime {
         mut channels: RuntimeChannels,
     ) -> ExitCode {
         self.emit_status();
-        if !self.out.drain().await {
+        if !self.ipc.out.drain().await {
             return ExitCode::SUCCESS;
         }
         let exit_code = loop {
-            self.reap_finished_tasks();
-            let frame_ready = self.out.has_frame_capacity();
+            self.tasks.reap_finished();
+            let frame_ready = self.ipc.out.has_frame_capacity();
             let next_wake = self.next_deadline(Instant::now(), unix_now());
             let timer = async {
                 match next_wake {
@@ -518,7 +497,7 @@ impl PlayerRuntime {
             // 閉じた接続を知らせ、ネットワーク状態変化は即座に通知する
             self.report_closed();
             self.emit_status();
-            if !self.out.drain().await || self.out.is_closed() {
+            if !self.ipc.out.drain().await || self.ipc.out.is_closed() {
                 break ExitCode::SUCCESS;
             }
             if self.shutting_down {
@@ -530,50 +509,31 @@ impl PlayerRuntime {
             self.graceful_shutdown().await;
         } else {
             self.tasks.abort_all();
-            self.conn_tasks.clear();
-            self.writer_tasks.abort_all();
-            self.delete_tasks.abort_all();
-            self.conns.clear();
+            self.lobby.conns.clear();
         }
         exit_code
     }
 
     /// 正常終了時のグレースフルドレイン
     async fn graceful_shutdown(&mut self) {
-        self.invites.clear_presences();
+        self.lobby.invites.clear_presences();
         self.invalidate_invites();
-        self.conns.clear();
-        self.conn_tasks.clear();
-        self.tasks.abort_all();
-        self.reap_finished_tasks();
-        if !self.writer_tasks.is_empty() || !self.delete_tasks.is_empty() {
-            let now = tokio::time::Instant::now();
-            let deadline = now.checked_add(SHUTDOWN_DRAIN_TIMEOUT).unwrap_or(now);
-            while !self.writer_tasks.is_empty() || !self.delete_tasks.is_empty() {
-                tokio::select! {
-                    _ = tokio::time::sleep_until(deadline) => break,
-                    _ = self.swarm.select_next_some() => {}
-                    Some(_) = self.writer_tasks.join_next(), if !self.writer_tasks.is_empty() => {}
-                    Some(_) = self.delete_tasks.join_next(), if !self.delete_tasks.is_empty() => {}
-                }
-            }
-        }
-        self.writer_tasks.abort_all();
-        self.delete_tasks.abort_all();
+        self.lobby.conns.clear();
+        self.tasks.drain_shutdown(&mut self.swarm, SHUTDOWN_DRAIN_TIMEOUT).await;
     }
 
     fn on_internal(&mut self, event: Internal) {
         match event {
             Internal::OutboundOpened { conn, stream } => self.open_outbound(conn, stream),
             Internal::OutboundFailed { conn, reason } => {
-                self.conn_tasks.remove(&conn);
-                self.conns.fail(conn, reason);
+                self.tasks.untrack_conn(conn);
+                self.lobby.conns.fail(conn, reason);
             }
             Internal::InviteReady(ready) => self.on_invite_ready(ready),
             Internal::CodeKey { conn, key } => self.on_code_key(conn, key),
             Internal::MeetFetched(result) => self.on_meet_fetched(result),
             Internal::MeetPutDone { request_id, stored } => {
-                self.out.result(&request_id, ipc::Response::MeetStored { stored });
+                self.ipc.out.result(&request_id, ipc::Response::MeetStored { stored });
             }
             Internal::MeetGot { request_id, blobs } => self.on_meet_got(&request_id, blobs),
         }
@@ -582,11 +542,11 @@ impl PlayerRuntime {
     fn on_deadlines(&mut self) {
         let now_mono = Instant::now();
         let now_unix = unix_now();
-        self.conns.expire(now_mono);
+        self.lobby.conns.expire(now_mono);
         self.advance_all_openings();
-        self.invites.expire(now_unix);
+        self.lobby.invites.expire(now_unix);
         self.release_meets();
-        for peer in self.reservations.due(now_mono) {
+        for peer in self.net.reservations.due(now_mono) {
             if self.core.links().contains(&peer) {
                 self.request_reservation(peer);
             }
@@ -605,13 +565,13 @@ impl PlayerRuntime {
         let status = ipc::NetworkStatus {
             state,
             connected_peers: connected,
-            reachability: self.reachability,
-            relay_reservations: self.reservations.accepted_count(),
-            meet_nodes: self.meets.nodes.len(),
+            reachability: self.net.reachability,
+            relay_reservations: self.net.reservations.accepted_count(),
+            meet_nodes: self.lobby.meets.nodes.len(),
         };
-        if self.last_status != Some(status) {
-            self.out.notify_status(status);
-            self.last_status = Some(status);
+        if self.ipc.last_status != Some(status) {
+            self.ipc.out.notify_status(status);
+            self.ipc.last_status = Some(status);
         }
     }
 }

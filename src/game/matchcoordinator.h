@@ -177,7 +177,9 @@ public:
     MatchStrategyHost& strategyHost() { return *this; }
 
 signals:
-    // --- 盤 ---
+    // --- 開始・盤 ---
+    /// 対局を開始する（エンジンを起動する前。前の対局の通信ログを消す）
+    void engineStarting();
     /// 待ったで ply 手目の局面に戻した（評価値グラフと盤の入力を合わせる）
     void movesUndone(int ply);
     /// エンジンが指した（score は指した側から見た最善の読み筋の評価値。グラフの ply 手目に足す）

@@ -32,6 +32,7 @@ public:
     bool acceptsDeclaration() const override { return false; }
     std::optional<NyugyokuJudgement::Result> declareNyugyoku() override { return std::nullopt; }
     void setRecordSink(MatchRecordSink* sink) override;
+    void abandon() override;
     bool hasHumanPlayer() const override;
     bool usesEnginePlayer() const override;
 

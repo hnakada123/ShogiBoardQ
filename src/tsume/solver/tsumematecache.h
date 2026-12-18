@@ -28,7 +28,7 @@ struct TsumeMateCacheEntry {
  *   覚えないと、その後の証明が問い合わせを繰り返して判定不能になりやすい）
  * - 末尾の手数トークンを除いたキーで照合するため、異なる深さから合流した同一局面や
  *   成長フェーズと初手余詰検査・厳密証明・不要駒トリミングの間でヒットする
- * - TsumeshogiVerifier / TsumeStrictCertifier / TsumeRetrogradeGenerator 間で
+ * - TsumeshogiVerifier / TsumeCertificationPipeline / TsumeRetrogradeGenerator 間で
  *   非所有ポインタにより直接共有でき、全件ディープコピーを発生させない
  */
 class TsumeMateCache

@@ -89,6 +89,8 @@ class Job:
         base.update(self.summary)
         if self.error:
             base["error"] = self.error
+        if self.error_code:
+            base["error_code"] = self.error_code
         return base
 
 
@@ -152,19 +154,28 @@ class JobManager:
         except asyncio.CancelledError:
             await self.stop(job.id)
             raise
-        if job.state == "failed" and not job.events:
-            raise ToolError("cli_failed", job.error or "job failed to start")
         if job.state == "failed":
-            # The CLI's error kind (invalid_argument, engine_not_found, ...) as for the commands that answer at once
+            # Preserve spawn ToolError codes (e.g. cli_not_found) and CLI error kinds (invalid_argument, engine_not_found, ...)
             details = {"hint": job.error_hint} if job.error_hint else None
-            raise ToolError(job.error_code or "job_failed", job.error or "job failed to start", details)
+            code = job.error_code or ("cli_failed" if not job.events else "job_failed")
+            raise ToolError(code, job.error or "job failed to start", details)
         return job
 
     async def _run_single(self, job: Job) -> None:
         try:
             await self._spawn(job)
+        except ToolError as exc:
+            job.error = exc.message
+            job.error_code = exc.code
+            if exc.data and exc.data.get("hint"):
+                job.error_hint = str(exc.data["hint"])
+            job.state = "stopped" if job.stop_requested else "failed"
+            job.finished_at = time.monotonic()
+            self._emit_change(job)
+            return
         except Exception as exc:
             job.error = str(exc)
+            job.error_code = "cli_failed"
             job.state = "stopped" if job.stop_requested else "failed"
             job.finished_at = time.monotonic()
             self._emit_change(job)
@@ -208,7 +219,13 @@ class JobManager:
                 if isinstance(event, dict):
                     self._apply(job, event)
             await proc.wait()
+        except TimeoutError as exc:
+            job.error_code = "timeout"
+            job.error = str(exc) or f"job exceeded maximum runtime of {int(MAX_JOB_RUNTIME_SECONDS)} s"
+            job.state = "failed"
+            await force_kill_process(proc)
         except Exception as exc:
+            job.error_code = job.error_code or "job_failed"
             job.error = str(exc)
             job.state = "failed"
             await force_kill_process(proc)
@@ -219,6 +236,7 @@ class JobManager:
                     job.state = "stopped"
                 else:
                     job.state = "failed"
+                    job.error_code = job.error_code or "cli_failed"
                     tail = " | ".join(list(job.stderr_tail)[-3:])
                     job.error = f"shogiboardq-cli exited with code {proc.returncode} before reporting a result" + (
                         f" ({tail})" if tail else ""

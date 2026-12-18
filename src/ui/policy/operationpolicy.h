@@ -35,6 +35,11 @@ public:
     /// 現在の動作状態・対局文脈から計算した全機能可否を返す（終了処理後はすべて false）
     AppCapabilities capabilities() const;
 
+    /// policy があればその capabilities()、無ければ activity から算出し、どちらも無ければ nullFallback を返す
+    static AppCapabilities resolveCapabilities(const OperationPolicy* policy,
+                                               const AppActivityState* activity,
+                                               AppCapabilities nullFallback = {});
+
     /// 今の動作状態で、盤で指した手をどう扱うか
     BoardInput boardInput() const;
 

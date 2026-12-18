@@ -261,30 +261,23 @@ void TsumeGameSession::searchDefense()
 
 void TsumeGameSession::beginDefenseEvaluation()
 {
-    std::vector<shogi::Move> defenses = m_position.generate_legal_moves();
-    if (defenses.empty()) {
+    // 玉取り・玉逃げ等の反駁になりやすい応手を先に評価して不詰・長手数判定を早期確定する
+    const std::vector<TsumePositionOps::LegalReply> replies =
+        TsumePositionOps::enumerateLegalReplies(m_position, true);
+    if (replies.empty()) {
         m_remaining = 0;
         transitionTo(PhaseFinished{true});
         emit finished(Outcome::Solved, 0);
         return;
     }
-    // 玉取り・玉逃げ等の反駁になりやすい応手を先に評価して不詰・長手数判定を早期確定する
-    std::stable_sort(defenses.begin(), defenses.end(), [this](const shogi::Move& a, const shogi::Move& b) {
-        return TsumePositionOps::defenseRefutationPriority(m_position, a)
-            < TsumePositionOps::defenseRefutationPriority(m_position, b);
-    });
     QList<TsumeReplyBatchEvaluator::Item> items;
-    items.reserve(static_cast<qsizetype>(defenses.size()));
-    shogi::Position probe = m_position;
-    for (const auto& move : defenses) {
-        const QString usi = QString::fromStdString(probe.move_to_usi(move));
-        shogi::MoveUndo undo;
-        probe.make_move(move, undo);
-        items.append({usi, QString::fromStdString(probe.to_sfen())});
-        probe.unmake_move(move, undo);
-    }
+    items.reserve(static_cast<qsizetype>(replies.size()));
     PhaseEvaluatingDefense eval;
-    eval.defenses = std::move(defenses);
+    eval.defenses.reserve(replies.size());
+    for (const TsumePositionOps::LegalReply& reply : replies) {
+        eval.defenses.push_back(reply.move);
+        items.append({reply.usi, reply.afterSfen});
+    }
     m_phase = std::move(eval);
     m_replyEvaluator->start(items, m_timeLimit, TsumeReplyBatchEvaluator::BudgetMode::TotalTurn, true);
 }

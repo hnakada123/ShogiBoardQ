@@ -11,7 +11,6 @@
 #include "shogiposition.h"
 
 #include <QSet>
-#include <algorithm>
 
 namespace JosekiLines {
 

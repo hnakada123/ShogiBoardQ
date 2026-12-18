@@ -8,7 +8,6 @@
 
 #include <QJsonObject>
 #include <QMainWindow>
-#include <QMetaEnum>
 #include <QTextStream>
 #include <memory>
 #include <optional>
@@ -45,7 +44,7 @@ void MainWindowComposer::startAutomationServer(const QString& socketPath, bool r
 
     AutomationContext ctx;
     ctx.mainWindow = &m_window;
-    ctx.board = m_board->gameBoard()->board();
+    ctx.board = m_core->gameBoard()->board();
     ctx.shogiView = m_board->shogiView();
     ctx.branchTree = m_core->branchTree();
     ctx.activity = &m_core->activity();
@@ -56,18 +55,8 @@ void MainWindowComposer::startAutomationServer(const QString& socketPath, bool r
     ctx.operationPolicy = m_core->operationPolicy();
     ctx.pendingEditors = &m_core->pendingEditors();
     ctx.kifuFileController = m_record->kifuFileController();
-    ctx.csaStatus = [csa = m_match->csaGame()]() -> std::optional<QJsonObject> {
-        if (!csa || csa->gameState() == CsaGameCoordinator::GameState::Idle) return std::nullopt;
-        return QJsonObject{
-            {QStringLiteral("state"), QString::fromLatin1(QMetaEnum::fromType<CsaGameCoordinator::GameState>()
-                .valueToKey(static_cast<quint64>(csa->gameState())))},
-            {QStringLiteral("is_my_turn"), csa->isMyTurn()},
-            {QStringLiteral("is_black"), csa->isBlackSide()},
-            {QStringLiteral("is_human"), csa->isHumanPlayer()},
-            {QStringLiteral("black_remaining_ms"), csa->blackRemainingMs()},
-            {QStringLiteral("white_remaining_ms"), csa->whiteRemainingMs()},
-            {QStringLiteral("black_consumed_ms"), csa->blackTotalTimeMs()},
-            {QStringLiteral("white_consumed_ms"), csa->whiteTotalTimeMs()}};
+    ctx.csaStatus = [csa = m_core->csaGame()]() {
+        return csa ? csa->statusJson() : std::nullopt;
     };
     ctx.interactions = &server->interactions();
     ctx.selectorRegistry = &server->selectorRegistry();

@@ -8,17 +8,15 @@
 #include "plaintooltip.h"
 #include "positioncollectionfile.h"
 #include "tsumeanalysisservice.h"
+#include "tsumecollectionloader.h"
 #include "tsumeplaydialog.h"
 #include "tsumeproblemcard.h"
 #include "tsumeshogisettings.h"
 
-#include <QApplication>
 #include <QComboBox>
-#include <QEvent>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QLabel>
-#include <QMetaObject>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -34,13 +32,14 @@ TsumeCollectionDialog::TsumeCollectionDialog(QWidget* parent)
     : AppDialog(parent)
     , m_analysisService(new TsumeAnalysisService(this))
     , m_session(new TsumeCollectionSession(m_analysisService, this))
+    , m_loader(new TsumeCollectionLoader(this))
 {
     setObjectName(QStringLiteral("tsumeCollectionDialog"));
     setWindowTitle(tr("詰将棋問題一覧"));
     connect(m_session, &TsumeCollectionSession::evaluationChanged, this, &TsumeCollectionDialog::updateCards);
     connect(m_session, &TsumeCollectionSession::evaluationItemChanged,
             this, &TsumeCollectionDialog::updateCardForProblem);
-    m_loadRunner.connectFinished(this, &TsumeCollectionDialog::onAsyncFileLoaded);
+    connect(m_loader, &TsumeCollectionLoader::loaded, this, &TsumeCollectionDialog::onFileLoaded);
 
     // 外観変更はダイアログで 1 度だけ購読し、全カードへ一括反映する
     connect(&BoardAppearance::instance(), &BoardAppearance::pieceStyleChanged,
@@ -76,13 +75,13 @@ TsumeCollectionDialog::TsumeCollectionDialog(QWidget* parent)
 TsumeCollectionDialog::~TsumeCollectionDialog()
 {
     // 読みかけの読み込みは待たずにやめさせる（ワーカーは path と停止の旗を値で持つだけで、この画面に触れない）
-    cancelPendingLoad();
+    m_loader->cancel();
     m_session->cancelEvaluation();
 }
 
 void TsumeCollectionDialog::done(int result)
 {
-    cancelPendingLoad();
+    m_loader->cancel();
     m_session->cancelEvaluation();
     savePreferences();
     QDialog::done(result);
@@ -207,99 +206,28 @@ void TsumeCollectionDialog::openFile()
         loadFileAsync(path, 0);
         return;
     }
-    flushDeferredLoad();
-}
-
-void TsumeCollectionDialog::cancelPendingLoad()
-{
-    m_deferredLoadPending = false;
-    clearBlockingModal();
-    m_loadRunner.cancel();
-}
-
-void TsumeCollectionDialog::clearBlockingModal()
-{
-    if (m_blockingModal) {
-        m_blockingModal->removeEventFilter(this);
-        m_blockingModal.clear();
-    }
-}
-
-void TsumeCollectionDialog::watchBlockingModal(QWidget* modal)
-{
-    if (!modal || modal == this || modal == m_blockingModal) return;
-    clearBlockingModal();
-    m_blockingModal = modal;
-    m_blockingModal->installEventFilter(this);
-}
-
-bool TsumeCollectionDialog::eventFilter(QObject* watched, QEvent* event)
-{
-    if (watched == m_blockingModal) {
-        const QEvent::Type type = event->type();
-        if (type == QEvent::Hide || type == QEvent::Close || type == QEvent::DeferredDelete) {
-            clearBlockingModal();
-            if (m_deferredLoadPending) {
-                QMetaObject::invokeMethod(this, &TsumeCollectionDialog::flushDeferredLoad, Qt::QueuedConnection);
-            }
-        }
-    }
-    return AppDialog::eventFilter(watched, event);
+    m_loader->flushDeferred();
 }
 
 void TsumeCollectionDialog::loadFileAsync(const QString& path, int restorePage)
 {
     // 読込開始時に旧解析を即停止し、前の読み込みをやめさせ、世代番号を進めて古い非同期結果を破棄する
     m_session->cancelEvaluation();
-    m_deferredLoadPending = false;
-    clearBlockingModal();
-    m_pendingLoadPath = path;
-    m_pendingRestorePage = restorePage;
-    m_loadRunner.start(
-        [path](const CancelFlag& cancel) {
-            return TsumeCollectionSession::readFile(path, cancel);
-        },
-        [path]() {
-            TsumeCollectionSession::ReadFile failed;
-            failed.path = path;
-            failed.file.error = QCoreApplication::translate("TsumeCollectionDialog", "局面集を読めませんでした。");
-            return failed;
-        });
+    m_loader->startLoad(path, restorePage);
 }
 
-void TsumeCollectionDialog::onAsyncFileLoaded()
+void TsumeCollectionDialog::onFileLoaded(const QString& path, int restorePage,
+                                         const TsumeCollectionSession::ReadFile& read)
 {
-    if (!m_loadRunner.isReady()) return;
-    m_deferredLoadPending = true;
-    flushDeferredLoad();
-}
-
-bool TsumeCollectionDialog::flushDeferredLoad()
-{
-    if (!m_deferredLoadPending || !m_loadRunner.isReady()) return false;
-    // 対局・確認・ファイルの選択などのダイアログを開いている間は局面集を入れ替えない。開いたときの局面集への
-    // 操作（履歴の初期化・次の問題）が、入れ替えた後の局面集に効いてしまう。閉じてから入れ替える
-    QWidget* modal = QApplication::activeModalWidget();
-    if (m_playing || (modal && modal != this)) {
-        if (modal && modal != this) watchBlockingModal(modal);
-        return false;
-    }
-    m_deferredLoadPending = false;
-    clearBlockingModal();
-    const std::optional<TsumeCollectionSession::ReadFile> read = m_loadRunner.takeResult();
-    if (!read) return false;
-    const QString path = m_pendingLoadPath;
-    const int restorePage = m_pendingRestorePage;
-    if (applyLoadedFile(path, *read) && restorePage > 1) {
+    if (applyLoadedFile(path, read) && restorePage > 1) {
         m_pagination->setPage(restorePage);
     }
-    return true;
 }
 
 bool TsumeCollectionDialog::loadFile(const QString& path)
 {
     // 同期読込API（テスト等から直接呼ばれる）: 進行中の非同期読込・解析を無効化してから読み込む
-    cancelPendingLoad();
+    m_loader->cancel();
     m_session->cancelEvaluation();
     const TsumeCollectionSession::ReadFile read = TsumeCollectionSession::readFile(path);
     return applyLoadedFile(path, read);
@@ -348,15 +276,15 @@ void TsumeCollectionDialog::resetProgress(bool allCollections)
         ? tr("過去に開いたすべての局面集の挑戦・正答履歴を初期化し、すべての問題を未挑戦に戻します。\nこの操作は取り消せません。初期化しますか？")
         : tr("「%1」の全問題の挑戦・正答履歴を初期化し、未挑戦に戻します。\n表示中のページや絞り込みに関係なく、この局面集の全問題が対象です。\n同じ局面が他の局面集にもある場合、その共有履歴も初期化されます。\nこの操作は取り消せません。初期化しますか？").arg(QFileInfo(m_session->filePath()).fileName());
     if (!DialogUtils::confirmAction(this, tr("履歴の初期化"), message, tr("初期化する"), QMessageBox::Warning)) {
-        flushDeferredLoad();
+        m_loader->flushDeferred();
         return;
     }
     if (!m_session->resetProgress(allCollections)) {
         DialogUtils::warning(this, tr("履歴の初期化"), tr("履歴を初期化できませんでした。\n%1").arg(m_session->repository()->error()));
-        flushDeferredLoad();
+        m_loader->flushDeferred();
         return;
     }
-    if (!flushDeferredLoad()) rebuildPage();
+    if (!m_loader->flushDeferred()) rebuildPage();
 }
 
 void TsumeCollectionDialog::filterChanged()
@@ -464,6 +392,7 @@ void TsumeCollectionDialog::startProblem()
     if (position < 0) return;
     m_session->setPaused(true);
     m_playing = true;
+    m_loader->setBlocked(true);
     const int scroll = m_scroll->verticalScrollBar()->value();
     savePreferences();
     m_played.clear();
@@ -479,8 +408,9 @@ void TsumeCollectionDialog::startProblem()
         m_play = nullptr;
     }
     m_playing = false;
+    m_loader->setBlocked(false);
     m_session->setPaused(false);
-    if (!flushDeferredLoad()) {
+    if (!m_loader->flushDeferred()) {
         m_session->forgetResults(m_played);
         m_session->refreshProgress(m_played);
         refreshPageAfterPlay();

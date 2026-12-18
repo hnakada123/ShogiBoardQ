@@ -20,8 +20,8 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import paths
-from .environment import environment
+from . import endpoint as endpoint_mod
+from .environment import environment, unrestricted_ui_allowed
 from .errors import ToolError
 
 log = logging.getLogger(__name__)
@@ -80,11 +80,11 @@ class AppClient:
             # 明示指定されたソケットが存在しない場合に他の実行中インスタンスへ暗黙フォールバックしない（M17）
             return [env]
         candidates: list[str] = []
-        endpoint = paths.read_endpoint()
+        endpoint = endpoint_mod.read_endpoint()
         if endpoint and isinstance(endpoint.get("socket"), str):
             candidates.append(endpoint["socket"])
         try:
-            candidates.append(paths.default_socket_path())
+            candidates.append(endpoint_mod.default_socket_path())
         except ToolError as exc:  # shogiboardq-cli is needed to compute the default location
             log.info("default automation socket unavailable: %s", exc.message)
         seen: set[str] = set()
@@ -177,15 +177,15 @@ class AppClient:
             raise ToolError("app_unavailable", f"SHOGIBOARDQ_EXECUTABLE does not exist: {exe}")
         launched_now = False
         if self._launched is not None and self._launched.poll() is None:
-            socket_path = self._socket_path or paths.default_socket_path()
+            socket_path = self._socket_path or endpoint_mod.default_socket_path()
         else:
-            socket_path = os.environ.get("SHOGIBOARDQ_AUTOMATION_SOCKET") or paths.default_socket_path()
+            socket_path = os.environ.get("SHOGIBOARDQ_AUTOMATION_SOCKET") or endpoint_mod.default_socket_path()
             # Fail now instead of waiting LAUNCH_TIMEOUT for an app that cannot listen there.
             problem = socket_path_problem(socket_path)
             if problem:
                 raise ToolError("app_unavailable", problem)
             cmd = [str(exe_path), "--automation", "--automation-socket", socket_path]
-            if os.environ.get("SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI") == "1":
+            if unrestricted_ui_allowed():
                 cmd.append("--automation-unrestricted")
             else:
                 cmd.append("--automation-restricted")

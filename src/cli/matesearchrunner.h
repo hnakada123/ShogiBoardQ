@@ -10,10 +10,11 @@
 #include <QStringList>
 
 #include "mateoracle.h"
+#include "tsumemateengineclient.h"
 #include "usiposition.h"
 
 /**
- * @brief `position` → `go mate <ms>` → `checkmate ...` までを 1 回実行する（MateOracle の1回の問い合わせ）
+ * @brief 内蔵 Shidare ソルバまたは登録エンジンの `go mate` で 1 局面の詰みを探索する
  */
 class MateSearchRunner : public QObject
 {
@@ -21,7 +22,7 @@ class MateSearchRunner : public QObject
 
 public:
     struct Request {
-        QString enginePath;
+        QString enginePath;        ///< 空なら内蔵 Shidare ソルバ（TsumeMateEngineClient::Config::forBuiltin）を使用
         QString engineName;
         UsiPosition position;      ///< 探索する局面
         int timeMs = 5000;
@@ -46,11 +47,19 @@ private slots:
     void onAnswered(const MateAnswer& answer);
     void onNoResponse();
     void onEngineError(const QString& message);
+    void onBuiltinReady();
+    void onBuiltinAnswered(const MateAnswer& answer, qint64 elapsedMs);
+    void onBuiltinUnsupported();
+    void onBuiltinError(const QString& message, bool duringStartup);
 
 private:
     void finish(const MateAnswer& answer);
 
-    MateOracle* m_oracle = nullptr; ///< QObject parent 所有
+    MateOracle* m_oracle = nullptr;                ///< 外部 USI エンジン用（QObject parent 所有）
+    TsumeMateEngineClient* m_builtin = nullptr;    ///< 内蔵 Shidare ソルバ用（QObject parent 所有）
+    QString m_builtinSfen;
+    int m_builtinLimitMs = 0;
+    bool m_usingBuiltin = false;
     QElapsedTimer m_elapsed;
     bool m_done = false;
 };

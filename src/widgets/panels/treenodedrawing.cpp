@@ -4,6 +4,7 @@
 #include "treenodedrawing.h"
 
 #include "movefont.h"
+#include "texttruncate.h"
 
 #include <QApplication>
 #include <QBrush>
@@ -77,9 +78,7 @@ QGraphicsSimpleTextItem *createRightBadge(const QRectF &frame, const QString &te
 
 QString truncateTooltipComment(const QString &comment)
 {
-    const QString trimmed = comment.trimmed();
-    if (trimmed.size() <= kTooltipCommentMaxChars) return trimmed;
-    return trimmed.left(kTooltipCommentMaxChars) + QStringLiteral("…");
+    return TextTruncate::truncateWithEllipsis(comment.trimmed(), kTooltipCommentMaxChars);
 }
 
 QPainterPath buildElbowEdgePath(const QRectF &fromRect, const QRectF &toRect, bool centerSameLane)

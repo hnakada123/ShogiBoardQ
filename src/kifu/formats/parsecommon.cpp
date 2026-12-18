@@ -1,6 +1,5 @@
 #include "parsecommon.h"
 
-#include <QRegularExpression>
 #include <QStringView>
 
 namespace KifuParseCommon {

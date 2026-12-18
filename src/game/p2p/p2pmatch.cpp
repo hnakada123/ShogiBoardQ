@@ -174,6 +174,11 @@ qint64 Match::reconnectTotalMs() const
     return m_timer.disconnectedTotalMs(now());
 }
 
+qint64 Match::disconnectTotalRemainingMs() const
+{
+    return qMax<qint64>(0, static_cast<qint64>(NetworkPolicy::v1().disconnectTotalMs) - reconnectTotalMs());
+}
+
 qint64 Match::reconnectRemainingMs() const
 {
     const qint64 disconnected = m_timer.currentDisconnectMs(now());
@@ -524,7 +529,7 @@ void Match::handleReady(const ControlBody::Ready* ready)
 
 // ---------------------------------------------------------------- 結果
 
-bool Match::proposeResult(Outcome outcome, Cause cause)
+bool Match::canProposeResult(Outcome outcome, Cause cause) const
 {
     if (!std::holds_alternative<PlayingPhase>(m_phase) || m_result.hasAgreed() || m_line.isEmpty()) return false;
     // 自分の未確認の着手がある間は提案しない
@@ -535,6 +540,12 @@ bool Match::proposeResult(Outcome outcome, Cause cause)
         terminal && (terminal->outcome != outcome || terminal->cause != cause)) {
         return false;
     }
+    return true;
+}
+
+bool Match::proposeResult(Outcome outcome, Cause cause)
+{
+    if (!canProposeResult(outcome, cause)) return false;
     const FinalResult result = m_line.resultFor(outcome, cause);
     if (!m_result.setMyProposal(result)) return true;
     sendControl(ControlKind::ResultPropose, result.toCbor());
@@ -557,10 +568,15 @@ void Match::decline(const QByteArray& resultHash)
     sendControl(ControlKind::ResultDecline, ControlBody::decline(resultHash));
 }
 
+bool Match::canResign() const
+{
+    // 投了は負ける側だけ、自分の手番かつ結果提案可能な段階（Playing）に限る
+    return isMyTurn() && !m_pending && canProposeResult(GameRules::winnerOutcome(them()), Cause::Resign);
+}
+
 bool Match::resign()
 {
-    // 投了は負ける側だけ、自分の手番に限る
-    if (!isMyTurn() || m_pending) return false;
+    if (!canResign()) return false;
     return proposeResult(GameRules::winnerOutcome(them()), Cause::Resign);
 }
 
@@ -704,6 +720,14 @@ void Match::handleResultSignature(const ResultSignaturePayload& payload)
 void Match::abort(ErrorCode reason)
 {
     if (std::holds_alternative<FinishedPhase>(m_phase)) return;
+    if (std::holds_alternative<FinishingPhase>(m_phase)) {
+        // 結果が一致して自分が署名した後の離脱は、合意済み結果を Aborted で上書きせず署名欠落として閉じる
+        if (!m_line.isEmpty()) {
+            sendControl(ControlKind::Abort, ControlBody::abort(lastState().hash(), reason));
+        }
+        finish(Settlement::SignatureMissing, std::nullopt);
+        return;
+    }
     if (!std::holds_alternative<ReconnectingPhase>(m_phase) && !m_line.isEmpty()) {
         sendControl(ControlKind::Abort, ControlBody::abort(lastState().hash(), reason));
     }

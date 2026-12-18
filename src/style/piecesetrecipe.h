@@ -158,7 +158,7 @@ public:
     QString fontFilePath;
 
     // --- 文字表記とレイアウト ---
-    /// 順序は CustomPiecePack::pieceIdentifiers() と同一（fu, kyou, ..., ryuu）
+    /// 順序は PieceCatalogMeta::identifiers() と同一（fu, kyou, ..., ryuu）
     std::array<QString, kPieceCount> labels;
     int fontSizePercent = 100;
     int aspectRatioPercent = 100;

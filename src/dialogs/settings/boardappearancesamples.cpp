@@ -4,7 +4,6 @@
 #include "boardappearancesamples.h"
 
 #include "boardsurfacepainter.h"
-#include "colorswatchbutton.h"
 #include "pieceimageprovider.h"
 #include "piecepainter.h"
 
@@ -184,11 +183,6 @@ QIcon paletteSample(const BoardColors& colors, const QString& style, const Board
     PiecePainter::draw(painter, pieces.iconForStyle(Piece::BlackKing, style), QRect(50, 47, 20, 22), visuals);
     painter.end();
     return QIcon(preview);
-}
-
-QIcon colorSwatch(const QColor& color, const QColor& frame)
-{
-    return ColorSwatchButton::renderSwatch(color, frame, QSize(36, 22));
 }
 
 LazySampleDelegate::LazySampleDelegate(Render render, QObject* parent)

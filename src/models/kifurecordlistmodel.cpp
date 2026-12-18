@@ -8,6 +8,7 @@
 #include "kifupresentation.h"
 #include "plaintooltip.h"
 #include "tablestyles.h"
+#include "texttruncate.h"
 
 #include <QBrush>
 #include <QColor>
@@ -21,18 +22,14 @@ constexpr qsizetype kMaxCommentDisplayChars = 512;
 
 QString clipDisplayText(const QString& text, qsizetype maxChars)
 {
-    if (text.size() <= maxChars) return text;
-    qsizetype end = maxChars;
-    if (end > 0 && text.at(end - 1).isHighSurrogate()) --end;
-    return text.left(end) + QChar(u'…');
+    return TextTruncate::truncateWithEllipsis(text, maxChars);
 }
 
 QString clipSimplifiedComment(const QString& raw)
 {
     // 長大なコメント全体を毎回 simplified() せず、先頭のみ切り出してから整形する（M-8）
     if (raw.size() <= kMaxCommentDisplayChars) return raw.simplified();
-    qsizetype end = kMaxCommentDisplayChars;
-    if (end > 0 && raw.at(end - 1).isHighSurrogate()) --end;
+    const qsizetype end = TextTruncate::safePrefixLength(raw, kMaxCommentDisplayChars);
     return QStringView(raw).left(end).toString().simplified() + QChar(u'…');
 }
 } // namespace

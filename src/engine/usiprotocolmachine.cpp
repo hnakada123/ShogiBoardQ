@@ -147,6 +147,7 @@ void UsiProtocolMachine::clearReportedInfo()
 {
     m_reportedOptions.clear();
     m_reportedOptionLines.clear();
+    m_reportedOptionEntries.clear();
     m_reportedEngineName.clear();
     m_reportedEngineAuthor.clear();
 }
@@ -367,10 +368,12 @@ bool UsiProtocolMachine::enqueueSearch(UsiQueuedSearch queued, qint64 nowMs, Usi
 {
     return std::visit(Overloaded{
         [&](UsiStateStartingProcess& s) {
+            if (s.probeOnly) return false;
             s.pending.nextSearch = std::move(queued);
             return true;
         },
         [&](UsiStateHandshaking& s) {
+            if (s.probeOnly) return false;
             s.pending.nextSearch = std::move(queued);
             return true;
         },
@@ -714,9 +717,13 @@ UsiEffects UsiProtocolMachine::onLineReceived(const QString& line, qint64 nowMs)
             const QString trimmed = line.trimmed();
             if (trimmed.startsWith(QLatin1String("option "))) {
                 m_reportedOptionLines.append(trimmed);
-                if (const auto option = UsiLineParser::parseOption(line)) {
+                QString parseError;
+                std::optional<EngineOption> option = UsiLineParser::parseOption(line, &parseError);
+                if (option) {
                     m_reportedOptions.insert(option->name, *option);
                 }
+                m_reportedOptionEntries.append(
+                    ReportedOptionEntry{trimmed, std::move(option), std::move(parseError)});
             }
             return effects;
         }

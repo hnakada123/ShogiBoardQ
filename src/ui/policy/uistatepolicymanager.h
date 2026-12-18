@@ -107,6 +107,9 @@ public:
     /// 指定要素が現在の状態で有効かを返す
     bool isEnabled(UiElement element) const;
 
+    /// ウィジェット向けポリシー変更シグナルを現在値で一括再送する（シグナル接続直後の初期同期用）
+    void syncWidgetPolicies();
+
 signals:
     /// 棋譜ナビゲーション操作（局面送り・棋譜欄・評価値グラフ・分岐ツリー・定跡/定跡ツリー）の有効・無効が変わった
     void navigationEnabledChanged(bool enabled);
@@ -118,6 +121,8 @@ signals:
 public slots:
     /// 再開できるかが変わった（「再開」の有効・無効を問い合わせ直す）
     void refreshResumeAvailability();
+    /// 対局棋譜セッションの有無が変わった（棋譜編集系ウィジェットの有効・無効を問い合わせ直す）
+    void refreshRecordEditAvailability();
 
 private:
     /// 個別のUI要素にポリシーを適用する

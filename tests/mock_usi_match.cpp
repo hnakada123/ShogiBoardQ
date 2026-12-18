@@ -66,6 +66,10 @@ int main()
                 const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(delay);
                 while (!stopRequested && std::chrono::steady_clock::now() < deadline)
                     std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                if (const char* overrideMove = std::getenv("SBQ_MATCH_BESTMOVE")) {
+                    std::cout << "bestmove " << overrideMove << std::endl;
+                    return;
+                }
                 std::cout << (turn == 1 ? "bestmove 8c8d" : "bestmove 3c3d");
                 if (predict) std::cout << (turn == 1 ? " ponder 2g2f" : " ponder 2f2e");
                 std::cout << std::endl;

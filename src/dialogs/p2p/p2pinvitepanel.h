@@ -76,6 +76,7 @@ private slots:
     void onCopyCode();
     /// 期限の過ぎた招待文字列・合言葉がクリップボードに残っていれば消す
     void clearCopiedInvite();
+    void onInviteInTextChanged();
     void onInspectInvite();
     void onInviteInspected(const P2pLobbyService::InviteInfo& info);
     void onInspectRejected(PeerIpc::InviteRejection rejection);

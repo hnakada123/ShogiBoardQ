@@ -8,6 +8,7 @@
 #include "apptheme.h"
 #include "gamesettings.h"
 #include "logcategories.h"
+#include "texttruncate.h"
 
 #include <QScrollBar>
 #include <QTextEdit>
@@ -118,8 +119,7 @@ qsizetype shownCommentLength(const QString& text)
             break;
         }
     }
-    if (end > 0 && end < text.size() && text.at(end - 1).isHighSurrogate()) --end;   // サロゲートペアを分けない
-    return end;
+    return TextTruncate::safePrefixLength(text, end);
 }
 } // namespace
 

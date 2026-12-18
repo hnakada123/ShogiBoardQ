@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 
 import mcp.types as types
 from mcp.shared.exceptions import MCPError
@@ -11,7 +10,7 @@ from mcp.shared.uri_template import UriTemplate
 
 from . import formatting as fmt
 from .app_client import AppClient
-from .cli_backend import run_cli
+from .cli_backend import list_registered_engines, run_cli
 from .errors import ToolError
 from .jobs import JobManager
 from .metadata import RESOURCE_ICON
@@ -107,10 +106,7 @@ _PARSED_TOOL_SCHEMA = UriTemplate.parse(TEMPLATE_TOOL_SCHEMA)
 
 
 async def _engines_list() -> list[dict]:
-    result = await run_cli(["list-engines"])
-    raw_engines = result.get("engines", [])
-    unrestricted = os.environ.get("SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI") == "1"
-    return raw_engines if unrestricted else [{k: v for k, v in e.items() if k != "path"} for e in raw_engines]
+    return await list_registered_engines(runner=run_cli)
 
 
 async def read_text_resource(uri: str, *, client: AppClient, jobs: JobManager) -> tuple[str, str]:
@@ -178,6 +174,9 @@ async def read_text_resource(uri: str, *, client: AppClient, jobs: JobManager) -
             }
             return json.dumps(payload, ensure_ascii=False, indent=2), "application/json"
     except ToolError as exc:
-        raise MCPError(types.INTERNAL_ERROR, f"{exc.code}: {exc.message}") from exc
+        shown = fmt.sanitize_error_message(exc.code, exc.message)
+        if exc.data and exc.data.get("hint"):
+            shown = f"{shown} (Hint: {exc.data['hint']})"
+        raise MCPError(types.INTERNAL_ERROR, f"{exc.code}: {shown}") from exc
 
     raise MCPError(RESOURCE_NOT_FOUND_CODE, f"Unknown resource: {uri}", data={"uri": uri})

@@ -7,10 +7,7 @@
 
 #include <QObject>
 #include <QPointer>
-#include <functional>
-#include <utility>
 #include <QString>
-#include <QStringList>
 #include <QPoint>
 
 #include "josekilines.h"

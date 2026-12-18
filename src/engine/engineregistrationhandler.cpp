@@ -7,6 +7,7 @@
 #include "engineprofilestore.h"
 #include "logcategories.h"
 #include <QFileInfo>
+#include <utility>
 
 
 namespace {
@@ -57,7 +58,6 @@ void EngineRegistrationHandler::startRegistration(const QString& filePath)
     m_fileName = RegisteredEngines::canonicalPath(filePath);
     m_engineIdName.clear();
     m_engineIdAuthor.clear();
-    m_optionLines.clear();
 
     if (!QFileInfo(filePath).isFile()) {
         setError(tr("エンジンファイルが見つかりません: %1").arg(filePath));
@@ -93,14 +93,14 @@ void EngineRegistrationHandler::onProbeReady()
 {
     const QString engineName = m_probe->reportedEngineName();
     const QString engineAuthor = m_probe->reportedEngineAuthor();
-    const QStringList optionLines = m_probe->reportedOptionLines();
+    const QList<UsiProtocolMachine::ReportedOptionEntry> optionEntries = m_probe->reportedOptionEntries();
     m_probe->quit();
     if (engineName.trimmed().isEmpty()) {
         setRegistrationInProgress(false);
         setError(tr("エンジン名(id name)を取得できませんでした"));
         return;
     }
-    registerEngine(engineName, engineAuthor, optionLines);
+    registerEngine(engineName, engineAuthor, optionEntries);
 }
 
 void EngineRegistrationHandler::onProbeError(const QString& message)
@@ -114,17 +114,16 @@ void EngineRegistrationHandler::onProbeError(const QString& message)
 }
 
 void EngineRegistrationHandler::registerEngine(const QString& engineName, const QString& engineAuthor,
-                                               const QStringList& optionLines)
+                                               const QList<UsiProtocolMachine::ReportedOptionEntry>& optionEntries)
 {
     // 別の実行ファイルが同じ id name を名乗る
     // （評価関数だけ違うビルドなど）ときは、登録名に番号を付けて別のエンジンとして登録する。
     // 登録名は設定（オプション・先読み）を保存する名前にもなるので、エンジンごとに設定が分かれる
     m_engineIdName = m_engines.uniqueName(engineName);
     m_engineIdAuthor = engineAuthor;
-    m_optionLines = optionLines;
 
     // オプションを読めたエンジンだけを一覧に足す（読めなければ一覧も設定も変えない）
-    parseEngineOptionsFromUsiOutput();
+    collectValidatedOptions(optionEntries);
     if (m_errorOccurred) {
         setRegistrationInProgress(false);
         return;
@@ -143,6 +142,19 @@ void EngineRegistrationHandler::registerEngine(const QString& engineName, const 
     setRegistrationInProgress(false);
     emit enginesChanged();
     emit engineRegistered(m_engineIdName);
+}
+
+void EngineRegistrationHandler::registerEngine(const QString& engineName, const QString& engineAuthor,
+                                               const QStringList& optionLines)
+{
+    QList<UsiProtocolMachine::ReportedOptionEntry> entries;
+    entries.reserve(optionLines.size());
+    for (const QString& line : optionLines) {
+        QString parseError;
+        std::optional<EngineOption> parsed = UsiLineParser::parseOption(line, &parseError);
+        entries.append(UsiProtocolMachine::ReportedOptionEntry{line, std::move(parsed), std::move(parseError)});
+    }
+    registerEngine(engineName, engineAuthor, entries);
 }
 
 // 指定インデックスのエンジンを削除し設定を更新する。
@@ -193,26 +205,27 @@ bool EngineRegistrationHandler::relocateEngine(int index, const QString& filePat
     return true;
 }
 
-// --- USIプロトコル解析 ---
+// --- USIプロトコル解析・検証 ---
 
-// usiコマンドの出力からエンジンオプションを取り出す。
-void EngineRegistrationHandler::parseEngineOptionsFromUsiOutput()
+// ハンドシェイク中に解析済みのオプション一覧を検証し、m_engineOptions へ格納する。
+void EngineRegistrationHandler::collectValidatedOptions(
+    const QList<UsiProtocolMachine::ReportedOptionEntry>& entries)
 {
     // optionリストを初期化する。これをしないと以前読み込んだエンジンのoptionリストが残ってしまう。
     m_engineOptions.clear();
+    m_engineOptions.reserve(entries.size() + 1);
+    QSet<QString> seenNames;
+    seenNames.reserve(entries.size() + 1);
 
-    for (const QString& line : std::as_const(m_optionLines)) {
-        parseOptionLine(line);
+    for (const UsiProtocolMachine::ReportedOptionEntry& entry : entries) {
+        appendValidatedOption(entry, seenNames);
         if (m_errorOccurred) return;
     }
 
     // USI_Hashオプションが存在しない場合は追加する。
-    auto usiHashIt = std::find_if(m_engineOptions.begin(), m_engineOptions.end(), [](const EngineOption& option) {
-        return option.name == "USI_Hash";
-    });
-
-    if (usiHashIt == m_engineOptions.end()) {
-        addOption("USI_Hash", EngineOption::kTypeSpin, "1024", "1", "2000", "1024");
+    if (!seenNames.contains(QStringLiteral("USI_Hash"))) {
+        addOption(QStringLiteral("USI_Hash"), QString::fromLatin1(EngineOption::kTypeSpin),
+                  QStringLiteral("1024"), QStringLiteral("1"), QStringLiteral("2000"), QStringLiteral("1024"));
         qCDebug(lcEngine) << tr("USI_Hash option added.");
     }
 
@@ -220,28 +233,39 @@ void EngineRegistrationHandler::parseEngineOptionsFromUsiOutput()
     // EngineProfileStore の先読みの設定で管理し、エンジン設定画面の共通項目で変更する。
 }
 
-// 将棋エンジンから送信されたオプション行を解析し、エンジンオプションリストに追加する。
-void EngineRegistrationHandler::parseOptionLine(const QString& line)
+void EngineRegistrationHandler::appendValidatedOption(
+    const UsiProtocolMachine::ReportedOptionEntry& entry, QSet<QString>& seenNames)
 {
-    QString parseError;
-    const std::optional<EngineOption> parsed = UsiLineParser::parseOption(line, &parseError);
-    if (!parsed) {
-        qCWarning(lcEngine) << "parseOptionLine: invalid option line:" << parseError << line;
+    if (!entry.option) {
+        qCWarning(lcEngine) << "parseOptionLine: invalid option line:" << entry.parseError << entry.rawLine;
         setError(tr("オプション行の形式が無効です。"));
         return;
     }
 
-    // 既存のオプションと重複しないことを確認
-    const QString& name = parsed->name;
-    auto it = std::find_if(m_engineOptions.begin(), m_engineOptions.end(), [&name](const EngineOption& option) {
-        return option.name == name;
-    });
-
-    if (it == m_engineOptions.end()) {
-        m_engineOptions.append(*parsed);   // 値は既定値から始める
-    } else {
+    if (seenNames.contains(entry.option->name)) {
         setError(tr("重複したエンジンオプションが見つかりました。"));
+        return;
     }
+
+    seenNames.insert(entry.option->name);
+    m_engineOptions.append(*entry.option); // 値は既定値から始める
+}
+
+// テスト互換口: 将棋エンジンから送信されたオプション行を解析し、エンジンオプションリストに追加する。
+void EngineRegistrationHandler::parseOptionLine(const QString& line)
+{
+    QString parseError;
+    UsiProtocolMachine::ReportedOptionEntry entry;
+    entry.rawLine = line;
+    entry.option = UsiLineParser::parseOption(line, &parseError);
+    entry.parseError = std::move(parseError);
+
+    QSet<QString> seenNames;
+    seenNames.reserve(m_engineOptions.size() + 1);
+    for (const EngineOption& existing : std::as_const(m_engineOptions)) {
+        seenNames.insert(existing.name);
+    }
+    appendValidatedOption(entry, seenNames);
 }
 
 // エンジンオプション構造体に値を設定する。

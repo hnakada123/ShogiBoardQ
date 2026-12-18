@@ -45,6 +45,7 @@ public:
 
     // --- 表示設定 ---
     void setSubLabelMode(SubLabelMode mode);
+    SubLabelMode subLabelMode() const { return m_subLabelMode; }
     void setCompactLayout(bool compact);
     void setEdgeWeightEnabled(bool enabled);
     void setEvalAccentEnabled(bool enabled);

@@ -17,6 +17,12 @@ class QWidget;
  */
 namespace AutomationWidgetAdapters {
 
+/// 機密情報を含むウィジェット（パスワード入力・Sensitive 属性または親に Sensitive 属性あり）か判定する
+bool isSensitive(const QWidget* widget);
+
+/// 自動化アクセス完全禁止（Forbidden 属性または親に Forbidden 属性あり）か判定する
+bool isForbidden(const QWidget* widget);
+
 /// 読める型なら obj に中身（text・value・items など）を書いて true
 bool describe(QWidget* widget, int maxRows, QJsonObject& obj);
 

@@ -56,9 +56,7 @@ bool streamFileLines(QFile &file, const QString &filePath, const CancelFlag &can
         if (n <= 0) break;
         totalBytesRead += n;
         if (totalBytesRead > JosekiBookLimits::kMaxBookBytes) {
-            outError = QStringLiteral("Joseki book exceeds %1 MB: %2")
-                           .arg(JosekiBookLimits::kMaxBookBytes / (1024 * 1024))
-                           .arg(filePath);
+            outError = JosekiBookLimits::fileSizeExceededMessage(JosekiBookLimits::kMaxBookBytes, filePath);
             return false;
         }
         qsizetype pos = 0;
@@ -72,9 +70,7 @@ bool streamFileLines(QFile &file, const QString &filePath, const CancelFlag &can
             const qsizetype end = nl ? static_cast<qsizetype>(nl - data) : static_cast<qsizetype>(n);
             const qsizetype segLen = end - pos;
             if (carry.size() + segLen > JosekiBookLimits::kMaxBookLineBytes) {
-                outError = QStringLiteral("Joseki book line exceeds %1 KB: %2")
-                               .arg(JosekiBookLimits::kMaxBookLineBytes / 1024)
-                               .arg(filePath);
+                outError = JosekiBookLimits::lineSizeExceededMessage(JosekiBookLimits::kMaxBookLineBytes, filePath);
                 return false;
             }
             if (!nl) {
@@ -241,7 +237,7 @@ JosekiLoadResult YaneuraouBookCodec::load(const QString &filePath, const CancelF
         [&](QByteArrayView line, qint64 lineNumber) -> bool {
             loader.processLine(line, lineNumber);
             if (loader.limitExceeded) {
-                result.errorMessage = QStringLiteral("Joseki book exceeds entry limits: %1").arg(filePath);
+                result.errorMessage = JosekiBookLimits::entryLimitExceededMessage(filePath);
                 return false;
             }
             return true;

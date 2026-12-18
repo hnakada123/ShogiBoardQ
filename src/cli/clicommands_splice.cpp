@@ -12,6 +12,7 @@
 #include "fieldspec.h"
 #include "outputpath.h"
 #include "tsumeclifields.h"
+#include "tsumeclihelpers.h"
 #include "tsumecollectionwriter.h"
 #include "tsumegeneratorlimits.h"
 #include "tsumesplicerunner.h"
@@ -47,7 +48,7 @@ std::optional<int> parseSpliceConfig(const QJsonObject& params, TsumeSpliceRunne
     outputPathOut = params.value(QStringLiteral("output_path")).toString();
     if (!outputPathOut.isEmpty()) {
         if (const auto failure = OutputPath::check(outputPathOut, true, QString())) {
-            return CliOutput::failEvent(failure->kind, failure->message);
+            return CliOutput::failEvent(*failure);
         }
     }
     if (const auto failed = CliArgs::appendInputLines(params.value(QStringLiteral("suffix_file")).toString(),
@@ -148,13 +149,13 @@ int CliCommands::spliceTsume(const QJsonObject& params)
     std::atomic_bool stopFlag{false};
     CliAsyncJobLoop job(params.value(QStringLiteral("stdin_control")).toBool());
     CliEventStream stream(job);
-    CliControlProtocol::Handlers controlHandlers;
-    controlHandlers.onStop = [&stopFlag]() { stopFlag.store(true, std::memory_order_relaxed); };
+    CliControlProtocol control([&stopFlag]() { stopFlag.store(true, std::memory_order_relaxed); });
+    TsumeCliHelpers::ControlHandlers controlHandlers;
     controlHandlers.onExclude = [&runner](const QString& line) { runner.addExcludeLine(line); };
     if (meta.enableImmuneFilter) {
         controlHandlers.onEpitope = [&runner](const QString& token) { runner.immuneLibrary().addSerialized(token); };
     }
-    CliControlProtocol control(std::move(controlHandlers));
+    TsumeCliHelpers::registerControlHandlers(control, std::move(controlHandlers));
     control.bind(job.watcher());
 
     TsumeSpliceRunner::Callbacks cb;
@@ -163,11 +164,11 @@ int CliCommands::spliceTsume(const QJsonObject& params)
         stream.emitEvent(QStringLiteral("started"), buildStartedJson(meta, s, outputPath));
     };
     cb.onPositionFound = [&](const TsumeSpliceRunner::FoundRecord& rec) {
-        if (!stream.appendRecord(&appender, rec.sfen, rec.pv, rec.verified)) return false;
+        if (!TsumeCliHelpers::appendRecord(stream, &appender, rec.sfen, rec.pv, rec.verified)) return false;
         stream.emitEvent(QStringLiteral("position"), buildPositionJson(rec));
         return true;
     };
-    cb.onEpitopeLearned = [&stream](const QString& token) { stream.emitEpitope(token); };
+    cb.onEpitopeLearned = [&stream](const QString& token) { TsumeCliHelpers::emitEpitope(stream, token); };
     cb.onProgress = [&stream](const TsumeSpliceRunner::Stats& st) {
         QJsonObject prog;
         prog[QStringLiteral("generated")] = st.generated;

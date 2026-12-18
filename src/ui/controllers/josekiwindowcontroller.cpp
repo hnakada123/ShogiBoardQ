@@ -113,9 +113,8 @@ void JosekiWindowController::updateJosekiWindow()
     if (m_dockWidget && !m_dockShown) return;
 
     // 助言を禁じる状態（P2P 対局中など）では定跡手を出さない
-    const bool allowsAdvice = m_operationPolicy
-        ? m_operationPolicy->allowsMoveAdvice()
-        : (!m_activity || AppCapabilities::compute(m_activity->activity()).allowsMoveAdvice);
+    const bool allowsAdvice = OperationPolicy::resolveCapabilities(
+        m_operationPolicy, m_activity, AppCapabilities::compute(AppActivityState::Activity::Idle)).allowsMoveAdvice;
     if (!allowsAdvice) {
         m_josekiWindow->setCurrentSfen(QString());
         m_josekiWindow->setBookDeviation(-1, QString());

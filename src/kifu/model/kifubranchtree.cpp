@@ -7,7 +7,6 @@
 #include <memory>
 #include <utility>
 #include "kifubranchnode.h"
-#include <QMap>
 #include <QStringList>
 
 KifuBranchTree::KifuBranchTree(QObject* parent)

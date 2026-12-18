@@ -24,6 +24,40 @@ QString translated(const char *source)
 } // namespace
 
 // ============================================================
+// JosekiBookLimits
+// ============================================================
+
+namespace JosekiBookLimits {
+
+QString fileSizeExceededMessage(qint64 maxBytes, const QString &filePath)
+{
+    const qint64 maxMb = maxBytes / (qint64(1024) * 1024);
+    return QCoreApplication::translate(
+               "JosekiBook",
+               "定跡ファイルのサイズが上限（%1 MB）を超えています。\nファイル: %2")
+        .arg(QString::number(maxMb), filePath);
+}
+
+QString lineSizeExceededMessage(qint64 maxLineBytes, const QString &filePath)
+{
+    const qint64 maxKb = maxLineBytes / qint64(1024);
+    return QCoreApplication::translate(
+               "JosekiBook",
+               "定跡ファイルの1行の長さが上限（%1 KB）を超えています。\nファイル: %2")
+        .arg(QString::number(maxKb), filePath);
+}
+
+QString entryLimitExceededMessage(const QString &filePath)
+{
+    return QCoreApplication::translate(
+               "JosekiBook",
+               "定跡ファイルの登録数が上限を超えています。\nファイル: %1")
+        .arg(filePath);
+}
+
+} // namespace JosekiBookLimits
+
+// ============================================================
 // JosekiRegularFile
 // ============================================================
 
@@ -57,9 +91,7 @@ bool openReadOnly(const QString &filePath, qint64 maxBytes, QFile &file, qint64 
     if (opened.st_size < 0 || (maxBytes > 0 && opened.st_size > maxBytes)) {
         ::close(fd);
         if (errorMessage) {
-            *errorMessage = QStringLiteral("Joseki book exceeds %1 MB: %2")
-                                .arg(maxBytes / (1024 * 1024))
-                                .arg(filePath);
+            *errorMessage = JosekiBookLimits::fileSizeExceededMessage(maxBytes, filePath);
         }
         return false;
     }
@@ -83,9 +115,7 @@ bool openReadOnly(const QString &filePath, qint64 maxBytes, QFile &file, qint64 
     const qint64 size = info.size();
     if (size < 0 || (maxBytes > 0 && size > maxBytes)) {
         if (errorMessage) {
-            *errorMessage = QStringLiteral("Joseki book exceeds %1 MB: %2")
-                                .arg(maxBytes / (1024 * 1024))
-                                .arg(filePath);
+            *errorMessage = JosekiBookLimits::fileSizeExceededMessage(maxBytes, filePath);
         }
         return false;
     }
@@ -160,9 +190,7 @@ bool readBounded(const QString &filePath, qint64 maxBytes, const CancelFlag &can
         totalRead += chunk.size();
         if (totalRead > maxBytes) {
             out.clear();
-            errorMessage = QStringLiteral("Joseki book exceeds %1 MB: %2")
-                               .arg(maxBytes / (1024 * 1024))
-                               .arg(filePath);
+            errorMessage = JosekiBookLimits::fileSizeExceededMessage(maxBytes, filePath);
             return false;
         }
         out.append(chunk);

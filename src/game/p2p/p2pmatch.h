@@ -96,6 +96,8 @@ public:
 
     /// 手番の利用者が指す（棋譜から終局が決まった局面では指せない。Finished）
     MoveError playMove(const UsiMove& move);
+    /// いま投了できるか（Playing で自分の手番・未確認着手なし・棋譜由来の別終局未確定）
+    bool canResign() const;
     /// 投了（自分の手番に限る）
     bool resign();
     /// 合意引き分け・合意中断を申し出る。相手が答えるまでの間はそれぞれ1回までで、答えを待っている申し出は
@@ -143,6 +145,8 @@ public:
     const std::vector<SignedState>& confirmedStates() const { return m_line.states(); }
     /// 1局の切断時間の合計（ミリ秒）
     qint64 reconnectTotalMs() const;
+    /// 1局の切断時間の上限までの残り（ミリ秒）
+    qint64 disconnectTotalRemainingMs() const;
     /// 再接続の待ちの残り（ミリ秒。Reconnecting でなければ -1）
     qint64 reconnectRemainingMs() const;
     /// 相手の申し出に答える前か
@@ -265,6 +269,7 @@ private:
     // --- 結果 ---
     void handleResultPropose(const FinalResult* result, const QByteArray& bodyHash);
     void handleResultSignature(const ResultSignaturePayload& payload);
+    bool canProposeResult(Outcome outcome, Cause cause) const;
     bool proposeResult(Outcome outcome, Cause cause);
     /// 相手の提案（申し出）をそのまま自分の提案として返し、一致させる
     void acceptProposal(const FinalResult& result);

@@ -12,6 +12,7 @@
 #include <QPushButton>
 #include <QSet>
 #include <QTemporaryDir>
+#include <QTextEdit>
 #include <QToolButton>
 #include <QXmlStreamReader>
 
@@ -24,15 +25,18 @@
 #include "automationselectorregistry.h"
 #include "automationserver.h"
 #include "automationwidgetadapters.h"
+#include "automationwidgetadapters_internal.h"
 #include "automationwidgets.h"
 #include "branchtree_test_util.h"
 #include "branchtreeview.h"
 #include "csagamedialog.h"
 #include "engineregistrationdialog.h"
 #include "errorkinds.h"
+#include "inputpath.h"
 #include "operationpolicy.h"
 #include "kifubranchtree.h"
 #include "kifudocument.h"
+#include "kifufilecontroller.h"
 #include "kifunavigationcontroller.h"
 #include "kifunavigationstate.h"
 #include "mainwindowactionpolicy.h"
@@ -40,6 +44,8 @@
 #include "networksettings.h"
 #include "outputpath.h"
 #include "pathpolicy.h"
+#include "pendingdocumenteditors.h"
+#include "sfenutils.h"
 #include "startgamedialog.h"
 #include "ui_mainwindow.h"
 
@@ -246,13 +252,6 @@ private slots:
 
         const QSet<QString> deniedActions = {
             QStringLiteral("actionAboutQt"),
-            QStringLiteral("actionFontSettings"),
-            QStringLiteral("actionLegalMoves"),
-            QStringLiteral("actionNotationAuto"),
-            QStringLiteral("actionNotationHelp"),
-            QStringLiteral("actionNotationJapanese"),
-            QStringLiteral("actionNotationOrigin"),
-            QStringLiteral("actionNotationWestern"),
             QStringLiteral("actionOpenWebsite"),
             QStringLiteral("actionP2pGame"),
             QStringLiteral("actionQuit"),
@@ -304,7 +303,8 @@ private slots:
             QVERIFY2(actionByName.contains(name), qPrintable(name));
             QVERIFY2(!AutomationActionPolicy::isAllowed(actionByName.value(name)), qPrintable(name));
         }
-        QCOMPARE(allowedInUi.size(), 60);
+        QCOMPARE(allowedInUi | deniedActions, uiActions);
+        QCOMPARE(allowedInUi.size(), 67);
 
         // action.list / action.trigger も QAction メタデータと一致すること
         AutomationContext ctx;
@@ -312,7 +312,7 @@ private slots:
         AutomationDispatcher disp;
         AutomationCommands::registerActionCommands(disp, ctx);
         const QJsonObject listRes = call(disp, QStringLiteral("action.list"), {});
-        QCOMPARE(listRes[QStringLiteral("result")].toObject()[QStringLiteral("actions")].toArray().size(), 60);
+        QCOMPARE(listRes[QStringLiteral("result")].toObject()[QStringLiteral("actions")].toArray().size(), 67);
         const QJsonObject quitRes = call(disp, QStringLiteral("action.trigger"),
                                          {{QStringLiteral("name"), QStringLiteral("actionQuit")}});
         QCOMPARE(quitRes[QStringLiteral("error")].toObject()[QStringLiteral("code")].toInt(),
@@ -698,20 +698,34 @@ private slots:
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
         QVERIFY(OutputPath::check(dir.path() + QStringLiteral("/../escape.kif"), true, QStringLiteral("--overwrite")).has_value());
+        const auto inputDotDot = InputPath::check(dir.path() + QStringLiteral("/../escape.kif"));
+        QVERIFY(inputDotDot.has_value());
+        QCOMPARE(inputDotDot->kind, ErrorKind::InvalidArgument);
 
         AutomationServer server;
         QString err;
         QVERIFY(!server.listen(dir.path() + QStringLiteral("/../escape.sock"), &err));
         QVERIFY(err.contains(QStringLiteral("..")));
+        QVERIFY(!server.listen(QStringLiteral("//server/share/escape.sock"), &err));
 
 #ifdef Q_OS_UNIX
         const QString realSub = dir.filePath(QStringLiteral("real"));
-        QVERIFY(QDir().mkpath(realSub));
+        const QString realNested = realSub + QStringLiteral("/nested");
+        QVERIFY(QDir().mkpath(realNested));
         const QString linkSub = dir.filePath(QStringLiteral("link"));
         QVERIFY(QFile::link(realSub, linkSub));
         const auto parentLinkErr = OutputPath::check(linkSub + QStringLiteral("/game.kif"), true, QStringLiteral("--overwrite"));
         QVERIFY(parentLinkErr.has_value());
         QCOMPARE(parentLinkErr->kind, ErrorKind::InvalidArgument);
+        // 中間祖先ディレクトリが symlink の場合も拒否する（監査 2026-12-18 H10）
+        const auto ancestorLinkErr =
+            OutputPath::check(linkSub + QStringLiteral("/nested/game.kif"), true, QStringLiteral("--overwrite"));
+        QVERIFY(ancestorLinkErr.has_value());
+        QCOMPARE(ancestorLinkErr->kind, ErrorKind::InvalidArgument);
+        const auto dirAncestorErr = PathPolicy::checkExistingDirectory(
+            linkSub + QStringLiteral("/nested"), QStringLiteral("output_dir"), true);
+        QVERIFY(dirAncestorErr.has_value());
+        QCOMPARE(dirAncestorErr->kind, ErrorKind::InvalidArgument);
 #endif
     }
 
@@ -728,6 +742,73 @@ private slots:
         AutomationCommands::registerAll(fullDisp, context);
         const QJsonObject fRes = call(fullDisp, QStringLiteral("app.version"), {});
         QCOMPARE(fRes[QStringLiteral("result")].toObject()[QStringLiteral("restricted")].toBool(), false);
+    }
+
+    /// 読取専用 kifu.get(format="kif") が未確定編集を commitAll() しない（監査 2026-12-18 H6）
+    void kifuGetDoesNotCommitPendingEdits()
+    {
+        KifuBranchTree tree;
+        KifuDocument doc(&tree);
+        doc.startNew(SfenUtils::hirateSfen());
+        PendingDocumentEditors pending;
+        int commitCount = 0;
+        QObject owner;
+        pending.add(&owner, [&commitCount]() { ++commitCount; }, []() { return true; });
+
+        KifuFileController::Deps fileDeps;
+        fileDeps.document = &doc;
+        fileDeps.pendingEditors = &pending;
+        KifuFileController fileCtrl(fileDeps);
+
+        AutomationContext context;
+        context.document = &doc;
+        context.branchTree = &tree;
+        context.kifuFileController = &fileCtrl;
+        AutomationDispatcher disp;
+        AutomationCommands::registerKifuCommands(disp, context);
+
+        const QJsonObject res = call(disp, QStringLiteral("kifu.get"), {{QStringLiteral("format"), QStringLiteral("kif")}});
+        QVERIFY(res.contains(QStringLiteral("result")));
+        QCOMPARE(commitCount, 0);
+        QVERIFY(pending.hasPendingEdits());
+    }
+
+    /// writePlainText（QPlainTextEdit / QTextEdit）は kMaxPlainTextLength まで許可し、上限+1 を拒否する
+    void writePlainTextEnforcesLengthLimit()
+    {
+        const qsizetype maxLen = AutomationWidgetAdapters::Detail::kMaxPlainTextLength;
+        const QString atLimit(maxLen, QLatin1Char('a'));
+        const QString overLimit(maxLen + 1, QLatin1Char('a'));
+
+        QPlainTextEdit plainEdit;
+        const auto okPlain = AutomationWidgetAdapters::writer(&plainEdit, {{QStringLiteral("value"), atLimit}});
+        okPlain();
+        QCOMPARE(plainEdit.toPlainText().size(), maxLen);
+
+        bool plainRejected = false;
+        try {
+            const auto ignored = AutomationWidgetAdapters::writer(&plainEdit, {{QStringLiteral("value"), overLimit}});
+            Q_UNUSED(ignored);
+        } catch (const AutomationError& err) {
+            plainRejected = true;
+            QCOMPARE(err.kind(), ErrorKind::InvalidArgument);
+        }
+        QVERIFY(plainRejected);
+
+        QTextEdit richEdit;
+        const auto okRich = AutomationWidgetAdapters::writer(&richEdit, {{QStringLiteral("value"), atLimit}});
+        okRich();
+        QCOMPARE(richEdit.toPlainText().size(), maxLen);
+
+        bool richRejected = false;
+        try {
+            const auto ignored = AutomationWidgetAdapters::writer(&richEdit, {{QStringLiteral("value"), overLimit}});
+            Q_UNUSED(ignored);
+        } catch (const AutomationError& err) {
+            richRejected = true;
+            QCOMPARE(err.kind(), ErrorKind::InvalidArgument);
+        }
+        QVERIFY(richRejected);
     }
 };
 

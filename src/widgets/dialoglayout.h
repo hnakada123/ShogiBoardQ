@@ -12,27 +12,16 @@
 #include <QWidget>
 #include <functional>
 
+#include "dialogcontentfit.h"
+#include "dialogfooterlayout.h"
 #include "setting.h"
 
+class QComboBox;
 class QDialog;
 class QLabel;
-class QLayout;
 class QMimeData;
-class QScrollArea;
 
 namespace DialogUtils {
-
-/// ウィンドウ最小サイズの下限（ダイアログの明示値とレイアウト最小値の大きい方を保つ）
-struct DialogSizeGuard {
-    QSize minimumFloor;
-    QSize appliedMinimum;
-};
-
-/// フッター操作列の挿入結果（二段折り返しフッターを作成した場合のみ footer が非 null）
-struct DialogFooterAttachment {
-    bool attached = false;
-    QLayout* footer = nullptr;
-};
 
 /// 保存済みサイズを復元する。savedSize が無効または小さすぎる場合は何もしない。
 void restoreDialogSize(QWidget* dialog, const QSize& savedSize);
@@ -68,30 +57,15 @@ void applyFontToAllChildren(QWidget* widget, const QFont& font, const QList<QWid
 /// 余白、ボタンの最小高さ、主操作・補助操作の表現を統一する。
 void standardizeDialog(QWidget* dialog);
 
-/// 折り返しラベルの必要な高さを確保し、内容の重なりを防ぐ。
-void fitWrappedLabels(QWidget* dialog);
-
-/// 決定ボタンの列（QDialogButtonBox）のボタンを、文が収まる幅より狭くしない。
-void fitButtonBoxes(QWidget* dialog);
-
-/// ダイアログ下段の決定ボタン列の左に補助部品（A-/A+ など）を並べる（狭ければ二段に折り返す）。
-DialogFooterAttachment attachDialogFooter(QDialog* dialog, QWidget* leftWidget, bool preferSingleRow = false);
-
-/// 折り返しラベル・最小サイズ下限・フッター折り返し高さを考慮し、1 回のリサイズで中身を収める。
-void fitDialogToContent(QDialog* dialog, QLayout* footer, DialogSizeGuard& guard, bool fitLabels = true);
-
-/// スクロールの領域の最小の幅を、中身の最小の幅（と縦のスクロールバー・枠）に合わせ続ける。
-void fitScrollAreaWidth(QScrollArea* area);
-
-/// root 配下（同一ウィンドウ内）のレイアウトを子→親で無効化し、親→子で同期確定させる。
-void refreshLayouts(QWidget* root);
-
 /// 折り返す文のラベル（PlainText で読む。外から来た文字列を HTML として読ませない）
 QLabel* wrappedLabel(const QString& text, QWidget* parent);
 /// 見出しのラベル（PlainText・太字。折り返さない）
 QLabel* headingLabel(const QString& text, QWidget* parent);
 /// 折り返すラベルの文を替える。同じ文なら何もしない
 void setWrappedText(QLabel* label, const QString& text);
+
+/// 長い項目名でもレイアウト最小幅を広げすぎないコンパクトなコンボボックス設定を適用する。
+void configureCompactCombo(QComboBox* combo, int minContentsLength = 8);
 
 /// ドロップされたもののうち、手元のファイル・フォルダのパス一覧を返す
 QStringList localPaths(const QMimeData* mimeData);

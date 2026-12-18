@@ -102,8 +102,6 @@ private slots:
 private:
     QSoundEffect* effectForUrl(const QUrl& url);
     void applyVolumeToAll();
-    QString cacheDirectory() const;
-    QString builtInWavPath(Cue cue) const;
     QString playablePath(const QString& sourcePath);
     void dropEqualizedEffects();
     void playCue(Cue cue, int seconds);

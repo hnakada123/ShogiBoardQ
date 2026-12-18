@@ -5,6 +5,7 @@
 
 #include "position.h"
 #include "tsumepositionops.h"
+#include "tsumeshogisettings.h"
 
 #include <QMap>
 
@@ -28,13 +29,8 @@ bool playMove(shogi::Position& position, const QString& usi)
 QMap<QString, QString> legalReplies(const shogi::Position& source)
 {
     QMap<QString, QString> replies;
-    shogi::Position position = source;
-    for (const auto& move : position.generate_legal_moves()) {
-        shogi::MoveUndo undo;
-        const QString usi = QString::fromStdString(position.move_to_usi(move));
-        position.make_move(move, undo);
-        replies.insert(usi, QString::fromStdString(position.to_sfen()));
-        position.unmake_move(move, undo);
+    for (const TsumePositionOps::LegalReply& reply : TsumePositionOps::enumerateLegalReplies(source)) {
+        replies.insert(reply.usi, reply.afterSfen);
     }
     return replies;
 }
@@ -192,7 +188,7 @@ bool TsumePieceRole::start(const QString& startSfen, const QStringList& solution
     m_report.toDefenderHand = makeRemoval(start, sq, true);
     m_report.removed = makeRemoval(start, sq, false);
 
-    m_milliseconds = std::clamp(milliseconds, 1, 300'000);
+    m_milliseconds = std::clamp(milliseconds, 1, TsumeshogiSettings::CollectionPreferences::kMaxTimeoutSec * 1000);
     m_replyDetailPhase = false;
     m_originalPositions = std::move(originalPositions);
     m_removedPositions.clear();

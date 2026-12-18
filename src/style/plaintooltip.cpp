@@ -2,20 +2,12 @@
 /// @brief 外から来た文字列を、文字のまま出すツールチップの実装
 
 #include "plaintooltip.h"
+#include "texttruncate.h"
 
 #include <QTextDocument>
 
 namespace {
 constexpr qsizetype kMaxToolTipChars = 2000;
-
-QString clipForToolTip(const QString& text, qsizetype limit)
-{
-    if (limit <= 0) return {};
-    if (text.size() <= limit) return text;
-    qsizetype end = limit;
-    if (text.at(end - 1).isHighSurrogate()) --end;
-    return text.left(end) + QChar(u'…');
-}
 } // namespace
 
 QString plainToolTip(const QString& text)
@@ -29,7 +21,7 @@ QString plainToolTip(const QStringList& sections)
     qsizetype remaining = kMaxToolTipChars;
     for (const QString& section : sections) {
         if (section.isEmpty() || remaining <= 0) continue;
-        const QString clipped = clipForToolTip(section, remaining);
+        const QString clipped = TextTruncate::truncateWithEllipsis(section, remaining);
         escaped.append(clipped.toHtmlEscaped());
         remaining -= section.size() > remaining ? remaining : section.size();
     }

@@ -12,7 +12,6 @@
 #include "dialogfontscale.h"
 #include "piecestylecatalog.h"
 
-#include <QColorDialog>
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QHBoxLayout>
@@ -30,15 +29,13 @@ using Component = BoardAppearanceCatalog::Component;
 
 BoardAppearanceDialog::BoardAppearanceDialog(QWidget* parent)
     : AppDialog(parent)
-    , m_picker(new QColorDialog(this))
+    , m_picker(DialogUtils::createFontScaledColorDialog(this, QStringLiteral("boardColorPicker"),
+                                                        AppearanceSettings::colorPickerDialogFontSize,
+                                                        AppearanceSettings::boardColorPickerSize))
 {
     setWindowTitle(tr("対局画面の外観"));
     m_opening = BoardAppearance::instance().state();
     setMinimumSize(960, 640);
-
-    m_picker->setObjectName(QStringLiteral("boardColorPicker"));
-    m_picker->setOption(QColorDialog::DontUseNativeDialog);
-    m_picker->setWindowModality(Qt::WindowModal);
 
     auto* layout = new QVBoxLayout(this);
     auto* description = new QLabel(
@@ -59,13 +56,10 @@ BoardAppearanceDialog::BoardAppearanceDialog(QWidget* parent)
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     layout->addWidget(buttons);
 
-    // 文字の大きさと、閉じたときに保存する大きさ（色の選択も同じ）
+    // 文字の大きさと、閉じたときに保存する大きさ
     DialogFontScale::Options dialogOptions;
     dialogOptions.size = AppearanceSettings::boardColorDialogSize;
     setupFontScale(AppearanceSettings::boardColorsDialogFontSize, dialogOptions);
-    DialogFontScale::Options pickerOptions;
-    pickerOptions.size = AppearanceSettings::boardColorPickerSize;
-    DialogFontScale::install(m_picker, AppearanceSettings::colorPickerDialogFontSize, pickerOptions);
 }
 
 BoardAppearanceDialog::~BoardAppearanceDialog()
@@ -194,6 +188,7 @@ void BoardAppearanceDialog::createPreviewPane(QHBoxLayout* content)
 
     m_selectionSummary = new QLabel(m_previewPane);
     m_selectionSummary->setObjectName(QStringLiteral("appearanceSelectionSummary"));
+    m_selectionSummary->setTextFormat(Qt::PlainText);
     m_selectionSummary->setWordWrap(true);
     m_selectionSummary->setMinimumHeight(64);
     m_previewPane->addFooterWidget(m_selectionSummary);

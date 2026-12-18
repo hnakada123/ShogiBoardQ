@@ -108,9 +108,9 @@ void CandidateArrowPresenter::onJosekiBookChanged()
 bool CandidateArrowPresenter::wantsJosekiArrows() const
 {
     if (!m_sources.josekiBook || !arrowsOn(&BoardArrowActions::joseki, false)) return false;
-    const bool allowsAdvice = m_sources.operationPolicy
-        ? m_sources.operationPolicy->allowsMoveAdvice()
-        : (!m_sources.activity || AppCapabilities::compute(m_sources.activity->activity()).allowsMoveAdvice);
+    const bool allowsAdvice = OperationPolicy::resolveCapabilities(
+        m_sources.operationPolicy, m_sources.activity,
+        AppCapabilities::compute(AppActivityState::Activity::Idle)).allowsMoveAdvice;
     if (!allowsAdvice) return false;
     if (m_sources.josekiDisplay && !m_sources.josekiDisplay->isChecked()) return false;
     const OperationPolicy* turn = m_sources.operationPolicy;

@@ -5,7 +5,6 @@
 /// @brief 対局で指すエンジン1台（枠のリース・持ち時間の出どころ・知らせ・終局の手順）
 
 #include <QObject>
-#include <QPointer>
 #include <QString>
 #include <optional>
 

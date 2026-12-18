@@ -5,6 +5,8 @@
 /// @brief De Bruijn 局所 k-mer 索引と DMRG 左掃引逆適用による長手数詰将棋キメラ合成（エクソン・スプライサ）
 
 #include "tsumeedittypes.h"
+#include "tsumeexonops.h"
+#include "tsumegeneratorlimits.h"
 #include "tsumeproblemline.h"
 
 #include <position.h>
@@ -28,18 +30,6 @@
  *        別の詰将棋の開始局面へ左掃引（逆適用＋順方向検証）で接合して長手数候補を生成する。
  */
 namespace TsumeExonSplicer {
-
-/// 前半エクソン1手分の復元用記録
-struct PrefixStep {
-    std::string usi;
-    bool isBlack = true;
-    bool isDrop = false;
-    int fromSq = -1;
-    int toSq = -1;
-    bool promoted = false;
-    shogi::PieceType movedOrigPt = shogi::PieceType::Empty;
-    int capturedPiece = 0; ///< 元の手順で toSq にあった相手駒（0 なら非捕獲）
-};
 
 /// 索引化される前半エクソン
 struct PrefixExon {
@@ -70,8 +60,8 @@ struct IntronExon {
 /// スプライス設定
 struct Options {
     int targetMoves = 0;              ///< 0 なら [minTargetMoves, maxTargetMoves]、奇数なら厳密一致手数のみ
-    int minTargetMoves = 15;          ///< 許容する期待手数の下限
-    int maxTargetMoves = 301;         ///< 許容する期待手数の上限
+    int minTargetMoves = 15;                                      ///< 許容する期待手数の下限
+    int maxTargetMoves = TsumeGeneratorLimits::kMaxTargetMoves;   ///< 許容する期待手数の上限
     int maxCandidates = 32;           ///< 1 回のスプライスで返す最大候補数
     bool preferCrossLineage = true;   ///< ドナーと後半で系統が異なる異系統キメラを優先するか
     bool preferZeroLoss = false;      ///< 攻方駒が増えないゼロロス／低駒増エクソンを優先接合するか
@@ -94,20 +84,6 @@ struct SplicedCandidate {
     QString spliceMode = QStringLiteral("prefix"); ///< "prefix" / "fba_2hop" / "infix"
     QStringList expectedPrefix;                    ///< 検証済みの先頭 prefixPlies 手（USI）
 };
-
-/// 後手玉の座標と玉周囲 3x3 マスの局所パターン（52bit パック済み De Bruijn 3x3+king k-mer、玉不在時は 0）
-std::uint64_t kmer3x3WithKing(const shogi::Position& pos);
-
-/// 末尾8手（最終手除く）を詰め上がり玉座標基準＋左右反転で正規化した系統キーを返す
-QString lineageKeyTail8FromKing(int terminalKingSq, const QStringList& pv);
-QString lineageKeyTail8(const shogi::Position& startPos, const QStringList& pv);
-QString lineageKeyTail8(const QString& sfen, const QStringList& pv);
-
-/// 後半局面 targetPos に対して前半手順 steps を末尾から左掃引（逆適用）し、
-/// 盤面規則および順方向の連続王手ラウンドトリップ一致を満たす開始局面を返す
-std::optional<shogi::Position> unwindLeftSweep(const shogi::Position& targetPos,
-                                               const std::vector<PrefixStep>& steps,
-                                               const TsumeEditBoard::Limits& limits);
 
 /// De Bruijn 局所接点による前半エクソン辞書
 class ExonIndex

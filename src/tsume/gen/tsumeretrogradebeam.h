@@ -152,8 +152,9 @@ public:
     void countDraw() { ++m_rngDraws; }
 
     // --- 種・ドナー・除外 ---
-    /// 種局面（"SFEN" または "SFEN moves ..."）を足す。手順つきならビームへ、局面だけなら評価待ちへ
-    void addSeedLine(const QString& raw);
+    /// 種局面（"SFEN" または "SFEN moves ..."）を足す。手順つきならビームへ、局面だけなら評価待ちへ。
+    /// exonsOnly == true のときは PV 付き種局面からのエクソン辞書登録のみを行う（再開時の復元用）
+    void addSeedLine(const QString& raw, bool exonsOnly = false);
     /// De Bruijn エクソン辞書へドナー作品（"SFEN moves ..." またはパース済み TsumeProblemLine）を登録する
     void addDonorLine(const QString& raw);
     void addDonorLine(const TsumeProblemLine& line);

@@ -271,7 +271,7 @@
    "additionalProperties": false,
    "properties": {
     "engine": {
-     "description": "Name of a USI engine registered in ShogiBoardQ, exactly as listed by list-engines.",
+     "description": "Optional USI engine name as listed by list-engines. Omit or pass 'builtin' to use the built-in Shidare mate solver (no external engine required).",
      "maxLength": 256,
      "minLength": 1,
      "type": "string"
@@ -306,7 +306,6 @@
     }
    },
    "required": [
-    "engine",
     "sfen"
    ],
    "type": "object"
@@ -1452,8 +1451,14 @@
    },
    "action.trigger": {
     "properties": {
+     "interaction": {
+      "type": "integer"
+     },
      "name": {
       "type": "string"
+     },
+     "queued": {
+      "type": "boolean"
      },
      "triggered": {
       "type": "boolean"
@@ -1461,7 +1466,9 @@
     },
     "required": [
      "name",
-     "triggered"
+     "triggered",
+     "queued",
+     "interaction"
     ],
     "type": "object"
    },
@@ -1511,6 +1518,9 @@
      "file": {
       "type": "integer"
      },
+     "interaction": {
+      "type": "integer"
+     },
      "queued": {
       "type": "boolean"
      },
@@ -1525,7 +1535,8 @@
      "target",
      "file",
      "rank",
-     "queued"
+     "queued",
+     "interaction"
     ],
     "type": "object"
    },
@@ -1534,13 +1545,17 @@
      "id": {
       "type": "integer"
      },
+     "interaction": {
+      "type": "integer"
+     },
      "queued": {
       "type": "boolean"
      }
     },
     "required": [
+     "id",
      "queued",
-     "id"
+     "interaction"
     ],
     "type": "object"
    },
@@ -1573,6 +1588,9 @@
    },
    "dialog.clickButton": {
     "properties": {
+     "interaction": {
+      "type": "integer"
+     },
      "object_name": {
       "type": "string"
      },
@@ -1584,9 +1602,10 @@
      }
     },
     "required": [
-     "queued",
      "object_name",
-     "text"
+     "text",
+     "queued",
+     "interaction"
     ],
     "type": "object"
    },
@@ -1595,15 +1614,23 @@
      "closed": {
       "type": "boolean"
      },
+     "interaction": {
+      "type": "integer"
+     },
      "object_name": {
       "type": "string"
+     },
+     "queued": {
+      "type": "boolean"
      },
      "title": {
       "type": "string"
      }
     },
     "required": [
-     "closed"
+     "closed",
+     "queued",
+     "interaction"
     ],
     "type": "object"
    },
@@ -1623,6 +1650,9 @@
    },
    "dock.configure": {
     "properties": {
+     "interaction": {
+      "type": "integer"
+     },
      "object_name": {
       "type": "string"
      },
@@ -1631,8 +1661,9 @@
      }
     },
     "required": [
+     "object_name",
      "queued",
-     "object_name"
+     "interaction"
     ],
     "type": "object"
    },
@@ -1780,6 +1811,9 @@
    },
    "menu.select": {
     "properties": {
+     "interaction": {
+      "type": "integer"
+     },
      "queued": {
       "type": "boolean"
      },
@@ -1788,8 +1822,9 @@
      }
     },
     "required": [
+     "text",
      "queued",
-     "text"
+     "interaction"
     ],
     "type": "object"
    },
@@ -1847,8 +1882,36 @@
     ],
     "type": "object"
    },
+   "ui.interaction": {
+    "properties": {
+     "error": {
+      "type": "object"
+     },
+     "interaction": {
+      "type": "integer"
+     },
+     "state": {
+      "enum": [
+       "pending",
+       "running",
+       "done",
+       "failed",
+       "cancelled"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "interaction",
+     "state"
+    ],
+    "type": "object"
+   },
    "widget.click": {
     "properties": {
+     "interaction": {
+      "type": "integer"
+     },
      "object_name": {
       "type": "string"
      },
@@ -1857,13 +1920,17 @@
      }
     },
     "required": [
+     "object_name",
      "queued",
-     "object_name"
+     "interaction"
     ],
     "type": "object"
    },
    "widget.clickCell": {
     "properties": {
+     "interaction": {
+      "type": "integer"
+     },
      "object_name": {
       "type": "string"
      },
@@ -1872,13 +1939,17 @@
      }
     },
     "required": [
+     "object_name",
      "queued",
-     "object_name"
+     "interaction"
     ],
     "type": "object"
    },
    "widget.editCell": {
     "properties": {
+     "interaction": {
+      "type": "integer"
+     },
      "object_name": {
       "type": "string"
      },
@@ -1887,13 +1958,17 @@
      }
     },
     "required": [
+     "object_name",
      "queued",
-     "object_name"
+     "interaction"
     ],
     "type": "object"
    },
    "widget.setValue": {
     "properties": {
+     "interaction": {
+      "type": "integer"
+     },
      "object_name": {
       "type": "string"
      },
@@ -1902,13 +1977,17 @@
      }
     },
     "required": [
+     "object_name",
      "queued",
-     "object_name"
+     "interaction"
     ],
     "type": "object"
    },
    "widget.showDock": {
     "properties": {
+     "interaction": {
+      "type": "integer"
+     },
      "object_name": {
       "type": "string"
      },
@@ -1917,8 +1996,9 @@
      }
     },
     "required": [
+     "object_name",
      "queued",
-     "object_name"
+     "interaction"
     ],
     "type": "object"
    },

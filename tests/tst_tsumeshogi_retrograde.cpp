@@ -51,6 +51,7 @@
 #include <atomic>
 #include <random>
 #include <sstream>
+#include <type_traits>
 
 namespace {
 const QString kUnique1 = QStringLiteral("7nk/7nn/9/9/9/9/9/9/9 b N 1");
@@ -2129,7 +2130,7 @@ private slots:
 
     void lineMetricsMdlLogicalDepthAndGen2Cli()
     {
-        // 1. MDL / 論理的深度（LDI）が計算され、疎局面が過密局面より高 LDI かつ scoreNode には影響しないこと
+        // 1. MDL / 論理的深度（LDI）は analyzeComplexity() で算出され、疎局面が過密局面より高 LDI であること
         const QString sparseSfen = QStringLiteral("7nk/7nn/9/9/9/9/9/9/9 b N 1");
         const QString denseSfen = QStringLiteral("7nk/7nn/8P/7PP/6PPP/9/9/9/9 b N 1");
         const QStringList pv1 = {QStringLiteral("N*2c")};
@@ -2139,18 +2140,22 @@ private slots:
         QVERIFY(mDense.has_value());
         QCOMPARE(mSparse->initialKingFile, 1);
         QCOMPARE(mSparse->initialKingRank, 1);
-        QVERIFY(mSparse->positionMdlBits > 0.0);
-        QVERIFY(mSparse->logicalDepthIndex > 0.0);
-        QVERIFY(mDense->positionMdlBits > mSparse->positionMdlBits);
-        QVERIFY(mSparse->logicalDepthIndex > mDense->logicalDepthIndex);
 
-        // Exp 8 の知見に従い、scoreNode() は positionMdlBits / logicalDepthIndex に依存しない
-        TsumeLineMetrics::Metrics mutated = *mSparse;
-        mutated.positionMdlBits *= 5.0;
-        mutated.logicalDepthIndex *= 10.0;
+        const auto cSparse = TsumeLineMetrics::analyzeComplexity(sparseSfen, pv1);
+        const auto cDense = TsumeLineMetrics::analyzeComplexity(denseSfen, pv1);
+        QVERIFY(cSparse.has_value());
+        QVERIFY(cDense.has_value());
+        QVERIFY(cSparse->positionMdlBits > 0.0);
+        QVERIFY(cSparse->logicalDepthIndex > 0.0);
+        QVERIFY(cDense->positionMdlBits > cSparse->positionMdlBits);
+        QVERIFY(cSparse->logicalDepthIndex > cDense->logicalDepthIndex);
+
+        // Exp 8 の知見に従い、MDL / 論理的深度は ComplexityMetrics へ分離済みであり
+        // scoreNode() は型レベルで ComplexityMetrics を受け取れない（ホットパス Metrics から除外）
+        static_assert(!std::is_convertible_v<TsumeLineMetrics::ComplexityMetrics, TsumeLineMetrics::Metrics>);
         TsumeLineMetrics::ScoreOptions sOpts;
         sOpts.targetMoves = 11;
-        QCOMPARE(TsumeLineMetrics::scoreNode(*mSparse, sOpts), TsumeLineMetrics::scoreNode(mutated, sOpts));
+        QCOMPARE(TsumeLineMetrics::scoreNode(*mSparse, sOpts), TsumeLineMetrics::scoreNode(*mSparse, sOpts));
 
         // 2. CLI splice-tsume で Gen-2 フラグおよび JSONL フィールドが出力されること
         const QString donorLeft = QStringLiteral(

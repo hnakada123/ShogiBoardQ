@@ -22,7 +22,7 @@ USIエンジン（`go mate`）または内蔵の詰み探索（Shidare の反復
 
 | クラス | ファイル | 責務 |
 |---|---|---|
-| `TsumeshogiGeneratorDialog` | `src/dialogs/tsume/tsumeshogigeneratordialog.h/.cpp` | UI（生成の開始・停止、進捗表示、結果テーブル、保存/コピー） |
+| `TsumeshogiGeneratorDialog` | `src/dialogs/tsume/tsumeshogigeneratordialog.h/.cpp` | UI（生成の開始・停止、進捗表示、結果テーブル、保存/コピー）。3 モードの進捗文字列整形は `TsumeGeneratorProgressFormatter`（`tsumegeneratorprogressformatter.{h,cpp}`）へ分離 |
 | `TsumeshogiGeneratorSettingsPanel` | `src/dialogs/tsume/tsumeshogigeneratorsettingspanel.h/.cpp` | ダイアログ上段の欄（エンジンの選択・生成方式ごとの欄の出し分け・設定の保存と復元・種局面/ドナー/除外/チェックポイントのファイルの欄）。欄の値を生成器の入力（`randomSettings()`・`retrogradeInput()`・`spliceInput()`）にして返す（ファイルは読まない） |
 | `TsumeGeneratorRunner` | `src/tsume/gen/tsumegeneratorrunner.{h,cpp}` | 3つの生成器（`TsumeshogiGenerator`・`TsumeRetrogradeGenerator`・`TsumeSpliceRunner`）を子として持ち、開始・停止と知らせの中継をまとめる。逆算・手順接合の開始前に、ファイルを読んで設定を作る（`prepareRetrograde()`・`prepareSplice()`）。保存のヘッダに使う、最後に開始した設定と日時（`lastRandomSettings()`・`lastRetroSettings()`・`lastSpliceConfig()`・`lastStartedAt()`）を覚える |
 | `TsumeshogiGenerator` | `src/tsume/gen/tsumeshogigenerator.{h,cpp}` | ランダム配置モードの制御（候補の待ち行列・問い合わせ中継・重複除外・上限・進捗） |
@@ -32,7 +32,7 @@ USIエンジン（`go mate`）または内蔵の詰み探索（Shidare の反復
 | `TsumeRetrogradeBeam` | `src/tsume/gen/tsumeretrogradebeam.{h,cpp}` | 探索の状態（手数層ごとのビーム・評価待ち・リペアキュー・証明待ち・既出と類似作の記録・エクソン辞書・統計・乱数）と、候補の供給（種局面・0手詰みからの逆算・ビームの展開・手順の接合・1枚除去）。エンジンを使わない |
 | `TsumeRetrogradeBeamSerializer` | `src/tsume/gen/tsumeretrogradebeamserializer.{h,cpp}` | ビームの状態のチェックポイントへの書き出しと読み戻し（`writeJson()`・`readJson()`。読み戻すときに中身を確かめる） |
 | `TsumeRetrogradePortfolio` | `src/tsume/gen/tsumeretrogradeportfolio.{h,cpp}` | 親ノードの選び方の補正（系統ごとの展開の記録から、共分散ポートフォリオ・リアルオプションの時間価値・玉の位置などの空間の混雑課金で加点・減点する） |
-| `TsumeExonSplicer` | `src/tsume/gen/tsumeexonsplicer.{h,cpp}` | 手順付きの問題（ドナー）から偶数手の前半手順（エクソン）と短い中割りの手順（イントロン）を取り出して、玉の周り3×3と玉の位置の局所パターン（De Bruijn の k-mer）で引く辞書 `ExonIndex` にし、別の局面の前へ逆に指して継ぎ（左掃引）、順に指し直して確かめた候補を作る（前に継ぐ `prefix`・途中に挟む `infix`・2段続けて継ぐ `fba_2hop`） |
+| `TsumeExonSplicer` | `src/tsume/gen/tsumeexonsplicer.{h,cpp}`・`tsumeexonops.{h,cpp}` | 手順付きの問題（ドナー）から偶数手の前半手順（エクソン）と短い中割りの手順（イントロン）を取り出して、玉の周り3×3と玉の位置の局所パターン（De Bruijn の k-mer）で引く辞書 `ExonIndex` にし、別の局面の前へ逆に指して継ぎ（左掃引）、順に指し直して確かめた候補を作る（前に継ぐ `prefix`・途中に挟む `infix`・2段続けて継ぐ `fba_2hop`）。幾何反転・系統キー・左掃引プリミティブは `tsumeexonops.{h,cpp}` に分離 |
 | `TsumeSpliceRunner` | `src/tsume/gen/tsumesplicerunner.{h,cpp}` | 手順接合モードの実行（エクソン辞書の構築・接合・内蔵の証明数探索での厳密証明・段の繰り返し）。Qt のイベントループもエンジンも使わず、結果と進み具合は `Callbacks` で返す（GUI はワーカースレッドで、CLI `splice-tsume` はそのまま動かす） |
 | `TsumeMateEngineClient` | `src/tsume/solver/tsumemateengineclient.{h,cpp}` | 詰将棋エンジン1台との接続（`MateOracle` の起動・必須の設定・`ask()`・期限切れ後のソフト復旧と再起動・応答しないエンジンの見分け・置換表のリセット）。内蔵の設定（`Config::forBuiltin()`）では、問い合わせをワーカースレッドの内蔵の証明数探索に回す。詰将棋の判定（問題一覧・対局）と共通 |
 | `TsumeLocalSolver` | `src/tsume/solver/tsumelocalsolver.{h,cpp}` | 内蔵探索の部品（探索の表を使い回す）。事前選別（`screenOnce()`・`screenBatch()`・`screenForTarget()`）、初手と主手順の明白な余詰の検出（`quickCookCheck()`・`quickMainLineCookCheck()`）、内蔵の証明数探索での問い合わせ（`queryMate()`）と厳密証明の同期の駆動（`driveCertifier()`） |
@@ -44,11 +44,11 @@ USIエンジン（`go mate`）または内蔵の詰み探索（Shidare の反復
 | `TsumeLineIo` | `src/tsume/gen/tsumelineio.{h,cpp}` | 種局面・ドナー・除外のファイルの読み込み（`readInputLines()`。行数と手の数の上限つき）と `<SFEN> moves <PV>` の1行の読み取り（`parseSfenMovesLine()`）。GUI と CLI で共通 |
 | `TsumeRetrogradeOps` | `src/tsume/gen/tsumeretrogradeops.{h,cpp}` | 逆算による候補局面の生成（詰み上がり局面生成・1手逆算・2手逆算・接尾辞切り出し・開始局面の正規化。純粋局面演算） |
 | `TsumePositionEdits` | `src/tsume/gen/tsumepositionedits.{h,cpp}` | いまある局面を変える候補の生成（複合盤面変異・標的型余詰リペア。純粋局面演算） |
-| `TsumeLineMetrics` | `src/tsume/gen/tsumelinemetrics.{h,cpp}` | 局面と詰み手順の評価（手順の特徴 `Metrics`・長手数ヒューリスティック評価・系統キー・類似作キー算出） |
+| `TsumeLineMetrics` | `src/tsume/gen/tsumelinemetrics.{h,cpp}` | 局面と詰み手順の評価（ホットパス向けの特徴 `Metrics`・長手数ヒューリスティック評価・系統キー・類似作キー算出に加え、CLI 出力・キュレーション専用の記述長 MDL / 論理深度指標は `ComplexityMetrics` / `analyzeComplexity()` として分離） |
 | `TsumeEditBoard`・`TsumeEditRandom` | `src/tsume/gen/tsumeeditboard.{h,cpp}`・`src/tsume/gen/tsumeedittypes.h`・`src/tsume/gen/tsumeeditrandom.h` | 候補局面を組み立てる盤（片玉の盤と攻方持駒）と盤面の規則・利きの計算（`buildSfen()` など）、候補の選び方に使う乱数の補助。盤は Shidare の型を使うので局面演算の実装からだけ include し、使う側に見せる値（駒数の上限 `Limits`・作った候補 `Candidate`）は `tsumeedittypes.h` に置く |
 | `TsumeVerificationJob` | `src/tsume/solver/tsumeverificationjob.{h,cpp}` | `TsumeshogiVerifier` の問い合わせを総予算と1回の上限で区切って出す。ランダム配置・逆算証明・手順接合・CLI `verify-tsume` で共通 |
 | `TsumeshogiVerifier` | `src/tsume/solver/tsumeshogiverifier.{h,cpp}` | 合法手・全応手の列挙、唯一性・駒余り（`requireNoSurplus`）の検査状態管理、確定キャッシュの注入/取り出し（`seedCache`/`exportCache`）、余詰詳細（`mainMove`/`cookMove`/`cookPly`/`cookPath`。余詰のある局面までの手順と、残りの手数どおりに詰む手・もう一方の手）の記録 |
-| `MateOracle`・`MateQueryLoop` | `src/engine/mateoracle.{h,cpp}`・`src/engine/matequeryloop.{h,cpp}` | エンジンへの `go mate` の問い合わせ（`ask()` / `askWithin()`、`UsiEngineSession` を持ち答えは `MateAnswer`）と、引き出し型問い合わせ元（`MateQuerySource`）の駆動ループ |
+| `MateOracle`・`MateQuerySource`・`AsyncMateQueryDriver` | `src/engine/mateoracle.{h,cpp}`・`src/tsume/solver/matequeryloop.h`・`src/tsume/solver/asyncmatebackend.{h,cpp}` | エンジンへの `go mate` の問い合わせ（`ask()` / `askWithin()`、`UsiEngineSession` を持ち答えは `MateAnswer`）、引き出し型問い合わせ元インターフェース（`MateQuerySource`）、および `IAsyncMateBackend`（`MateEngineClientBackend`）経由の共通非同期駆動ドライバ（`AsyncMateQueryDriver`。タイムアウト時のソフト復旧一時停止 `TimeoutPolicy::PauseForRecovery` 対応） |
 | `TsumeshogiPositionGenerator` | `src/tsume/gen/tsumeshogipositiongenerator.{h,cpp}` | ランダム局面生成（SFEN文字列出力） |
 | `TsumeshogiExportHeaderBuilder` | `src/tsume/gen/tsumeshogiexportheaderbuilder.{h,cpp}` | ファイル保存のコメントヘッダ生成（ランダム配置・逆算編集・手順接合の3つの `build()`） |
 | `TsumeCollectionWriter` | `src/tsume/gen/tsumecollectionwriter.{h,cpp}` | 結果の1行（`line()`）と問題集ファイルの保存（`save()`） |
@@ -63,8 +63,9 @@ TsumeshogiGeneratorDialog
        │    │    └─ TsumeshogiPositionGenerator  ← ランダム局面生成
        │    ├─ TsumeCertificationPipeline（Policy::candidate）← 候補1つの処理（引き出し型）
        │    │    └─ TsumeVerificationJob → TsumeshogiVerifier
-       │    ├─ [登録エンジン] MateQueryLoop → MateOracle   ← 問い合わせを1つずつエンジンへ
-       │    └─ [内蔵詰み探索] TsumeMateEngineClient（forBuiltin）→ TsumeLocalSolver::queryMate()
+       │    └─ AsyncMateQueryDriver → MateEngineClientBackend → TsumeMateEngineClient
+       │         ├─ [登録エンジン] MateOracle → UsiEngineSession
+       │         └─ [内蔵詰み探索] Config::forBuiltin() → TsumeLocalSolver::queryMate()
        │
        ├─ [逆算・編集モード] TsumeRetrogradeGenerator
        │    ├─ TsumeRetrogradeBeam          ← 探索の状態（ビーム・待ち行列・既出の記録・統計）と候補の供給
@@ -80,8 +81,9 @@ TsumeshogiGeneratorDialog
        │    ├─ TsumeCertificationPipeline（Policy::strict）← 厳密証明・全1枚除去（引き出し型、チェックポイント保存/復元対応）
        │    │    └─ TsumeVerificationJob → TsumeshogiVerifier（最終手一意・駒余り禁止・キャッシュ共有）
        │    ├─ TsumeRetrogradeCheckpoint・TsumeRetrogradeBeamSerializer ← チェックポイントファイルの形式と保存・読み込み
-       │    └─ TsumeMateEngineClient（forRetrograde）→ MateOracle ← 成長時は ask()、厳密証明時は askWithin()（自然終了のみ確定）＋期限切れ後の復旧
-       │                                               （エンジンのパスが空なら内蔵の証明数探索）
+       │    └─ AsyncMateQueryDriver（PauseForRecovery）→ MateEngineClientBackend → TsumeMateEngineClient（forRetrograde）
+       │                                               （成長時は ask()、厳密証明時は askWithin()＋期限切れ後のソフト復旧。
+       │                                                 エンジンのパスが空なら内蔵の証明数探索）
        │
        └─ [手順接合モード] TsumeSpliceRunner（ワーカースレッド）
             ├─ TsumeExonSplicer::ExonIndex  ← エクソン辞書と接合（prefix・infix・fba_2hop）
@@ -93,7 +95,7 @@ TsumeshogiGeneratorDialog
 
 ランダム配置モード（`TsumeshogiGenerator`）は次の順で進める。
 
-1. ワーカースレッドでランダム局面を生成し、内蔵探索で「目標手数ちょうどで詰み、詰む初手が1つ」の候補だけを待ち行列に残す（`TsumeLocalSolver::screenBatch()`）。生成器は候補を1つずつ `TsumeCertificationPipeline`（`Policy::candidate()`）にして、登録エンジンなら `MateQueryLoop` で、内蔵詰み探索なら `TsumeMateEngineClient`（`Config::forBuiltin()`）に1つずつ問い合わせて回す。
+1. ワーカースレッドでランダム局面を生成し、内蔵探索で「目標手数ちょうどで詰み、詰む初手が1つ」の候補だけを待ち行列に残す（`TsumeLocalSolver::screenBatch()`）。生成器は候補を1つずつ `TsumeCertificationPipeline`（`Policy::candidate()`）にして、`AsyncMateQueryDriver` → `MateEngineClientBackend` → `TsumeMateEngineClient`（登録エンジンまたは `Config::forBuiltin()` の内蔵詰み探索）へ1つずつ問い合わせて回す。
 2. `CheckBase`: 候補を判定器の `go mate` で調べる。目標手数のPVでなければ棄却する。
 3. `VerifyBase`: `TsumeVerificationJob`（`TsumeshogiVerifier`）で全変化の攻手を検査する。合格した局面だけを除去の元局面にする。
 4. `TrimProbe`・`VerifyTrimmed`: 駒を1枚除いた局面の詰みを調べる。除去後に目標手数のPVが返っても、除いた局面の検査に合格するまで除去を確定しない。
@@ -113,8 +115,8 @@ TsumeshogiGeneratorDialog
 `verificationProgress` は問い合わせ数、`verificationStatsUpdated` は検査で除外した局面数（事前選別で複数初手を検出した局面と駒除去の試行を含む）と、
 そのうち判定不能の件数を通知する。
 
-`start()` は判定器の起動を頼むだけで（登録エンジンなら `MateOracle::start()`、内蔵詰み探索なら `TsumeMateEngineClient::start()`。どちらも値を返さない）、初期化を終えた `ready` で探索を始める。登録エンジンを起動できないときは、`start()` から戻った後に `MateOracle::errorOccurred` で届き、生成を終える（`start()` の中に同期の失敗の分岐はない）。登録エンジンには、起動の前に `TsumeMateEngineClient::requiredOptions()` をセッション設定として渡す（`MateOracle::setSessionOptions()`。詰将棋の判定と同じく、最短の詰み手順を探し、不成も読み、1スレッドで動かす）。
-問い合わせは `MateQueryLoop` が `MateOracle::answered` と間隔0の単発タイマーで進め、UIスレッドを探索待ちにしない（内蔵詰み探索では、生成器が `TsumeMateEngineClient::answered` と単発タイマーで同じように進め、探索はワーカースレッドで行う）。
+`start()` は判定器（`TsumeMateEngineClient`）の起動を頼むだけで（登録エンジンも内蔵詰み探索も共通インターフェースで値を返さない）、初期化を終えた `ready` で探索を始める。登録エンジンを起動できないときは、`start()` から戻った後にエラー通知が届き、生成を終える（`start()` の中に同期の失敗の分岐はない）。登録エンジンには、起動の前に `TsumeMateEngineClient::requiredOptions()` をセッション設定として渡す（`PostSearchLevel=MinLength` 等の最短詰み手順オプション・不成探索・1スレッド設定）。
+問い合わせは `AsyncMateQueryDriver` が `IAsyncMateBackend::answered` と間隔0の単発タイマーで進め、UIスレッドを探索待ちにしない（内蔵詰み探索では探索はワーカースレッドで行う）。
 `TsumeCertificationPipeline`・`TsumeVerificationJob` は引き出し型の問い合わせ元（`MateQuerySource`。`nextQuery()`・`submit(answer, elapsedMs)`・`isDone()`）で、Qt のイベントループもエンジンも知らない。
 キャッシュだけで進められる場合も、64ステップごとにイベントループへ制御を戻す（`nextQuery()` が空を返し、ループが呼び直す）。
 
@@ -233,6 +235,17 @@ TsumeshogiGeneratorDialog
 最短でないPVが返る設定では応手後の手数が過大になり、変化を主手順として検査したり手数不一致で棄却したりするが、余詰を採択する方向には働かない。
 単一の `checkmate` やMultiPV設定だけを唯一性保証として扱わない。
 
+### 外部 USI エンジンと内蔵 Shidare の最短証明厳密性の違い
+
+判定器（内蔵 Shidare df-pn vs 外部 USI エンジン）および用途（生成速度重視 vs 長手数厳密証明）によって、最短手数の証明方式は次のように使い分けている。
+
+| モード / 機能 | 内蔵 Shidare（`Config::forBuiltin()`） | 外部 USI エンジン（登録エンジン） |
+|---|---|---|
+| 詰将棋対局・問題一覧判定（`TsumeAnalysisService`） | `TsumeSolutionSearch` / `TsumeDefenseSearch` が最短手数を確定証明（`exact`）するまで探索し、未確定の詰みは採用しない | `go mate infinite`（`askWithin()`）の自然終了のみ確定とし、`PostSearchLevel=MinLength` 等の必須オプション（`TsumeMateEngineClient::requiredOptions()`）を適用 |
+| 逆算・編集モードの厳密証明（`grow-tsume` / `Policy::strict()`） | `TsumeLocalSolver::queryMate()` が最短手数確定（`exact`）のみを詰みとして返す | `strictMinLength = true` を `CheckBase`・`VerifyBase`・`TrimProbe`・`VerifyTrimmed` 全段階の `MateQuery::strictInfinite` へ伝搬し、`go mate infinite`（`askWithin()`）の自然終了のみを確定とする |
+| 手順接合モード（`splice-tsume` / `Policy::localStrict()`） | 内蔵 Shidare 専用（`exact` 確定のみ採択） | —（対象外） |
+| ランダム配置モード（`generate-tsume` / `Policy::candidate()`）・CLI `verify-tsume` | `TsumeLocalSolver::queryMate()` が最短手数確定（`exact`）のみを詰みとして返す | 生成・検証スループットを優先し、時間制限付き `go mate <timeout_ms>`（`ask()`）を使用する。起動時に `PostSearchLevel=MinLength` 等の必須オプションを適用して外部エンジン側の最短性契約に依存する仕様とする（厳密な `go mate infinite` 証明が必要な場合は内蔵 Shidare または逆算モード `grow-tsume` を使用する） |
+
 2026-09-25 の再現実験（KomoringHeights 1.1.0、3手詰・攻め駒4・守り駒1・範囲3・5秒）では、
 ランダム3000局面のうち3手詰の候補は33局面で、全変化・最終手・成不成をすべて一意に要求する旧基準では2局面しか採択されなかった。
 残りは無駄合を挟む長手数の別初手や、変化・最終手の複数解による棄却で、4分半の生成で0局面という報告の原因だった。
@@ -265,9 +278,9 @@ SFEN重複排除は唯一性検査と独立して行う。採択の結果（`Tsu
 | `UsiSearchRequest::stopAfterMs`（`UsiEngineSession` の stop タイマー） | エンジン無応答ガード。期限を過ぎたら stop を送る | 各 `go mate` に指定した時間 + 5000ms（`kMateStopMarginMs`。シングルショット） |
 | `UsiSearchRequest::replyTimeoutMs`（`UsiEngineSession` の応答待ち） | stop の後の応答待ち。過ぎたら `MateOracle::timedOut` を受けてエンジン固着として生成を中止する | 3000ms（`kStopReplyMs`。シングルショット） |
 | `m_progressTimer` | UI進捗更新 | 500ms（リピート） |
-| `MateQueryLoop` の `m_stepTimer` | 次の問い合わせを引き出す | 0ms（シングルショット） |
+| `AsyncMateQueryDriver` の `m_stepTimer` | 次の問い合わせを引き出す | 0ms（シングルショット） |
 
-探索は `MateQueryLoop` が `MateOracle::ask(position, limitMs)` に頼み、`MateOracle` が `UsiSearchRequest::mate()`（打ち切りの方針を決める1か所）にまとめて `UsiEngineSession::search()` に渡す。
+探索は `AsyncMateQueryDriver` が `MateEngineClientBackend` 経由で `TsumeMateEngineClient`（登録エンジン時は `MateOracle::ask` / `askWithin`、内蔵時は `TsumeLocalSolver::queryMate`）に頼み、`MateOracle` が `UsiSearchRequest::mate()`（打ち切りの方針を決める1か所）にまとめて `UsiEngineSession::search()` に渡す。
 stop を送った後に届いた応答（`UsiCheckmate::stopped`）は `MateAnswer::fromCheckmate()` が Unknown にし、詰み・不詰の結果として扱わない。
 
 エンジンの応答が遅れた場合、停止・応答待ちの時間だけ総予算を超えることがある。
@@ -732,7 +745,7 @@ GUI では `TsumeGeneratorRunner::prepareSplice()` がファイルを読んで�
 - 検査中の `checkmate` は長さがN手かにかかわらず、現在の問い合わせへの詰み応答として扱う。
 - 検査中の `nomate` はその攻手を否定するために使用し、`timeout` は判定不能として使用する。
 - 無応答ガードで送ったstopの後に来る応答（`UsiCheckmate::stopped`）は結果として使わず、検査ではUnknownとして処理する（`MateAnswer::fromCheckmate()`）。
-- 終了時は `MateQueryLoop::cancel()` で問い合わせを止め、調べている候補（`TsumeCertificationPipeline`）を破棄する。旧接続（`MateOracle`）のシグナルは切断する。
+- 終了時は `AsyncMateQueryDriver::cancel()` で問い合わせを止め、調べている候補（`TsumeCertificationPipeline`）を破棄する。接続中のクライアント（`TsumeMateEngineClient`）も停止する。
 
 `tests/tst_tsumeshogi_verification.cpp` はエンジンを使わず、`TsumeCertificationPipeline`・`TsumeVerificationJob`（`TsumeshogiVerifier`）を代用エンジンの答えで直接進め、
 第2・4問の初手、途中手、最終手、長い別解、余詰の位置と向き（途中の余詰までの手順 `cookPath`、残りの手数どおりに詰む手を作意として返すこと）、判定不能、不正PV、駒除去の再検査、停止・時間切れ・遅れた応答で採択しないこと、

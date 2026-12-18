@@ -6,6 +6,7 @@
 #include "kifupresentation.h"
 #include "plaintooltip.h"
 #include "shogiposition.h"
+#include "texttruncate.h"
 
 #include <QColor>
 #include <QLocale>
@@ -15,10 +16,7 @@ constexpr qsizetype kMaxMoveDisplayChars = 64;
 
 QString clipDisplay(const QString &text, qsizetype maxChars)
 {
-    if (text.size() <= maxChars) return text;
-    qsizetype end = maxChars;
-    if (end > 0 && text.at(end - 1).isHighSurrogate()) --end;
-    return text.left(end) + QChar(u'…');
+    return TextTruncate::truncateWithEllipsis(text, maxChars);
 }
 } // namespace
 

@@ -260,12 +260,20 @@ public:
     UsiErrorKind lastErrorKind() const { return m_lastErrorKind; }
 
     // --- オプション設定とエンジンの報告 ---
+    /// ハンドシェイク中に受信した 1 行ぶんの option 報告（受信順・1 回のみ解析）
+    struct ReportedOptionEntry {
+        QString rawLine;
+        std::optional<EngineOption> option;
+        QString parseError;
+    };
+
     void setLaunchOptions(const EngineProfileStore::LaunchOptions& options) { m_launchOptions = options; }
     void setSessionOptions(const QList<QPair<QString, QString>>& options) { m_sessionOptions = options; }
     bool isPonderEnabled() const { return m_launchOptions.ponderEnabled; }
     QString reportedEngineName() const { return m_reportedEngineName; }
     QString reportedEngineAuthor() const { return m_reportedEngineAuthor; }
     QStringList reportedOptionLines() const { return m_reportedOptionLines; }
+    const QList<ReportedOptionEntry>& reportedOptionEntries() const { return m_reportedOptionEntries; }
     std::optional<EngineOption> reportedOption(const QString& name) const;
     static std::optional<QString> formatSetOption(const QString& name, const QString& value);
 
@@ -336,6 +344,7 @@ private:
     QList<QPair<QString, QString>> m_sessionOptions;
     QHash<QString, EngineOption> m_reportedOptions;
     QStringList m_reportedOptionLines;
+    QList<ReportedOptionEntry> m_reportedOptionEntries;
     QString m_reportedEngineName;
     QString m_reportedEngineAuthor;
 };

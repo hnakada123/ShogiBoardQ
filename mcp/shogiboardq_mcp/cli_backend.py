@@ -8,10 +8,12 @@ commands (analyze, analyze-kifu, mate, generate-tsume) stream JSON Lines and are
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Awaitable, Callable
 import os
 import shutil
 import sys
 from pathlib import Path
+from typing import Any
 
 from ._subprocess import NEW_PROCESS_GROUP, force_kill_process, kill_process_group, last_json_dict
 from .errors import ToolError
@@ -152,6 +154,25 @@ async def run_cli(args: list[str], timeout: float = 60.0) -> dict:
                         {"hint": hint} if hint else None)
     return result
 
+
+async def list_registered_engines(
+    *,
+    unrestricted: bool | None = None,
+    runner: Callable[[list[str]], Awaitable[dict[str, Any]]] | None = None,
+) -> list[dict[str, Any]]:
+    """Run ``list-engines`` and omit executable paths unless unrestricted UI mode is active."""
+    if unrestricted is None:
+        from .environment import unrestricted_ui_allowed
+
+        unrestricted = unrestricted_ui_allowed()
+    call = run_cli if runner is None else runner
+    result = await call(["list-engines"])
+    raw_engines = result.get("engines", [])
+    if unrestricted:
+        return list(raw_engines)
+    return [{k: v for k, v in engine.items() if k != "path"} for engine in raw_engines]
+
+
 __all__ = [
     "MAX_CONCURRENT_COMMANDS",
     "MAX_STDERR_BYTES",
@@ -160,6 +181,7 @@ __all__ = [
     "cli_env",
     "find_cli",
     "kill_process_group",
+    "list_registered_engines",
     "require_cli",
     "run_cli",
 ]

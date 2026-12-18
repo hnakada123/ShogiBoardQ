@@ -8,6 +8,7 @@
 
 #include <QAbstractItemView>
 #include <QBoxLayout>
+#include <QColorDialog>
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QDialog>
@@ -239,3 +240,20 @@ bool DialogFontScale::eventFilter(QObject* watched, QEvent* event)
         scheduleLayoutUpdate();
     return QWidget::eventFilter(watched, event);
 }
+
+namespace DialogUtils {
+
+QColorDialog* createFontScaledColorDialog(QWidget* parent, const QString& objectName,
+                                          const Setting<int>& fontSetting, const Setting<QSize>& sizeSetting)
+{
+    auto* picker = new QColorDialog(parent);
+    if (!objectName.isEmpty()) picker->setObjectName(objectName);
+    picker->setOption(QColorDialog::DontUseNativeDialog);
+    picker->setWindowModality(Qt::WindowModal);
+    DialogFontScale::Options options;
+    options.size = sizeSetting;
+    DialogFontScale::install(picker, fontSetting, options);
+    return picker;
+}
+
+} // namespace DialogUtils

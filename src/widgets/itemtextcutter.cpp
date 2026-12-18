@@ -2,6 +2,7 @@
 /// @brief 表の項目の長い文字列を短く切る処理の実装
 
 #include "itemtextcutter.h"
+#include "texttruncate.h"
 
 #include <QFontMetrics>
 #include <QStyleOptionViewItem>
@@ -17,10 +18,7 @@ constexpr qsizetype kMaxLayoutChars = 2048;
 
 QString clipForLayout(const QString& text)
 {
-    if (text.size() <= kMaxLayoutChars) return text;
-    qsizetype end = kMaxLayoutChars;
-    if (end > 0 && text.at(end - 1).isHighSurrogate()) --end;
-    return text.left(end);
+    return TextTruncate::truncate(text, kMaxLayoutChars);
 }
 
 // Qt の項目の描画と同じく、折り返さずに1行に並べる

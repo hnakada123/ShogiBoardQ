@@ -18,14 +18,14 @@
 
 from __future__ import annotations
 
-import json
+from collections import OrderedDict
 import ntpath
 import os
 import shutil
-import stat
 import tempfile
 from pathlib import Path
 
+from .endpoint import _MAX_ENDPOINT_BYTES, default_socket_path, endpoint_file, read_endpoint
 from .environment import environment
 from .errors import ToolError
 
@@ -70,34 +70,32 @@ IMAGE_WRITE = "image_write_suffixes"
 
 
 def _is_unc(raw: str, windows: bool | None = None) -> bool:
-    """Whether a path is a Windows network path (``\\\\server\\share``, ``//server/share``, ``/\\server\\share``, ``\\\\?\\UNC\\...``)."""
-    if not (os.name == "nt" if windows is None else windows):
-        return False
+    """Whether a path is a UNC / network path (``\\\\server\\share``, ``//server/share``, ``/\\server\\share``, ``\\\\?\\UNC\\...``).
+
+    Matches C++ PathPolicy::hasUnsafeSyntax: refused on every platform.
+    """
+    _ = windows
     if len(raw) >= 2 and raw[0] in ("\\", "/") and raw[1] in ("\\", "/"):
         return True
     return ntpath.splitdrive(raw)[0].startswith(("\\\\", "//"))
 
 
+def _has_dotdot_segment(raw: str) -> bool:
+    return any(seg == ".." for seg in raw.replace("\\", "/").split("/"))
+
+
 def _unc_allowed(path: Path, roots: list[Path], windows: bool | None = None) -> bool:
-    """Compare a network path with the allowed directories by its text only: opening it would already connect."""
-    if not _is_unc(str(path), windows):
-        return True
-    text = ntpath.normcase(ntpath.normpath(str(path)))
-    for root in roots:
-        prefix = ntpath.normcase(ntpath.normpath(str(root))).rstrip("\\") + "\\"
-        if text.startswith(prefix):
-            return True
-    return False
+    """UNC network paths are unconditionally refused, matching C++ PathPolicy::hasUnsafeSyntax."""
+    _ = roots
+    return not _is_unc(str(path), windows)
 
 
 def _check_allowed(path: Path) -> Path:
-    if ".." in path.parts:
-        raise ToolError("not_allowed", f"{path} must not contain parent directory traversal ('..').")
+    if ".." in path.parts or _has_dotdot_segment(str(path)):
+        raise ToolError("invalid_argument", f"{path} must not contain parent directory traversal ('..').")
+    if _is_unc(str(path)):
+        raise ToolError("invalid_argument", f"{path} is a network (UNC) path, which is not allowed.")
     roots = allowed_dirs()
-    # Path.resolve() opens the path. On Windows a network path would connect to that server and send the user's
-    # credentials before the checks below run, so it is compared first.
-    if not _unc_allowed(path, roots):
-        raise ToolError("not_allowed", f"{path} is a network path outside the allowed directories.")
     resolved = path.resolve()
     inside = False
     for root in roots:
@@ -165,6 +163,10 @@ def _require_absolute(raw: str, what: str) -> Path:
         raise ToolError("invalid_argument", f"{what} must not be empty")
     if "\x00" in raw:
         raise ToolError("invalid_argument", f"{what} must not contain NUL bytes")
+    if _is_unc(raw):
+        raise ToolError("invalid_argument", f"{what} must not be a network (UNC) path: {raw}")
+    if _has_dotdot_segment(raw):
+        raise ToolError("invalid_argument", f"{what} must not contain parent directory traversal ('..'): {raw}")
     _check_windows_path(raw, what)
     path = Path(raw)
     if not path.is_absolute():
@@ -231,22 +233,33 @@ def resolve_write_path(raw: str, overwrite: bool, what: str = "output_path", suf
     return resolved
 
 
-_images_written: set[Path] = set()
+MAX_IMAGES_WRITTEN = 1024
+_images_written: OrderedDict[Path, None] = OrderedDict()
 
 
 def resolve_image_write_path(raw: str, overwrite: bool, what: str = "output_path") -> Path:
     """Like resolve_write_path for an image. ``overwrite`` is the agent's own argument, so it only replaces what this
     server wrote; the user's photos stay safe unless the operator allows it."""
-    resolved = resolve_write_path(raw, overwrite, what, suffixes=IMAGE_WRITE)
-    if resolved.exists() and resolved not in _images_written \
-            and os.environ.get("SHOGIBOARDQ_ALLOW_IMAGE_OVERWRITE") != "1":
-        raise ToolError("not_allowed", f"{what} already exists and was not written by this server: {raw}. "
-                        "Choose a new file name, or the operator may set SHOGIBOARDQ_ALLOW_IMAGE_OVERWRITE=1.")
+    resolved = resolve_write_path(raw, True, what, suffixes=IMAGE_WRITE)
+    if resolved.exists():
+        if resolved not in _images_written and os.environ.get("SHOGIBOARDQ_ALLOW_IMAGE_OVERWRITE") != "1":
+            raise ToolError("not_allowed", f"{what} already exists and was not written by this server: {raw}. "
+                            "Choose a new file name, or the operator may set SHOGIBOARDQ_ALLOW_IMAGE_OVERWRITE=1.")
+        if not overwrite:
+            raise ToolError(
+                "file_exists",
+                f"{what} already exists: {raw}. Pass overwrite=true to replace it.",
+            )
     return resolved
 
 
 def remember_image_written(path: Path) -> None:
-    _images_written.add(path)
+    if path in _images_written:
+        _images_written.move_to_end(path)
+        return
+    _images_written[path] = None
+    while len(_images_written) > MAX_IMAGES_WRITTEN:
+        _images_written.popitem(last=False)
 
 
 def resolve_output_dir(raw: str | None) -> Path:
@@ -294,45 +307,25 @@ def cleanup_private_output_dir() -> None:
         _private_output_dir = None
 
 
-def endpoint_file() -> Path:
-    """The endpoint file a running ShogiBoardQ writes next to its settings (from shogiboardq-cli environment)."""
-    return Path(environment()["endpoint_file"])
-
-
-_MAX_ENDPOINT_BYTES = 65536
-
-
-def read_endpoint() -> dict | None:
-    try:
-        ep = endpoint_file()
-        if hasattr(os, "O_NOFOLLOW") and hasattr(os, "getuid"):
-            flags = os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_CLOEXEC", 0)
-            fd = os.open(ep, flags)
-            try:
-                st = os.fstat(fd)
-                if not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid() or st.st_size > _MAX_ENDPOINT_BYTES:
-                    return None
-                raw = os.read(fd, _MAX_ENDPOINT_BYTES + 1)
-            finally:
-                os.close(fd)
-            if len(raw) > _MAX_ENDPOINT_BYTES:
-                return None
-            data = json.loads(raw.decode("utf-8"))
-        else:
-            if ep.is_symlink() or not ep.is_file() or ep.stat().st_size > _MAX_ENDPOINT_BYTES:
-                return None
-            with ep.open("r", encoding="utf-8") as fh:
-                raw_text = fh.read(_MAX_ENDPOINT_BYTES + 1)
-            if len(raw_text) > _MAX_ENDPOINT_BYTES:
-                return None
-            data = json.loads(raw_text)
-    except (OSError, ValueError, ToolError):
-        return None
-    return data if isinstance(data, dict) else None
-
-
-def default_socket_path() -> str:
-    env = os.environ.get("SHOGIBOARDQ_AUTOMATION_SOCKET")
-    if env:
-        return env
-    return str(environment()["socket_path"])
+__all__ = [
+    "DEFAULT_ALLOWED_DIR_NAME",
+    "IMAGE_WRITE",
+    "KIFU_READ",
+    "KIFU_SAVE",
+    "KIFU_WRITE",
+    "MAX_IMAGES_WRITTEN",
+    "_MAX_ENDPOINT_BYTES",
+    "allowed_dirs",
+    "allowed_suffixes",
+    "cleanup_private_output_dir",
+    "default_allowed_dir",
+    "default_output_dir",
+    "default_socket_path",
+    "endpoint_file",
+    "read_endpoint",
+    "remember_image_written",
+    "resolve_image_write_path",
+    "resolve_output_dir",
+    "resolve_read_path",
+    "resolve_write_path",
+]

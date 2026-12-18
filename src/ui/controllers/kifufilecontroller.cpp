@@ -6,10 +6,8 @@
 #include "notificationpresenter.h"
 
 #include "kifufilefilter.h"
-#include "appactivitystate.h"
 #include "appcapabilities.h"
 #include "gamesettings.h"
-#include "kifubranchnode.h"
 #include "kifubranchtree.h"
 #include "kifudocument.h"
 #include "kifuexport.h"
@@ -47,8 +45,7 @@ bool KifuFileController::hasUnsavedChanges() const
 bool KifuFileController::canReplaceRecord() const
 {
     // 「開く」を押せる状態と同じ OperationPolicy / AppCapabilities で判定する
-    if (m_deps.operationPolicy) return m_deps.operationPolicy->canReplaceRecord();
-    return m_deps.activity && AppCapabilities::compute(m_deps.activity->activity()).canReplaceRecord;
+    return OperationPolicy::resolveCapabilities(m_deps.operationPolicy, m_deps.activity).canReplaceRecord;
 }
 
 bool KifuFileController::refuseReplacingRecord()

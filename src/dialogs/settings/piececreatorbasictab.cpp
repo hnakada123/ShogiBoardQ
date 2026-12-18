@@ -5,6 +5,7 @@
 
 #include "apptheme.h"
 #include "custompiecepack.h"
+#include "dialoglayout.h"
 #include "piecebundledfont.h"
 #include "sliderspinbox.h"
 
@@ -38,13 +39,6 @@ constexpr WeightChoice kWeightChoices[] = {
     {QFont::Bold, QT_TRANSLATE_NOOP("PieceCreatorDialog", "太字")},
     {QFont::ExtraBold, QT_TRANSLATE_NOOP("PieceCreatorDialog", "極太")},
 };
-
-void configureCompactCombo(QComboBox* combo)
-{
-    combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    combo->setMinimumContentsLength(8);
-    combo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-}
 
 } // namespace
 
@@ -118,12 +112,12 @@ void PieceCreatorBasicTab::buildFontSection(QVBoxLayout* pageLayout)
     fontForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     m_fontCombo = new QFontComboBox(fontGroup);
     m_fontCombo->setObjectName(QStringLiteral("pieceCreatorFontCombo"));
-    configureCompactCombo(m_fontCombo);
+    DialogUtils::configureCompactCombo(m_fontCombo);
     fontForm->addRow(QCoreApplication::translate("PieceCreatorDialog", "書体名"), m_fontCombo);
 
     m_fontWeightCombo = new QComboBox(fontGroup);
     m_fontWeightCombo->setObjectName(QStringLiteral("pieceCreatorFontWeightCombo"));
-    configureCompactCombo(m_fontWeightCombo);
+    DialogUtils::configureCompactCombo(m_fontWeightCombo);
     for (const WeightChoice& choice : kWeightChoices) {
         m_fontWeightCombo->addItem(QCoreApplication::translate("PieceCreatorDialog", choice.label), choice.weight);
     }
@@ -177,7 +171,7 @@ void PieceCreatorBasicTab::buildLetteringSection(QVBoxLayout* pageLayout)
     presetForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     m_letteringPresetCombo = new QComboBox(group);
     m_letteringPresetCombo->setObjectName(QStringLiteral("pieceCreatorLetteringPresetCombo"));
-    configureCompactCombo(m_letteringPresetCombo);
+    DialogUtils::configureCompactCombo(m_letteringPresetCombo);
     for (int i = 0; i < static_cast<int>(PieceSetRecipe::LetteringPreset::Count); ++i) {
         m_letteringPresetCombo->addItem(
             PieceSetRecipe::letteringPresetName(static_cast<PieceSetRecipe::LetteringPreset>(i)), i);

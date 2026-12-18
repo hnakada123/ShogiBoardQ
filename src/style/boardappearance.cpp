@@ -98,12 +98,6 @@ void BoardAppearance::apply(const AppearanceState& state)
     setVisuals(state.visuals);
 }
 
-void BoardAppearance::notifyPieceStyleReloaded()
-{
-    m_pieceStyleCached = false;
-    emit pieceStyleChanged();
-}
-
 void BoardAppearance::onPacksChanged(PiecePackRepository::ChangeKind kind, const QString& styleId)
 {
     switch (kind) {

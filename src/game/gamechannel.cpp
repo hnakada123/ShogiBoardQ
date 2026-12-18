@@ -10,6 +10,7 @@ LocalGameChannel::LocalGameChannel(MatchCoordinator* match)
 {
     Q_ASSERT(m_match);
     connect(m_match, &MatchCoordinator::engineMovePlayed, this, &GameChannel::engineMovePlayed);
+    connect(m_match, &MatchCoordinator::engineStarting, this, &GameChannel::engineStarting);
 }
 
 GameChannel::MoveResult LocalGameChannel::playMove(const UsiMove& move)

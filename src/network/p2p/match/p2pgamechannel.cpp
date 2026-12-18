@@ -59,6 +59,11 @@ void P2pGameChannel::setRecordSink(MatchRecordSink* sink)
     m_coordinator->setRecordSink(sink);
 }
 
+void P2pGameChannel::abandon()
+{
+    if (m_coordinator) m_coordinator->leaveGame();
+}
+
 bool P2pGameChannel::hasHumanPlayer() const
 {
     return !m_coordinator->playsWithEngine();

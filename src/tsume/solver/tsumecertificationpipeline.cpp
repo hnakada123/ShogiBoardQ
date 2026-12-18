@@ -139,12 +139,15 @@ TsumeCertificationPipeline::StepResult TsumeCertificationPipeline::step()
             reject(RejectionReason::Inconclusive);
             return Finished{};
         }
-        const std::optional<MateQuery> query = m_verification->nextQuery();
+        std::optional<MateQuery> query = m_verification->nextQuery();
         if (m_verification->isDone()) {
             finishVerification();
             return isDone() ? StepResult{Finished{}} : step();
         }
-        if (query) return *query;
+        if (query) {
+            query->strictInfinite = m_policy.rules.strictMinLength;
+            return *query;
+        }
         return YieldSlice{};
     }
     case Stage::TrimProbe:

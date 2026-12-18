@@ -10,6 +10,8 @@ std::optional<Failure> InputPath::check(const QString& path)
 {
     if (path.isEmpty() || PathPolicy::hasUnsafeSyntax(path))
         return Failure{ErrorKind::InvalidArgument, QStringLiteral("Input path contains invalid characters or syntax")};
+    if (PathPolicy::hasDotDotSegment(path))
+        return Failure{ErrorKind::InvalidArgument, QStringLiteral("Input path must not contain '..' segments")};
     const QFileInfo info(path);
     if (!info.isAbsolute())
         return Failure{ErrorKind::InvalidArgument, QStringLiteral("Input path must be absolute: %1").arg(path)};

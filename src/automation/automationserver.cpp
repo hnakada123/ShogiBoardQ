@@ -96,6 +96,26 @@ bool AutomationServer::listen(const QString& socketPath, QString* error)
         if (error) *error = QStringLiteral("Socket path must not contain NUL bytes");
         return false;
     }
+#ifdef Q_OS_WIN
+    QStringView syntaxTarget = path;
+    constexpr QStringView kNamedPipePrefix = uR"(\\.\pipe\)";
+    if (syntaxTarget.startsWith(kNamedPipePrefix, Qt::CaseInsensitive)) {
+        syntaxTarget = syntaxTarget.mid(kNamedPipePrefix.size());
+        if (syntaxTarget.isEmpty()) {
+            if (error) *error = QStringLiteral("Socket path contains invalid characters or syntax");
+            return false;
+        }
+    }
+    if (PathPolicy::hasUnsafeSyntax(syntaxTarget)) {
+        if (error) *error = QStringLiteral("Socket path contains invalid characters or syntax");
+        return false;
+    }
+#else
+    if (PathPolicy::hasUnsafeSyntax(path)) {
+        if (error) *error = QStringLiteral("Socket path contains invalid characters or syntax");
+        return false;
+    }
+#endif
     if (PathPolicy::hasDotDotSegment(path)) {
         if (error) *error = QStringLiteral("Socket path must not contain '..' segments");
         return false;

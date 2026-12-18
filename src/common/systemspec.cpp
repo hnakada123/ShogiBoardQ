@@ -5,7 +5,6 @@
 
 #include <QDir>
 #include <QFile>
-#include <QHash>
 #include <QPair>
 #include <QSet>
 #include <QThread>

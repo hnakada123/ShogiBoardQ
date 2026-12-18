@@ -5,10 +5,14 @@
 /// @brief P2P対局の条件確認画面（相手・先後・持ち時間・ルール・記録に残る内容。実装仕様 5.4節・11章）
 
 #include "appdialog.h"
+#include <QByteArray>
 #include <QPointer>
+#include <QString>
 
 class P2pGameCoordinator;
+struct P2pKnownPeer;
 class P2pKnownPeers;
+class QGroupBox;
 class QLabel;
 class QPushButton;
 class QTimer;
@@ -25,8 +29,25 @@ class P2pConfirmDialog : public AppDialog
 {
     Q_OBJECT
 public:
+    /// 条件確認画面の描画用データ（表示テキストと開始ボタンの状態）
+    struct ViewModel {
+        bool valid = false;
+        QString opponentText;
+        QString playerIdText;
+        QString identityText;
+        QString warningText;
+        QString playersText;
+        QString conditionsText;
+        bool canStart = false;
+        QString startButtonText;
+    };
+
     P2pConfirmDialog(const P2pGameCoordinator* game, const P2pKnownPeers* knownPeers, bool hideUnknownNames,
                      QWidget* parent = nullptr);
+
+    /// 交渉状態から表示用データを構築する（翻訳コンテキストは P2pConfirmDialog に統一）
+    static ViewModel buildViewModel(const P2pGameCoordinator* game, const P2pKnownPeers* knownPeers,
+                                    bool hideUnknownNames, bool startArmed);
 
 signals:
     /// 「開始」を押した（受け手である P2pGameUiController が司令塔の confirmStart を呼ぶ）
@@ -48,6 +69,13 @@ private slots:
     void armStart();
 
 private:
+    QGroupBox* buildOpponentBox(QWidget* parent);
+    QGroupBox* buildConditionBox(QWidget* parent);
+    static QString buildIdentityText(const P2pGameCoordinator* game, bool verified, const P2pKnownPeer* known);
+    static QString buildWarningText(const P2pKnownPeers* knownPeers, const QString& displayName,
+                                    const QByteArray& playerKey);
+    static QString buildPlayersText(const P2pGameCoordinator* game);
+    static QString buildConditionsText(const P2pGameCoordinator* game);
     /// 取り消されるまでの残りを出す
     void showRemaining();
     QPointer<const P2pGameCoordinator> m_game;

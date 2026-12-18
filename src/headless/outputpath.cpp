@@ -32,15 +32,9 @@ std::optional<Failure> OutputPath::check(const QString& path, bool overwrite, co
     if (!parentInfo.exists() || !parentInfo.isDir()) {
         return Failure{ErrorKind::NotFound, QStringLiteral("Output directory does not exist: %1").arg(parentPath)};
     }
-#ifdef Q_OS_MACOS
-    // macOS では /tmp・/var 自体が OS 管理のシンボリックリンク（/private/...）
-    const bool isOsRootLink = (parentPath == QLatin1String("/tmp") || parentPath == QLatin1String("/var"));
-#else
-    const bool isOsRootLink = false;
-#endif
-    if (!isOsRootLink && parentInfo.isSymLink()) {
+    if (const auto symLink = PathPolicy::findSymlinkAncestor(parentPath, /*includeSelf=*/true)) {
         return Failure{ErrorKind::InvalidArgument,
-                       QStringLiteral("Output directory must not be a symbolic link: %1").arg(parentPath)};
+                       QStringLiteral("Output directory must not be a symbolic link: %1").arg(*symLink)};
     }
     return std::nullopt;
 }

@@ -70,8 +70,9 @@ class AsyncMateQueryDriver : public QObject
 
 public:
     enum class TimeoutPolicy {
-        ReportUnknown, ///< タイムアウトを Unknown 応答として source へ渡し継続する
-        Abort,         ///< タイムアウトで駆動を中止し timedOut() を発行する
+        ReportUnknown,    ///< タイムアウトを Unknown 応答として source へ渡し継続する
+        Abort,            ///< タイムアウトで駆動を中止し timedOut() を発行する
+        PauseForRecovery, ///< タイムアウトを Unknown 応答として source へ渡した上で一時停止し timedOut() を発行する
     };
 
     explicit AsyncMateQueryDriver(IAsyncMateBackend* backend, QObject* parent = nullptr,
@@ -79,9 +80,14 @@ public:
 
     /// source の駆動を開始する（非所有。finished / unsupported / timedOut / cancel() まで生存させること）
     void run(MateQuerySource* source);
+    /// 次の問い合わせ発行を一時停止する（タイムアウト復旧待機用）
+    void pause();
+    /// 一時停止を解除し、実行中なら次のステップを再開する
+    void resume();
     /// 駆動を停止する
     void cancel();
     bool isRunning() const { return m_source != nullptr; }
+    bool isPaused() const { return m_paused; }
 
 signals:
     void queryStarted(const MateQuery& query);
@@ -103,6 +109,7 @@ private:
     QTimer m_stepTimer;
     QElapsedTimer m_queryTimer;
     bool m_awaiting = false;
+    bool m_paused = false;
 };
 
 #endif // ASYNCMATEBACKEND_H

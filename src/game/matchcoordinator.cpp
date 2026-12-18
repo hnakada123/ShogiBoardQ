@@ -49,6 +49,7 @@ MatchCoordinator::~MatchCoordinator() = default;
 
 void MatchCoordinator::start(const StartOptions& opt)
 {
+    emit engineStarting();
     discardInterruptedGame();
 
     // 開始局面は SFEN で受け取る（対局開始の条件を作る GameStartOptionsBuilder::canonicalizeSfen が整える）
@@ -352,13 +353,13 @@ void MatchCoordinator::endGame(const GameEndInfo& info, Notice notice)
     m_playing = false;
     m_waitingForEngines = false;
 
-    m_driver.finishMatch(LiveMatchDriver::EndingParams::forLocal(
-        info, sideToMove(), /*shouldAutoSave=*/info.cause != Cause::BreakOff,
-        [this, &info]() {
-            for (const Turn side : {Turn::Black, Turn::White}) {
-                if (MatchEngineSeat* seat = engineSeatFor(side)) seat->finishMatch(info, side);
-            }
-        }));
+    if (m_driver.beginFinish(/*markClockGameOver=*/true)) {
+        for (const Turn side : {Turn::Black, Turn::White}) {
+            if (MatchEngineSeat* seat = engineSeatFor(side)) seat->finishMatch(info, side);
+        }
+        m_driver.appendEndingRecord(info, sideToMove(), /*commitClock=*/true, /*requireCanAppend=*/true);
+        m_driver.completeFinish(/*autoSave=*/info.cause != Cause::BreakOff, /*releaseActivity=*/true);
+    }
     emit gameEnded(info);
 
     switch (notice) {

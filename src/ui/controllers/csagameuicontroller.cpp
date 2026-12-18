@@ -60,9 +60,7 @@ bool CsaGameUiController::startGame(CsaGameDialog::Selection selection)
     connect(&waitingDialog, &CsaWaitingDialog::cancelRequested, this, &CsaGameUiController::onWaitingCancelled);
     connect(&waitingDialog, &CsaWaitingDialog::rawCommandRequested, this, &CsaGameUiController::onWaitingRawCommand);
 
-    // 待機ダイアログがシグナルを受け取れるようになってから始める。ログインから START までの通信ログと
-    // エンジンの起動の通信ログを残すため、前の対局のログは接続の前に消す
-    emit gameStarting();
+    // 待機ダイアログがシグナルを受け取れるようになってから始める（前の対局のログは司令塔が接続前に消す）
     c->startGame(selection.start);
     SecureMemory::wipe(selection.start.password);
     // 対局開始またはエラーまで待つ

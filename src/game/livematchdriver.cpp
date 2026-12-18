@@ -56,38 +56,6 @@ LiveMatchDriver::StartParams LiveMatchDriver::StartParams::forMirror(
     return p;
 }
 
-LiveMatchDriver::EndingParams LiveMatchDriver::EndingParams::forLocal(
-    const MatchGameEndInfo& endInfo, Turn mover, bool shouldAutoSave, std::function<void()> beforeAppend)
-{
-    EndingParams p;
-    p.info = endInfo;
-    p.sideToMove = mover;
-    p.autoSave = shouldAutoSave;
-    p.markClockGameOver = true;
-    p.commitClockForEnding = true;
-    p.requireCanAppendForEnding = true;
-    p.releaseActivity = true;
-    p.beforeAppendEnding = std::move(beforeAppend);
-    return p;
-}
-
-LiveMatchDriver::EndingParams LiveMatchDriver::EndingParams::forMirror(
-    const MatchGameEndInfo& endInfo, Turn mover, bool shouldAutoSave, bool shouldReleaseActivity,
-    std::optional<RecordEntry> endingEntry, std::function<void()> beforeFinish)
-{
-    EndingParams p;
-    p.info = endInfo;
-    p.sideToMove = mover;
-    p.autoSave = shouldAutoSave;
-    p.markClockGameOver = false;
-    p.commitClockForEnding = false;
-    p.requireCanAppendForEnding = false;
-    p.releaseActivity = shouldReleaseActivity;
-    p.explicitEndingEntry = std::move(endingEntry);
-    p.beforeFinishRecord = std::move(beforeFinish);
-    return p;
-}
-
 LiveMatchDriver::LiveMatchDriver(const Deps& deps)
     : m_gameBoard(deps.gameBoard)
     , m_clock(deps.clock)
@@ -269,39 +237,42 @@ void LiveMatchDriver::notifyPiecePlaced(Turn mover, int ply) const
     if (m_gameBoard) m_gameBoard->notifyPiecePlaced(mover, ply);
 }
 
-bool LiveMatchDriver::finishMatch(const EndingParams& params)
+bool LiveMatchDriver::beginFinish(bool markClockGameOver)
 {
     if (m_recordFinished) return false;
     m_recordFinished = true;
-
     if (m_clock) {
-        if (params.markClockGameOver) m_clock->markGameOver();
+        if (markClockGameOver) m_clock->markGameOver();
         m_clock->stopClock();
     }
-
-    if (params.beforeAppendEnding) params.beforeAppendEnding();
-
-    if (params.explicitEndingEntry) {
-        if (m_sink) m_sink->appendRecord(*params.explicitEndingEntry);
-    } else {
-        const RecordEntry::Ending ending = MatchEnding::endingOf(params.info, params.sideToMove);
-        RecordEntry entry;
-        if (params.commitClockForEnding && m_clock) {
-            m_clock->commitMove(ending.side);
-            entry = RecordEntry::ending(ending.terminal, ending.side, m_clock->recordTime(ending.side));
-        } else {
-            entry = RecordEntry::ending(ending.terminal, ending.side);
-        }
-        if (m_sink && (!params.requireCanAppendForEnding || m_sink->canAppendRecord())) {
-            m_sink->appendRecord(entry);
-        }
-    }
-
-    if (params.beforeFinishRecord) params.beforeFinishRecord();
-
-    if (m_sink) m_sink->finishRecord(params.autoSave);
-    if (params.releaseActivity) m_activityLease.reset();
     return true;
+}
+
+void LiveMatchDriver::appendEndingRecord(const RecordEntry& explicitEntry)
+{
+    if (m_sink) m_sink->appendRecord(explicitEntry);
+}
+
+void LiveMatchDriver::appendEndingRecord(const MatchGameEndInfo& info, Turn sideToMove,
+                                         bool commitClock, bool requireCanAppend)
+{
+    const RecordEntry::Ending ending = MatchEnding::endingOf(info, sideToMove);
+    RecordEntry entry;
+    if (commitClock && m_clock) {
+        m_clock->commitMove(ending.side);
+        entry = RecordEntry::ending(ending.terminal, ending.side, m_clock->recordTime(ending.side));
+    } else {
+        entry = RecordEntry::ending(ending.terminal, ending.side);
+    }
+    if (m_sink && (!requireCanAppend || m_sink->canAppendRecord())) {
+        m_sink->appendRecord(entry);
+    }
+}
+
+void LiveMatchDriver::completeFinish(bool autoSave, bool releaseActivity)
+{
+    if (m_sink) m_sink->finishRecord(autoSave);
+    if (releaseActivity) m_activityLease.reset();
 }
 
 bool LiveMatchDriver::undoPlies(int count)
@@ -319,6 +290,7 @@ bool LiveMatchDriver::undoPlies(int count)
         if (m_clock) m_clock->undoPlies(count);
         if (m_sink) m_sink->undoRecords(count);
     }
+    if (m_clock) m_clock->notifyTimeUpdated();
     return true;
 }
 

@@ -30,6 +30,7 @@ from mcp.shared.exceptions import MCPError
 from mcp_types.version import MODERN_PROTOCOL_VERSIONS
 from pydantic import ConfigDict, Field
 
+from . import formatting as fmt
 from .jobs import JobManager
 from .pagination import paginate
 
@@ -306,7 +307,8 @@ class TaskManager:
                 if isinstance(final_outcome, types.CallToolResult):
                     rec.result = final_outcome.model_dump(by_alias=True, mode="json", exclude_none=True)
                     if job.state == "failed" or final_outcome.is_error:
-                        rec.error_message = job.error or "Task failed"
+                        err_code = job.error_code or "job_failed"
+                        rec.error_message = fmt.sanitize_error_message(err_code, job.error or "Task failed")
                         self._finish_record(rec, "failed", rec.error_message)
                     else:
                         self._finish_record(rec, "completed", f"Completed {params.name} (job {job_id})")

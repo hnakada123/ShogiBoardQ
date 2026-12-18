@@ -28,9 +28,20 @@ KifuConversionService::Result KifuConversionService::convert(const Request& requ
         loaded = request.inputFormat ? KifuLoadParser::parseContent(request.text, *request.inputFormat)
                                      : KifuLoadParser::parseText(request.text);
     } else {
-        // 自動化 API の kifu.load と同じ検査（絶対パス・存在・通常のファイル）
+        // 自動化 API の kifu.load と同じ検査（絶対パス・存在・通常のファイル・読込可能な棋譜拡張子）
         if (const std::optional<Failure> problem = InputPath::check(request.inputPath)) {
             result.failure = *problem;
+            return result;
+        }
+        if (!KifuFormats::isReadableFile(request.inputPath)) {
+            result.failure = {ErrorKind::InvalidArgument,
+                              QStringLiteral("Not a readable record file name: %1").arg(request.inputPath)};
+            return result;
+        }
+        if (request.inputPath.endsWith(QLatin1String(".json"), Qt::CaseInsensitive)
+            && request.inputFormat && *request.inputFormat != KifuFormat::Jkf) {
+            result.failure = {ErrorKind::InvalidArgument,
+                              QStringLiteral("JSON files can only be read as JKF: %1").arg(request.inputPath)};
             return result;
         }
         loaded = KifuLoadParser::parseFile(request.inputPath, request.inputFormat);

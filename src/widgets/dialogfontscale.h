@@ -3,6 +3,7 @@
 
 #include <QPointer>
 #include <QSize>
+#include <QString>
 #include <QWidget>
 
 #include <functional>
@@ -10,10 +11,12 @@
 
 #include "dialoglayout.h"
 #include "setting.h"
+#include "settingscommon.h"
 
 class FontSizeControl;
 class FontSizeHelper;
 class QAbstractButton;
+class QColorDialog;
 class QDialog;
 class QLabel;
 class QLayout;
@@ -92,5 +95,13 @@ private:
     QList<CustomSizeEntry> m_customSizes; ///< 元の文字サイズを基準から変えていた子部品だけの差分記録
     DialogUtils::DialogSizeGuard m_sizeGuard;
 };
+
+namespace DialogUtils {
+
+/// フォントサイズ操作（A-/A+）とサイズ永続化を備えた非ネイティブ・ウィンドウモーダルの色選択ダイアログを生成する。
+QColorDialog* createFontScaledColorDialog(QWidget* parent, const QString& objectName,
+                                          const Setting<int>& fontSetting, const Setting<QSize>& sizeSetting);
+
+} // namespace DialogUtils
 
 #endif // DIALOGFONTSCALE_H

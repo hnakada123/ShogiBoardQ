@@ -5,10 +5,18 @@
 /// @brief peeripc.cpp と生成ファイル peeripc_generated.cpp の間で共有する内部パーサ部品
 
 #include "p2pframes.h"
-#include "peeripc.h"
+#include "p2pschema_generated.h"
+
+#include <QByteArray>
+#include <QJsonObject>
+#include <QJsonValue>
+#include <QList>
+#include <QString>
+#include <QStringList>
 
 #include <cstddef>
 #include <initializer_list>
+#include <optional>
 
 namespace PeerIpc::Detail {
 

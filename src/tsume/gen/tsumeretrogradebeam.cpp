@@ -4,6 +4,7 @@
 #include "tsumeretrogradebeam.h"
 
 #include "tsumegeneratorlimits.h"
+#include "tsumelineio.h"
 #include "tsumepositionedits.h"
 #include "tsumepositionops.h"
 #include "tsumeretrogradeops.h"
@@ -113,36 +114,46 @@ void TsumeRetrogradeBeam::addDonorLine(const TsumeProblemLine& line)
     m_exonIndex.addDonorLine(line, 2, maxPrefix);
 }
 
-void TsumeRetrogradeBeam::addSeedLine(const QString& raw)
+void TsumeRetrogradeBeam::addSeedLine(const QString& raw, bool exonsOnly)
 {
-    const QString trimmed = raw.trimmed();
-    if (trimmed.isEmpty() || trimmed.startsWith(QLatin1Char('#'))) return;
-    const qsizetype movesIdx = trimmed.indexOf(QLatin1String(" moves "));
-    if (movesIdx >= 0) {
-        const QString sfenPart = trimmed.left(movesIdx).trimmed();
-        const QStringList pv = trimmed.mid(movesIdx + 7).split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    const auto parsed = TsumeLineIo::parseSfenMovesLine(raw);
+    if (!parsed) return;
+
+    if (exonsOnly) {
+        if (!parsed->hasMoves || parsed->pv.size() < 5 || parsed->pv.size() % 2 == 0) return;
         const QString normalized = TsumeRetrogradeOps::normalizeProblemSfen(
-            sfenPart, m_config.limits.addRemainingToDefenderHand);
+            parsed->sfen, m_config.limits.addRemainingToDefenderHand);
+        if (normalized.isEmpty()) return;
+        if (const auto donor = TsumeProblemLine::fromSfenAndPv(normalized, parsed->pv)) {
+            addDonorLine(*donor);
+        }
+        return;
+    }
+
+    if (parsed->hasMoves) {
+        const QString normalized = TsumeRetrogradeOps::normalizeProblemSfen(
+            parsed->sfen, m_config.limits.addRemainingToDefenderHand);
         if (!normalized.isEmpty()) {
-            const auto problemLine = TsumeProblemLine::fromSfenAndPv(normalized, pv);
+            const auto problemLine = TsumeProblemLine::fromSfenAndPv(normalized, parsed->pv);
             // PV付きシード自身も De Bruijn エクソン辞書へ登録する（種同士のスプライス接合を可能にする）
-            if (problemLine && pv.size() >= 5 && pv.size() % 2 == 1) {
+            if (problemLine && parsed->pv.size() >= 5 && parsed->pv.size() % 2 == 1) {
                 addDonorLine(*problemLine);
             }
             // 目標手数より長い手順はビームに入れないので、指して調べない
-            if (problemLine && !pv.isEmpty() && pv.size() <= m_config.targetMoves) {
-                const auto metrics = TsumeLineMetrics::analyzeLine(problemLine->startPosition, pv);
+            if (problemLine && !parsed->pv.isEmpty() && parsed->pv.size() <= m_config.targetMoves) {
+                const auto metrics = TsumeLineMetrics::analyzeLine(problemLine->startPosition, parsed->pv);
                 if (metrics) {
                     markVisited(normalized);
-                    addToFrontier(makeNode(normalized, pv, *metrics, true));
+                    addToFrontier(makeNode(normalized, parsed->pv, *metrics, true));
                     if (metrics->plies > m_stats.maxPliesReached) m_stats.maxPliesReached = metrics->plies;
                     return;
                 }
             }
         }
     }
-    if (TsumeRetrogradeOps::isMateEnding(trimmed)) {
-        const auto reversed = TsumeRetrogradeOps::reverseFromMateEnding(trimmed, m_config.limits, 8, m_rng);
+
+    if (!parsed->hasMoves && TsumeRetrogradeOps::isMateEnding(parsed->sfen)) {
+        const auto reversed = TsumeRetrogradeOps::reverseFromMateEnding(parsed->sfen, m_config.limits, 8, m_rng);
         ++m_rngDraws;
         for (const auto& cand : reversed) {
             if (markVisited(cand.sfen)) {
@@ -151,9 +162,8 @@ void TsumeRetrogradeBeam::addSeedLine(const QString& raw)
             }
         }
     } else {
-        const QString sfenOnly = movesIdx >= 0 ? trimmed.left(movesIdx).trimmed() : trimmed;
         const QString normalized = TsumeRetrogradeOps::normalizeProblemSfen(
-            sfenOnly, m_config.limits.addRemainingToDefenderHand);
+            parsed->sfen, m_config.limits.addRemainingToDefenderHand);
         if (!normalized.isEmpty() && markVisited(normalized)) {
             m_evalQueue.push_back({normalized, QStringLiteral("seed"), 1, false});
             ++m_stats.generatedCandidates;

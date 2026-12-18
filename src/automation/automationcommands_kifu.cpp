@@ -28,9 +28,9 @@ namespace {
 
 AppCapabilities capabilitiesOf(const AutomationContext& context)
 {
-    if (context.operationPolicy) return context.operationPolicy->capabilities();
-    return AppCapabilities::compute(context.activity ? context.activity->activity()
-                                                     : AppActivityState::Activity::Idle);
+    return OperationPolicy::resolveCapabilities(
+        context.operationPolicy, context.activity,
+        AppCapabilities::compute(AppActivityState::Activity::Idle));
 }
 
 int totalPlies(const AutomationContext& context)
@@ -133,12 +133,13 @@ QJsonObject handleKifuSave(const AutomationContext& context, const QJsonObject& 
                                   ? QStringLiteral("Use a .kifu or .ki2u path to save as UTF-8")
                                   : QString());
     }
+    const KifuFormat saveFormat = KifuSaveFile::saveFormatForPath(path);
     QJsonObject result;
     result[QStringLiteral("path")] = path;
-    result[QStringLiteral("format")] = info.suffix().toLower();
+    result[QStringLiteral("format")] = KifuFormats::name(saveFormat);
     result[QStringLiteral("lost")] =
         (context.document && context.document->tree())
-            ? RecordJson::lost(KifuExport::lossIn(*context.document->tree(), KifuSaveFile::saveFormatForPath(path)))
+            ? RecordJson::lost(KifuExport::lossIn(*context.document->tree(), saveFormat))
             : QJsonArray();
     return result;
 }
@@ -188,9 +189,8 @@ QJsonObject handleKifuGet(const AutomationContext& context, const QJsonObject& p
     if (!context.document) {
         throw AutomationError(ErrorKind::InternalError, QStringLiteral("Kifu document is unavailable"));
     }
-    const QStringList lines = context.kifuFileController
-        ? context.kifuFileController->exportLines(kifuFormat)
-        : KifuExport::lines(*context.document, kifuFormat);
+    // 読み取り専用コマンドのため KifuFileController::exportLines()（pendingEditors->commitAll()）は通さない
+    const QStringList lines = KifuExport::lines(*context.document, kifuFormat);
     result[QStringLiteral("text")] = lines.join(QLatin1Char('\n')) + (lines.isEmpty() ? QString() : QStringLiteral("\n"));
     result[QStringLiteral("truncated")] = false;
     return result;

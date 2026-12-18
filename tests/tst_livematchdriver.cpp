@@ -192,15 +192,17 @@ private slots:
             }
         });
 
-        LiveMatchDriver::EndingParams ending;
-        ending.info = {MatchCause::Resignation, Turn::Black};
-        ending.sideToMove = Turn::Black;
-        ending.autoSave = true;
-        ending.releaseActivity = true;
-        ending.beforeAppendEnding = [&events]() { events.append(QStringLiteral("beforeAppend")); };
-        ending.beforeFinishRecord = [&events]() { events.append(QStringLiteral("beforeFinish")); };
+        const MatchGameEndInfo info{MatchCause::Resignation, Turn::Black};
+        const auto runFinish = [&]() {
+            if (!driver.beginFinish()) return false;
+            events.append(QStringLiteral("beforeAppend"));
+            driver.appendEndingRecord(info, Turn::Black, /*commitClock=*/false, /*requireCanAppend=*/false);
+            events.append(QStringLiteral("beforeFinish"));
+            driver.completeFinish(/*autoSave=*/true, /*releaseActivity=*/true);
+            return true;
+        };
 
-        QVERIFY(driver.finishMatch(ending));
+        QVERIFY(runFinish());
         QCOMPARE(events, QStringList({
             QStringLiteral("beforeAppend"),
             QStringLiteral("appendRecord"),
@@ -213,9 +215,37 @@ private slots:
 
         // 2回目は冪等に無視される
         events.clear();
-        QVERIFY(!driver.finishMatch(ending));
+        QVERIFY(!runFinish());
         QVERIFY(events.isEmpty());
         QCOMPARE(sink.finishCalls, 1);
+    }
+
+    void finishSteps_supportExplicitEndingEntryAndClockGameOver()
+    {
+        GameBoard board;
+        ShogiClock clock;
+        AppActivityState activity;
+        RecordingSink sink;
+        LiveMatchDriver driver({&board, &clock, &activity, this});
+        driver.setRecordSink(&sink);
+
+        LiveMatchDriver::StartParams start;
+        start.activity = AppActivityState::Activity::DuringCsaGame;
+        start.initialRecord.startSfen = SfenUtils::hirateSfen();
+        driver.beginMatch(start);
+
+        QVERIFY(driver.beginFinish(/*markClockGameOver=*/true));
+        QVERIFY(clock.isGameOver());
+        const RecordEntry explicitEntry = RecordEntry::ending(TerminalType::Resign, Turn::White);
+        driver.appendEndingRecord(explicitEntry);
+        driver.completeFinish(/*autoSave=*/false, /*releaseActivity=*/false);
+
+        QCOMPARE(sink.records.size(), 1);
+        QCOMPARE(sink.records.first().terminal, TerminalType::Resign);
+        QCOMPARE(sink.records.first().mover, Turn::White);
+        QVERIFY(!sink.finishedAutoSave);
+        QCOMPARE(sink.finishCalls, 1);
+        QCOMPARE(activity.activity(), AppActivityState::Activity::DuringCsaGame);
     }
 
     void undoPlies_restoresBoardRecordClockAndSinkAtomically()
@@ -238,7 +268,11 @@ private slots:
         QCOMPARE(driver.currentPly(), 2);
         QCOMPARE(sink.records.size(), 2);
 
+        QSignalSpy timeUpdated(&clock, &ShogiClock::timeUpdated);
         QVERIFY(driver.undoPlies(2));
+        QCOMPARE(timeUpdated.count(), 1);
+        QVERIFY(!driver.undoPlies(1));
+        QCOMPARE(timeUpdated.count(), 1);
         QCOMPARE(driver.currentPly(), 0);
         QCOMPARE(sink.records.size(), 0);
         QCOMPARE(sink.undoneCount, 2);

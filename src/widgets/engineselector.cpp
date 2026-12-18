@@ -8,7 +8,6 @@
 #include <QAbstractButton>
 #include <QComboBox>
 #include <QLabel>
-#include <QMessageBox>
 #include <QSignalBlocker>
 
 EngineSelector::EngineSelector(const Widgets& widgets, const Options& options, QObject* parent)

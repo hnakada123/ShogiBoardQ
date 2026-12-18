@@ -69,12 +69,29 @@ void AsyncMateQueryDriver::run(MateQuerySource* source)
     if (m_source || m_awaiting) cancel();
     m_source = source;
     m_awaiting = false;
+    m_paused = false;
     m_stepTimer.start(0);
+}
+
+void AsyncMateQueryDriver::pause()
+{
+    m_paused = true;
+    m_stepTimer.stop();
+}
+
+void AsyncMateQueryDriver::resume()
+{
+    if (!m_paused) return;
+    m_paused = false;
+    if (m_source && !m_awaiting && !m_stepTimer.isActive()) {
+        m_stepTimer.start(0);
+    }
 }
 
 void AsyncMateQueryDriver::cancel()
 {
     m_source = nullptr;
+    m_paused = false;
     m_stepTimer.stop();
     if (m_awaiting) {
         m_awaiting = false;
@@ -84,10 +101,11 @@ void AsyncMateQueryDriver::cancel()
 
 void AsyncMateQueryDriver::step()
 {
-    if (!m_source || m_awaiting) return;
+    if (!m_source || m_awaiting || m_paused) return;
     const std::optional<MateQuery> query = m_source->nextQuery();
     if (m_source->isDone()) {
         m_source = nullptr;
+        m_paused = false;
         emit finished();
         return;
     }
@@ -110,12 +128,15 @@ void AsyncMateQueryDriver::onAnswered(const MateAnswer& answer, qint64 elapsedMs
     m_awaiting = false;
     if (answer.kind == MateAnswer::Kind::Unsupported) {
         m_source = nullptr;
+        m_paused = false;
         emit unsupported();
         return;
     }
     const qint64 elapsed = elapsedMs > 0 ? elapsedMs : m_queryTimer.elapsed();
     m_source->submit(answer, elapsed);
-    m_stepTimer.start(0);
+    if (m_source && !m_paused) {
+        m_stepTimer.start(0);
+    }
 }
 
 void AsyncMateQueryDriver::onUnsupported()
@@ -123,6 +144,7 @@ void AsyncMateQueryDriver::onUnsupported()
     if (!m_source && !m_awaiting) return;
     m_source = nullptr;
     m_awaiting = false;
+    m_paused = false;
     m_stepTimer.stop();
     emit unsupported();
 }
@@ -133,12 +155,27 @@ void AsyncMateQueryDriver::onTimedOut()
     m_awaiting = false;
     if (m_timeoutPolicy == TimeoutPolicy::Abort) {
         m_source = nullptr;
+        m_paused = false;
         m_stepTimer.stop();
         emit timedOut();
         return;
     }
+    if (m_timeoutPolicy == TimeoutPolicy::PauseForRecovery) {
+        m_paused = true;
+        m_stepTimer.stop();
+        m_source->submit(MateAnswer{MateAnswer::Kind::Unknown, {}}, m_queryTimer.elapsed());
+        if (m_source && m_source->isDone()) {
+            m_source = nullptr;
+            m_paused = false;
+            emit finished();
+        }
+        emit timedOut();
+        return;
+    }
     m_source->submit(MateAnswer{MateAnswer::Kind::Unknown, {}}, m_queryTimer.elapsed());
-    m_stepTimer.start(0);
+    if (m_source && !m_paused) {
+        m_stepTimer.start(0);
+    }
 }
 
 void AsyncMateQueryDriver::onError(const QString& /*message*/)
@@ -146,5 +183,6 @@ void AsyncMateQueryDriver::onError(const QString& /*message*/)
     if (!m_source && !m_awaiting) return;
     m_source = nullptr;
     m_awaiting = false;
+    m_paused = false;
     m_stepTimer.stop();
 }

@@ -162,9 +162,9 @@ bool TsumeSpliceRunner::handleVerifiedOutcome(const QString& sfen, const QString
     rec.removedPieces = removedPieces;
     rec.verifyQueries = verifyQueries;
     if (parsedLine) {
-        if (const auto metrics = TsumeLineMetrics::analyzeLine(parsedLine->startPosition, pv)) {
-            rec.mdlBits = std::round(metrics->positionMdlBits * 10.0) / 10.0;
-            rec.logicalDepth = std::round(metrics->logicalDepthIndex * 100.0) / 100.0;
+        if (const auto complexity = TsumeLineMetrics::analyzeComplexity(parsedLine->startPosition, pv)) {
+            rec.mdlBits = std::round(complexity->positionMdlBits * 10.0) / 10.0;
+            rec.logicalDepth = std::round(complexity->logicalDepthIndex * 100.0) / 100.0;
         }
     }
     rec.elapsedMs = m_timer.elapsed();

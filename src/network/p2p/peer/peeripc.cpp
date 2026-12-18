@@ -2,6 +2,7 @@
 /// @brief 通信プロセスとの IPC フレーミング・外枠検証・基本フィールドパーサの実装
 /// （メソッド表・要求ビルダー・応答/通知デコーダは peeripc_generated.cpp へ自動生成）
 
+#include "peeripc.h"
 #include "peeripc_detail.h"
 
 #include <QJsonArray>

@@ -4,294 +4,29 @@
 #include "piecesetgenerator.h"
 
 #include "boundedfile.h"
-#include "piecebundledfont.h"
 #include "piececatalogmeta.h"
-#include "piecegraingenerator.h"
+#include "piecefontresolver.h"
 #include "pieceimageface.h"
 #include "pieceimagesource.h"
 #include "piecelettering.h"
 #include "piecepackrepository.h"
 #include "piecestandardshape.h"
-#include "piecesurfacepainter.h"
+#include "piecesvgserializer.h"
 #include "safepackstorage.h"
 
 #include <QBuffer>
-#include <QDateTime>
 #include <QDir>
-#include <QFile>
 #include <QFileInfo>
-#include <QFont>
 #include <QImageReader>
-#include <QMutex>
-#include <QMutexLocker>
-#include <QPainter>
-#include <QPainterPath>
-#include <QPen>
 #include <QPixmap>
-#include <QRawFont>
 #include <QTemporaryDir>
-#include <QTextStream>
+#include <QTransform>
 
-#include <cmath>
+#include <cstddef>
 
 namespace {
 
 using StandardShape = PieceStandardShape;
-
-QRawFont resolveRawFont(const PieceSetRecipe& recipe, QString* errorOut)
-{
-    if (recipe.fontSource == PieceSetRecipe::FontSource::Bundled) {
-        QRawFont raw = PieceBundledFont::rawFont();
-        if (!raw.isValid() && errorOut) {
-            *errorOut = PieceSetGenerator::tr("同梱の楷書体（%1）を読み込めませんでした。")
-                            .arg(PieceBundledFont::displayName());
-        }
-        return raw;
-    }
-    if (recipe.fontSource == PieceSetRecipe::FontSource::File) {
-        const QString path = recipe.fontFilePath.trimmed();
-        if (path.isEmpty()) {
-            if (errorOut) *errorOut = PieceSetGenerator::tr("フォントファイルを指定してください。");
-            return {};
-        }
-        const QString suffix = QFileInfo(path).suffix().toLower();
-        if (suffix != QLatin1String("ttf") && suffix != QLatin1String("otf") && suffix != QLatin1String("ttc")) {
-            if (errorOut) {
-                *errorOut = PieceSetGenerator::tr("対応しているフォント形式は .ttf / .otf / .ttc です。");
-            }
-            return {};
-        }
-        if (!SafePackStorage::isRegularFileNoSymlink(path)) {
-            if (errorOut) {
-                *errorOut = PieceSetGenerator::tr("フォントファイルを読み込めません（存在しないかシンボリックリンクです）。");
-            }
-            return {};
-        }
-        QByteArray fontBytes;
-        const BoundedFile::Result readRes = BoundedFile::read(path, PieceSetGenerator::kMaxFontFileBytes, fontBytes);
-        if (readRes == BoundedFile::Result::TooLarge) {
-            if (errorOut) {
-                *errorOut = PieceSetGenerator::tr("フォントファイルのサイズが上限（32 MB）を超えています。");
-            }
-            return {};
-        }
-        if (readRes != BoundedFile::Result::Ok || fontBytes.isEmpty()) {
-            if (errorOut) *errorOut = PieceSetGenerator::tr("フォントファイルを読み込めませんでした。");
-            return {};
-        }
-        const QRawFont raw(fontBytes, 1000.0, QFont::PreferNoHinting);
-        if (!raw.isValid()) {
-            if (errorOut) *errorOut = PieceSetGenerator::tr("有効なフォントファイルではありません。");
-            return {};
-        }
-        return raw;
-    }
-
-    QFont font;
-    if (!recipe.fontFamily.trimmed().isEmpty()) {
-        font.setFamily(recipe.fontFamily.trimmed());
-    } else {
-        font.setFamily(PieceSetRecipe::defaultFontFamily());
-    }
-    font.setWeight(static_cast<QFont::Weight>(qBound(100, recipe.fontWeight, 900)));
-    font.setPixelSize(1000);
-    const QRawFont raw = QRawFont::fromFont(font);
-    if (!raw.isValid()) {
-        if (errorOut) *errorOut = PieceSetGenerator::tr("指定された書体を読み込めませんでした。");
-        return {};
-    }
-    return raw;
-}
-
-struct FontCacheKey {
-    PieceSetRecipe::FontSource source = PieceSetRecipe::FontSource::System;
-    QString family;
-    int weight = 0;
-    QString filePath;
-    qint64 fileSize = -1;
-    qint64 fileMtimeMs = -1;
-
-    bool operator==(const FontCacheKey& other) const
-    {
-        return source == other.source && family == other.family && weight == other.weight
-            && filePath == other.filePath && fileSize == other.fileSize && fileMtimeMs == other.fileMtimeMs;
-    }
-};
-
-FontCacheKey fontCacheKeyFor(const PieceSetRecipe& recipe)
-{
-    FontCacheKey key;
-    key.source = recipe.fontSource;
-    if (recipe.fontSource == PieceSetRecipe::FontSource::File) {
-        key.filePath = recipe.fontFilePath.trimmed();
-        const QFileInfo fi(key.filePath);
-        if (fi.exists() && !fi.isSymLink() && fi.isFile()) {
-            key.fileSize = fi.size();
-            key.fileMtimeMs = fi.lastModified().toMSecsSinceEpoch();
-        }
-    } else if (recipe.fontSource == PieceSetRecipe::FontSource::System) {
-        key.family = recipe.fontFamily.trimmed().isEmpty()
-            ? PieceSetRecipe::defaultFontFamily()
-            : recipe.fontFamily.trimmed();
-        key.weight = qBound(100, recipe.fontWeight, 900);
-    }
-    return key;
-}
-
-/// 同一書体に対する QRawFont 読込と PieceLettering（基準14字計測）を連続呼び出し間で再利用する
-std::optional<PieceLettering> resolveLetteringCached(const PieceSetRecipe& recipe, QString* errorOut)
-{
-    static QMutex cacheMutex;
-    static bool hasCache = false;
-    static FontCacheKey cachedKey;
-    static std::optional<PieceLettering> cachedLettering;
-
-    const FontCacheKey key = fontCacheKeyFor(recipe);
-    {
-        QMutexLocker lock(&cacheMutex);
-        if (hasCache && cachedKey == key && cachedLettering) {
-            return *cachedLettering;
-        }
-    }
-
-    const QRawFont rawFont = resolveRawFont(recipe, errorOut);
-    if (!rawFont.isValid()) return std::nullopt;
-    PieceLettering lettering(rawFont);
-    {
-        QMutexLocker lock(&cacheMutex);
-        cachedKey = key;
-        cachedLettering = lettering;
-        hasCache = true;
-    }
-    return lettering;
-}
-
-/// 肉付けの線（文字と同じ色で輪郭をなぞる。幅 0 なら線なし）
-QPen thickeningPen(const QColor& ink, qreal width)
-{
-    if (width <= 0.0) return Qt::NoPen;
-    return QPen(ink, width, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
-}
-
-QString painterPathToSvgData(const QPainterPath& path)
-{
-    QString data;
-    QTextStream out(&data);
-    out.setRealNumberNotation(QTextStream::FixedNotation);
-    out.setRealNumberPrecision(3);
-    for (int i = 0; i < path.elementCount(); ++i) {
-        const QPainterPath::Element e = path.elementAt(i);
-        if (e.isMoveTo()) {
-            out << "M" << e.x << " " << e.y;
-        } else if (e.isLineTo()) {
-            out << "L" << e.x << " " << e.y;
-        } else if (e.type == QPainterPath::CurveToElement && i + 2 < path.elementCount()) {
-            const QPainterPath::Element c = path.elementAt(++i);
-            const QPainterPath::Element end = path.elementAt(++i);
-            out << "C" << e.x << " " << e.y << " " << c.x << " " << c.y << " " << end.x << " " << end.y;
-        }
-    }
-    out.flush();
-    return data;
-}
-
-QIcon renderSinglePreview(const PieceSetRecipe& recipe, const StandardShape& shape,
-                          const QPainterPath& glyphPath, int pieceIndex, bool gote, int pixelSize)
-{
-    QPixmap pixmap(pixelSize, pixelSize);
-    pixmap.fill(Qt::transparent);
-
-    QPainter painter(&pixmap);
-    painter.setRenderHint(QPainter::Antialiasing, true);
-    PieceSurfacePainter::begin(painter, shape, pixelSize);
-    PieceSurfacePainter::paint(painter, recipe, shape, pieceIndex, gote);
-
-    if (!glyphPath.isEmpty()) {
-        const QColor ink = PieceSetRecipe::isPromotedPiece(pieceIndex) ? recipe.promotedColor : recipe.inkColor;
-        painter.setPen(thickeningPen(ink, PieceLettering::thickeningWidth(recipe)));
-        painter.setBrush(ink);
-        painter.drawPath(glyphPath);
-    }
-    painter.end();
-    return QIcon(pixmap);
-}
-
-QByteArray serializeSvgPiece(const PieceSetRecipe& recipe, const StandardShape& shape,
-                             const QPainterPath& glyphPath, int pieceIndex, bool gote)
-{
-    const QString pieceId = PieceSetRecipe::pieceId(pieceIndex);
-    const QString label = recipe.labels[static_cast<std::size_t>(pieceIndex)].trimmed();
-    const QString titleText = ((gote ? QStringLiteral("後手 ") : QStringLiteral("先手 ")) + label).toHtmlEscaped();
-
-    const QString seedKey = (gote ? QStringLiteral("Gote_") : QStringLiteral("Sente_"))
-        + pieceId + QStringLiteral("45.svg");
-    const auto strokes =
-        PieceGrainGenerator::buildStrokes(seedKey, recipe.grainPattern, recipe.grainColor, recipe.grainDensity);
-    const auto clippedGrain = PieceGrainGenerator::clipToPolygon(strokes, shape.polygon);
-
-    const qreal edgeW = qBound(PieceSetRecipe::kMinEdgeWidth, recipe.edgeWidth, PieceSetRecipe::kMaxEdgeWidth);
-    const QColor ink = PieceSetRecipe::isPromotedPiece(pieceIndex) ? recipe.promotedColor : recipe.inkColor;
-
-    QByteArray data;
-    QTextStream out(&data);
-    out.setRealNumberNotation(QTextStream::FixedNotation);
-    out << "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
-        << "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"45\" height=\"45\" viewBox=\"0 0 45 45\">\n"
-        << "  <title>" << titleText << "</title>\n";
-
-    if (recipe.useGradient) {
-        // 後手は 180° 回転変換が入るため y1="100%" y2="0%" とし、画面上で上→下の光源方向を先手と統一する
-        out << "  <defs>\n"
-            << "    <linearGradient id=\"surface\" x1=\"0%\" y1=\"" << (gote ? "100%" : "0%")
-            << "\" x2=\"0%\" y2=\"" << (gote ? "0%" : "100%") << "\">\n"
-            << "      <stop offset=\"0%\" stop-color=\"" << recipe.surfaceTop.name(QColor::HexRgb) << "\" />\n"
-            << "      <stop offset=\"100%\" stop-color=\"" << recipe.surfaceBottom.name(QColor::HexRgb) << "\" />\n"
-            << "    </linearGradient>\n"
-            << "  </defs>\n";
-    }
-
-    for (const QString& trAttr : shape.transformAttrs) {
-        out << "  <g transform=\"" << trAttr.toHtmlEscaped() << "\">\n";
-    }
-
-    out << "    <polygon points=\"" << shape.pointsText.toHtmlEscaped()
-        << "\" fill=\"" << (recipe.useGradient ? QStringLiteral("url(#surface)") : recipe.surfaceTop.name(QColor::HexRgb))
-        << "\"";
-    if (edgeW > 0.001) {
-        out.setRealNumberPrecision(2);
-        out << " stroke=\"" << recipe.edgeColor.name(QColor::HexRgb) << "\" stroke-width=\"" << edgeW << "\"";
-    } else {
-        out << " stroke=\"none\"";
-    }
-    out << " />\n";
-
-    if (!clippedGrain.isEmpty()) {
-        out << "    <g>\n";
-        out.setRealNumberPrecision(4);
-        for (const auto& g : clippedGrain) {
-            out << "      <path d=\"" << g.svgPathData << "\" fill=\"" << g.color.name(QColor::HexRgb)
-                << "\" opacity=\"" << g.opacity << "\" />\n";
-        }
-        out << "    </g>\n";
-    }
-
-    const QString glyphData = painterPathToSvgData(glyphPath);
-    out << "    <path fill=\"" << ink.name(QColor::HexRgb) << "\" fill-rule=\"nonzero\"";
-    const qreal thickening = PieceLettering::thickeningWidth(recipe);
-    if (thickening > 0.0) {
-        out.setRealNumberPrecision(3);
-        out << " stroke=\"" << ink.name(QColor::HexRgb) << "\" stroke-width=\"" << thickening
-            << "\" stroke-linejoin=\"round\" stroke-linecap=\"round\"";
-    }
-    out << " d=\"" << glyphData << "\" />\n";
-
-    for (qsizetype i = 0; i < shape.transformAttrs.size(); ++i) {
-        out << "  </g>\n";
-    }
-    out << "</svg>\n";
-    out.flush();
-    return data;
-}
 
 QByteArray pngBytes(const QImage& image)
 {
@@ -328,7 +63,7 @@ bool writeTextPiece(const PieceSetRecipe& recipe, const PieceLettering& letterin
             if (errorOut) *errorOut = PieceSetGenerator::tr("標準の駒の輪郭を読み込めませんでした: %1").arg(pieceId);
             return false;
         }
-        const QByteArray svg = serializeSvgPiece(recipe, *shape, glyphPath, pieceIndex, gote);
+        const QByteArray svg = PieceSvgSerializer::serializeSvgPiece(recipe, *shape, glyphPath, pieceIndex, gote);
         const QString fileName = (gote ? QStringLiteral("gote_") : QStringLiteral("sente_"))
             + pieceId + QStringLiteral(".svg");
         if (!SafePackStorage::writeBytesAtomically(targetDir.filePath(fileName), svg, errorOut)) return false;
@@ -385,36 +120,6 @@ bool writeAllPackFilesToDir(const PieceSetRecipe& recipe, const PieceLettering& 
     }
     return SafePackStorage::writeBytesAtomically(targetDir.filePath(QStringLiteral("manifest.json")),
                                                  SafePackStorage::serializeManifest(recipe.toMetadata()), errorOut);
-}
-
-/// 上書き保存で、生成器が書く名前のうち今回書かなかったファイルを消す。駒の画像は .svg を .png より先に
-/// 使うので、文字の駒から画像の駒に替えた駒の古い SVG を残すと、古い駒のまま表示される（逆も、元画像が残る）
-bool removeStaleGeneratedFiles(const QDir& destDir, const QStringList& writtenFiles, QString* errorOut)
-{
-    static constexpr const char* kPieceSuffixes[] = {"svg", "png", "webp"};
-    static constexpr const char* kSourceSuffixes[] = {"png", "jpg"};
-    QStringList candidates;
-    for (int i = 0; i < PieceSetRecipe::kPieceCount; ++i) {
-        const QString pieceId = PieceSetRecipe::pieceId(i);
-        for (const char* suffix : kPieceSuffixes) {
-            candidates.append(QStringLiteral("sente_") + pieceId + QLatin1Char('.') + QLatin1String(suffix));
-            candidates.append(QStringLiteral("gote_") + pieceId + QLatin1Char('.') + QLatin1String(suffix));
-        }
-        for (const char* suffix : kSourceSuffixes) {
-            candidates.append(QStringLiteral("source_") + pieceId + QLatin1Char('.') + QLatin1String(suffix));
-        }
-    }
-    for (const QString& fileName : std::as_const(candidates)) {
-        if (writtenFiles.contains(fileName)) continue;
-        const QString path = destDir.filePath(fileName);
-        const QFileInfo info(path);
-        if (!info.exists() && !info.isSymLink()) continue;
-        if (!QFile::remove(path)) {
-            if (errorOut) *errorOut = PieceSetGenerator::tr("古い駒画像を削除できませんでした: %1").arg(fileName);
-            return false;
-        }
-    }
-    return true;
 }
 
 /// 駒パックの駒画像（PNG・WebP）を読む。後手の画像を省いたパックは先手の画像を回す
@@ -476,18 +181,16 @@ QString resolvePackDirForReadOrWrite(const QString& styleId, QString* errorOut)
 
 bool validateRecipeBeforeSave(const PieceSetRecipe& recipe, QString* errorOut)
 {
-    const QString trimmedName = recipe.name.trimmed();
-    if (trimmedName.isEmpty()) {
+    if (recipe.name.trimmed().isEmpty()) {
         if (errorOut) *errorOut = PieceSetGenerator::tr("駒セットの名前を入力してください。");
         return false;
     }
-    if (trimmedName.size() > CustomPiecePack::kMaxMetadataFieldLength
-        || recipe.author.trimmed().size() > CustomPiecePack::kMaxMetadataFieldLength
-        || recipe.license.trimmed().size() > CustomPiecePack::kMaxMetadataFieldLength
-        || recipe.description.trimmed().size() > CustomPiecePack::kMaxDescriptionLength) {
-        if (errorOut) *errorOut = PieceSetGenerator::tr("入力文字数が上限を超えています。");
-        return false;
-    }
+    SafePackStorage::Manifest manifest;
+    manifest.name = recipe.name;
+    manifest.author = recipe.author;
+    manifest.license = recipe.license;
+    manifest.description = recipe.description;
+    if (!SafePackStorage::validateMetadata(manifest, errorOut)) return false;
 
     const PieceSetGenerator::FontCheckResult check = PieceSetGenerator::checkFontAndLabels(recipe);
     if (!check.fontValid) {
@@ -528,36 +231,14 @@ QIcon PieceSetGenerator::PreviewSet::iconFor(Piece piece, bool flipped) const
 
 PieceSetGenerator::FontCheckResult PieceSetGenerator::checkFontAndLabels(const PieceSetRecipe& recipe)
 {
-    FontCheckResult result;
-    const std::optional<PieceLettering> lettering = resolveLetteringCached(recipe, &result.errorMessage);
-    if (!lettering) return result;
-    result.fontValid = true;
-
-    for (int i = 0; i < PieceSetRecipe::kPieceCount; ++i) {
-        // 文字を重ねない画像の駒は、文字を使わない
-        const PieceSetRecipe::ImageFace& face = recipe.imageFaces[static_cast<std::size_t>(i)];
-        if (face.hasImage() && !face.showsLabel()) continue;
-        const QStringList chars = PieceLettering::characters(recipe.labels[static_cast<std::size_t>(i)]);
-        if (chars.isEmpty()) {
-            result.emptyLabelPieces.append(PieceSetRecipe::pieceDisplayName(i));
-            continue;
-        }
-        QString missing;
-        for (const QString& ch : chars) {
-            if (!lettering->hasGlyph(ch) && !missing.contains(ch)) missing.append(ch);
-        }
-        if (!missing.isEmpty()) {
-            result.missingGlyphs.append({PieceSetRecipe::pieceId(i), PieceSetRecipe::pieceDisplayName(i), missing});
-        }
-    }
-    return result;
+    return PieceFontResolver::checkFontAndLabels(recipe);
 }
 
 PieceSetGenerator::PreviewSet PieceSetGenerator::renderPreviewSet(const PieceSetRecipe& recipe, int pixelSize)
 {
     PreviewSet preview;
     const int safeSize = qBound(32, pixelSize, 512);
-    const std::optional<PieceLettering> lettering = resolveLetteringCached(recipe, nullptr);
+    const std::optional<PieceLettering> lettering = PieceFontResolver::resolveLetteringCached(recipe, nullptr);
     if (!lettering) return preview;
 
     for (int i = 0; i < PieceSetRecipe::kPieceCount; ++i) {
@@ -574,9 +255,9 @@ PieceSetGenerator::PreviewSet PieceSetGenerator::renderPreviewSet(const PieceSet
         const StandardShape* goteShape = PieceStandardShape::forPiece(i, true);
         if (!senteShape || !goteShape) return {};
         preview.sente[static_cast<std::size_t>(i)] =
-            renderSinglePreview(recipe, *senteShape, glyphPath, i, false, safeSize);
+            PieceSvgSerializer::renderSinglePreview(recipe, *senteShape, glyphPath, i, false, safeSize);
         preview.gote[static_cast<std::size_t>(i)] =
-            renderSinglePreview(recipe, *goteShape, glyphPath, i, true, safeSize);
+            PieceSvgSerializer::renderSinglePreview(recipe, *goteShape, glyphPath, i, true, safeSize);
     }
     preview.valid = true;
     return preview;
@@ -585,7 +266,7 @@ PieceSetGenerator::PreviewSet PieceSetGenerator::renderPreviewSet(const PieceSet
 QList<QPainterPath> PieceSetGenerator::labelGlyphs(const PieceSetRecipe& recipe, int pieceIndex)
 {
     if (pieceIndex < 0 || pieceIndex >= PieceSetRecipe::kPieceCount) return {};
-    const std::optional<PieceLettering> lettering = resolveLetteringCached(recipe, nullptr);
+    const std::optional<PieceLettering> lettering = PieceFontResolver::resolveLetteringCached(recipe, nullptr);
     if (!lettering) return {};
     return lettering->unitPaths(recipe.labels[static_cast<std::size_t>(pieceIndex)]);
 }
@@ -596,7 +277,7 @@ QByteArray PieceSetGenerator::generateSvg(const PieceSetRecipe& recipe, int piec
         if (errorOut) *errorOut = tr("不正な駒番号です。");
         return {};
     }
-    const std::optional<PieceLettering> lettering = resolveLetteringCached(recipe, errorOut);
+    const std::optional<PieceLettering> lettering = PieceFontResolver::resolveLetteringCached(recipe, errorOut);
     if (!lettering) return {};
     const StandardShape* shape = PieceStandardShape::forPiece(pieceIndex, gote);
     if (!shape) {
@@ -609,18 +290,27 @@ QByteArray PieceSetGenerator::generateSvg(const PieceSetRecipe& recipe, int piec
         if (errorOut) *errorOut = tr("駒の文字パスを生成できませんでした。");
         return {};
     }
-    return serializeSvgPiece(recipe, *shape, glyphPath, pieceIndex, gote);
+    return PieceSvgSerializer::serializeSvgPiece(recipe, *shape, glyphPath, pieceIndex, gote);
 }
 
 QString PieceSetGenerator::savePack(const PieceSetRecipe& recipe, const QString& overwriteStyleId, QString* errorOut)
 {
     if (!validateRecipeBeforeSave(recipe, errorOut)) return {};
 
-    const std::optional<PieceLettering> lettering = resolveLetteringCached(recipe, errorOut);
+    const std::optional<PieceLettering> lettering = PieceFontResolver::resolveLetteringCached(recipe, errorOut);
     if (!lettering) return {};
 
-    // 一時フォルダで全ファイルを生成・検証してから最終配置する
-    QTemporaryDir staging;
+    const bool overwrite = !overwriteStyleId.isEmpty();
+    if (overwrite && resolvePackDirForReadOrWrite(overwriteStyleId, errorOut).isEmpty()) return {};
+
+    QString canonicalRoot;
+    if (!SafePackStorage::prepareCustomRoot(
+            PiecePackRepository::instance().customPiecesDirectory(), canonicalRoot, errorOut)) {
+        return {};
+    }
+
+    // 同一ファイルシステム上の隠しステージングフォルダへ全ファイルを生成・検証してから原子的に配置する
+    QTemporaryDir staging(QDir(canonicalRoot).filePath(QStringLiteral(".staging_XXXXXX")));
     if (!staging.isValid()) {
         if (errorOut) *errorOut = tr("一時作業フォルダを作成できませんでした。");
         return {};
@@ -635,48 +325,22 @@ QString PieceSetGenerator::savePack(const PieceSetRecipe& recipe, const QString&
         return {};
     }
 
-    QString targetDirPath;
-    QString resultStyleId;
-    bool createdNewDir = false;
-    if (!overwriteStyleId.isEmpty()) {
-        targetDirPath = resolvePackDirForReadOrWrite(overwriteStyleId, errorOut);
-        if (targetDirPath.isEmpty()) return {};
-        resultStyleId = overwriteStyleId;
-    } else {
-        const QString rootPath = PiecePackRepository::instance().customPiecesDirectory();
-        if (rootPath.isEmpty() || (!QFileInfo::exists(rootPath) && !QDir().mkpath(rootPath))
-            || !SafePackStorage::isRegularDirNoSymlink(rootPath)) {
-            if (errorOut) *errorOut = tr("カスタム駒フォルダを準備できませんでした。");
-            return {};
-        }
-        const QDir rootDir(QFileInfo(SafePackStorage::stripTrailingSlashes(rootPath)).canonicalFilePath());
-        const QString baseId = SafePackStorage::sanitizePackId(recipe.name.trimmed(), QStringLiteral("custom_piece"));
-        const QString packId = SafePackStorage::allocateUniquePackId(rootDir, baseId, errorOut);
-        if (packId.isEmpty()) return {};
-        if (!rootDir.mkdir(packId)) {
-            if (errorOut) *errorOut = tr("保存先フォルダを作成できませんでした。");
-            return {};
-        }
-        targetDirPath = rootDir.filePath(packId);
-        resultStyleId = CustomPiecePack::makeCustomStyleId(packId);
-        createdNewDir = true;
+    const QString packId = overwrite
+        ? CustomPiecePack::extractPackId(overwriteStyleId)
+        : SafePackStorage::allocateUniquePackId(
+              QDir(canonicalRoot),
+              SafePackStorage::sanitizePackId(recipe.name.trimmed(), QStringLiteral("custom_piece")),
+              errorOut);
+    if (packId.isEmpty()) return {};
+
+    staging.setAutoRemove(false);
+    if (!SafePackStorage::commitStagedPack(canonicalRoot, staging.path(), packId, overwrite, errorOut)) {
+        return {};
     }
 
-    const QDir stagingDir(staging.path());
-    const QDir destDir(targetDirPath);
-    const QStringList files = stagingDir.entryList(QDir::Files | QDir::NoDotAndDotDot);
-    for (const QString& fileName : files) {
-        QFile src(stagingDir.filePath(fileName));
-        if (!src.open(QIODevice::ReadOnly)
-            || !SafePackStorage::writeBytesAtomically(destDir.filePath(fileName), src.readAll(), errorOut)) {
-            if (createdNewDir) QDir(targetDirPath).removeRecursively();
-            return {};
-        }
-    }
-    if (!createdNewDir && !removeStaleGeneratedFiles(destDir, files, errorOut)) return {};
-
+    const QString resultStyleId = overwrite ? overwriteStyleId : CustomPiecePack::makeCustomStyleId(packId);
     PiecePackRepository::instance().notifyChanged(
-        overwriteStyleId.isEmpty() ? PiecePackRepository::ChangeKind::Added : PiecePackRepository::ChangeKind::Updated,
+        overwrite ? PiecePackRepository::ChangeKind::Updated : PiecePackRepository::ChangeKind::Added,
         resultStyleId);
     return resultStyleId;
 }

@@ -21,6 +21,10 @@ bool hasUnsafeSyntax(QStringView path);
 /// パス中に親ディレクトリ参照（".." セグメント）を含むか
 bool hasDotDotSegment(QStringView path);
 
+/// パス自身または祖先ディレクトリにシンボリックリンクが含まれていれば最初に見つかったリンクパスを返す
+/// （macOS の /tmp・/var のような OS 管理ルートリンクは除外する）
+std::optional<QString> findSymlinkAncestor(const QString& path, bool includeSelf = true);
+
 /// 既存の非シンボリックリンクディレクトリであることを検証する（問題がなければ nullopt）
 std::optional<Failure> checkExistingDirectory(const QString& path, const QString& label,
                                               bool rejectSymLink = true);

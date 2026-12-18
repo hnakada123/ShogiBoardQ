@@ -50,8 +50,6 @@ public:
     void attachHistoryPanel(P2pHistoryPanel* panel);
     /// 「相手」パネルを接続し、表示行を更新する
     void attachPeersPanel(P2pPeersPanel* panel);
-    /// 友だちの在席サービスを差し替える（テスト・起動後接続向け）
-    void setPresence(P2pFriendPresence* presence);
 
 public slots:
     /// 「対局したことのない相手の表示名を出さない」設定を反映する

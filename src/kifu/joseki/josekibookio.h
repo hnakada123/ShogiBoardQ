@@ -24,10 +24,20 @@ inline constexpr qint64 kMaxBookLineBytes = 1024LL * 1024;
 inline constexpr qint64 kMaxBookPositions = 4'000'000;
 inline constexpr qint64 kMaxBookMoves = 16'000'000;
 inline constexpr qsizetype kMaxCommentChars = 4096;
-inline constexpr int kMaxMovesPerPositionOnTheFly = 1024;
+inline constexpr int kMaxMovesPerPosition = 1024;
+inline constexpr int kMaxMovesPerPositionOnTheFly = kMaxMovesPerPosition;
 inline constexpr qint64 kReadChunkBytes = 4LL * 1024 * 1024;
 inline constexpr qsizetype kSaveChunkBytes = 1 << 20;
 inline constexpr std::size_t kOnTheFlyCacheCapacity = 1024;
+
+/// 定跡ファイルのサイズ上限超過エラーメッセージ（翻訳コンテキスト: "JosekiBook"）
+QString fileSizeExceededMessage(qint64 maxBytes, const QString &filePath);
+
+/// 定跡ファイルの1行長上限超過エラーメッセージ（翻訳コンテキスト: "JosekiBook"）
+QString lineSizeExceededMessage(qint64 maxLineBytes, const QString &filePath);
+
+/// 定跡ファイルの登録数上限超過エラーメッセージ（翻訳コンテキスト: "JosekiBook"）
+QString entryLimitExceededMessage(const QString &filePath);
 } // namespace JosekiBookLimits
 
 /// 通常のファイルだけを安全に読み取り専用で開くヘルパ（FIFO・デバイス・TOCTOU 対策）

@@ -103,7 +103,6 @@ QString LocalGameUiController::josekiBookName() const
 
 bool LocalGameUiController::startGame(const GameStartPlan& plan, bool beginSeries)
 {
-    emit gameStarting();
     if (!m_deps.reset->prepareGameStart(plan.preparation)) {
         qCWarning(lcApp) << "startGame: the start node no longer exists";
         return false;
@@ -202,6 +201,9 @@ void LocalGameUiController::resumeInterruptedGame()
     m_deps.liveSession->startFromNode(node);
 
     m_deps.document->clearMatchEnd();
-    if (!m_deps.match->resumeInterruptedGame()) return;
+    if (!m_deps.match->resumeInterruptedGame()) {
+        m_deps.liveSession->discard();
+        return;
+    }
     m_deps.match->beginPlay();
 }

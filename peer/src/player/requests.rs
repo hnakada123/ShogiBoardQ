@@ -107,9 +107,9 @@ impl PlayerRuntime {
             }
         };
         match reply {
-            Ok(Reply::Now(value)) => self.out.result(&request.request_id, value),
+            Ok(Reply::Now(value)) => self.ipc.out.result(&request.request_id, value),
             Ok(Reply::Later) => {}
-            Err(e) => self.out.error(&request.request_id, &e),
+            Err(e) => self.ipc.out.error(&request.request_id, &e),
         }
     }
 
@@ -149,7 +149,7 @@ impl PlayerRuntime {
 
     /// すべての招待を無効にする（鍵を作っている途中の招待も足さない）
     pub(super) fn invalidate_invites(&mut self) {
-        let slots = self.invites.invalidate();
+        let slots = self.lobby.invites.invalidate();
         self.delete_meets(slots);
     }
 
@@ -176,7 +176,7 @@ impl PlayerRuntime {
             .ok_or_else(|| IpcError::new(ErrorCode::Internal, "could not encode the invite"))?;
         let mut ready = ReadyInvite {
             request_id: request_id.to_owned(),
-            epoch: self.invites.epoch(),
+            epoch: self.lobby.invites.epoch(),
             invite: text,
             token,
             expires_at,
@@ -195,10 +195,10 @@ impl PlayerRuntime {
             };
         };
         // Argon2id 鍵導出は同時実行数を Semaphore で制限しつつ blocking プールで行う
-        let internal = self.internal.clone();
+        let internal = self.ipc.internal.clone();
         let network_id = self.core.network_id();
-        let kdf_limit = self.kdf_limit.clone();
-        self.tasks.spawn(async move {
+        let kdf_limit = self.tasks.kdf_limit();
+        self.tasks.spawn_bg(async move {
             let derived = run_kdf(&kdf_limit, move || code.encode().zip(code.derive_key(&network_id))).await;
             if let Some((text, key)) = derived {
                 ready.code = text;
@@ -210,11 +210,12 @@ impl PlayerRuntime {
     }
 
     fn finish_invite(&mut self, mut ready: ReadyInvite) -> Result<Response, IpcError> {
-        if ready.epoch != self.invites.epoch() {
+        if ready.epoch != self.lobby.invites.epoch() {
             self.delete_meets(ready.meet_slot.into_iter().collect());
             return Err(IpcError::new(ErrorCode::InvalidState, "invites were cancelled"));
         }
-        self.invites
+        self.lobby
+            .invites
             .add_invite(ready.token, ready.code_key, ready.meet_slot, ready.expires_at);
         self.release_meets();
         Ok(Response::InviteCreated {
@@ -228,8 +229,8 @@ impl PlayerRuntime {
     pub(super) fn on_invite_ready(&mut self, ready: ReadyInvite) {
         let request_id = ready.request_id.clone();
         match self.finish_invite(ready) {
-            Ok(value) => self.out.result(&request_id, value),
-            Err(e) => self.out.error(&request_id, &e),
+            Ok(value) => self.ipc.out.result(&request_id, value),
+            Err(e) => self.ipc.out.error(&request_id, &e),
         }
     }
 
@@ -316,7 +317,7 @@ impl PlayerRuntime {
     }
 
     fn check_capacity(&self) -> Result<(), IpcError> {
-        if !self.conns.has_room() {
+        if !self.lobby.conns.has_room() {
             return Err(IpcError::new(ErrorCode::Limit, "too many game connections"));
         }
         Ok(())
@@ -345,13 +346,13 @@ impl PlayerRuntime {
                         if !self.can_meet() {
                             return Err(no_node());
                         }
-                        let conn = self.conns.fetch(Instant::now());
+                        let conn = self.lobby.conns.fetch(Instant::now());
                         let purpose = Purpose::Connect {
                             conn,
                             allow_private: p.allow_private,
                         };
                         if let Err(e) = self.start_meet_fetch(code, purpose) {
-                            self.conns.cancel(conn);
+                            self.lobby.conns.cancel(conn);
                             return Err(e);
                         }
                         conn
@@ -402,7 +403,7 @@ impl PlayerRuntime {
         let body = inv
             .to_body()
             .ok_or_else(|| IpcError::new(ErrorCode::Internal, "could not encode the presence"))?;
-        let id = self.invites.add_presence(token, expires_at);
+        let id = self.lobby.invites.add_presence(token, expires_at);
         Ok(Reply::Now(Response::PresenceCreated {
             presence: body,
             id,
@@ -412,7 +413,7 @@ impl PlayerRuntime {
     }
 
     fn cancel_presence(&mut self) -> Result<Reply, IpcError> {
-        self.invites.clear_presences();
+        self.lobby.invites.clear_presences();
         Ok(Reply::Now(Response::Empty))
     }
 
@@ -455,25 +456,25 @@ impl PlayerRuntime {
 
     fn set_game_peer(&mut self, p: ipc::SetGamePeerParams) -> Result<Reply, IpcError> {
         if p.peer_id.is_empty() {
-            self.game_peer = None;
+            self.lobby.game_peer = None;
         } else {
             let peer = parse_peer_id(&p.peer_id).ok_or_else(|| IpcError::invalid_request("invalid peerId"))?;
-            self.game_peer = Some(peer);
+            self.lobby.game_peer = Some(peer);
         }
-        self.accept_gate.set_game_peer(self.game_peer);
+        self.lobby.accept_gate.set_game_peer(self.lobby.game_peer);
         Ok(Reply::Now(Response::Empty))
     }
 
     fn connect_peer(&mut self, p: ipc::ConnectPeerParams) -> Result<Reply, IpcError> {
         let peer = parse_peer_id(&p.peer_id).ok_or_else(|| IpcError::invalid_request("invalid peerId"))?;
-        if self.game_peer != Some(peer) {
+        if self.lobby.game_peer != Some(peer) {
             return Err(IpcError::new(
                 ErrorCode::InvalidState,
                 "connectPeer is only for the game peer",
             ));
         }
         self.check_capacity()?;
-        let addrs = self.addr_book.lookup(&peer);
+        let addrs = self.net.addr_book.lookup(&peer);
         let start = self.begin_outbound(peer, addrs, None, None, ipc::Origin::Game);
         Ok(connection(self.connect_new(start)))
     }
@@ -487,7 +488,7 @@ impl PlayerRuntime {
         if header.frame_type == frame::TYPE_INVITE_TOKEN {
             return Err(IpcError::new(ErrorCode::InvalidFrame, "INVITE_TOKEN cannot be sent"));
         }
-        let io = self.conns.io(conn).map_err(|e| match e {
+        let io = self.lobby.conns.io(conn).map_err(|e| match e {
             NotOpen::Unknown => IpcError::new(ErrorCode::UnknownConnection, "unknown connection"),
             NotOpen::Pending => IpcError::new(ErrorCode::UnknownConnection, "connection is not open"),
         })?;
@@ -505,17 +506,17 @@ impl PlayerRuntime {
 
     fn close_connection(&mut self, p: ipc::CloseConnectionParams) -> Result<Reply, IpcError> {
         let conn = parse_conn(&p.connection)?;
-        if !self.conns.cancel(conn) {
+        if !self.lobby.conns.cancel(conn) {
             return Err(IpcError::new(ErrorCode::UnknownConnection, "unknown connection"));
         }
-        self.abort_conn_task(conn);
-        self.meets.cancel_fetch_conn(conn);
+        self.tasks.abort_conn(conn);
+        self.lobby.meets.cancel_fetch_conn(conn);
         Ok(Reply::Now(Response::Empty))
     }
 
     /// shutdown（応答を返した後、主ループのグレースフルドレインで安全終了する）
     fn shutdown(&mut self) -> Result<Reply, IpcError> {
-        self.invites.clear_presences();
+        self.lobby.invites.clear_presences();
         self.invalidate_invites();
         self.shutting_down = true;
         Ok(Reply::Now(Response::Empty))

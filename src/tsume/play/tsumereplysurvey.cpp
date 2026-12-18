@@ -1,10 +1,10 @@
 #include "tsumereplysurvey.h"
 
-#include "position.h"
 #include "tsumematecache.h"
 #include "tsumepositionops.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace {
 constexpr std::size_t kMaxSurveyMemoryEntries = 512;
@@ -57,18 +57,14 @@ void TsumeReplySurvey::configure(const QString& enginePath, TsumeEvaluationCache
 
 QList<TsumeReplySurvey::Entry> TsumeReplySurvey::listReplies(const QString& sfen)
 {
+    const std::vector<TsumePositionOps::LegalReply> replies = TsumePositionOps::enumerateLegalReplies(sfen);
     QList<Entry> entries;
-    shogi::Position position;
-    if (!position.set_sfen(sfen.toStdString(), true)) return entries;
-    for (const auto& move : position.generate_legal_moves()) {
-        shogi::MoveUndo undo;
-        const QString usi = QString::fromStdString(position.move_to_usi(move));
-        position.make_move(move, undo);
+    entries.reserve(static_cast<qsizetype>(replies.size()));
+    for (const TsumePositionOps::LegalReply& reply : replies) {
         Entry entry;
-        entry.move = usi;
-        entry.sfen = QString::fromStdString(position.to_sfen());
-        position.unmake_move(move, undo);
-        entries.append(entry);
+        entry.move = reply.usi;
+        entry.sfen = reply.afterSfen;
+        entries.append(std::move(entry));
     }
     return entries;
 }

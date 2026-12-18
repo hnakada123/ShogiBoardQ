@@ -4,6 +4,7 @@
 #include "piececreatorsurfacetab.h"
 
 #include "colorswatchbutton.h"
+#include "dialoglayout.h"
 #include "sliderspinbox.h"
 
 #include <QCheckBox>
@@ -18,17 +19,6 @@
 
 #include <cmath>
 
-namespace {
-
-void configureCompactCombo(QComboBox* combo)
-{
-    combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    combo->setMinimumContentsLength(8);
-    combo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-}
-
-} // namespace
-
 PieceCreatorSurfaceTab::PieceCreatorSurfaceTab(QColorDialog* sharedPicker, QWidget* parent)
     : QWidget(parent)
     , m_colorPicker(sharedPicker)
@@ -39,7 +29,7 @@ PieceCreatorSurfaceTab::PieceCreatorSurfaceTab(QColorDialog* sharedPicker, QWidg
     presetForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     m_surfacePresetCombo = new QComboBox(this);
     m_surfacePresetCombo->setObjectName(QStringLiteral("pieceCreatorSurfacePresetCombo"));
-    configureCompactCombo(m_surfacePresetCombo);
+    DialogUtils::configureCompactCombo(m_surfacePresetCombo);
     const auto presets = PieceSetRecipe::surfacePresets();
     for (const auto& preset : presets) {
         m_surfacePresetCombo->addItem(preset.name, preset.id);
@@ -86,7 +76,7 @@ PieceCreatorSurfaceTab::PieceCreatorSurfaceTab(QColorDialog* sharedPicker, QWidg
     grainForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     m_grainPatternCombo = new QComboBox(grainGroup);
     m_grainPatternCombo->setObjectName(QStringLiteral("pieceCreatorGrainPatternCombo"));
-    configureCompactCombo(m_grainPatternCombo);
+    DialogUtils::configureCompactCombo(m_grainPatternCombo);
     for (int i = 0; i < static_cast<int>(PieceSetRecipe::GrainPattern::Count); ++i) {
         m_grainPatternCombo->addItem(
             PieceSetRecipe::grainPatternDisplayName(static_cast<PieceSetRecipe::GrainPattern>(i)), i);

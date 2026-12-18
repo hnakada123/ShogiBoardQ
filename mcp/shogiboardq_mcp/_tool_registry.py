@@ -88,6 +88,7 @@ JOB_STATUS_COMMON = {
     "state": {"type": "string", "enum": ["running", "finished", "failed", "stopping", "stopped"]},
     "elapsed_ms": {"type": "integer"},
     "error": {"type": "string"},
+    "error_code": {"type": "string"},
 }
 
 ANALYSIS_STATUS_OUTPUT = {

@@ -300,7 +300,7 @@ bool parseRootStates(const QByteArray &rawData, const QString &filePath, const C
             if (wire != kWireLengthDelimited) return failFormat();
             hasKnownField = true;
             if (static_cast<qint64>(states.size()) >= JosekiBookLimits::kMaxBookPositions) {
-                errorMessage = QStringLiteral("Joseki book exceeds entry limits: %1").arg(filePath);
+                errorMessage = JosekiBookLimits::entryLimitExceededMessage(filePath);
                 return false;
             }
             ProtobufWire::Reader stateReader;
@@ -312,7 +312,7 @@ bool parseRootStates(const QByteArray &rawData, const QString &filePath, const C
             RawState state;
             if (!parseState(stateReader, state, totalMoves, limitExceeded)) {
                 errorMessage = limitExceeded
-                    ? QStringLiteral("Joseki book exceeds entry limits: %1").arg(filePath)
+                    ? JosekiBookLimits::entryLimitExceededMessage(filePath)
                     : translated(QT_TRANSLATE_NOOP("JosekiBook",
                         "ShogiGUI定跡ファイルのデータが破損しています。\nファイル: %1")).arg(filePath);
                 return false;
@@ -559,7 +559,7 @@ bool buildSaveGraph(const JosekiBook &book, const QString &filePath, const Cance
 
     const size_t totalStates = bookNodeCount + static_cast<size_t>(graph.leafKeys.size());
     if (totalStates > static_cast<size_t>(std::numeric_limits<std::int32_t>::max())) {
-        errorMessage = QStringLiteral("Joseki book exceeds entry limits: %1").arg(filePath);
+        errorMessage = JosekiBookLimits::entryLimitExceededMessage(filePath);
         return false;
     }
 

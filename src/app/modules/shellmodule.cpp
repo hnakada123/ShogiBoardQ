@@ -11,14 +11,9 @@
 #include "ui_mainwindow.h"
 
 #include <QApplication>
-#include <QCoreApplication>
 #include <QMainWindow>
-#ifdef QT_DEBUG
-#include <QShortcut>
-#endif
 
 #include "analysisresultspanel.h"
-#include "analysissession.h"
 #include "appsettings.h"
 #include "automationserver.h"
 #include "branchtreeview.h"
@@ -26,9 +21,11 @@
 #include "commenteditorpanel.h"
 #include "considerationpanel.h"
 #include "csalogpanel.h"
+#ifdef QT_DEBUG
+#include "debugscreenshotshortcut.h"
+#endif
 #include "dialoglauncher.h"
 #include "docklayoutmanager.h"
-#include "engineslots.h"
 #include "errorbus.h"
 #include "evaluationchartwidget.h"
 #include "gameinfopane.h"
@@ -37,22 +34,14 @@
 #include "josekitreewindowcontroller.h"
 #include "josekiwindow.h"
 #include "josekiwindowcontroller.h"
-#include "kifufilecontroller.h"
 #include "languagecontroller.h"
-#include "localgameuicontroller.h"
+#include "mainwindowactions.h"
 #include "mainwindowappearancecontroller.h"
-#include "matchcommandcontroller.h"
 #include "menuwindow.h"
 #include "menuwindowcontroller.h"
 #include "notificationpresenter.h"
-#include "positioneditsession.h"
 #include "recordpane.h"
-#ifdef QT_DEBUG
-#include "screenshotservice.h"
-#endif
-#include "sessionresetcoordinator.h"
 #include "settingsresetcontroller.h"
-#include "sfenutils.h"
 #include "thinkingpanel.h"
 #include "uistatepolicymanager.h"
 #include "usilogpanel.h"
@@ -71,20 +60,14 @@ ShellModule::ShellModule(QMainWindow& window, Ui::MainWindow& ui, AppCoreService
                          RecordModule& record, BoardModule& board, AnalysisModule& analysis,
                          MatchModule& match, JosekiModule& joseki)
     : QObject(nullptr)
-    , m_window(window)
-    , m_core(core)
-    , m_record(record)
     , m_board(board)
-    , m_analysis(analysis)
-    , m_match(match)
-    , m_joseki(joseki)
 {
     m_notifications = std::make_unique<NotificationPresenter>(NotificationPresenter::Deps{&window});
     m_menuWindowController = std::make_unique<MenuWindowController>(
         MenuWindowController::Deps{&window, window.menuBar()});
 
     createDocks(window, ui, record, analysis, joseki);
-    createControllers(window, ui);
+    createControllers(window, ui, core, record, board, analysis, match, joseki);
 }
 
 ShellModule::~ShellModule() = default;
@@ -115,12 +98,14 @@ void ShellModule::createDocks(QMainWindow& window, Ui::MainWindow& ui, RecordMod
     m_dockLayoutManager = std::make_unique<DockLayoutManager>(&window, m_dockRegistry.get(), ui.menuSavedLayouts);
 }
 
-void ShellModule::createControllers(QMainWindow& window, Ui::MainWindow& ui)
+void ShellModule::createControllers(QMainWindow& window, Ui::MainWindow& ui, AppCoreServices& core,
+                                    RecordModule& record, BoardModule& board, AnalysisModule& analysis,
+                                    MatchModule& match, JosekiModule& joseki)
 {
     UiStatePolicyManager::Deps ud;
     ud.ui = &ui;
-    ud.policy = m_core.operationPolicy();
-    ud.activity = &m_core.activity();
+    ud.policy = core.operationPolicy();
+    ud.activity = &core.activity();
     m_uiStatePolicy = std::make_unique<UiStatePolicyManager>(ud);
 
     LanguageController::Deps ld;
@@ -137,33 +122,42 @@ void ShellModule::createControllers(QMainWindow& window, Ui::MainWindow& ui)
 
     DialogLauncher::Deps dl;
     dl.parentWidget = &window;
-    dl.shogiView = m_board.shogiView();
-    dl.pieceSoundPlayer = m_board.pieceSoundPlayer();
-    dl.byoyomiSoundPlayer = m_board.byoyomiSoundPlayer();
-    dl.evalChart = m_analysis.evalChart();
+    dl.shogiView = board.shogiView();
+    dl.pieceSoundPlayer = board.pieceSoundPlayer();
+    dl.byoyomiSoundPlayer = board.byoyomiSoundPlayer();
+    dl.evalChart = analysis.evalChart();
     m_dialogLauncher = std::make_unique<DialogLauncher>(dl);
 
     m_images = std::make_unique<ImageExportController>(
-        ImageExportController::Deps{&window, m_board.shogiView(), m_analysis.evalChart()});
+        ImageExportController::Deps{&window, board.shogiView(), analysis.evalChart()});
     m_settingsReset = std::make_unique<SettingsResetController>(&window);
 
     CandidateArrowPresenter::Deps ad;
-    ad.view = m_board.shogiView();
-    ad.engines = m_core.engines();
-    ad.thinking = {m_analysis.thinking1(), m_analysis.thinking2()};
-    ad.activity = &m_core.activity();
-    ad.analysis = m_analysis.analysisSession();
-    ad.consideration = m_analysis.consideration();
-    ad.arrows = m_board.boardArrows();
-    ad.josekiBook = m_core.josekiBook();
-    ad.josekiDisplay = m_joseki.windowController()->displayAction();
-    ad.operationPolicy = m_core.operationPolicy();
+    ad.view = board.shogiView();
+    ad.engines = core.engines();
+    ad.thinking = {analysis.thinking1(), analysis.thinking2()};
+    ad.activity = &core.activity();
+    ad.analysis = analysis.analysisSession();
+    ad.consideration = analysis.consideration();
+    ad.arrows = board.boardArrows();
+    ad.josekiBook = core.josekiBook();
+    ad.josekiDisplay = joseki.windowController()->displayAction();
+    ad.operationPolicy = core.operationPolicy();
     m_arrows = std::make_unique<CandidateArrowPresenter>(ad);
 
+    MainWindowActions::Deps actDeps;
+    actDeps.window = &window;
+    actDeps.matchCommands = match.commands();
+    actDeps.localGameUi = match.localGameUi();
+    actDeps.positionEdit = board.positionEdit();
+    actDeps.kifuFileController = record.kifuFileController();
+    actDeps.reset = match.sessionReset();
+    actDeps.analysis = analysis.analysisSession();
+    actDeps.engines = core.engines();
+    m_actions = std::make_unique<MainWindowActions>(actDeps);
+
 #ifdef QT_DEBUG
-    m_debugScreenshot = std::make_unique<ScreenshotService>(&window);
-    auto* shortcut = new QShortcut(Qt::Key_F12, &window);
-    connect(shortcut, &QShortcut::activated, this, &ShellModule::onDebugScreenshotActivated);
+    m_debugScreenshot = std::make_unique<DebugScreenshotShortcut>(&window);
 #endif
 }
 
@@ -178,15 +172,16 @@ void ShellModule::wireMenuActions(Ui::MainWindow& ui)
     DialogLauncher* dialogs = m_dialogLauncher.get();
     ImageExportController* imgs = m_images.get();
     MainWindowAppearanceController* app = m_board.appearance();
+    MainWindowActions* actions = m_actions.get();
 
     // ファイル・編集（外殻系）
-    connect(ui.actionNewGame, &QAction::triggered, this, &ShellModule::resetToInitialState);
+    connect(ui.actionNewGame, &QAction::triggered, actions, &MainWindowActions::resetToInitialState);
     connect(ui.actionSaveBoardImage, &QAction::triggered, imgs, &ImageExportController::saveBoardImage);
     connect(ui.actionSaveEvaluationGraph, &QAction::triggered, imgs, &ImageExportController::saveEvalGraphImage);
-    connect(ui.actionQuit, &QAction::triggered, this, &ShellModule::requestQuit);
+    connect(ui.actionQuit, &QAction::triggered, actions, &MainWindowActions::requestQuit);
     connect(ui.actionCopyBoardToClipboard, &QAction::triggered, imgs, &ImageExportController::copyBoardToClipboard);
     connect(ui.actionCopyEvalGraphToClipboard, &QAction::triggered, imgs, &ImageExportController::copyEvalGraphToClipboard);
-    connect(ui.actionStartEditPosition, &QAction::triggered, this, &ShellModule::beginPositionEditing);
+    connect(ui.actionStartEditPosition, &QAction::triggered, actions, &MainWindowActions::beginPositionEditing);
 
     // 対局メニューの独立ダイアログ
     connect(ui.actionTsumePlay, &QAction::triggered, dialogs, &DialogLauncher::displayTsumePlayDialog);
@@ -236,53 +231,3 @@ void ShellModule::setAutomationServer(std::unique_ptr<AutomationServer> server)
 {
     m_automationServer = std::move(server);
 }
-
-MainWindowAppearanceController* ShellModule::appearance() const
-{
-    return m_board.appearance();
-}
-
-void ShellModule::beginPositionEditing()
-{
-    // 編集を始めると棋譜は開始局面だけになるため、未保存の棋譜は先に保存するか確認する。
-    // やめたときは中断した対局も残す
-    if (!m_record.kifuFileController()->confirmDiscardUnsaved()) return;
-    m_match.localGameUi()->discardInterruptedGame();
-    m_board.positionEdit()->begin();
-}
-
-void ShellModule::resetRecordForEditedPosition(const QString& sfen)
-{
-    m_match.sessionReset()->resetToNewRecord(sfen);
-}
-
-void ShellModule::resetToInitialState()
-{
-    if (!m_record.kifuFileController()->confirmDiscardUnsaved()) return;
-    startNewRecord();
-}
-
-void ShellModule::startNewRecord()
-{
-    // 動作状態は、止めた検討・通信対局・解析がそれぞれ手放す（「新規」は待機中と、通信対局の局と局の間だけ）
-    if (AnalysisSession* analysis = m_analysis.analysisSession()) analysis->stop();
-    m_match.commands()->abandonChannels();
-    m_match.localGameUi()->abandonLocalGame();
-    // 対局・棋譜解析のエンジンも止める（思考情報の表示は作り直しで消す）
-    if (EngineSlots* engines = m_core.engines()) engines->destroyEngines(false);
-    // 前の対局者・持ち時間・上書き保存先も残さない（対局情報の対局者名は空になり、盤には「先手」「後手」と補って出す）
-    m_match.sessionReset()->resetToNewRecord(SfenUtils::hirateSfen());
-}
-
-void ShellModule::requestQuit()
-{
-    // 閉じる確認と終了処理は MainWindow::closeEvent が行う
-    if (m_window.close()) QCoreApplication::quit();
-}
-
-#ifdef QT_DEBUG
-void ShellModule::onDebugScreenshotActivated()
-{
-    if (m_debugScreenshot) m_debugScreenshot->captureMainWindow();
-}
-#endif

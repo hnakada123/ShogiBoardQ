@@ -7,6 +7,7 @@
 #include "applicationfonts.h"
 #include "dialogfontscale.h"
 #include "fontsizehelper.h"
+#include "texttruncate.h"
 #include <QApplication>
 #include <QClipboard>
 #include <QFont>
@@ -186,11 +187,7 @@ void KifuPasteDialog::onPasteClicked()
     if (clipboard) {
         QString clipText = clipboard->text();
         if (!clipText.isEmpty()) {
-            if (clipText.size() > kMaxPasteChars) {
-                qsizetype end = kMaxPasteChars;
-                if (end > 0 && clipText.at(end - 1).isHighSurrogate()) --end;
-                clipText.truncate(end);
-            }
+            clipText = TextTruncate::truncate(clipText, kMaxPasteChars);
             m_textEdit->setPlainText(clipText);
             m_textEdit->setFocus();
         }

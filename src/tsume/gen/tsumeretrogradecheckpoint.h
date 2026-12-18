@@ -17,7 +17,7 @@
  *
  * ファイルの版・生成の条件の記録と、再開のときの照合（条件の違うチェックポイントからは再開しない）、
  * 原子的な保存を受け持つ。探索の状態そのものは TsumeRetrogradeBeam、進行中の厳密証明は
- * TsumeStrictCertifier が自分の分を書く。
+ * TsumeCertificationPipeline（TsumeCertificationSerializer 経由）が自分の分を書く。
  */
 class TsumeRetrogradeCheckpoint
 {

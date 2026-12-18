@@ -8,6 +8,7 @@
 #include "josekimoveeditservice.h"
 #include "josekisettings.h"
 #include "josekitreebuildcoordinator.h"
+#include "josekitreetextformatter.h"
 #include "josekitreeview.h"
 #include "kifunavigationstate.h"
 #include "scaledboardpreviewwidget.h"
@@ -16,53 +17,8 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QDockWidget>
-#include <QLocale>
 #include <QMenu>
 #include <QStatusBar>
-
-namespace {
-
-QString formatSignedScore(int value)
-{
-    return value > 0 ? QStringLiteral("+%1").arg(value) : QString::number(value);
-}
-
-QString formatDetailLine(const JosekiTree::Node &node)
-{
-    if (node.id == 0) {
-        return QCoreApplication::translate("JosekiTreeWindowController", "起点局面（%1手目） | %2")
-            .arg(node.ply)
-            .arg(node.afterSfen);
-    }
-    QStringList parts;
-    parts.append(QCoreApplication::translate("JosekiTreeWindowController", "%1手目 %2")
-                     .arg(node.ply)
-                     .arg(node.tooltipMove));
-    if (!node.nextMoveLabel.isEmpty()) {
-        parts.append(QCoreApplication::translate("JosekiTreeWindowController", "応手:%1").arg(node.nextMoveLabel));
-    }
-    if (node.bookMove.value != 0 || node.bookMove.depth > 0) {
-        parts.append(QCoreApplication::translate("JosekiTreeWindowController", "評価:%1(d%2)")
-                         .arg(formatSignedScore(node.bookMove.value))
-                         .arg(node.bookMove.depth));
-    }
-    if (node.bookMove.frequency > 0 || node.ratioPercent) {
-        QString freq = QCoreApplication::translate("JosekiTreeWindowController", "頻度:%1")
-                           .arg(QLocale().toString(node.bookMove.frequency));
-        if (node.ratioPercent) freq += QStringLiteral("(%1%)").arg(QString::number(*node.ratioPercent, 'f', 1));
-        parts.append(freq);
-    }
-    const QString comment = node.bookMove.comment.trimmed();
-    if (!comment.isEmpty()) {
-        constexpr qsizetype kMaxDetailCommentChars = 500;
-        parts.append(comment.size() > kMaxDetailCommentChars
-                         ? comment.left(kMaxDetailCommentChars) + QStringLiteral("…")
-                         : comment);
-    }
-    return parts.join(QStringLiteral("  |  "));
-}
-
-} // namespace
 
 // ============================================================
 // 生成・ドック接続
@@ -261,7 +217,7 @@ void JosekiTreeWindowController::updateSelectionPresentation(int nodeId)
     const QString heading = (node->id == 0)
         ? tr("起点局面（%1手目）").arg(node->ply)
         : tr("%1手目 %2").arg(node->ply).arg(node->tooltipMove);
-    m_window->setSelectionDetail(formatDetailLine(*node), heading, canAct, buttonText);
+    m_window->setSelectionDetail(JosekiTreeTextFormatter::formatDetailLine(*node), heading, canAct, buttonText);
     if (m_window->isPreviewVisible()) updatePreviewBoard(node);
 }
 

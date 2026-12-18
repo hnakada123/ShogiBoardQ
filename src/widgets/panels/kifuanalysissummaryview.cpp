@@ -17,6 +17,7 @@
 #include "kifuanalysislistmodel.h"
 #include "kifuanalysisstyle.h"
 #include "movefont.h"
+#include "plaintooltip.h"
 #include "tablestyles.h"
 
 namespace {
@@ -113,7 +114,7 @@ public:
         m_loss = loss;
         setAccessibleName(KifuAnalysisSummaryView::tr("%1 %2（%3 %4）へ移る")
                               .arg(ply, move, KifuAnalysisListModel::verdictName(verdict), loss));
-        setToolTip(accessibleName());
+        setToolTip(plainToolTip(accessibleName()));
         updateGeometry();
         update();
     }

@@ -7,6 +7,7 @@
 #include "gameinfokeys.h"
 #include "kifupresentation.h"
 #include "plaintooltip.h"
+#include "texttruncate.h"
 
 #include <algorithm>
 
@@ -204,11 +205,5 @@ QString GameInfoEditModel::presentedText(int row, int column) const
     } else {
         text = KifuPresentation::infoValue(entry.key, entry.value);
     }
-    if (text.size() > kMaxPresentedChars) {
-        qsizetype end = kMaxPresentedChars;
-        if (text.at(end - 1).isHighSurrogate()) --end;
-        text.truncate(end);
-        text += QChar(u'…');
-    }
-    return text;
+    return TextTruncate::truncateWithEllipsis(text, kMaxPresentedChars);
 }

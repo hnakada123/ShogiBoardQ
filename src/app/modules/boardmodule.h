@@ -12,6 +12,7 @@ class AppCoreServices;
 class BoardArrowActions;
 class BoardInteractionController;
 class BoardMoveController;
+class BoardSyncController;
 class BranchTreeEditController;
 class ByoyomiSoundPlayer;
 class GameBoard;
@@ -29,7 +30,7 @@ namespace Ui { class MainWindow; }
 QT_END_NAMESPACE
 
 /**
- * @brief 盤面ビュー・外観・盤上操作・効果音・対局者表示を束ねる自己完結モジュール（Layer 2 / 順位 2）
+ * @brief 盤面ビュー・外観・盤上操作・効果音・対局者表示・盤同期を束ねる自己完結モジュール（Layer 2 / 順位 2）
  *
  * AppCoreServices と RecordModule::branchEdit() のみに依存し、単一コンストラクタで全部品を生成する。
  * CandidateArrowPresenter は最上位の ShellModule に配置し、厳密な LIFO 破棄順序を保つ。
@@ -57,21 +58,28 @@ public:
     MainWindowAppearanceController* appearance() const { return m_appearance.get(); }
     BoardInteractionController* boardController() const { return m_boardController.get(); }
     BoardMoveController* boardMoves() const { return m_boardMoves.get(); }
+    BoardSyncController* boardSync() const { return m_boardSync.get(); }
     PositionEditSession* positionEdit() const { return m_positionEdit.get(); }
     TimeDisplayPresenter* timePresenter() const { return m_timePresenter.get(); }
     BoardArrowActions* boardArrows() const { return m_boardArrows.get(); }
     PieceSoundPlayer* pieceSoundPlayer() const { return m_pieceSoundPlayer.get(); }
     ByoyomiSoundPlayer* byoyomiSoundPlayer() const { return m_byoyomiSoundPlayer.get(); }
 
-private slots:
-    /// 表示中のノードへ盤面と最終手ハイライトを合わせる
-    void syncToCurrentNode();
-
 private:
+    /// 全コントローラ破棄後に ShogiView から ShogiBoard への参照を外す RAII ガード
+    struct ShogiViewBoardGuard {
+        QPointer<ShogiView> view;
+        explicit ShogiViewBoardGuard(ShogiView* v = nullptr);
+        ~ShogiViewBoardGuard();
+        ShogiViewBoardGuard(const ShogiViewBoardGuard&) = delete;
+        ShogiViewBoardGuard& operator=(const ShogiViewBoardGuard&) = delete;
+    };
+
     AppCoreServices& m_core;
     QPointer<ShogiView> m_shogiView;
+    ShogiViewBoardGuard m_shogiViewBoardGuard;
 
-    // 依存順（破棄は逆順 LIFO）
+    // 依存順（破棄は逆順 LIFO: 全 unique_ptr 解放後に m_shogiViewBoardGuard が盤参照を解除）
     std::unique_ptr<TimeDisplayPresenter> m_timePresenter;
     std::unique_ptr<MainWindowAppearanceController> m_appearance;
     std::unique_ptr<BoardInteractionController> m_boardController;
@@ -81,6 +89,7 @@ private:
     std::unique_ptr<PositionEditSession> m_positionEdit;
     std::unique_ptr<BoardMoveController> m_boardMoves;
     std::unique_ptr<PlayerInfoPresenter> m_playerInfo;
+    std::unique_ptr<BoardSyncController> m_boardSync;
 };
 
 #endif // BOARDMODULE_H

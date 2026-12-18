@@ -22,7 +22,7 @@ class TsumeEvaluationCache;
 /**
  * @brief 玉方の手番の局面の、すべての応手と、応手の後の局面（攻め方の手番）の詰みまでの手順
  *
- * 応手の後の局面は、対局と同じ判定器（TsumeReplyBatchEvaluator / TsumePositionAnalyzer）で1つずつ順に確かめる。
+ * 応手の後の局面は、対局と同じ判定器（TsumeReplyBatchEvaluator / TsumeAnalysisService）で1つずつ順に確かめる。
  * 結果は手数なし正規化局面キーごとに覚え、別の局面へ移ってから戻っても確かめ直さない（問題を替える configure で忘れる）。
  * 結果の分かっている応手（表示中の手順の応手）は、渡された結果を使って確かめない。
  */

@@ -15,7 +15,6 @@
 #include <utility>
 
 #include "settingkey.h"
-#include "settingscommon.h"
 #include "settingsnotifier.h"
 #include "settingsstore.h"
 

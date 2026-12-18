@@ -600,6 +600,39 @@ private slots:
         QCOMPARE(h.errors, 0);
         QVERIFY(!h.clock.isGameOver());
     }
+
+    /// 先読みヒット時に持ち時間切れなら先読みを確実にキャンセルする（監査 2026-12-18 H4）
+    void expiredClockCancelsActivePonder()
+    {
+        MatchHarness h;
+        h.byoyomi = 1000;
+        QVERIFY(h.start(mockPath()));
+        QCOMPARE(h.reply(), QPoint(8, 4));
+        QVERIFY(h.isPondering());
+        h.humanMove(QStringLiteral("2g2f")); // 予想手ヒット
+        QTest::qSleep(1050);
+        h.commands.clear();
+        h.match.requestMove(h.position);
+        QTRY_VERIFY_WITH_TIMEOUT(!h.session.isPondering(), 2000);
+        QVERIFY(h.commands.contains(QStringLiteral("stop")));
+        QVERIFY(!h.commands.contains(QStringLiteral("ponderhit")));
+    }
+
+    /// 非標準 bestmove draw を受信したとき時計確定や無言停止をせずエラーを通知する（監査 2026-12-18 H4）
+    void bestmoveDrawEmitsErrorWithoutCommittingClock()
+    {
+        qputenv("SBQ_MATCH_BESTMOVE", "draw");
+        MatchHarness h;
+        QVERIFY(h.start(mockPath(), false));
+        QSignalSpy errorSpy(&h.match, &UsiMatchHandler::errorOccurred);
+        QSignalSpy winSpy(&h.match, &UsiMatchHandler::declaredWin);
+        h.match.requestMove(h.position);
+        QTRY_COMPARE_WITH_TIMEOUT(errorSpy.count(), 1, 3000);
+        qunsetenv("SBQ_MATCH_BESTMOVE");
+        QCOMPARE(h.completed, 0);
+        QCOMPARE(h.resigns, 0);
+        QCOMPARE(winSpy.count(), 0);
+    }
 };
 
 QTEST_MAIN(TestUsiMatchHandler)

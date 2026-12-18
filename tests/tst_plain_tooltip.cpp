@@ -15,6 +15,7 @@
 #include <QTemporaryDir>
 
 #include "automationwidgets.h"
+#include "boardappearancedialog.h"
 #include "branchnodeitem.h"
 #include "branchtree_test_util.h"
 #include "elidelabel.h"
@@ -26,6 +27,7 @@
 #include "josekitablemodel.h"
 #include "kifubranchtree.h"
 #include "kifuanalysislistmodel.h"
+#include "kifuanalysissummaryview.h"
 #include "kifubranchlistmodel.h"
 #include "kifurecordlistmodel.h"
 #include "pvtext.h"
@@ -247,6 +249,44 @@ private slots:
         QVERIFY(label);
         QCOMPARE(label->textFormat(), Qt::PlainText);
         QCOMPARE(label->text(), kExternal);
+    }
+
+    /// 棋譜解析サマリと外観設定サマリがプレーンテキスト / plainToolTip で表示される（監査 2026-12-18 H7）
+    void analysisSummaryAndAppearanceUsePlainText()
+    {
+        KifuAnalysisListModel model;
+        KifuAnalysisRow before;
+        before.ply = 0;
+        before.sfen = SfenUtils::hirateSfen();
+        before.evaluation = UsiScore::cp(0);
+        model.appendRow(before);
+        KifuAnalysisRow blunder;
+        blunder.ply = 1;
+        blunder.beforeSfen = before.sfen;
+        blunder.sfen = before.sfen;
+        blunder.move = kExternal;
+        blunder.previousEvaluation = UsiScore::cp(0);
+        blunder.evaluation = UsiScore::cp(-600);
+        blunder.evaluationDifference = -600;
+        model.appendRow(blunder);
+
+        KifuAnalysisSummaryView summary;
+        summary.refresh(&model);
+        const QList<QAbstractButton*> buttons = summary.findChildren<QAbstractButton*>();
+        bool foundExternal = false;
+        for (QAbstractButton* btn : buttons) {
+            if (btn->accessibleName().contains(kExternal)) {
+                foundExternal = true;
+                QVERIFY(Qt::mightBeRichText(btn->toolTip()));
+                QCOMPARE(shownText(btn->toolTip()), btn->accessibleName());
+            }
+        }
+        QVERIFY(foundExternal);
+
+        BoardAppearanceDialog dialog;
+        auto* summaryLabel = dialog.findChild<QLabel*>(QStringLiteral("appearanceSelectionSummary"));
+        QVERIFY(summaryLabel);
+        QCOMPARE(summaryLabel->textFormat(), Qt::PlainText);
     }
 };
 

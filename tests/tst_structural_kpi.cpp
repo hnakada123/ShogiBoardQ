@@ -507,11 +507,13 @@ private slots:
         const QString appDir = QStringLiteral(SOURCE_DIR) + QStringLiteral("/src/app");
         const QRegularExpression pattern(QStringLiteral(R"(^\s*void\s+ensure\w*\()"));
         QStringList offenders;
-        QDirIterator it(appDir, {QStringLiteral("*.h")}, QDir::Files);
+        QDirIterator it(appDir, {QStringLiteral("*.h")}, QDir::Files, QDirIterator::Subdirectories);
         while (it.hasNext()) {
             const QString path = it.next();
             const int count = countMatchingLines(path, pattern);
-            if (count > 0) offenders.append(QStringLiteral("%1: %2").arg(QFileInfo(path).fileName()).arg(count));
+            if (count > 0) {
+                offenders.append(QStringLiteral("%1: %2").arg(QDir(appDir).relativeFilePath(path)).arg(count));
+            }
         }
         qDebug().noquote() << QStringLiteral("KPI: app_ensure_methods = %1 files").arg(offenders.size());
         QVERIFY2(offenders.isEmpty(), qPrintable(offenders.join(QStringLiteral(", "))));
@@ -632,7 +634,7 @@ private slots:
     void longFunctionMonitor()
     {
         constexpr int kFunctionLengthWarning = 100;
-        constexpr int kMaxLongFunctionsOver100 = 11; // 実測値: 11 (2026-12-18、KifuAnalysisHelpDialog 等分割で 12 -> 11 へ削減)
+        constexpr int kMaxLongFunctionsOver100 = 10; // 実測値: 10 (2026-12-18、TsumeLineMetrics::analyzeLine 等の責務分割で 11 -> 10 へ削減)
 
         const QString sourceDir = QStringLiteral(SOURCE_DIR);
         const QString srcPath = sourceDir + QStringLiteral("/src");

@@ -110,19 +110,6 @@ void P2pRecordsController::attachPeersPanel(P2pPeersPanel* panel)
     reloadPeers();
 }
 
-void P2pRecordsController::setPresence(P2pFriendPresence* presence)
-{
-    if (m_presence == presence) return;
-    if (m_presence) m_presence->disconnect(this);
-    m_presence = presence;
-    if (m_presence) {
-        connect(m_presence, &P2pFriendPresence::presenceChanged, this, &P2pRecordsController::reloadPeers);
-        m_presence->setSharing(NetworkSettings::p2pSharePresence(m_deps.playerNumber)());
-        if (m_peersPanel) m_presence->setWatching(m_peersPanel->isVisible());
-    }
-    reloadPeers();
-}
-
 void P2pRecordsController::setHideUnknownNames(bool hide)
 {
     m_hideUnknownNames = hide;

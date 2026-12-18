@@ -319,11 +319,6 @@ bool copyValidatedPackFiles(const CustomPiecePack::ValidationResult& validation,
 
 } // namespace
 
-QStringList CustomPiecePack::pieceIdentifiers()
-{
-    return PieceCatalogMeta::identifiers();
-}
-
 bool CustomPiecePack::isCustomStyleId(const QString& styleId)
 {
     return styleId.startsWith(QLatin1String(kCustomPrefix));
@@ -467,21 +462,15 @@ QString CustomPiecePack::importFromDirectory(const QString& sourceDir, QStringLi
         return {};
     }
 
-    const QString rootPath = PiecePackRepository::instance().customPiecesDirectory();
-    if (rootPath.isEmpty()) {
-        if (uiErrorsOut) *uiErrorsOut = {tr("カスタム駒フォルダの保存先を決定できませんでした。")};
-        return {};
-    }
-    if (!QFileInfo::exists(rootPath) && !QDir().mkpath(rootPath)) {
-        if (uiErrorsOut) *uiErrorsOut = {tr("カスタム駒フォルダを作成できませんでした: %1").arg(rootPath)};
-        return {};
-    }
-    if (!SafePackStorage::isRegularDirNoSymlink(rootPath)) {
-        if (uiErrorsOut) *uiErrorsOut = {tr("カスタム駒フォルダが安全ではありません: %1").arg(rootPath)};
+    QString canonicalRoot;
+    QString rootError;
+    if (!SafePackStorage::prepareCustomRoot(
+            PiecePackRepository::instance().customPiecesDirectory(), canonicalRoot, &rootError)) {
+        if (uiErrorsOut) *uiErrorsOut = {rootError};
         return {};
     }
 
-    const QDir rootDir(QFileInfo(SafePackStorage::stripTrailingSlashes(rootPath)).canonicalFilePath());
+    const QDir rootDir(canonicalRoot);
     const QString baseId = SafePackStorage::sanitizePackId(QFileInfo(validation.canonicalDirectory).fileName(),
                                                            QStringLiteral("custom_pack"));
     QString allocError;
@@ -524,11 +513,7 @@ bool CustomPiecePack::updateMetadata(const QString& styleId, const Metadata& met
         if (errorOut) *errorOut = tr("表示名を入力してください。");
         return false;
     }
-    if (merged.name.size() > kMaxMetadataFieldLength || merged.author.size() > kMaxMetadataFieldLength
-        || merged.license.size() > kMaxMetadataFieldLength || merged.description.size() > kMaxDescriptionLength) {
-        if (errorOut) *errorOut = tr("入力文字数が上限を超えています。");
-        return false;
-    }
+    if (!SafePackStorage::validateMetadata(merged, errorOut)) return false;
 
     const ValidationResult current = validateDirectory(packDir, false);
     if (current.metadata.hasGeneratorRecipe && !merged.hasGeneratorRecipe) {

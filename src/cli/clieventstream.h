@@ -9,7 +9,6 @@
 
 #include <QJsonObject>
 #include <QString>
-#include <QStringList>
 #include <QtGlobal>
 
 #include <utility>
@@ -56,14 +55,6 @@ public:
         CliOutput::printEvent(event, fields);
     }
 
-    void emitEpitope(const QString& token) const
-    {
-        if (token.isEmpty()) return;
-        QJsonObject obj;
-        obj[QStringLiteral("token")] = token;
-        CliOutput::printEvent(QStringLiteral("epitope"), obj);
-    }
-
     void emitResultAndQuit(const QJsonObject& fields)
     {
         CliOutput::printEvent(QStringLiteral("result"), fields);
@@ -87,18 +78,6 @@ public:
     void failEventAndQuit(ErrorKind kind, const QString& message)
     {
         m_job.failEventAndQuit(kind, message);
-    }
-
-    template <typename Appender>
-    bool appendRecord(Appender* appender, const QString& sfen, const QStringList& pv, bool verified)
-    {
-        if (!appender || !appender->isOpen()) return true;
-        QString ioErr;
-        if (!appender->append(sfen, pv, verified, &ioErr)) {
-            m_job.failEvent(ErrorKind::FileError, QStringLiteral("Failed to write output file: %1").arg(ioErr));
-            return false;
-        }
-        return true;
     }
 
 private:

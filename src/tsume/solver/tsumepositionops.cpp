@@ -3,6 +3,9 @@
 
 #include "tsumepositionops.h"
 
+#include <algorithm>
+#include <utility>
+
 namespace TsumePositionOps {
 
 using shogi::Bitboard;
@@ -258,6 +261,35 @@ int defenseRefutationPriority(const shogi::Position& beforeDefense, const shogi:
     if (isCapture && isKing) return 150;
     if (isKing) return 200;
     return 300;
+}
+
+std::vector<LegalReply> enumerateLegalReplies(const shogi::Position& pos, bool sortByRefutationPriority)
+{
+    shogi::Position probe = pos;
+    std::vector<shogi::Move> legals = probe.generate_legal_moves();
+    if (sortByRefutationPriority) {
+        std::stable_sort(legals.begin(), legals.end(), [&probe](const shogi::Move& a, const shogi::Move& b) {
+            return defenseRefutationPriority(probe, a) < defenseRefutationPriority(probe, b);
+        });
+    }
+    std::vector<LegalReply> out;
+    out.reserve(legals.size());
+    for (const shogi::Move& move : legals) {
+        const QString usi = QString::fromStdString(probe.move_to_usi(move));
+        shogi::MoveUndo undo;
+        probe.make_move(move, undo);
+        QString afterSfen = QString::fromStdString(probe.to_sfen());
+        probe.unmake_move(move, undo);
+        out.push_back(LegalReply{move, usi, std::move(afterSfen)});
+    }
+    return out;
+}
+
+std::vector<LegalReply> enumerateLegalReplies(const QString& sfen, bool sortByRefutationPriority)
+{
+    shogi::Position pos;
+    if (!pos.set_sfen(sfen.toStdString(), true)) return {};
+    return enumerateLegalReplies(pos, sortByRefutationPriority);
 }
 
 std::string cacheKey(const shogi::Position& pos)

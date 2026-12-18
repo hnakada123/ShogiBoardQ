@@ -8,9 +8,11 @@
 #include "boardappearancesamples.h"
 #include "custompiecemetadatadialog.h"
 #include "custompiecepack.h"
+#include "dialogutils.h"
 #include "piececreatordialog.h"
 #include "piecesetgenerator.h"
 #include "piecestylecatalog.h"
+#include "plaintooltip.h"
 
 #include <QAction>
 #include <QComboBox>
@@ -205,7 +207,7 @@ void AppearancePieceTab::rebuildGallery()
             }
             if (!entry.description.isEmpty()) tooltipLines.append(entry.description);
         }
-        item->setToolTip(tooltipLines.join(QLatin1Char('\n')));
+        item->setToolTip(plainToolTip(tooltipLines.join(QLatin1Char('\n'))));
     }
     filterPieces(m_pieceFilter->currentIndex());
 }
@@ -347,15 +349,16 @@ void AppearancePieceTab::deleteCustomPiece()
     const auto entry = PieceStyleCatalog::findEntry(style);
     if (!entry || !entry->isCustom) return;
 
-    QMessageBox confirm(QMessageBox::Warning,
-                        QCoreApplication::translate("BoardAppearanceDialog", "カスタム駒の削除"),
-                        QCoreApplication::translate("BoardAppearanceDialog",
-                                                    "カスタム駒「%1」を削除しますか？\nこの操作は元に戻せません。")
-                            .arg(entry->name),
-                        QMessageBox::Yes | QMessageBox::No, window());
-    confirm.setTextFormat(Qt::PlainText);
-    confirm.setDefaultButton(QMessageBox::No);
-    if (confirm.exec() != QMessageBox::Yes) return;
+    if (!DialogUtils::confirmAction(
+            window(),
+            QCoreApplication::translate("BoardAppearanceDialog", "カスタム駒の削除"),
+            QCoreApplication::translate("BoardAppearanceDialog",
+                                        "カスタム駒「%1」を削除しますか？\nこの操作は元に戻せません。")
+                .arg(entry->name),
+            QCoreApplication::translate("BoardAppearanceDialog", "削除する"),
+            QMessageBox::Warning)) {
+        return;
+    }
 
     QString error;
     if (!CustomPiecePack::removePack(style, &error)) {

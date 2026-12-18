@@ -12,7 +12,6 @@
 #include "piececreatorsurfacetab.h"
 #include "pieceimagepanel.h"
 
-#include <QColorDialog>
 #include <QDialogButtonBox>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -40,15 +39,13 @@ QScrollArea* wrapScrollPage(QWidget* parent, QWidget* content, const QString& ob
 PieceCreatorDialog::PieceCreatorDialog(const PieceSetRecipe& initial, const QString& overwriteStyleId, QWidget* parent)
     : AppDialog(parent)
     , m_overwriteStyleId(overwriteStyleId)
-    , m_colorPicker(new QColorDialog(this))
+    , m_colorPicker(DialogUtils::createFontScaledColorDialog(this, QStringLiteral("pieceCreatorColorPicker"),
+                                                             AppearanceSettings::colorPickerDialogFontSize,
+                                                             AppearanceSettings::boardColorPickerSize))
     , m_previewTimer(new QTimer(this))
 {
     setWindowTitle(m_overwriteStyleId.isEmpty() ? tr("オリジナル駒を制作") : tr("オリジナル駒を編集"));
     setMinimumSize(940, 620);
-
-    m_colorPicker->setObjectName(QStringLiteral("pieceCreatorColorPicker"));
-    m_colorPicker->setOption(QColorDialog::DontUseNativeDialog);
-    m_colorPicker->setWindowModality(Qt::WindowModal);
 
     m_previewTimer->setSingleShot(true);
     m_previewTimer->setInterval(35);
@@ -105,9 +102,6 @@ PieceCreatorDialog::PieceCreatorDialog(const PieceSetRecipe& initial, const QStr
     DialogFontScale::Options opts;
     opts.size = AppearanceSettings::pieceCreatorDialogSize;
     setupFontScale(AppearanceSettings::pieceCreatorDialogFontSize, opts);
-    DialogFontScale::Options pickerOpts;
-    pickerOpts.size = AppearanceSettings::boardColorPickerSize;
-    DialogFontScale::install(m_colorPicker, AppearanceSettings::colorPickerDialogFontSize, pickerOpts);
 }
 
 void PieceCreatorDialog::buildPreviewPane(QHBoxLayout* content)

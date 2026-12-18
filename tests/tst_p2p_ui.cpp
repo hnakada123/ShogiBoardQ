@@ -512,15 +512,9 @@ private slots:
         emit game.negotiationEnded(true, std::nullopt, false);
         QVERIFY(result->text().isEmpty());
 
-        // 回線でつながらなかったときは、欄の「接続しています…」を消して、知らせの箱で出す（同じ LAN の合言葉なら、
-        // 合言葉と相手のアプリを確かめる案内も添える）
-        const auto visibleNotice = [&window]() -> QMessageBox* {
-            const QList<QMessageBox*> boxes = window.findChildren<QMessageBox*>();
-            for (QMessageBox* box : boxes) {
-                if (box->isVisible()) return box;
-            }
-            return nullptr;
-        };
+        // 回線でつながらなかったときは、欄の「接続しています…」を消して、知らせの要求シグナルを出す（同じ LAN の
+        // 合言葉なら、合言葉と相手のアプリを確かめる案内も添える）
+        QSignalSpy connectNotice(&window, &P2pWindow::connectFailureNoticeRequested);
         QSignalSpy lanConnect(&window, &P2pWindow::connectInviteRequested);
         input->setPlainText(QStringLiteral("008Q-4HMA-SW95"));
         QVERIFY(QMetaObject::invokeMethod(panel, "onInspectInvite"));
@@ -530,23 +524,45 @@ private slots:
         timedOut.reason = PeerIpc::CloseReason::Timeout;
         emit lobby.connectAttemptFailed(timedOut);
         QVERIFY(result->text().isEmpty());
-        QMessageBox* notice = visibleNotice();
-        QVERIFY(notice);
-        QVERIFY2(notice->text().contains(QStringLiteral("時間切れ")) && notice->text().contains(QStringLiteral("合言葉が正しいか")),
-                 qPrintable(notice->text()));
-        notice->close();
-        // 友だちへの申し込みの結果は、招待の欄に触れずに、知らせの箱で出す
+        QCOMPARE(connectNotice.count(), 1);
+        QCOMPARE(connectNotice.last().at(0).toBool(), true);
+        QCOMPARE(connectNotice.last().at(1).toString(), QStringLiteral("接続"));
+        const QString timedOutText = connectNotice.last().at(2).toString();
+        QVERIFY2(timedOutText.contains(QStringLiteral("時間切れ")) && timedOutText.contains(QStringLiteral("合言葉が正しいか")),
+                 qPrintable(timedOutText));
+        // 友だちへの申し込みの結果は、招待の欄に触れずに、知らせの要求シグナルを出す
         emit lobby.inviteInspected(info);
         const QString inspected = result->text();
         emit lobby.connectAttemptFailed(failure(Attempt::Friend, Stage::Refused));
         QCOMPARE(result->text(), inspected);
-        QTRY_VERIFY(visibleNotice());
-        QVERIFY2(visibleNotice()->text().contains(QStringLiteral("今は申し込みを受けられません")),
-                 qPrintable(visibleNotice()->text()));
+        QCOMPARE(connectNotice.count(), 2);
+        QCOMPARE(connectNotice.last().at(0).toBool(), false);
+        QCOMPARE(connectNotice.last().at(1).toString(), QStringLiteral("対局の申し込み"));
+        QVERIFY2(connectNotice.last().at(2).toString().contains(QStringLiteral("今は申し込みを受けられません")),
+                 qPrintable(connectNotice.last().at(2).toString()));
         emit lobby.connectAttemptFailed(failure(Attempt::Friend, Stage::Rejected));
-        QVERIFY2(visibleNotice()->text().contains(QStringLiteral("在席の知らせを使えませんでした")),
-                 qPrintable(visibleNotice()->text()));
-        visibleNotice()->close();
+        QCOMPARE(connectNotice.count(), 3);
+        QCOMPARE(connectNotice.last().at(0).toBool(), false);
+        QCOMPARE(connectNotice.last().at(1).toString(), QStringLiteral("対局の申し込み"));
+        QVERIFY2(connectNotice.last().at(2).toString().contains(QStringLiteral("在席の知らせを使えませんでした")),
+                 qPrintable(connectNotice.last().at(2).toString()));
+
+        // 確かめた後に招待入力欄を書き換えると「接続する」が無効化され私設アドレス許可もリセットされる（監査 2026-12-18 H8）
+        P2pLobbyService::InviteInfo withPrivate = info;
+        withPrivate.privateAddresses = {QStringLiteral("192.168.1.10")};
+        input->setPlainText(QStringLiteral("008Q-4HMA-SW95"));
+        QVERIFY(QMetaObject::invokeMethod(panel, "onInspectInvite"));
+        emit lobby.inviteInspected(withPrivate);
+        auto* allowPrivateCheck = panel->findChild<QCheckBox*>(QStringLiteral("p2pAllowPrivate"));
+        QVERIFY(connectButton && allowPrivateCheck);
+        QVERIFY(connectButton->isEnabled());
+        QVERIFY(!allowPrivateCheck->isHidden());
+        allowPrivateCheck->setChecked(true);
+        input->setPlainText(QStringLiteral("008Q-4HMA-XXXX"));
+        QVERIFY(!connectButton->isEnabled());
+        QVERIFY(!allowPrivateCheck->isChecked());
+        QVERIFY(allowPrivateCheck->isHidden());
+        QVERIFY(result->text().isEmpty());
     }
 
     /// 友だち: 「相手」タブで友だちにする・外す。ブロックした相手は友だちにできず、ブロックすると友だちから
@@ -706,6 +722,27 @@ private slots:
         }
         QCOMPARE(resigned.count(), 1);
         QCOMPARE(brokeOff.count(), 1);
+        // P2pWindow の connectFailureNoticeRequested が NotificationPresenter 経由で非モーダル表示される
+        const auto visibleBox = [window]() -> QMessageBox* {
+            const QList<QMessageBox*> boxes = window->findChildren<QMessageBox*>();
+            for (QMessageBox* box : boxes) {
+                if (box->isVisible()) return box;
+            }
+            return nullptr;
+        };
+        emit window->connectFailureNoticeRequested(true, QStringLiteral("接続"), QStringLiteral("接続失敗テスト"));
+        QMessageBox* firstBox = visibleBox();
+        QVERIFY(firstBox);
+        QCOMPARE(firstBox->icon(), QMessageBox::Warning);
+        QCOMPARE(firstBox->windowTitle(), QStringLiteral("接続"));
+        QCOMPARE(firstBox->text(), QStringLiteral("接続失敗テスト"));
+        emit window->connectFailureNoticeRequested(false, QStringLiteral("対局の申し込み"), QStringLiteral("申込拒否テスト"));
+        QMessageBox* secondBox = visibleBox();
+        QVERIFY(secondBox);
+        QCOMPARE(secondBox->icon(), QMessageBox::Information);
+        QCOMPARE(secondBox->windowTitle(), QStringLiteral("対局の申し込み"));
+        QCOMPARE(secondBox->text(), QStringLiteral("申込拒否テスト"));
+        secondBox->close();
         ui.shutdown();
         if (savedData.isNull()) qunsetenv("SHOGIBOARDQ_DATA_HOME");
         else qputenv("SHOGIBOARDQ_DATA_HOME", savedData);

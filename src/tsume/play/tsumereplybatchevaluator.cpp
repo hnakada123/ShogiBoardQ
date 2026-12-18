@@ -1,5 +1,5 @@
 /// @file tsumereplybatchevaluator.cpp
-/// @brief 玉方の合法応手リストを TsumePositionAnalyzer で逐次評価する共通バッチ実行器の実装
+/// @brief 玉方の合法応手リストを TsumeAnalysisService で逐次評価する共通バッチ実行器の実装
 
 #include "tsumereplybatchevaluator.h"
 

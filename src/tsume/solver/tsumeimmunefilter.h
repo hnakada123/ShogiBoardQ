@@ -12,6 +12,7 @@
 #include <QStringList>
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -43,7 +44,19 @@ class EpitopeLibrary
 public:
     static constexpr int kDefaultMaxEpitopes = 8192;
 
+    /// シリアライズ済み抗体トークンの検証済みパース結果
+    struct ParsedToken {
+        std::uint64_t boardKey = 0;
+        std::string boardSfen;
+        AttackerHand reqHand;
+        QString moveA;
+        QString moveB;
+    };
+
     explicit EpitopeLibrary(int maxEpitopes = kDefaultMaxEpitopes);
+
+    /// シリアライズ済み抗体トークンを検証付きでパースする（不正時は std::nullopt）
+    static std::optional<ParsedToken> parseToken(const QString& token);
 
     void clear();
     int size() const { return m_count; }

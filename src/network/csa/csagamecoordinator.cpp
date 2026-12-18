@@ -3,6 +3,8 @@
 
 #include "csagamecoordinator.h"
 
+#include <QMetaEnum>
+
 #include "builtinengines.h"
 #include "csamoveconverter.h"
 #include "csaverdictwait.h"
@@ -74,13 +76,15 @@ void CsaGameCoordinator::startGame(const StartOptions& options)
     m_client->setKeepAliveEnabled(options.keepAliveEnabled);
     m_client->setKeepAliveIntervalMs(options.keepAliveIntervalMs);
     m_client->setTcpKeepAliveEnabled(options.tcpKeepAliveEnabled);
+    // ログインから START までの通信ログとエンジン起動ログを残すため、接続の前に前の対局のログを消す
+    emit engineStarting();
     connectForGame();
 }
 
 void CsaGameCoordinator::stopGame()
 {
     m_series->stop();
-    if (m_phase == Phase::Playing && m_client->isMyTurn()) performResign();
+    if (m_phase == Phase::Playing && isMyTurn()) performResign();
     setPhase(Phase::Off);
     m_driver.stopClock();
     m_driver.releaseActivity();
@@ -110,6 +114,22 @@ CsaGameCoordinator::GameState CsaGameCoordinator::gameState() const
     case CsaClient::ConnectionState::GameOver: return GameState::GameOver;
     }
     return GameState::Error;
+}
+
+std::optional<QJsonObject> CsaGameCoordinator::statusJson() const
+{
+    const GameState state = gameState();
+    if (state == GameState::Idle) return std::nullopt;
+    return QJsonObject{
+        {QStringLiteral("state"),
+         QString::fromLatin1(QMetaEnum::fromType<GameState>().valueToKey(static_cast<quint64>(state)))},
+        {QStringLiteral("is_my_turn"), isMyTurn()},
+        {QStringLiteral("is_black"), isBlackSide()},
+        {QStringLiteral("is_human"), isHumanPlayer()},
+        {QStringLiteral("black_remaining_ms"), blackRemainingMs()},
+        {QStringLiteral("white_remaining_ms"), whiteRemainingMs()},
+        {QStringLiteral("black_consumed_ms"), blackTotalTimeMs()},
+        {QStringLiteral("white_consumed_ms"), whiteTotalTimeMs()}};
 }
 
 void CsaGameCoordinator::setPhase(Phase phase)
@@ -201,6 +221,8 @@ void CsaGameCoordinator::performResign()
         return;
     }
     m_driver.stopClock();
+    // エンジンに指させている対局で人が投了したら、思考中のエンジンを直ちに止める（P2P 対局と同じ）
+    m_engine.cancelThinking();
     m_progress.resignConsumedMs = static_cast<int>(elapsedThisTurn(m_progress.isBlackSide ? Turn::Black : Turn::White));
     qCDebug(lcNetwork) << "Resign consumed time:" << m_progress.resignConsumedMs << "ms";
     m_client->resign();
@@ -649,15 +671,13 @@ void CsaGameCoordinator::endGame(CsaClient::GameResult result, CsaClient::GameEn
     m_phase = Phase::Ended;
 
     const MatchGameEndInfo endInfo = m_progress.endInfo(result, cause);
-    m_driver.finishMatch(LiveMatchDriver::EndingParams::forMirror(
-        endInfo, blackToMove ? Turn::Black : Turn::White, /*shouldAutoSave=*/true,
-        /*shouldReleaseActivity=*/false,
-        m_progress.endRecord(result, cause, blackToMove, actualConsumedTimeMs),
-        [this, &endInfo, isBlackSide]() {
-            m_engine.finishMatch(endInfo, isBlackSide ? Turn::Black : Turn::White, /*releaseSeat=*/true);
-            m_series->finishGame();
-            m_lastGameEnd.start();
-        }));
+    if (m_driver.beginFinish()) {
+        m_driver.appendEndingRecord(m_progress.endRecord(result, cause, blackToMove, actualConsumedTimeMs));
+        m_engine.finishMatch(endInfo, isBlackSide ? Turn::Black : Turn::White, /*releaseSeat=*/true);
+        m_series->finishGame();
+        m_lastGameEnd.start();
+        m_driver.completeFinish(/*autoSave=*/endInfo.cause != MatchCause::BreakOff, /*releaseActivity=*/false);
+    }
 
     publishGameState();
     handleGameCountAfterEnd();

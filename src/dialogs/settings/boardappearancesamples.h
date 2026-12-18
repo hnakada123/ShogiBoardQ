@@ -35,8 +35,6 @@ QIcon componentSample(BoardAppearanceCatalog::Component component, const BoardAp
                       const QString& style);
 /// 盤・駒台・背景の配色 colors の見本（駒のセット style の駒を置く。配色のコンボに出す）
 QIcon paletteSample(const BoardColors& colors, const QString& style, const BoardVisuals& visuals = BoardVisuals{});
-/// 1色の見本（透明にできる色は市松模様の上に塗る。frame は枠の色）
-QIcon colorSwatch(const QColor& color, const QColor& frame);
 
 /**
  * @brief 一覧で画面に見えた項目の見本だけを描いて覚えておく

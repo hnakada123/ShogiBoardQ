@@ -162,6 +162,8 @@ void P2pGameUiController::openWindow()
         connect(m_window, &P2pWindow::offerAbortRequested, this, &P2pGameUiController::offerAbortRequested);
         connect(m_window, &P2pWindow::offerDrawRequested, this, &P2pGameUiController::onOfferDrawRequested);
         connect(m_window, &P2pWindow::leaveGameRequested, this, &P2pGameUiController::onLeaveGameRequested);
+        connect(m_window, &P2pWindow::connectFailureNoticeRequested,
+                this, &P2pGameUiController::onConnectFailureNoticeRequested);
     }
     m_window->refresh();
     DialogUtils::showWindow(m_window);
@@ -315,6 +317,16 @@ void P2pGameUiController::onLeaveGameRequested()
     }
     // 確かめている間に対局が終わっていれば、司令塔が何もしない
     m_deps.game->leaveGame();
+}
+
+void P2pGameUiController::onConnectFailureNoticeRequested(bool isWarning, const QString& title, const QString& text)
+{
+    // 通信プロセスの知らせの処理の中なので、閉じるのを待たない（監査 2026-11-13 P4）。続けて届いたら前の箱を閉じる
+    QWidget* parent = m_window ? static_cast<QWidget*>(m_window) : dialogParent();
+    if (m_connectFailedBox) m_connectFailedBox->close();
+    m_connectFailedBox = isWarning
+        ? NotificationPresenter::warning(parent, title, text, NotificationPresenter::Wait::No)
+        : NotificationPresenter::information(parent, title, text, NotificationPresenter::Wait::No);
 }
 
 void P2pGameUiController::onConfirmCancelled()

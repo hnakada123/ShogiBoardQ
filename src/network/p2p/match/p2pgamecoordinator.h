@@ -5,7 +5,6 @@
 /// @brief P2P対局の司令塔（交渉・着手の合意・再接続・終局を、盤・時計・棋譜・動作状態・証跡へつなぐ。実装仕様 10.2節）
 
 #include <QObject>
-#include <QPointer>
 #include <QString>
 
 #include <memory>
@@ -14,8 +13,9 @@
 #include "appactivitystate.h"
 #include "gamechannel.h"
 #include "livematchdriver.h"
-#include "networkengineplayer.h"
+#include "matchtimesource.h"
 #include "p2pclockmonitor.h"
+#include "p2penginecontroller.h"
 #include "p2pmatch.h"
 #include "p2pnegotiation.h"
 #include "usimatchhandler.h"
@@ -179,7 +179,7 @@ public:
     }
 
     /// 自分の手を指すエンジンの持ち時間供給源（エンジンで指す交渉を始めるまで nullptr）
-    const MatchTimeSource* engineTimeSource() const { return m_engine.timeSource(); }
+    const MatchTimeSource* engineTimeSource() const;
 
 signals:
     /// 交渉の段階が変わった（条件確認画面を出す・更新する。エンジンの初期化が済んだときも）
@@ -222,20 +222,13 @@ private slots:
     void onKnownPeersChanged();
     void onDeadline();
     void onClockDiscontinuity();
-    void onEngineInitialized();
-    void onEngineError(const QString& message);
-    void onEngineMoveReady(const UsiMatchMove& move);
-    void onEngineResigned(Turn side);
-    void onEngineDeclaredWin(Turn side);
+    void onEngineControllerNotice(P2pEngineController::NoticeKind kind, const QString& detail);
 
 private:
     qint64 now() const { return m_clockMonitor->now(); }
     /// 合意引き分け・合意中断を申し出て、申し出た側に結果（答えを待っている・送れなかった）を知らせる
     void offer(P2p::Cause cause);
     void flushNegotiation();
-    /// 相手の HELLO を受け入れたら、自分の手を指すエンジンを起動する（エンジンで指す交渉だけ。1回だけ）
-    void launchEngine();
-    MatchSearchTiming engineTimingSnapshot(Turn side, bool pondering) const;
     void flushMatch();
     void sendFrames(const std::vector<P2p::Frame>& frames);
     void endNegotiation(bool started);
@@ -249,11 +242,6 @@ private:
     /// 人間・エンジンで共通）
     bool isMyMoveExpected() const;
     Turn mySide() const;
-    /// 自分の手番ならエンジンに指し手を頼む（同じ局面では1回だけ）
-    void requestEngineMove();
-    /// 終局をエンジンに知らせて枠を空ける（result が無ければ勝ち負けのない終局）
-    void finishEngine(const P2p::FinalResult* result);
-    void releaseEngine();
     /// 対局ランタイムの終局処理（冪等: 終局行追記・エンジン終局・棋譜確定・動作状態リース解放）
     void finishMatchRuntime(const P2p::FinalResult* result);
     void saveEvidence();
@@ -263,12 +251,10 @@ private:
     void stopTimers();
 
     LiveMatchDriver m_driver;
-    NetworkEnginePlayer m_engine;              ///< 自分の手を指す単一エンジン席（枠 E1）
     P2pTransport* m_transport = nullptr;
     P2pRecordStore* m_store = nullptr;
     P2pKnownPeers* m_knownPeers = nullptr;
     const P2p::SigningKey* m_playerKey = nullptr;
-    bool m_engineLaunched = false;             ///< 今の交渉でエンジンを起動したか
     PlayerSetup m_player;                      ///< 今の交渉・対局の自分の対局者
 
     Phase m_phase = Phase::Idle;
@@ -287,6 +273,8 @@ private:
     std::unique_ptr<P2p::Match> m_match;
     std::unique_ptr<P2pJournal> m_journal;
     QString m_lastEvidencePath;
+    /// 自分の手を指す単一エンジン席（枠 E1）の制御（m_match 等より先に破棄する）
+    std::unique_ptr<P2pEngineController> m_engineController;
 };
 
 #endif // P2PGAMECOORDINATOR_H

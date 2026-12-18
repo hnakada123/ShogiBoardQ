@@ -248,7 +248,9 @@ std::optional<PieceStyleCatalog::Entry> loadCustomPackEntry(const QString& packI
                                                             QString& canonicalPackDirOut,
                                                             QHash<QString, CustomPiecePack::ResolvedAsset>& assetsOut)
 {
-    if (canonicalCustomRoot.isEmpty() || !CustomPiecePack::isSafePackId(packId)) return std::nullopt;
+    if (canonicalCustomRoot.isEmpty() || packId.startsWith(QLatin1Char('.')) || !CustomPiecePack::isSafePackId(packId)) {
+        return std::nullopt;
+    }
     const QDir customBase(canonicalCustomRoot);
     if (!SafePackStorage::isRegularDirWithin(customBase.filePath(packId), canonicalCustomRoot, canonicalPackDirOut)) {
         return std::nullopt;
@@ -311,6 +313,7 @@ void ensureFullLoaded()
             return QString::compare(a, b, Qt::CaseInsensitive) < 0;
         });
         for (const QString& packId : std::as_const(subdirs)) {
+            if (packId.startsWith(QLatin1Char('.'))) continue;
             const QString styleId = CustomPiecePack::makeCustomStyleId(packId);
             if (const auto cached = s.singleEntries.constFind(styleId); cached != s.singleEntries.cend()) {
                 if (!cached->has_value()) continue;
@@ -522,12 +525,6 @@ QString PieceStyleCatalog::customPiecesDirectory()
 void PieceStyleCatalog::setBundledPiecesDirectoryOverride(const QString& directory)
 {
     state().bundledOverride = directory;
-    reload();
-}
-
-void PieceStyleCatalog::clearBundledPiecesDirectoryOverride()
-{
-    state().bundledOverride.reset();
     reload();
 }
 

@@ -80,11 +80,7 @@ AppCoreServices::AppCoreServices()
     m_operationPolicy = std::make_unique<OperationPolicy>(pd);
 }
 
-AppCoreServices::~AppCoreServices()
-{
-    disconnect(&m_activity, &AppActivityState::changed, nullptr, nullptr);
-    if (m_channels) m_channels->setRecordSinkAll(nullptr);
-}
+AppCoreServices::~AppCoreServices() = default;
 
 P2pGameCoordinator* AppCoreServices::p2pGame() const
 {

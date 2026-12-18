@@ -6,7 +6,6 @@
 
 #include <QPointer>
 #include <array>
-#include <functional>
 #include <optional>
 #include <utility>
 
@@ -92,31 +91,6 @@ public:
         bool notifyPieceSound = true;
     };
 
-    struct EndingParams {
-        MatchGameEndInfo info;
-        Turn sideToMove = Turn::Black;
-        bool autoSave = false;
-        bool markClockGameOver = false;         ///< ローカル対局のみ true
-        bool commitClockForEnding = false;      ///< ローカル対局のみ true（終局行に時計の消費時間を入れる）
-        bool requireCanAppendForEnding = false; ///< ローカル対局のみ true（canAppendRecord() 確認後に追記）
-        bool releaseActivity = true;            ///< 終局後に動作状態リースを手放すか（CSA は publishGameState に委譲可）
-        /// 外部構築の終局行（CSA の CsaGameProgress::endRecord）があれば優先
-        std::optional<RecordEntry> explicitEndingEntry;
-        /// 時計停止後・終局行追記前に呼ぶフック（ローカル対局のエンジン終局通知等）
-        std::function<void()> beforeAppendEnding;
-        /// 終局行追記後・finishRecord 前に呼ぶフック（CSA/P2P のエンジン終局・解放等）
-        std::function<void()> beforeFinishRecord;
-
-        /// ローカル対局向けの終局条件を組み立てる（時計の終局記録・消費時間確定・追記可否確認・リース解放）
-        static EndingParams forLocal(const MatchGameEndInfo& endInfo, Turn mover, bool shouldAutoSave,
-                                     std::function<void()> beforeAppend = {});
-        /// 通信・P2P 対局向けの終局条件を組み立てる
-        static EndingParams forMirror(const MatchGameEndInfo& endInfo, Turn mover, bool shouldAutoSave,
-                                      bool shouldReleaseActivity,
-                                      std::optional<RecordEntry> endingEntry = std::nullopt,
-                                      std::function<void()> beforeFinish = {});
-    };
-
     LiveMatchDriver() = default;
     explicit LiveMatchDriver(const Deps& deps);
 
@@ -161,8 +135,18 @@ public:
     /// 駒を置いた通知（駒音）を盤面へ送る
     void notifyPiecePlaced(Turn mover, int ply) const;
 
-    /// 終局処理（冪等: 既に確定済みなら false）。時計停止 → 終局行追記 → 棋譜確定 → リース解放を行う
-    bool finishMatch(const EndingParams& params);
+    /// 終局開始（冪等: 既に確定済みなら false）。完了フラグを立てて時計を止める
+    bool beginFinish(bool markClockGameOver = false);
+
+    /// 外部構築の終局行（CSA 等）を棋譜シンクへ追記する
+    void appendEndingRecord(const RecordEntry& explicitEntry);
+
+    /// 終局情報から終局行を組み立てて棋譜シンクへ追記する
+    void appendEndingRecord(const MatchGameEndInfo& info, Turn sideToMove,
+                            bool commitClock, bool requireCanAppend);
+
+    /// 終局完了（棋譜確定と任意の動作状態リース解放）
+    void completeFinish(bool autoSave, bool releaseActivity);
 
     /// 直近 count 手を取り消す（盤面・手順・時計・棋譜シンクを一括で戻す）
     bool undoPlies(int count);

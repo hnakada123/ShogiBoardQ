@@ -4,8 +4,6 @@
 #include "automationcommands.h"
 
 #include "appcapabilities.h"
-
-#include "appactivitystate.h"
 #include "automationdispatcher.h"
 #include "kifubranchnode.h"
 #include "kifunavigationstate.h"
@@ -34,9 +32,7 @@ int AutomationContext::currentPly() const
 QString AutomationCommands::currentSfen(const AutomationContext& context)
 {
     // 局面編集中は編集している盤の局面（表示中の手のノードは編集の前の局面のまま）
-    const bool editing = context.operationPolicy
-        ? context.operationPolicy->capabilities().isPositionEditing
-        : (context.activity && AppCapabilities::compute(context.activity->activity()).isPositionEditing);
+    const bool editing = OperationPolicy::resolveCapabilities(context.operationPolicy, context.activity).isPositionEditing;
     if (context.board && editing) return context.board->toSfen();
     const QString displayed = context.navState ? context.navState->currentSfen() : QString();
     if (!displayed.isEmpty()) return displayed;

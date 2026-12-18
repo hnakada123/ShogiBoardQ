@@ -3,7 +3,6 @@
 
 #include <QChar>
 #include <QList>
-#include <QRegularExpression>
 #include <QString>
 #include <QStringList>
 #include <QStringView>

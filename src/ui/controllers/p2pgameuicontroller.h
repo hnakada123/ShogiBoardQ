@@ -78,6 +78,7 @@ private slots:
     void onApplyToFriendRequested(const QByteArray& playerKey);
     void onOfferDrawRequested();
     void onLeaveGameRequested();
+    void onConnectFailureNoticeRequested(bool isWarning, const QString& title, const QString& text);
     void onConfirmCancelled();
     void onNegotiationChanged();
     void onNegotiationEnded(bool started, std::optional<P2p::ErrorCode> code, bool byPeer);
@@ -108,6 +109,7 @@ private:
     P2pOfferController* m_offers = nullptr;  ///< 子オブジェクト（合意引き分け・合意中断の申し出の箱）
     QPointer<QMessageBox> m_failureBox; ///< 通信プロセスの失敗の知らせ（モードレス。閉じたら消える）
     QPointer<QMessageBox> m_engineBox;   ///< エンジンについての知らせ（モードレス。続けて届いたら入れ替える）
+    QPointer<QMessageBox> m_connectFailedBox; ///< つながらなかった知らせ（モードレス。続けて届いたら入れ替える）
     bool m_automationDisabled = false;
     bool m_startAfterUnlock = false;   ///< 鍵を読み込んだら参加する
 };

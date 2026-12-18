@@ -4,6 +4,7 @@
 #include <QMessageBox>
 #include <QTimer>
 #include "mainwindow.h"
+#include "mainwindowactions.h"
 #include "mainwindowappearancecontroller.h"
 #include "mainwindowcomposer.h"
 #include "gamestartoptionsbuilder.h"
@@ -146,10 +147,17 @@ private slots:
     {
         MainWindow window;
         auto& p = window.composer();
+        QSignalSpy recordEditSpy(p.shell().uiStatePolicy(), &UiStatePolicyManager::recordEditEnabledChanged);
+        QVERIFY(p.shell().uiStatePolicy()->isEnabled(UiStatePolicyManager::UiElement::WidgetJosekiExpand));
         p.record().liveGameSession()->startFromRoot();
         QVERIFY(p.record().liveGameSession()->isActive());
-        p.shell().startNewRecord();
+        QVERIFY(!p.shell().uiStatePolicy()->isEnabled(UiStatePolicyManager::UiElement::WidgetJosekiExpand));
+        QVERIFY(recordEditSpy.count() >= 1);
+        QCOMPARE(recordEditSpy.last().at(0).toBool(), false);
+        p.shell().actions()->startNewRecord();
         QVERIFY(!p.record().liveGameSession()->isActive());
+        QVERIFY(p.shell().uiStatePolicy()->isEnabled(UiStatePolicyManager::UiElement::WidgetJosekiExpand));
+        QCOMPARE(recordEditSpy.last().at(0).toBool(), true);
         QCOMPARE(p.record().branchTree()->nodeCount(), 1);
         QCOMPARE(p.record().kifuRecord()->rowCount(), 1);
         QCOMPARE(p.shell().uiStatePolicy()->currentState(), UiStatePolicyManager::Activity::Idle);

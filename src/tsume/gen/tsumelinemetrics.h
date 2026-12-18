@@ -34,8 +34,12 @@ struct Metrics {
     double sacrificeRatio = 0.0; ///< 攻手に占める捨て駒の割合（0.0..1.0）
     double pieceEfficiency = 0.0; ///< 攻方駒1枚あたりの手数（plies / max(1, attackPieces)）
     double nonKingCausalRatio = 1.0; ///< 玉マスを除いた盤面・持駒の隣接因果結合率（0.0..1.0、高いほど手順前後しにくい）
-    double positionMdlBits = 0.0; ///< 開始局面の最小記述長 MDL 近似（bits、品質評価・キュレーション用）
-    double logicalDepthIndex = 0.0; ///< チャールズ・ベネットの論理的深度指標 D(PV)/K(Pos0)（品質評価・キュレーション用）
+};
+
+/// 品質評価・キュレーション用の局面複雑度・論理的深度メトリクス（ホットパス analyzeLine からは分離）
+struct ComplexityMetrics {
+    double positionMdlBits = 0.0;   ///< 開始局面の最小記述長 MDL 近似（bits）
+    double logicalDepthIndex = 0.0; ///< チャールズ・ベネットの論理的深度指標 D(PV)/K(Pos0)
 };
 
 /// ビームノードスコア計算の条件（ブール 3 連引数を避ける構造化引数）
@@ -57,12 +61,13 @@ int collectiveVariableBin(const Metrics& metrics);
 std::optional<Metrics> analyzeLine(const shogi::Position& startPos, const QStringList& pv);
 std::optional<Metrics> analyzeLine(const QString& sfen, const QStringList& pv);
 
+/// 局面と PV の最小記述長（MDL）と論理的深度指標を算出する（品質評価・キュレーション用）。
+/// 生成できる手数（TsumeGeneratorLimits::kMaxTargetMoves）より長い PV は nullopt。
+std::optional<ComplexityMetrics> analyzeComplexity(const shogi::Position& startPos, const QStringList& pv);
+std::optional<ComplexityMetrics> analyzeComplexity(const QString& sfen, const QStringList& pv);
+
 /// 長手数向けヒューリスティック（案B）によるビームノード優先スコア。
 double scoreNode(const Metrics& metrics, const ScoreOptions& options);
-/// 互換オーバーロード
-double scoreNode(const Metrics& metrics, int targetMoves, int expansionCount,
-                 bool firstMoveUnique, bool strictNoSurplus,
-                 bool strictFinalMove = true);
 
 /// 展開回数ペナルティ量（baseScore からの差分計算用）
 double expansionPenalty(int expansionCount);

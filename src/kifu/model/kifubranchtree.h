@@ -8,7 +8,6 @@
 #include <QObject>
 #include <QHash>
 #include <QList>
-#include <QSet>
 #include <memory>
 #include <optional>
 

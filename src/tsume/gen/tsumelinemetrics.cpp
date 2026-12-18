@@ -57,6 +57,44 @@ struct CausalMask {
     }
 };
 
+/// 開始局面と PV の基本前提（奇数手数・先手手番・片玉後手玉・王手なし）を検査し、初期後手玉マスを返す（不正時は -1）
+int validateStartPosition(const shogi::Position& pos, const QStringList& pv)
+{
+    if (pv.isEmpty() || pv.size() % 2 == 0 || pv.size() > TsumeGeneratorLimits::kMaxTargetMoves) return -1;
+    if (pos.side_to_move() != Color::Black || pos.is_in_check(Color::White)) return -1;
+    if (pos.find_king(Color::Black) >= 0) return -1;
+    return pos.find_king(Color::White);
+}
+
+void updateCausalStep(const shogi::Position& pos, const UsiMove& parsed, bool isAttack,
+                      int fromSq, int toSq, int prevKing, int plyIndex,
+                      const CausalMask& prevNonKingOut, CausalMask& curNonKingOut, int& nonKingCausalDeps)
+{
+    if (isAttack) {
+        CausalMask atkIn;
+        if (parsed.isDrop()) {
+            const PieceKind dropKind = pieceKind(parsed.drop);
+            if (isDropKind(dropKind)) atkIn.setHand(TsumePositionOps::toShogiPieceKind(dropKind));
+            atkIn.setSquare(toSq);
+        } else {
+            atkIn.setSquare(fromSq);
+            atkIn.setSquare(toSq);
+            atkIn.squares |= shogi::Position::between_squares(fromSq, toSq);
+        }
+        if (plyIndex > 0 && prevNonKingOut.intersects(atkIn)) ++nonKingCausalDeps;
+
+        curNonKingOut = CausalMask{};
+        curNonKingOut.setSquare(toSq);
+        if (fromSq >= 0) curNonKingOut.setSquare(fromSq);
+        const int captured = pos.piece_at(toSq);
+        if (captured < 0) curNonKingOut.setHand(shogi::piece_type(captured));
+    } else if (parsed.isDrop() || fromSq != prevKing) {
+        // 玉自身の移動は連続王手で必ず次手に関わるため、玉以外の盤面変化だけを非玉因果出力に記録
+        if (fromSq >= 0) curNonKingOut.setSquare(fromSq);
+        curNonKingOut.setSquare(toSq);
+    }
+}
+
 bool isCapturedPromotionZeroMode(const shogi::Position& pos, const QString& moveStr, const UsiMove& parsed,
                                  int fromSq, int toSq, const QStringList& pv, int plyIndex)
 {
@@ -328,21 +366,15 @@ std::optional<Metrics> analyzeLine(const shogi::Position& startPos, const QStrin
 {
     // 生成できる手数より長い手順は扱わない（種局面・除外・途中保存の手順は外から来る。長い手順を指していくと
     // Shidare の局面の履歴が伸び、解放の再帰でスタックを使い切る）
-    if (pv.isEmpty() || pv.size() % 2 == 0 || pv.size() > TsumeGeneratorLimits::kMaxTargetMoves) {
-        return std::nullopt;
-    }
+    const int initialKing = validateStartPosition(startPos, pv);
+    if (initialKing < 0) return std::nullopt;
     shogi::Position pos = startPos;
-    if (pos.side_to_move() != Color::Black || pos.is_in_check(Color::White)) return std::nullopt;
-    const int initialKing = pos.find_king(Color::White);
-    if (initialKing < 0 || pos.find_king(Color::Black) >= 0) return std::nullopt;
 
+    const int nPlies = static_cast<int>(pv.size());
     Metrics m;
-    m.plies = static_cast<int>(pv.size());
+    m.plies = nPlies;
     m.initialKingFile = 9 - shogi::square_col(initialKing);
     m.initialKingRank = shogi::square_row(initialKing) + 1;
-    m.positionMdlBits = computePositionMdlBits(pos);
-    std::vector<std::string> relTokens;
-    relTokens.reserve(static_cast<std::size_t>(pv.size()));
 
     // 開始局面の駒数カウント
     m.attackPieces = TsumePositionOps::countAttackPieces(pos);
@@ -354,59 +386,27 @@ std::optional<Metrics> analyzeLine(const shogi::Position& startPos, const QStrin
     QSet<int> kingSquares;
     kingSquares.insert(initialKing);
     int prevKing = initialKing;
-
     CausalMask prevNonKingOut;
     CausalMask curNonKingOut;
     int nonKingCausalDeps = 0;
 
-    for (int i = 0; i < pv.size(); ++i) {
-        if (i == pv.size() - 1) {
-            m.finalImmediateMates = countImmediateMatesInPos(pos);
-        }
+    for (int i = 0; i < nPlies; ++i) {
+        if (i == nPlies - 1) m.finalImmediateMates = countImmediateMatesInPos(pos);
         const QString& moveStr = pv.at(i);
         const bool isAttack = (i % 2 == 0);
         const std::optional<UsiMove> parsed = UsiMove::parse(moveStr);
         if (!parsed) return std::nullopt;
-        relTokens.push_back(encodeRelativeToken(moveStr, *parsed, prevKing));
         const int toSq = shogi::make_square(parsed->to.rank - 1, 9 - parsed->to.file);
-        const int fromSq = parsed->isDrop()
-            ? -1
-            : shogi::make_square(parsed->from.rank - 1, 9 - parsed->from.file);
+        const int fromSq = parsed->isDrop() ? -1 : shogi::make_square(parsed->from.rank - 1, 9 - parsed->from.file);
         const bool defenderCapturesAttacker = !isAttack && !parsed->isDrop() && pos.piece_at(toSq) > 0;
 
-        if (isAttack) {
-            if (isCapturedPromotionZeroMode(pos, moveStr, *parsed, fromSq, toSq, pv, i)) {
-                ++m.promotionZeroModes;
-            }
-            CausalMask atkIn;
-            if (parsed->isDrop()) {
-                const PieceKind dropKind = pieceKind(parsed->drop);
-                if (isDropKind(dropKind)) atkIn.setHand(TsumePositionOps::toShogiPieceKind(dropKind));
-                atkIn.setSquare(toSq);
-            } else {
-                atkIn.setSquare(fromSq);
-                atkIn.setSquare(toSq);
-                atkIn.squares |= shogi::Position::between_squares(fromSq, toSq);
-            }
-            if (i > 0 && prevNonKingOut.intersects(atkIn)) {
-                ++nonKingCausalDeps;
-            }
-
-            curNonKingOut = CausalMask{};
-            curNonKingOut.setSquare(toSq);
-            if (fromSq >= 0) curNonKingOut.setSquare(fromSq);
-            const int captured = pos.piece_at(toSq);
-            if (captured < 0) curNonKingOut.setHand(shogi::piece_type(captured));
-        } else {
-            // 玉自身の移動は連続王手で必ず次手に関わるため、玉以外の盤面変化だけを非玉因果出力に記録
-            if (parsed->isDrop() || fromSq != prevKing) {
-                if (fromSq >= 0) curNonKingOut.setSquare(fromSq);
-                curNonKingOut.setSquare(toSq);
-            }
+        if (isAttack && isCapturedPromotionZeroMode(pos, moveStr, *parsed, fromSq, toSq, pv, i)) {
+            ++m.promotionZeroModes;
         }
+        updateCausalStep(pos, *parsed, isAttack, fromSq, toSq, prevKing, i,
+                         prevNonKingOut, curNonKingOut, nonKingCausalDeps);
 
         if (!TsumePositionOps::tryApplyUsiMove(pos, moveStr)) return std::nullopt;
-
         if (isAttack) {
             if (!pos.is_in_check(Color::White)) return std::nullopt;
         } else {
@@ -431,23 +431,81 @@ std::optional<Metrics> analyzeLine(const shogi::Position& startPos, const QStrin
 
     const int attackMoves = (m.plies + 1) / 2;
     m.zeroLossMoves = std::max(0, attackMoves - m.sacrifices);
-    m.sacrificeRatio = (attackMoves > 0)
-        ? static_cast<double>(m.sacrifices) / static_cast<double>(attackMoves)
-        : 0.0;
+    m.sacrificeRatio = (attackMoves > 0) ? static_cast<double>(m.sacrifices) / static_cast<double>(attackMoves) : 0.0;
     m.pieceEfficiency = (m.attackPieces > 0)
         ? static_cast<double>(m.plies) / static_cast<double>(m.attackPieces)
         : 0.0;
     m.nonKingCausalRatio = (attackMoves > 1)
         ? static_cast<double>(nonKingCausalDeps) / static_cast<double>(attackMoves - 1)
         : 1.0;
-    m.logicalDepthIndex = computeLogicalDepthIndex(relTokens, m.plies, m.nonKingCausalRatio, m.positionMdlBits);
-
     m.terminalKingSq = pos.find_king(Color::White);
     m.distinctKingSquares = static_cast<int>(kingSquares.size());
     for (int kind = 1; kind <= 7; ++kind) {
         m.surplusCount += pos.hand_count(Color::Black, static_cast<PieceType>(kind));
     }
     return m;
+}
+
+std::optional<ComplexityMetrics> analyzeComplexity(const QString& sfen, const QStringList& pv)
+{
+    if (pv.isEmpty() || pv.size() % 2 == 0 || pv.size() > TsumeGeneratorLimits::kMaxTargetMoves) {
+        return std::nullopt;
+    }
+    shogi::Position pos;
+    if (!pos.set_sfen(sfen.toStdString(), true)) return std::nullopt;
+    return analyzeComplexity(pos, pv);
+}
+
+std::optional<ComplexityMetrics> analyzeComplexity(const shogi::Position& startPos, const QStringList& pv)
+{
+    const int initialKing = validateStartPosition(startPos, pv);
+    if (initialKing < 0) return std::nullopt;
+    shogi::Position pos = startPos;
+
+    const int nPlies = static_cast<int>(pv.size());
+    ComplexityMetrics out;
+    out.positionMdlBits = computePositionMdlBits(pos);
+    std::vector<std::string> relTokens;
+    relTokens.reserve(static_cast<std::size_t>(nPlies));
+
+    int prevKing = initialKing;
+    CausalMask prevNonKingOut;
+    CausalMask curNonKingOut;
+    int nonKingCausalDeps = 0;
+
+    for (int i = 0; i < nPlies; ++i) {
+        const QString& moveStr = pv.at(i);
+        const bool isAttack = (i % 2 == 0);
+        const std::optional<UsiMove> parsed = UsiMove::parse(moveStr);
+        if (!parsed) return std::nullopt;
+        relTokens.push_back(encodeRelativeToken(moveStr, *parsed, prevKing));
+        const int toSq = shogi::make_square(parsed->to.rank - 1, 9 - parsed->to.file);
+        const int fromSq = parsed->isDrop() ? -1 : shogi::make_square(parsed->from.rank - 1, 9 - parsed->from.file);
+
+        updateCausalStep(pos, *parsed, isAttack, fromSq, toSq, prevKing, i,
+                         prevNonKingOut, curNonKingOut, nonKingCausalDeps);
+
+        if (!TsumePositionOps::tryApplyUsiMove(pos, moveStr)) return std::nullopt;
+        if (isAttack) {
+            if (!pos.is_in_check(Color::White)) return std::nullopt;
+        } else {
+            if (pos.is_in_check(Color::White)) return std::nullopt;
+            const int curKing = pos.find_king(Color::White);
+            if (curKing != prevKing && curKing >= 0) prevKing = curKing;
+            prevNonKingOut = curNonKingOut;
+        }
+    }
+
+    if (pos.side_to_move() != Color::White || !pos.is_in_check(Color::White) || pos.has_legal_move()) {
+        return std::nullopt;
+    }
+
+    const int attackMoves = (nPlies + 1) / 2;
+    const double nonKingCausalRatio = (attackMoves > 1)
+        ? static_cast<double>(nonKingCausalDeps) / static_cast<double>(attackMoves - 1)
+        : 1.0;
+    out.logicalDepthIndex = computeLogicalDepthIndex(relTokens, nPlies, nonKingCausalRatio, out.positionMdlBits);
+    return out;
 }
 
 int collectiveVariableBin(const Metrics& metrics)
@@ -549,13 +607,6 @@ double scoreNode(const Metrics& metrics, const ScoreOptions& options)
     // 6. 展開回数ペナルティ（行き詰まった枝に固執せず自動バックトラック）
     score -= expansionPenalty(options.expansionCount);
     return score;
-}
-
-double scoreNode(const Metrics& metrics, int targetMoves, int expansionCount,
-                 bool firstMoveUnique, bool strictNoSurplus, bool strictFinalMove)
-{
-    return scoreNode(metrics, ScoreOptions{targetMoves, expansionCount, firstMoveUnique,
-                                           strictNoSurplus, strictFinalMove});
 }
 
 QString structuralSignature(int kingFile, int kingRank, const QStringList& pv)

@@ -4,7 +4,6 @@
 /// @file josekibooksource.h
 /// @brief 定跡の読み取り専用／オンザフライ参照インターフェース
 
-#include "josekibookio.h"
 #include "josekitypes.h"
 #include "shogiposition.h"
 

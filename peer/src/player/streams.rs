@@ -16,6 +16,7 @@ use super::game::{self, ConnEvent, ConnShared};
 use super::internal::{InboundStream, Internal};
 use super::ipc;
 use super::outbound::{self, Step};
+use super::tasks::TaskPool;
 use super::{to_ipc_route, unix_now, PlayerRuntime};
 use crate::addr::PrefixKey;
 use crate::limits::{PeerSlots, PendingBytesGuard};
@@ -93,14 +94,14 @@ fn spawn_io(
     conn: u64,
     stream: Stream,
     events: &mpsc::Sender<ConnEvent>,
-    writer_tasks: &mut JoinSet<()>,
+    tasks: &mut TaskPool,
 ) -> ConnIo {
     let (reader, writer) = stream.split();
     let shared = Arc::new(ConnShared::default());
     let (frame_tx, frame_rx) = mpsc::channel(64);
     let reader_task = tokio::spawn(game::reader_task(conn, reader, shared.clone(), events.clone()));
-    // 送信のタスクは、送る列（writer）が閉じれば残フレーム送信後に自動終了する（終了時フラッシュのため JoinSet で追跡）
-    writer_tasks.spawn(game::writer_task(conn, writer, frame_rx, events.clone()));
+    // 送信のタスクは、送る列（writer）が閉じれば残フレーム送信後に自動終了する（終了時フラッシュのため TaskPool で追跡）
+    tasks.spawn_writer(game::writer_task(conn, writer, frame_rx, events.clone()));
     ConnIo::new(frame_tx, shared, reader_task.abort_handle())
 }
 
@@ -191,7 +192,7 @@ impl PlayerRuntime {
         for a in &addrs {
             self.swarm.add_peer_address(peer, a.clone());
         }
-        self.addr_book.remember(peer, &addrs, self.game_peer);
+        self.net.addr_book.remember(peer, &addrs, self.lobby.game_peer);
         if !connected {
             let opts = libp2p::swarm::dial_opts::DialOpts::peer_id(peer)
                 .addresses(addrs)
@@ -213,7 +214,7 @@ impl PlayerRuntime {
 
     pub(super) fn connect_new(&mut self, start: Result<Outbound, ipc::CloseReason>) -> u64 {
         let peer = start.as_ref().ok().map(|o| o.peer);
-        let conn = self.conns.connect(start, Instant::now());
+        let conn = self.lobby.conns.connect(start, Instant::now());
         if let Some(peer) = peer {
             self.advance_opening(&peer);
         }
@@ -222,7 +223,7 @@ impl PlayerRuntime {
 
     pub(super) fn proceed(&mut self, conn: u64, start: Result<Outbound, ipc::CloseReason>) {
         let peer = start.as_ref().ok().map(|o| o.peer);
-        if self.conns.proceed(conn, start, Instant::now()) {
+        if self.lobby.conns.proceed(conn, start, Instant::now()) {
             if let Some(peer) = peer {
                 self.advance_opening(&peer);
             }
@@ -231,9 +232,9 @@ impl PlayerRuntime {
 
     pub(super) fn advance_opening(&mut self, peer: &PeerId) {
         let now = Instant::now();
-        for (conn, no_hole_punch) in self.conns.waiting_for(peer) {
+        for (conn, no_hole_punch) in self.lobby.conns.waiting_for(peer) {
             let stats = self.core.links().link_stats(peer);
-            let links = outbound::from_link_stats(stats, self.role.uses_direct() && !no_hole_punch, now);
+            let links = outbound::from_link_stats(stats, self.net.role.uses_direct() && !no_hole_punch, now);
             match outbound::next_step(links) {
                 Step::Wait => {}
                 Step::CloseRelayed => {
@@ -248,31 +249,31 @@ impl PlayerRuntime {
     }
 
     pub(super) fn advance_all_openings(&mut self) {
-        for peer in self.conns.waiting_peers() {
+        for peer in self.lobby.conns.waiting_peers() {
             self.advance_opening(&peer);
         }
     }
 
     pub(super) fn give_up_hole_punching(&mut self, peer: &PeerId) {
-        self.conns.give_up_hole_punching(peer);
+        self.lobby.conns.give_up_hole_punching(peer);
         self.advance_opening(peer);
     }
 
     pub(super) fn fail_openings_of(&mut self, peer: &PeerId) {
-        self.conns.fail_waiting(peer, ipc::CloseReason::Unreachable);
+        self.lobby.conns.fail_waiting(peer, ipc::CloseReason::Unreachable);
     }
 
     fn release_opening(&mut self, conn: u64, route: ipc::Route) {
-        if let Some(release) = self.conns.release(conn, route) {
-            let handle = self
-                .tasks
-                .spawn(open_task(self.control.clone(), self.internal.clone(), conn, release));
-            self.track_conn_task(conn, handle);
+        if let Some(release) = self.lobby.conns.release(conn, route) {
+            self.tasks.spawn_conn(
+                conn,
+                open_task(self.ipc.control.clone(), self.ipc.internal.clone(), conn, release),
+            );
         }
     }
 
     fn notify_opened(&mut self, opened: &Opened) {
-        self.out.notify(ipc::Notification::ConnectionOpened {
+        self.ipc.out.notify(ipc::Notification::ConnectionOpened {
             connection: opened.conn,
             peer_id: &opened.peer.to_base58(),
             peer_id_bytes: &opened.peer.to_bytes(),
@@ -284,19 +285,19 @@ impl PlayerRuntime {
     }
 
     pub(super) fn open_outbound(&mut self, conn: u64, stream: Stream) {
-        self.conn_tasks.remove(&conn);
-        if !self.conns.is_opening(conn) {
+        self.tasks.untrack_conn(conn);
+        if !self.lobby.conns.is_opening(conn) {
             return;
         }
-        let io = spawn_io(conn, stream, &self.conn_events, &mut self.writer_tasks);
-        if let Some(opened) = self.conns.open(conn, io) {
+        let io = spawn_io(conn, stream, &self.ipc.conn_events, &mut self.tasks);
+        if let Some(opened) = self.lobby.conns.open(conn, io) {
             self.notify_opened(&opened);
         }
     }
 
     pub(super) fn report_closed(&mut self) {
-        for closed in self.conns.take_closed() {
-            self.out.notify(ipc::Notification::ConnectionClosed {
+        for closed in self.lobby.conns.take_closed() {
+            self.ipc.out.notify(ipc::Notification::ConnectionClosed {
                 connection: closed.conn,
                 reason: closed.reason,
             });
@@ -307,8 +308,8 @@ impl PlayerRuntime {
         match event {
             ConnEvent::Frame { conn, frame, guard } => {
                 // is_open でない場合は guard がそのまま Drop され pending が自動減算される
-                if self.conns.is_open(conn) {
-                    self.out.notify_with_guard(
+                if self.lobby.conns.is_open(conn) {
+                    self.ipc.out.notify_with_guard(
                         ipc::Notification::FrameReceived {
                             connection: conn,
                             frame: &frame,
@@ -317,7 +318,7 @@ impl PlayerRuntime {
                     );
                 }
             }
-            ConnEvent::Closed { conn, reason } => self.conns.fail(conn, reason),
+            ConnEvent::Closed { conn, reason } => self.lobby.conns.fail(conn, reason),
         }
     }
 
@@ -326,12 +327,12 @@ impl PlayerRuntime {
     }
 
     fn on_inbound(&mut self, peer: PeerId, stream: Stream, header: FrameHeader, first: Vec<u8>) {
-        if !self.conns.has_room() {
+        if !self.lobby.conns.has_room() {
             return;
         }
         let mut presence = 0;
         let mut confirm: Option<[u8; 32]> = None;
-        let (origin, forward_first) = if let Some(game_peer) = self.game_peer {
+        let (origin, forward_first) = if let Some(game_peer) = self.lobby.game_peer {
             if peer != game_peer || header.frame_type == frame::TYPE_INVITE_TOKEN {
                 return;
             }
@@ -346,10 +347,10 @@ impl PlayerRuntime {
                 .links()
                 .source_of_peer(&peer)
                 .map_or(PrefixKey::EMPTY, |key| key.strict);
-            if let Some(id) = self.invites.find_presence(&token, now) {
+            if let Some(id) = self.lobby.invites.find_presence(&token, now) {
                 presence = id;
                 (ipc::Origin::Friend, false)
-            } else if let Some(redeemed) = self.invites.redeem(
+            } else if let Some(redeemed) = self.lobby.invites.redeem(
                 &token,
                 &self.core.local_peer().to_bytes(),
                 &peer.to_bytes(),
@@ -367,30 +368,32 @@ impl PlayerRuntime {
             return;
         };
         let route = to_ipc_route(self.core.links().route_of(&peer));
-        let events = &self.conn_events;
-        let writer_tasks = &mut self.writer_tasks;
+        let events = &self.ipc.conn_events;
+        let tasks = &mut self.tasks;
         let opened = self
+            .lobby
             .conns
-            .accept(peer, origin, presence, route, |conn| spawn_io(conn, stream, events, writer_tasks));
+            .accept(peer, origin, presence, route, |conn| spawn_io(conn, stream, events, tasks));
         if let Some(value) = confirm {
             let sent = self
+                .lobby
                 .conns
                 .io(opened.conn)
                 .is_ok_and(|io| io.writer.try_send(frame::invite_token_frame(&value)).is_ok());
             if !sent {
-                self.conns.cancel(opened.conn);
+                self.lobby.conns.cancel(opened.conn);
                 return;
             }
         }
         self.notify_opened(&opened);
         if forward_first {
-            let Ok(io) = self.conns.io(opened.conn) else {
+            let Ok(io) = self.lobby.conns.io(opened.conn) else {
                 return;
             };
             let shared = io.shared.clone();
             shared.observe_received(&header);
             let guard = PendingBytesGuard::acquire_unbounded(shared.pending.clone(), first.len());
-            self.out.notify_with_guard(
+            self.ipc.out.notify_with_guard(
                 ipc::Notification::FrameReceived {
                     connection: opened.conn,
                     frame: &first,

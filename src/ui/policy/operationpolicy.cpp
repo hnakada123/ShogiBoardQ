@@ -27,6 +27,15 @@ AppCapabilities OperationPolicy::capabilities() const
     return AppCapabilities::compute(m_deps.activity->activity(), ctx);
 }
 
+AppCapabilities OperationPolicy::resolveCapabilities(const OperationPolicy* policy,
+                                                     const AppActivityState* activity,
+                                                     AppCapabilities nullFallback)
+{
+    if (policy) return policy->capabilities();
+    if (activity) return AppCapabilities::compute(activity->activity());
+    return nullFallback;
+}
+
 OperationPolicy::BoardInput OperationPolicy::boardInput() const
 {
     return capabilities().boardInput;

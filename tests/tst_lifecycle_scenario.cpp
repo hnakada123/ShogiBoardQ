@@ -2,6 +2,7 @@
 #include <QtTest>
 #include <QTemporaryDir>
 #include "mainwindow.h"
+#include "mainwindowactions.h"
 #include "mainwindowcomposer.h"
 #include "matchrecordsession.h"
 #include "josekibooksession.h"
@@ -43,7 +44,7 @@ private slots:
         QVERIFY(service);
         QVERIFY(session);
         QVERIFY(document);
-        parts.shell().startNewRecord();
+        parts.shell().actions()->startNewRecord();
         const QString initial = SfenUtils::hirateSfen();
         const QStringList usi{"7g7f", "3c3d"};
         const auto moves = TestReplay::buildGameMoves(initial, usi);
@@ -89,7 +90,7 @@ private slots:
             QVERIFY(!csa.contains(QStringLiteral("T1.250")));
             QVERIFY(jkf.contains("TORYO"));
             document->markSaved(QString());
-            parts.shell().startNewRecord();
+            parts.shell().actions()->startNewRecord();
             QCOMPARE(rows->rowCount(), 1);
             QCOMPARE(tree->nodeCount(), 1);
             QCOMPARE(parts.match().recordSession(), service);
@@ -101,7 +102,7 @@ private slots:
     {
         MainWindow window;
         auto& parts = window.composer();
-        parts.shell().startNewRecord();
+        parts.shell().actions()->startNewRecord();
         auto* recordMoves = parts.joseki().windowController()->josekiWindow()->findChild<QCheckBox*>(QStringLiteral("josekiRecordBoardMoves"));
         QVERIFY(recordMoves);
         const QString initial = SfenUtils::hirateSfen();
@@ -130,7 +131,7 @@ private slots:
         QVERIFY(parts.joseki().book()->isEmpty());
 
         parts.record().document()->markSaved(QString());
-        parts.shell().startNewRecord();
+        parts.shell().actions()->startNewRecord();
         recordMoves->setChecked(true);
         playGame();
         QCOMPARE(parts.joseki().book()->movesAt(positions.at(0)).size(), 1);
@@ -146,7 +147,7 @@ private slots:
     {
         MainWindow window;
         auto& parts = window.composer();
-        parts.shell().startNewRecord();
+        parts.shell().actions()->startNewRecord();
         parts.record().document()->markSaved(QString());
         parts.match().recordSession()->appendRecord(
             RecordEntry::ending(TerminalType::Resign, Turn::Black));

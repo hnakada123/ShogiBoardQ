@@ -529,7 +529,6 @@ add_executable(tst_tsumeshogi_verification
     ${SRC}/core/terminaltype.cpp
     ${SRC}/core/enginemovevalidator.cpp
     ${SRC}/core/fmvattacks.cpp
-    ${SRC}/core/fmvbitboard81.cpp
     ${SRC}/core/fmvconverter.cpp
     ${SRC}/core/fmvlegalcore.cpp
     ${SRC}/core/fmvmovegeneration.cpp
@@ -764,7 +763,7 @@ add_shogi_test(tst_settings_form_binding tst_settings_form_binding.cpp)
 target_link_libraries(tst_settings_form_binding PRIVATE sbq_widgets)
 
 # 引数の表（CLI・自動化 API・MCP で共有）
-add_shogi_test(tst_param_specs tst_param_specs.cpp ${SRC}/cli/clicommandspecs.cpp ${SRC}/cli/tsumeclifields.cpp)
+add_shogi_test(tst_param_specs tst_param_specs.cpp ${SRC}/cli/clicommandspecs.cpp ${SRC}/cli/clicommandspecs_parse.cpp ${SRC}/cli/tsumeclifields.cpp)
 target_link_libraries(tst_param_specs PRIVATE sbq_gui)
 target_include_directories(tst_param_specs PRIVATE ${SRC}/cli)
 target_compile_definitions(tst_param_specs PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}")
@@ -772,7 +771,7 @@ target_compile_definitions(tst_param_specs PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DI
 # 詰み局面からの逆算・盤面編集・余詰リペア・厳密証明・チェックポイント再開・CLI grow-tsume
 add_shidare_mock_engine(mock_retro_engine mock_retro_engine.cpp)
 
-add_shogi_test(tst_tsumeshogi_retrograde tst_tsumeshogi_retrograde.cpp ${SRC}/cli/clicommandspecs.cpp ${SRC}/cli/tsumeclifields.cpp)
+add_shogi_test(tst_tsumeshogi_retrograde tst_tsumeshogi_retrograde.cpp ${SRC}/cli/clicommandspecs.cpp ${SRC}/cli/clicommandspecs_parse.cpp ${SRC}/cli/tsumeclifields.cpp)
 target_link_libraries(tst_tsumeshogi_retrograde PRIVATE sbq_tsume_gen sbq_tsume_play sbq_headless)
 target_include_directories(tst_tsumeshogi_retrograde PRIVATE ${SRC}/cli)
 target_compile_definitions(tst_tsumeshogi_retrograde PRIVATE SHOGIBOARDQ_CLI_PATH="$<TARGET_FILE:shogiboardq-cli>")

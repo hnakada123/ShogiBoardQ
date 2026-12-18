@@ -2,7 +2,7 @@
 #define TSUMEREPLYBATCHEVALUATOR_H
 
 /// @file tsumereplybatchevaluator.h
-/// @brief 玉方の合法応手リストを TsumePositionAnalyzer で逐次評価する共通バッチ実行器
+/// @brief 玉方の合法応手リストを TsumeAnalysisService で逐次評価する共通バッチ実行器
 
 #include "tsumeanalysisservice.h"
 #include "tsumeevaluation.h"
