@@ -1,7 +1,8 @@
-"""Entry point: ``python -m shogiboardq_mcp`` starts the stdio MCP server."""
+"""Entry point: ``python -m shogiboardq_mcp`` starts the stdio or localhost Streamable HTTP MCP server."""
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import importlib.metadata
 import logging
@@ -42,14 +43,87 @@ def unsupported_mcp_message(version: str | None) -> str | None:
             f"Install it with: pip install -U 'mcp>={required},<3'")
 
 
-def main() -> int:
+def build_arg_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="shogiboardq-mcp",
+        description="ShogiBoardQ Model Context Protocol server (stdio or localhost Streamable HTTP).",
+    )
+    parser.add_argument(
+        "--transport",
+        choices=("stdio", "streamable-http"),
+        default=os.environ.get("SHOGIBOARDQ_MCP_TRANSPORT", "stdio"),
+        help="Transport mode (default: stdio, or SHOGIBOARDQ_MCP_TRANSPORT).",
+    )
+    parser.add_argument(
+        "--host",
+        default=os.environ.get("SHOGIBOARDQ_MCP_HTTP_HOST", "127.0.0.1"),
+        help="Loopback bind host for streamable-http (127.0.0.1, localhost, or ::1).",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=int(os.environ.get("SHOGIBOARDQ_MCP_HTTP_PORT", "8765")),
+        help="Bind port for streamable-http (default: 8765).",
+    )
+    parser.add_argument(
+        "--path",
+        default=os.environ.get("SHOGIBOARDQ_MCP_HTTP_PATH", "/mcp"),
+        help="HTTP endpoint path for streamable-http (default: /mcp).",
+    )
+    parser.add_argument(
+        "--stateless-http",
+        action="store_true",
+        default=os.environ.get("SHOGIBOARDQ_MCP_STATELESS_HTTP") == "1",
+        help="Run Streamable HTTP in stateless mode (no server-side session storage).",
+    )
+    parser.add_argument(
+        "--json-response",
+        action="store_true",
+        default=os.environ.get("SHOGIBOARDQ_MCP_JSON_RESPONSE") == "1",
+        help="Prefer application/json responses over SSE streams in Streamable HTTP.",
+    )
+    parser.add_argument(
+        "--generate-token",
+        action="store_true",
+        help="Generate an ephemeral Bearer token for streamable-http when SHOGIBOARDQ_MCP_HTTP_TOKEN is unset.",
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
     level = logging.DEBUG if os.environ.get("SHOGIBOARDQ_MCP_DEBUG") else logging.WARNING
-    # stdout is reserved for the MCP transport; all logging goes to stderr.
+    # stdout is reserved for the MCP stdio transport; all logging goes to stderr.
     logging.basicConfig(level=level, stream=sys.stderr, format="%(levelname)s %(name)s: %(message)s")
     message = unsupported_mcp_message(_mcp_version())
     if message is not None:
         print(message, file=sys.stderr)
         return 1
+
+    args = build_arg_parser().parse_args(argv)
+    if args.transport == "streamable-http":
+        from .http_transport import HttpTransportConfig, resolve_http_token, run_streamable_http
+
+        try:
+            token, generated = resolve_http_token(generate=args.generate_token)
+            config = HttpTransportConfig(
+                host=args.host,
+                port=args.port,
+                path=args.path,
+                token=token,
+                stateless_http=args.stateless_http,
+                json_response=args.json_response,
+                issuer_url=os.environ.get("SHOGIBOARDQ_MCP_HTTP_ISSUER_URL") or None,
+            )
+            config.validate()
+        except ValueError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
+        try:
+            asyncio.run(run_streamable_http(config, generated_token=generated))
+        except KeyboardInterrupt:
+            return 130
+        return 0
+
     from .server import run
 
     try:
@@ -60,4 +134,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

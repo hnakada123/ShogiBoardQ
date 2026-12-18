@@ -1,27 +1,56 @@
-"""MCP server wiring: tools, resources and the stdio transport."""
+"""MCP server wiring: tools, resources, templates, prompts, completions, subscriptions, MRTR, and tasks."""
 
 from __future__ import annotations
 
+import asyncio
 import copy
-import json
 import logging
 import os
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
+from dataclasses import dataclass
 from typing import Any
 
 import jsonschema
 import mcp.types as types
+from mcp.server.context import ServerRequestContext
 from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
 
 from . import __version__, environment as env_mod, formatting as fmt, paths
 from .app_client import AppClient
-from .cli_backend import run_cli
+from .completions import complete_argument
 from .errors import ToolError
 from .handlers_app import AppTools
 from .handlers_cli import CliTools
-from .jobs import JobManager
-from .tooldefs import ALL_TOOLS, RESOURCES, UNRESTRICTED_TOOLS
+from .jobs import Job, JobManager
+from .metadata import (
+    CACHE_HINTS,
+    SERVER_DESCRIPTION,
+    SERVER_ICONS,
+    SERVER_NAME,
+    SERVER_TITLE,
+    SERVER_WEBSITE_URL,
+)
+from .mrtr import (
+    build_request_state_boundary,
+    make_discard_unsaved_confirmation,
+    make_overwrite_confirmation,
+    make_prompt_arguments_elicitation,
+    resolve_prompt_elicitation,
+    resolve_tool_confirmation,
+    supports_form_elicitation,
+)
+from .pagination import paginate
+from .prompts import PROMPTS, PROMPTS_BY_NAME, missing_required_arguments, render_prompt
+from .resources import RESOURCE_TEMPLATES, RESOURCES, read_text_resource
+from .subscriptions import SubscriptionManager
+from .tasks import (
+    TASKS_EXTENSION_ID,
+    TASKS_EXTENSION_SETTINGS,
+    TaskManager,
+    TaskUpdateRequestParams,
+)
+from .tooldefs import ALL_TOOLS, UNRESTRICTED_TOOLS
 
 log = logging.getLogger(__name__)
 
@@ -30,6 +59,13 @@ TOOL_DEFAULTS: dict[str, dict[str, Any]] = {
     tool.name: {key: prop["default"] for key, prop in tool.input_schema.get("properties", {}).items() if "default" in prop}
     for tool in ALL_TOOLS
 }
+
+_TOOL_SCHEMAS_BY_NAME: dict[str, dict[str, Any]] = {tool.name: tool.input_schema for tool in ALL_TOOLS}
+
+
+def _tool_input_schema(name: str) -> Mapping[str, Any] | None:
+    """Direct inputSchema lookup for 2026-07-28 Streamable HTTP ``Mcp-Param-*`` header validation."""
+    return _TOOL_SCHEMAS_BY_NAME.get(name)
 
 
 # The lowlevel mcp Server does not check the arguments against the inputSchema either, so the server does it:
@@ -70,15 +106,15 @@ def require_unrestricted_ui() -> None:
                         "SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1 to grant full GUI control; "
                         "GUI operations then have the application's filesystem permissions.")
 
+
 Handler = Callable[[dict[str, Any]], Awaitable[tuple[str, dict[str, Any]]]]
 ToolOutcome = tuple[str, dict[str, Any]] | types.CallToolResult
-ToolDispatcher = Callable[[str, dict[str, Any] | None], Awaitable[ToolOutcome]]
-ResourceReader = Callable[[str], Awaitable[tuple[str, str]]]
 
 INSTRUCTIONS = (
     "ShogiBoardQ tools. Positions are SFEN strings ('startpos' = initial position) and moves are USI "
     "(e.g. 7g7f, P*5e). Engines are referenced by the name shown by list_engines. Long operations "
-    "(analyze_position, analyze_kifu, search_mate, generate_tsume) return a job_id; poll the matching *_status tool. "
+    "(analyze_position, analyze_kifu, search_mate, generate_tsume) return a job_id; poll the matching *_status tool "
+    "(or use the io.modelcontextprotocol/tasks extension on MCP 2026-07-28). "
     "File paths must be absolute and inside the allowed directories. Generic GUI mutation tools require "
     "the operator to set SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1; GUI operations then have full app permissions. "
     "Use dedicated kifu/position tools in restricted mode. Tools whose name refers to the app "
@@ -89,8 +125,38 @@ INSTRUCTIONS = (
 )
 
 
-def build_server() -> tuple[Server, JobManager, AppClient]:
-    jobs = JobManager()
+@dataclass
+class ServerBundle:
+    """Running MCP server together with its owned background managers."""
+
+    server: Server
+    jobs: JobManager
+    client: AppClient
+    subscriptions: SubscriptionManager
+    tasks: TaskManager
+
+    async def shutdown(self) -> None:
+        self.subscriptions.close()
+        await self.tasks.shutdown()
+        await self.jobs.shutdown()
+        await self.client.shutdown()
+        paths.cleanup_private_output_dir()
+
+
+def build_server_bundle() -> ServerBundle:
+    subscriptions = SubscriptionManager()
+    bg_tasks: set[asyncio.Task[None]] = set()
+
+    def _on_job_change(job: Job) -> None:
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return
+        task = loop.create_task(subscriptions.notify_resource_updated(f"shogiboardq://jobs/{job.id}"))
+        bg_tasks.add(task)
+        task.add_done_callback(bg_tasks.discard)
+
+    jobs = JobManager(on_change=_on_job_change)
     client = AppClient()
     cli_tools = CliTools(jobs)
     app_tools = AppTools(client)
@@ -109,80 +175,176 @@ def build_server() -> tuple[Server, JobManager, AppClient]:
     missing = {t.name for t in ALL_TOOLS} ^ set(handlers)
     assert not missing, f"tool/handler mismatch: {missing}"
 
-    async def dispatch_tool(name: str, arguments: dict[str, Any] | None) -> ToolOutcome:
+    async def _run_handler(name: str, arguments: dict[str, Any] | None) -> tuple[str, dict[str, Any]]:
         handler = handlers.get(name)
         if handler is None:
-            return _error_result("unknown_operation", f"Unknown tool {name!r}")
+            raise ToolError("unknown_operation", f"Unknown tool {name!r}")
+        if name in UNRESTRICTED_TOOLS:
+            require_unrestricted_ui()
+        check_arguments(name, arguments)
+        return await handler(with_defaults(name, arguments))
+
+    async def _notify_after_tool(name: str) -> None:
+        if name in ("set_position", "goto_ply"):
+            await subscriptions.notify_resource_updated("shogiboardq://position/current")
+        elif name == "load_kifu":
+            await subscriptions.notify_resource_updated("shogiboardq://position/current")
+            await subscriptions.notify_resource_updated("shogiboardq://kifu/current")
+
+    async def execute_tool_call(
+        ctx: ServerRequestContext[Any, Any],
+        params: types.CallToolRequestParams,
+    ) -> types.CallToolResult | types.InputRequiredResult:
+        name = params.name
+        arguments: dict[str, Any] | None = dict(params.arguments) if params.arguments is not None else None
+        decision = resolve_tool_confirmation(params)
+        if decision is not None:
+            if not decision.confirmed:
+                return _error_result("not_allowed", decision.reason or "Operation declined by user.")
+            arguments = dict(arguments or {})
+            if decision.kind == "confirm_overwrite":
+                arguments["overwrite"] = True
+            elif decision.kind == "confirm_discard_unsaved":
+                arguments["discard_unsaved"] = True
+
         try:
-            if name in UNRESTRICTED_TOOLS:
-                require_unrestricted_ui()
-            check_arguments(name, arguments)
-            return await handler(with_defaults(name, arguments))
+            text, structured = await _run_handler(name, arguments)
         except ToolError as exc:
+            if decision is None and supports_form_elicitation(ctx):
+                if (
+                    name == "convert_kifu"
+                    and exc.code == "file_exists"
+                    and arguments
+                    and arguments.get("output_path")
+                    and not arguments.get("overwrite")
+                ):
+                    return make_overwrite_confirmation(name, str(arguments["output_path"]))
+                if (
+                    name in ("set_position", "load_kifu")
+                    and exc.code == "unsaved_changes"
+                    and not (arguments or {}).get("discard_unsaved")
+                ):
+                    return make_discard_unsaved_confirmation(name)
             log.info("tool %s failed: %s", name, exc)
             return _error_result(exc.code, exc.message, exc.data)
         except Exception as exc:  # pragma: no cover - defensive
             log.exception("tool %s crashed", name)
             return _error_result("internal_error", f"{type(exc).__name__}: {exc}")
 
-    async def read_text_resource(uri: str) -> tuple[str, str]:
-        try:
-            if uri == "shogiboardq://position/current":
-                pos = await client.call("position.get")
-                return str(pos.get("sfen", "")), "text/plain"
-            if uri == "shogiboardq://kifu/current":
-                result = await client.call("kifu.get", {"format": "kif", "max_moves": 2000})
-                shown, _ = fmt.truncate_text(str(result.get("text", "")), 30000)
-                return fmt.untrusted(shown), "text/plain"
-            if uri == "shogiboardq://engines":
-                result = await run_cli(["list-engines"])
-                raw_engines = result.get("engines", [])
-                unrestricted = os.environ.get("SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI") == "1"
-                engines = raw_engines if unrestricted else [{k: v for k, v in e.items() if k != "path"} for e in raw_engines]
-                return json.dumps(engines, ensure_ascii=False, indent=2), "application/json"
-        except ToolError as exc:
-            raise ValueError(f"{exc.code}: {exc.message}") from exc
-        raise ValueError(f"Unknown resource: {uri}")
+        await _notify_after_tool(name)
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=text)],
+            structuredContent=structured,
+        )
 
-    return _build_lowlevel_server(dispatch_tool, read_text_resource), jobs, client
+    tasks = TaskManager(jobs, execute_tool_call)
 
+    async def list_tools(
+        _ctx: ServerRequestContext[Any, Any],
+        params: types.PaginatedRequestParams | None,
+    ) -> types.ListToolsResult:
+        page, next_cursor = paginate(ALL_TOOLS, params.cursor if params is not None else None)
+        return types.ListToolsResult(tools=page, nextCursor=next_cursor)
 
-def _build_lowlevel_server(dispatch_tool: ToolDispatcher, read_text_resource: ResourceReader) -> Server:
-    """Pass the handlers to the mcp 2.x low-level Server.
+    async def call_tool(
+        ctx: ServerRequestContext[Any, Any],
+        params: types.CallToolRequestParams,
+    ) -> Any:
+        task_req = tasks.extract_task_request(ctx, params)
+        if task_req is not None and not params.request_state:
+            return await tasks.start_tool_task(ctx, params, task_req)
+        return await execute_tool_call(ctx, params)
 
-    The SDK serves both protocol eras on stdio: the stateless 2026-07-28 revision (``server/discover``)
-    and the ``initialize`` handshake revisions 2024-11-05 to 2025-11-25.
-    """
+    async def list_resources(
+        _ctx: ServerRequestContext[Any, Any],
+        params: types.PaginatedRequestParams | None,
+    ) -> types.ListResourcesResult:
+        page, next_cursor = paginate(RESOURCES, params.cursor if params is not None else None)
+        return types.ListResourcesResult(resources=page, nextCursor=next_cursor)
 
-    async def list_tools(_ctx: Any, _params: Any) -> types.ListToolsResult:
-        return types.ListToolsResult(tools=ALL_TOOLS)
+    async def list_resource_templates(
+        _ctx: ServerRequestContext[Any, Any],
+        params: types.PaginatedRequestParams | None,
+    ) -> types.ListResourceTemplatesResult:
+        page, next_cursor = paginate(RESOURCE_TEMPLATES, params.cursor if params is not None else None)
+        return types.ListResourceTemplatesResult(resourceTemplates=page, nextCursor=next_cursor)
 
-    async def call_tool(_ctx: Any, params: types.CallToolRequestParams) -> types.CallToolResult:
-        outcome = await dispatch_tool(params.name, params.arguments)
-        if isinstance(outcome, types.CallToolResult):
-            return outcome
-        text, structured = outcome
-        return types.CallToolResult(content=[types.TextContent(type="text", text=text)],
-                                    structuredContent=structured)
-
-    async def list_resources(_ctx: Any, _params: Any) -> types.ListResourcesResult:
-        return types.ListResourcesResult(resources=RESOURCES)
-
-    async def read_resource(_ctx: Any, params: types.ReadResourceRequestParams) -> types.ReadResourceResult:
+    async def read_resource(
+        _ctx: ServerRequestContext[Any, Any],
+        params: types.ReadResourceRequestParams,
+    ) -> types.ReadResourceResult:
         uri = str(params.uri)
-        text, mime_type = await read_text_resource(uri)
+        text, mime_type = await read_text_resource(uri, client=client, jobs=jobs)
         return types.ReadResourceResult(
             contents=[types.TextResourceContents(uri=uri, text=text, mimeType=mime_type)])  # type: ignore[arg-type]
 
-    return Server(  # type: ignore[call-arg]
-        "shogiboardq",
+    async def list_prompts(
+        _ctx: ServerRequestContext[Any, Any],
+        params: types.PaginatedRequestParams | None,
+    ) -> types.ListPromptsResult:
+        page, next_cursor = paginate(PROMPTS, params.cursor if params is not None else None)
+        return types.ListPromptsResult(prompts=page, nextCursor=next_cursor)
+
+    async def get_prompt(
+        ctx: ServerRequestContext[Any, Any],
+        params: types.GetPromptRequestParams,
+    ) -> types.GetPromptResult | types.InputRequiredResult:
+        merged_args = resolve_prompt_elicitation(params, params.arguments)
+        missing_args = missing_required_arguments(params.name, merged_args)
+        if missing_args and not params.request_state and supports_form_elicitation(ctx):
+            prompt = PROMPTS_BY_NAME[params.name]
+            return make_prompt_arguments_elicitation(prompt, missing_args)
+        return render_prompt(params.name, merged_args)
+
+    async def complete(
+        _ctx: ServerRequestContext[Any, Any],
+        params: types.CompleteRequestParams,
+    ) -> types.CompleteResult:
+        return await complete_argument(params, jobs=jobs)
+
+    server = Server(  # type: ignore[call-arg]
+        SERVER_NAME,
         version=__version__,
+        title=SERVER_TITLE,
+        description=SERVER_DESCRIPTION,
         instructions=INSTRUCTIONS,
+        website_url=SERVER_WEBSITE_URL,
+        icons=SERVER_ICONS,
+        cache_hints=CACHE_HINTS,
+        get_tool_input_schema=_tool_input_schema,
         on_list_tools=list_tools,
         on_call_tool=call_tool,
         on_list_resources=list_resources,
+        on_list_resource_templates=list_resource_templates,
         on_read_resource=read_resource,
+        on_subscribe_resource=subscriptions.subscribe_legacy,
+        on_unsubscribe_resource=subscriptions.unsubscribe_legacy,
+        on_subscriptions_listen=subscriptions.listen_handler,
+        on_list_prompts=list_prompts,
+        on_get_prompt=get_prompt,
+        on_completion=complete,
     )
+    server.middleware.append(build_request_state_boundary())
+    server.extensions[TASKS_EXTENSION_ID] = TASKS_EXTENSION_SETTINGS
+    server.add_request_handler("tasks/get", types.GetTaskRequestParams, tasks.handle_get)
+    server.add_request_handler("tasks/list", types.PaginatedRequestParams, tasks.handle_list)
+    server.add_request_handler("tasks/result", types.GetTaskPayloadRequestParams, tasks.handle_result)
+    server.add_request_handler("tasks/cancel", types.CancelTaskRequestParams, tasks.handle_cancel)
+    server.add_request_handler("tasks/update", TaskUpdateRequestParams, tasks.handle_update)
+
+    return ServerBundle(
+        server=server,
+        jobs=jobs,
+        client=client,
+        subscriptions=subscriptions,
+        tasks=tasks,
+    )
+
+
+def build_server() -> tuple[Server, JobManager, AppClient]:
+    """Compatibility helper returning ``(server, jobs, client)``."""
+    bundle = build_server_bundle()
+    return bundle.server, bundle.jobs, bundle.client
 
 
 _UNTRUSTED_ERROR_CODES = frozenset({
@@ -208,11 +370,9 @@ def _error_result(code: str, message: str, data: dict | None = None) -> types.Ca
 
 async def run() -> None:
     await env_mod.ensure_loaded()
-    server, jobs, client = build_server()
+    bundle = build_server_bundle()
     try:
         async with stdio_server() as (read_stream, write_stream):
-            await server.run(read_stream, write_stream, server.create_initialization_options())
+            await bundle.server.run(read_stream, write_stream, bundle.server.create_initialization_options())
     finally:
-        await jobs.shutdown()
-        await client.shutdown()
-        paths.cleanup_private_output_dir()
+        await bundle.shutdown()

@@ -19,6 +19,7 @@ import logging
 import time
 import uuid
 from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -92,8 +93,16 @@ class Job:
 
 
 class JobManager:
-    def __init__(self) -> None:
+    def __init__(self, *, on_change: Callable[[Job], None] | None = None) -> None:
         self._jobs: dict[str, Job] = {}
+        self._on_change = on_change
+
+    def _emit_change(self, job: Job) -> None:
+        if self._on_change is not None:
+            try:
+                self._on_change(job)
+            except Exception:  # pragma: no cover - defensive
+                log.exception("job change listener raised for %s", job.id)
 
     # ------------------------------------------------------------------ lifecycle
     def _reserve(self, kind: str, args: list[str], summary: dict[str, Any]) -> Job:
@@ -107,6 +116,7 @@ class JobManager:
             )
         job = Job(id=f"{kind}-{uuid.uuid4().hex[:8]}", kind=kind, args=args, summary=summary)
         self._jobs[job.id] = job
+        self._emit_change(job)
         return job
 
     @staticmethod
@@ -157,6 +167,7 @@ class JobManager:
             job.error = str(exc)
             job.state = "stopped" if job.stop_requested else "failed"
             job.finished_at = time.monotonic()
+            self._emit_change(job)
             return
         if job.stop_requested and job.process and job.process.stdin:
             async with job.stdin_lock:
@@ -213,6 +224,7 @@ class JobManager:
                         f" ({tail})" if tail else ""
                     )
             job.finished_at = time.monotonic()
+            self._emit_change(job)
 
     async def _drain_stderr(self, job: Job) -> None:
         proc = job.process
@@ -279,6 +291,8 @@ class JobManager:
             job.error_code = event.get("code")
             job.error_hint = event.get("hint")
             job.state = "failed"
+        if name in ("started", "result", "finished", "error"):
+            self._emit_change(job)
 
     # ------------------------------------------------------------------ queries
     def get(self, job_id: str, expected_kind: str | None = None) -> Job:

@@ -47,10 +47,10 @@ shogiboardq-cli            ShogiBoardQ --automation
 
 設計上の原則:
 
-- MCP 仕様の最新版 2026-07-28（リクエストごとに版を示すステートレスな方式。`server/discover` で交渉）と、`initialize` で交渉する 2024-11-05〜2025-11-25 の両方に対応する。交渉は `mcp` SDK 2.x の低レベル Server が行い、`mcp/tests/test_protocol.py` で両方式を確認する。ベンダー固有機能に依存しない。トランスポートは stdio のみ。
-- ツールは `inputSchema` / `outputSchema` を厳密な JSON Schema で定義し、結果は必ず人が読めるテキストと、`structuredContent` の両方を返す。
-- 長時間処理（解析・詰み探索・局面生成）はジョブ方式（開始ツールがジョブ ID を返し、状態・結果ツールで取得）。1 回のツール呼び出しは数秒以内に返す。
-- `sampling` / `elicitation` / `roots` / ログ通知（2026-07-28 で非推奨）に依存しない。進捗はジョブの状態ツールで返し、`notifications/progress` は送らない。
+- MCP 仕様の最新版 2026-07-28（リクエストごとに版を示すステートレスな方式。`server/discover` で交渉）と、`initialize` で交渉する 2024-11-05〜2025-11-25 の両方に対応する。交渉は `mcp` SDK 2.x の低レベル Server が行い、`mcp/tests/test_protocol.py`・`mcp/tests/test_mcp_spec_features.py` で両方式を確認する。ベンダー固有機能に依存しない。既定のトランスポートは stdio で、`--transport streamable-http` で localhost 限定・Bearer トークン必須の Streamable HTTP にも対応する。
+- ツールは `inputSchema` / `outputSchema` を厳密な JSON Schema（2020-12）で定義し、結果は必ず人が読めるテキストと、`structuredContent` の両方を返す。Server・Tool・Resource・ResourceTemplate・Prompt には自己完結型 SVG アイコン等のメタデータと、2026-07-28 向け `cache_hints`（`ttlMs` / `cacheScope`）、カーソルベース・ページネーション（`cursor` / `nextCursor`）を備える。
+- 長時間処理（解析・詰み探索・局面生成）はジョブ方式（開始ツールがジョブ ID を返し、状態・結果ツールで取得）を既定としつつ、2026-07-28 クライアント向けには公式 Tasks 拡張（`io.modelcontextprotocol/tasks`、`tasks/get`・`tasks/result`・`tasks/cancel`・`tasks/list`・`tasks/update`）にも対応する。1 回のツール呼び出しは数秒以内に返す。
+- Prompts（`prompts/list`・`prompts/get`）、RFC 6570 Resource Templates（`resources/templates/list`）、Completions（`completion/complete`）、Subscriptions（2026-07-28 の `subscriptions/listen` と従来の `resources/subscribe` / `unsubscribe`）、および Multi Round-Trip Requests（MRTR / `InputRequiredResult`、`RequestStateBoundary` による AES-256-GCM 保護）をサポートする。`logging/setLevel`・`roots`・`sampling`・クライアント→サーバー進捗通知（2026-07-28 で廃止・非推奨）には依存しない。
 - UI 操作はすべてメインスレッドで行う。自動化 API は `QLocalServer` のシグナルからメインスレッドで既存コントローラを呼ぶだけで、ワーカースレッドを持たない。
 
 ## 2. 提供経路とツール一覧
@@ -346,9 +346,18 @@ mcp/
   pyproject.toml            パッケージ定義（shogiboardq-mcp スクリプト）
   README.md                 利用手順と各クライアントの設定例
   shogiboardq_mcp/
-    __main__.py             python -m shogiboardq_mcp → stdio サーバー
-    server.py               低レベル Server。tools/list・tools/call・resources
-    tooldefs.py             ツール定義の集約・再エクスポート（`_tool_registry.py`・`_tools_cli.py`・`_tools_app.py` へ責務分割）
+    __main__.py             python -m shogiboardq_mcp → stdio / localhost Streamable HTTP サーバー
+    server.py               低レベル Server 配線（tools・resources・templates・prompts・completions・subscriptions・MRTR・tasks）
+    metadata.py             Server メタデータ（title/description/website_url/icons）、SVG アイコン、cache_hints
+    pagination.py           カーソルベース・ページネーション（tools/resources/templates/prompts/tasks 共通）
+    prompts.py              定型ワークフローのプロンプト定義（prompts/list・prompts/get）
+    resources.py            固定リソースと RFC 6570 リソーステンプレート（UriTemplate マッチング）
+    completions.py          Prompt 引数・ResourceTemplate 変数の補完（completion/complete）
+    subscriptions.py        2026-07-28 subscriptions/listen（InMemorySubscriptionBus）と従来 resources/subscribe
+    mrtr.py                 Multi Round-Trip Requests（RequestStateBoundary・確認/引数補完の InputRequiredResult）
+    tasks.py                公式 Tasks 拡張（io.modelcontextprotocol/tasks: tasks/get・list・result・cancel・update）
+    http_transport.py       localhost 限定 Streamable HTTP（Bearer トークン検証・RFC 9728 Protected Resource Metadata・DNS rebinding 保護）
+    tooldefs.py             ツール・リソース・プロンプト定義の集約・再エクスポート（`_tool_registry.py`・`_tools_cli.py`・`_tools_app.py` へ責務分割）
     specs.py・specs.json    CLI と自動化 API の引数の表（shogiboardq-cli describe の出力を保存したもの）と、それからツールの inputSchema/outputSchema を作る関数
     handlers_cli.py         段階 1 ツール（CLI 呼び出し・棋譜全体解析ジョブ）
     handlers_app.py         段階 2 ツール（自動化 API 呼び出し）
@@ -471,10 +480,10 @@ ShogiHome との相互接続は `SHOGIBOARDQ_TEST_SHOGIHOME_CDP` も指定する
 
 ## 11. 制限事項と拡張候補
 
-- Streamable HTTP は実装しない（必要になれば localhost 限定・トークン必須で追加する）。
+- Streamable HTTP は localhost（`127.0.0.1` / `localhost` / `::1`）限定・32 文字以上の Bearer トークン必須（`SHOGIBOARDQ_MCP_HTTP_TOKEN` 等）・DNS rebinding 保護・RFC 9728 Protected Resource Metadata 付きで実装済み。リモート公開や OAuth 2.1 認可サーバー機能は実装しない。
 - CSA 通信対局の専用API、対局開始・USI形式の着手専用API、評価値グラフ画像の取得は未対応。
   CSA対局は接続ダイアログと盤面のクリックで操作できる（汎用GUI操作なので `SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1` が要る）。`get_app_state` の `csa` は通信対局を一度始めた後（司令塔 `CsaGameCoordinator` が待機状態でないとき）に返り、
   `state`、`is_my_turn`、`is_black`、`is_human`、先後の `remaining_ms`・`consumed_ms` を含む。
   残時間はサーバー確認済みの最新着手時点（開始時を含む）の値で、思考中の経過時間を差し引く表示時計とは異なる。
 - Windows の名前付きパイプ接続は実装済みだが未検証。
-- 拡張候補: 解析結果のグラフ画像専用API、`prompts/list` による定型手順、局面集の一括操作専用API。GUIの画像保存・局面集読込と履歴選択にはUI操作ツールを利用できる（制限モードでは使えない）。
+- 拡張候補: 解析結果のグラフ画像専用API、局面集の一括操作専用API。GUIの画像保存・局面集読込と履歴選択にはUI操作ツールを利用できる（制限モードでは使えない）。

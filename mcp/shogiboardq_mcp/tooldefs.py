@@ -31,32 +31,10 @@ from ._tool_registry import (
 )
 from ._tools_app import PHASE2_TOOLS
 from ._tools_cli import PHASE1_TOOLS
+from .prompts import PROMPTS
+from .resources import RESOURCE_TEMPLATES, RESOURCES
 
 ALL_TOOLS: list[types.Tool] = PHASE1_TOOLS + PHASE2_TOOLS
-
-RESOURCES: list[types.Resource] = [
-    types.Resource(
-        uri="shogiboardq://position/current",  # type: ignore[arg-type]
-        name="Current position",
-        title="Current position (SFEN)",
-        description="SFEN of the position shown in the running ShogiBoardQ window.",
-        mimeType="text/plain",
-    ),
-    types.Resource(
-        uri="shogiboardq://kifu/current",  # type: ignore[arg-type]
-        name="Current kifu",
-        title="Current game record (KIF)",
-        description="The record shown in the running ShogiBoardQ window, exported as KIF text.",
-        mimeType="text/plain",
-    ),
-    types.Resource(
-        uri="shogiboardq://engines",  # type: ignore[arg-type]
-        name="Registered engines",
-        title="Registered USI engines",
-        description="USI engines registered in ShogiBoardQ as JSON.",
-        mimeType="application/json",
-    ),
-]
 
 __all__ = [
     "ABS_PATH_DESC",
@@ -71,9 +49,11 @@ __all__ = [
     "MAX_PV_MOVES",
     "PHASE1_TOOLS",
     "PHASE2_TOOLS",
+    "PROMPTS",
     "QUEUED_NOTE",
     "QUEUED_OUTPUT",
     "RESOURCES",
+    "RESOURCE_TEMPLATES",
     "TOOL_SPECS",
     "TSUME_STATUS_OUTPUT",
     "ToolSpec",

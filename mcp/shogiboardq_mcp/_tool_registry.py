@@ -9,6 +9,7 @@ from typing import Any
 import mcp.types as types
 
 from . import specs
+from .metadata import TOOL_APP_ICON, TOOL_CLI_ICON
 
 # Descriptions in specs.json name automation methods and CLI commands; tools show MCP tool names instead.
 _OPERATION_TOOL_NAMES = {
@@ -216,6 +217,8 @@ def register_tool(
     unrestricted: bool | None = None,
     queued: bool | None = None,
     proxy_template: str | None = None,
+    icons: list[types.Icon] | None = None,
+    task_support: str | None = "optional",
 ) -> types.Tool:
     dropped = frozenset(drop)
     meta: dict[str, Any] = {}
@@ -245,12 +248,15 @@ def register_tool(
         # The application answers before it performs a UI operation; AppClient.call_queued then waits for it.
         output_schema = with_extra_output(output_schema, QUEUED_OUTPUT)
         description += QUEUED_NOTE
+    default_icon = TOOL_APP_ICON if (op is not None and op[0] == "method") else TOOL_CLI_ICON
     tool = types.Tool(
         name=name,
         title=title,
         description=description,
         inputSchema=schema,
         outputSchema=output_schema,
+        execution=types.ToolExecution(task_support=task_support) if task_support else None,  # type: ignore[arg-type]
+        icons=icons if icons is not None else [default_icon],
         annotations=types.ToolAnnotations(
             title=title,
             readOnlyHint=eff_read_only,

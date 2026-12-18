@@ -647,7 +647,7 @@ if(Python3_Interpreter_FOUND)
     set_tests_properties(tst_tsume_collection_audit_python PROPERTIES TIMEOUT 60
         ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
     execute_process(
-        COMMAND ${Python3_EXECUTABLE} -c "import importlib.metadata as m, mcp, pytest; assert int(m.version('mcp').split('.')[0]) >= 2"
+        COMMAND ${Python3_EXECUTABLE} -c "import importlib.metadata as m, re, mcp, pytest; mo = re.match('([0-9]+)[.]([0-9]+)', m.version('mcp')); assert mo and (2, 2) <= (int(mo.group(1)), int(mo.group(2))) < (3, 0)"
         RESULT_VARIABLE _mcp_python_missing
         OUTPUT_QUIET ERROR_QUIET
     )

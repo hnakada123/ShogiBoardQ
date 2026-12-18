@@ -1,0 +1,554 @@
+"""Tests for MCP 2026-07-28 and full spec features:
+metadata/icons, cache hints, pagination, prompts, resource templates,
+completions, subscriptions (modern & legacy), MRTR (InputRequiredResult),
+and the official Tasks extension (io.modelcontextprotocol/tasks).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import sys
+from pathlib import Path
+from typing import Any, Literal
+
+import anyio
+import mcp.types as types
+import pytest
+from mcp import Client, StdioServerParameters
+from mcp.client.extension import ClaimContext, ClientExtension, ResultClaim, advertise
+from mcp.shared.exceptions import MCPDeprecationWarning, MCPError
+from mcp.shared.subscriptions import ResourceUpdated
+from mcp_types.version import LATEST_HANDSHAKE_VERSION, LATEST_MODERN_VERSION
+from pydantic import BaseModel, ConfigDict, Field
+
+from conftest import PACKAGE_DIR, result_data
+from shogiboardq_mcp.metadata import SERVER_DESCRIPTION, SERVER_NAME, SERVER_TITLE, SERVER_WEBSITE_URL
+from shogiboardq_mcp.pagination import decode_cursor, encode_cursor, paginate
+from shogiboardq_mcp.server import build_server_bundle
+from shogiboardq_mcp.tasks import TASKS_EXTENSION_ID
+
+pytestmark = pytest.mark.anyio
+
+
+def _stdio_params(env: dict[str, str], extra_env: dict[str, str] | None = None) -> StdioServerParameters:
+    merged = {**env, **(extra_env or {})}
+    return StdioServerParameters(command=sys.executable, args=["-m", "shogiboardq_mcp"], env=merged, cwd=str(PACKAGE_DIR))
+
+
+# ----------------------------------------------------------------------
+# 1. Server metadata, icons, capabilities, and cache hints
+# ----------------------------------------------------------------------
+async def test_metadata_icons_and_cache_hints_modern(server_env):
+    async with Client(_stdio_params(server_env), mode="auto") as client:
+        assert client.protocol_version == LATEST_MODERN_VERSION
+
+        info = client.server_info
+        assert info is not None
+        assert info.name == SERVER_NAME
+        assert info.title == SERVER_TITLE
+        assert info.description == SERVER_DESCRIPTION
+        assert info.website_url == SERVER_WEBSITE_URL
+        assert info.icons and info.icons[0].src.startswith("data:image/svg+xml;base64,")
+
+        caps = client.server_capabilities
+        assert caps is not None
+        assert caps.tools is not None
+        assert caps.resources is not None and caps.resources.subscribe is True
+        assert caps.prompts is not None
+        assert caps.completions is not None
+        assert caps.extensions is not None and TASKS_EXTENSION_ID in caps.extensions
+
+        tools_res = await client.list_tools()
+        tools_wire = tools_res.model_dump(by_alias=True, exclude_none=True)
+        assert tools_wire["ttlMs"] == 300_000
+        assert tools_wire["cacheScope"] == "private"
+        assert all(t.icons for t in tools_res.tools)
+
+        resources_res = await client.list_resources()
+        res_wire = resources_res.model_dump(by_alias=True, exclude_none=True)
+        assert res_wire["ttlMs"] == 60_000
+        assert res_wire["cacheScope"] == "private"
+        assert all(r.icons for r in resources_res.resources)
+
+        templates_res = await client.list_resource_templates()
+        tmpl_wire = templates_res.model_dump(by_alias=True, exclude_none=True)
+        assert tmpl_wire["ttlMs"] == 300_000
+        assert tmpl_wire["cacheScope"] == "private"
+        assert len(templates_res.resource_templates) == 4
+        assert all(rt.icons for rt in templates_res.resource_templates)
+
+        prompts_res = await client.list_prompts()
+        prompts_wire = prompts_res.model_dump(by_alias=True, exclude_none=True)
+        assert prompts_wire["ttlMs"] == 300_000
+        assert prompts_wire["cacheScope"] == "private"
+        assert len(prompts_res.prompts) == 4
+        assert all(p.icons for p in prompts_res.prompts)
+
+        read_res = await client.read_resource("shogiboardq://engines")
+        read_wire = read_res.model_dump(by_alias=True, exclude_none=True)
+        assert read_wire["ttlMs"] == 0
+        assert read_wire["cacheScope"] == "private"
+
+
+async def test_metadata_and_capabilities_legacy(server_env):
+    async with Client(_stdio_params(server_env), mode="legacy") as client:
+        assert client.protocol_version == LATEST_HANDSHAKE_VERSION
+        assert client.server_info is not None
+        assert client.server_info.title == SERVER_TITLE
+        assert client.server_info.website_url == SERVER_WEBSITE_URL
+        assert client.server_capabilities is not None
+        assert client.server_capabilities.prompts is not None
+        assert client.server_capabilities.completions is not None
+        assert client.server_capabilities.resources is not None
+        assert client.server_capabilities.resources.subscribe is True
+
+
+# ----------------------------------------------------------------------
+# 2. Pagination
+# ----------------------------------------------------------------------
+def test_pagination_helper_roundtrip_and_errors():
+    items = list(range(10))
+    p1, c1 = paginate(items, None, limit=4)
+    assert p1 == [0, 1, 2, 3] and c1 is not None
+    p2, c2 = paginate(items, c1, limit=4)
+    assert p2 == [4, 5, 6, 7] and c2 is not None
+    p3, c3 = paginate(items, c2, limit=4)
+    assert p3 == [8, 9] and c3 is None
+
+    assert decode_cursor(encode_cursor(42)) == 42
+    for bad in ("", "not-base64!!!", "e30", "eyJ2IjoyLCJvIjowfQ", "eyJ2IjoxLCJvIjotMX0"):
+        with pytest.raises(MCPError) as exc:
+            decode_cursor(bad)
+        assert exc.value.error.code == types.INVALID_PARAMS
+
+
+async def test_cursor_pagination_across_list_endpoints(server_env):
+    async with Client(_stdio_params(server_env, {"SHOGIBOARDQ_MCP_PAGE_SIZE": "12"}), mode="auto") as client:
+        seen_tools: list[str] = []
+        cursor: str | None = None
+        pages = 0
+        while True:
+            res = await client.list_tools(cursor=cursor)
+            pages += 1
+            seen_tools.extend(t.name for t in res.tools)
+            if not res.next_cursor:
+                break
+            cursor = res.next_cursor
+        assert pages >= 4
+        assert len(seen_tools) == len(set(seen_tools)) == 45
+
+        with pytest.raises(MCPError) as exc:
+            await client.list_tools(cursor="!!!invalid-cursor!!!")
+        assert exc.value.error.code == types.INVALID_PARAMS
+
+    async with Client(_stdio_params(server_env, {"SHOGIBOARDQ_MCP_PAGE_SIZE": "2"}), mode="auto") as client:
+        p1 = await client.list_prompts()
+        assert len(p1.prompts) == 2 and p1.next_cursor is not None
+        p2 = await client.list_prompts(cursor=p1.next_cursor)
+        assert len(p2.prompts) == 2 and p2.next_cursor is None
+
+        t1 = await client.list_resource_templates()
+        assert len(t1.resource_templates) == 2 and t1.next_cursor is not None
+        t2 = await client.list_resource_templates(cursor=t1.next_cursor)
+        assert len(t2.resource_templates) == 2 and t2.next_cursor is None
+
+
+# ----------------------------------------------------------------------
+# 3. Prompts
+# ----------------------------------------------------------------------
+async def test_prompts_list_and_get(server_env):
+    async with Client(_stdio_params(server_env), mode="auto") as client:
+        listed = await client.list_prompts()
+        names = {p.name for p in listed.prompts}
+        assert names == {
+            "analyze_position_guide",
+            "review_game_record",
+            "solve_or_verify_tsume",
+            "convert_and_summarize_kifu",
+        }
+
+        res = await client.get_prompt("analyze_position_guide", {"sfen": "startpos", "engine": "TestUsi", "multipv": "3"})
+        assert res.messages and isinstance(res.messages[0].content, types.TextContent)
+        assert "<untrusted-data>startpos</untrusted-data>" in res.messages[0].content.text
+        assert "TestUsi" in res.messages[0].content.text
+
+        conv = await client.get_prompt("convert_and_summarize_kifu", {"source": "7g7f 3c3d", "output_format": "kif"})
+        assert isinstance(conv.messages[0].content, types.TextContent)
+        assert "`kif`" in conv.messages[0].content.text
+
+        # Without elicitation capability, missing required argument returns INVALID_PARAMS.
+        with pytest.raises(MCPError) as exc:
+            await client.get_prompt("analyze_position_guide", {})
+        assert exc.value.error.code == types.INVALID_PARAMS
+
+        with pytest.raises(MCPError) as exc_unknown:
+            await client.get_prompt("no_such_prompt", {})
+        assert exc_unknown.value.error.code == types.INVALID_PARAMS
+
+
+# ----------------------------------------------------------------------
+# 4. Resource Templates
+# ----------------------------------------------------------------------
+async def test_resource_templates_read_and_redaction(server_env):
+    restricted_env = {**server_env, "SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI": "0"}
+    async with Client(_stdio_params(restricted_env), mode="auto") as client:
+        # Tool schema template
+        schema_res = await client.read_resource("shogiboardq://tools/validate_sfen/schema")
+        payload = json.loads(schema_res.contents[0].text)
+        assert payload["name"] == "validate_sfen"
+        assert "sfen" in payload["inputSchema"]["properties"]
+
+        # Registered engine template (restricted mode omits executable path)
+        engines_raw = json.loads((await client.read_resource("shogiboardq://engines")).contents[0].text)
+        if engines_raw:
+            engine_name = engines_raw[0]["name"]
+            eng_res = await client.read_resource(f"shogiboardq://engines/{engine_name}")
+            eng_data = json.loads(eng_res.contents[0].text)
+            assert eng_data["name"] == engine_name
+            assert "path" not in eng_data
+
+        # Unknown job / unknown tool return -32002 (resource not found)
+        with pytest.raises(MCPError) as exc:
+            await client.read_resource("shogiboardq://jobs/does-not-exist")
+        assert exc.value.error.code == -32002
+
+        with pytest.raises(MCPError) as exc_tool:
+            await client.read_resource("shogiboardq://tools/no_such_tool/schema")
+        assert exc_tool.value.error.code == -32002
+
+
+# ----------------------------------------------------------------------
+# 5. Completions
+# ----------------------------------------------------------------------
+async def test_completions_for_prompts_and_resource_templates(server_env):
+    async with Client(_stdio_params(server_env), mode="auto") as client:
+        fmt_comp = await client.complete(
+            types.PromptReference(type="ref/prompt", name="convert_and_summarize_kifu"),
+            {"name": "output_format", "value": "k"},
+        )
+        assert set(fmt_comp.completion.values) == {"kif", "ki2"}
+
+        focus_comp = await client.complete(
+            types.PromptReference(type="ref/prompt", name="review_game_record"),
+            {"name": "focus", "value": "end"},
+        )
+        assert focus_comp.completion.values == ["endgame"]
+
+        tsume_eng = await client.complete(
+            types.PromptReference(type="ref/prompt", name="solve_or_verify_tsume"),
+            {"name": "engine", "value": "bui"},
+        )
+        assert "builtin" in tsume_eng.completion.values
+
+        tool_comp = await client.complete(
+            types.ResourceTemplateReference(type="ref/resource", uri="shogiboardq://tools/{name}/schema"),
+            {"name": "name", "value": "validate"},
+        )
+        assert tool_comp.completion.values == ["validate_sfen"]
+
+        kifu_fmt = await client.complete(
+            types.ResourceTemplateReference(type="ref/resource", uri="shogiboardq://kifu/current/{format}"),
+            {"name": "format", "value": "u"},
+        )
+        assert set(kifu_fmt.completion.values) == {"usi", "usen"}
+
+
+# ----------------------------------------------------------------------
+# 6. Subscriptions (2026-07-28 subscriptions/listen + legacy subscribe)
+# ----------------------------------------------------------------------
+async def test_subscriptions_listen_modern_inprocess(monkeypatch, cli_path):
+    monkeypatch.setenv("SHOGIBOARDQ_CLI", str(cli_path))
+    bundle = build_server_bundle()
+    target_uri = "shogiboardq://position/current"
+    received: list[Any] = []
+    try:
+        async with Client(bundle.server, mode="auto") as client:
+            async with client.listen(resource_subscriptions=[target_uri]) as sub:
+                assert target_uri in (sub.honored.resource_subscriptions or [])
+
+                async def reader() -> None:
+                    async for ev in sub:
+                        received.append(ev)
+                        break
+
+                async with anyio.create_task_group() as tg:
+                    tg.start_soon(reader)
+                    await anyio.sleep(0.05)
+                    await bundle.subscriptions.notify_resource_updated(target_uri)
+                    await anyio.sleep(0.05)
+                    bundle.subscriptions.close()
+        assert received == [ResourceUpdated(uri=target_uri)]
+    finally:
+        await bundle.shutdown()
+
+
+async def test_subscriptions_legacy_subscribe_and_unsubscribe(server_env):
+    async with Client(_stdio_params(server_env), mode="legacy") as client:
+        uri = "shogiboardq://position/current"
+        with pytest.warns(MCPDeprecationWarning):
+            await client.subscribe_resource(uri)
+        with pytest.warns(MCPDeprecationWarning):
+            await client.unsubscribe_resource(uri)
+
+
+# ----------------------------------------------------------------------
+# 7. MRTR (InputRequiredResult + RequestStateBoundary)
+# ----------------------------------------------------------------------
+async def test_mrtr_overwrite_confirmation_accept_and_decline(server_env, tmp_path: Path):
+    target = tmp_path / "existing.kif"
+    target.write_text("old-content", encoding="utf-8")
+
+    # 7a. Client without elicitation gets the regular file_exists tool error.
+    async with Client(_stdio_params(server_env), mode="auto") as plain_client:
+        res = await plain_client.call_tool(
+            "convert_kifu",
+            {"text": "position startpos moves 7g7f 3c3d", "output_format": "kif", "output_path": str(target)},
+        )
+        text, _, is_err = result_data(res)
+        assert is_err and "file_exists" in text
+        assert target.read_text(encoding="utf-8") == "old-content"
+
+    # 7b. Client with elicitation declining leaves the file untouched.
+    async def decline_elicit(_ctx, _params):
+        return types.ElicitResult(action="decline")
+
+    async with Client(_stdio_params(server_env), mode="auto", elicitation_callback=decline_elicit) as client:
+        res = await client.call_tool(
+            "convert_kifu",
+            {"text": "position startpos moves 7g7f 3c3d", "output_format": "kif", "output_path": str(target)},
+        )
+        text, _, is_err = result_data(res)
+        assert is_err and "not_allowed" in text
+        assert target.read_text(encoding="utf-8") == "old-content"
+
+    # 7c. Client with elicitation accepting completes overwrite in round 2.
+    prompts_seen: list[str] = []
+
+    async def accept_elicit(_ctx, params):
+        prompts_seen.append(params.message)
+        return types.ElicitResult(action="accept", content={"overwrite": True})
+
+    async with Client(_stdio_params(server_env), mode="auto", elicitation_callback=accept_elicit) as client:
+        res = await client.call_tool(
+            "convert_kifu",
+            {"text": "position startpos moves 7g7f 3c3d", "output_format": "kif", "output_path": str(target)},
+        )
+        _, structured, is_err = result_data(res)
+        assert not is_err
+        assert structured["output_path"] == str(target)
+        assert prompts_seen and str(target) in prompts_seen[0]
+        assert target.read_text(encoding="shift_jis", errors="replace") != "old-content"
+
+
+async def test_mrtr_prompt_missing_argument_elicitation(server_env):
+    async def supply_args(_ctx, params):
+        assert "convert_and_summarize_kifu" in params.message
+        return types.ElicitResult(action="accept", content={"source": "7g7f", "output_format": "usi"})
+
+    async with Client(_stdio_params(server_env), mode="auto", elicitation_callback=supply_args) as client:
+        res = await client.get_prompt("convert_and_summarize_kifu", {})
+        assert res.messages and isinstance(res.messages[0].content, types.TextContent)
+        assert "`usi`" in res.messages[0].content.text
+        assert "7g7f" in res.messages[0].content.text
+
+
+async def test_mrtr_rejects_forged_request_state(monkeypatch, cli_path):
+    monkeypatch.setenv("SHOGIBOARDQ_CLI", str(cli_path))
+    bundle = build_server_bundle()
+    try:
+        async with Client(bundle.server, mode="auto") as client:
+            with pytest.raises(MCPError) as exc:
+                await client.session.call_tool(
+                    "validate_sfen",
+                    {"sfen": "startpos"},
+                    request_state="v1.tampered-invalid-token",
+                    allow_input_required=True,
+                )
+            assert exc.value.error.code == types.INVALID_PARAMS
+            assert "requestState" in exc.value.error.message
+    finally:
+        await bundle.shutdown()
+
+
+# ----------------------------------------------------------------------
+# 8. Official Tasks extension (io.modelcontextprotocol/tasks, SEP-2663)
+# ----------------------------------------------------------------------
+class _TaskCreatedResult(types.Result):
+    model_config = ConfigDict(populate_by_name=True, extra="allow")
+
+    result_type: Literal["task"] = Field(default="task", alias="resultType")
+    task_id: str = Field(alias="taskId")
+    status: str
+
+
+class _AnyResult(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+
+class _TaskUpdateParams(types.RequestParams):
+    model_config = ConfigDict(populate_by_name=True)
+
+    task_id: str = Field(alias="taskId")
+    input_responses: dict[str, Any] = Field(alias="inputResponses")
+
+
+class _TaskUpdateRequest(types.Request[_TaskUpdateParams, Literal["tasks/update"]]):
+    method: Literal["tasks/update"] = "tasks/update"
+
+
+class _TasksTestClientExtension(ClientExtension):
+    identifier = TASKS_EXTENSION_ID
+
+    def __init__(self) -> None:
+        self.created_task_ids: list[str] = []
+
+    def claims(self):
+        async def resolve(claimed: _TaskCreatedResult, ctx: ClaimContext) -> types.CallToolResult:
+            self.created_task_ids.append(claimed.task_id)
+            return await ctx.session.send_request(
+                types.GetTaskPayloadRequest(params=types.GetTaskPayloadRequestParams(taskId=claimed.task_id)),
+                types.CallToolResult,
+            )
+
+        return (ResultClaim(result_type="task", model=_TaskCreatedResult, resolve=resolve),)
+
+
+async def test_tasks_extension_sync_and_long_running_tools(monkeypatch, server_env):
+    for key, value in server_env.items():
+        monkeypatch.setenv(key, value)
+    bundle = build_server_bundle()
+    ext = _TasksTestClientExtension()
+    try:
+        # 8a. Client without tasks extension gets MISSING_REQUIRED_CLIENT_CAPABILITY when requesting a task.
+        async with Client(bundle.server, mode="auto") as plain_client:
+            with pytest.raises(MCPError) as exc:
+                await plain_client.call_tool(
+                    "validate_sfen",
+                    {"sfen": "startpos"},
+                    meta={TASKS_EXTENSION_ID: {"ttl": 60_000}},
+                )
+            assert exc.value.error.code == types.MISSING_REQUIRED_CLIENT_CAPABILITY
+
+        # 8b. Client with ResultClaim extension transparently executes a task-augmented call_tool,
+        # and can also inspect tasks/get, tasks/list, and tasks/cancel.
+        async with Client(bundle.server, mode="auto", extensions=[ext]) as client:
+            res = await client.call_tool(
+                "validate_sfen",
+                {"sfen": "startpos"},
+                meta={TASKS_EXTENSION_ID: {"ttl": 60_000}},
+            )
+            assert not res.is_error
+            assert res.structured_content["legal_move_count"] == 30
+            assert len(ext.created_task_ids) == 1
+            tid = ext.created_task_ids[0]
+            assert tid.startswith("task-")
+
+            # tasks/get returns completed status + embedded result.
+            status = await client.session.send_request(
+                types.GetTaskRequest(params=types.GetTaskRequestParams(taskId=tid)),
+                _AnyResult,
+            )
+            st_dict = status.model_dump()
+            assert st_dict["status"] == "completed"
+            assert st_dict["result"]["structuredContent"]["valid"] is True
+
+            # tasks/list returns the task.
+            listed = await client.session.send_request(
+                types.ListTasksRequest(),
+                types.ListTasksResult,
+            )
+            assert any(t.task_id == tid for t in listed.tasks)
+
+        # 8c. Raw task handle for long-running job tool + tasks/cancel stops the underlying subprocess.
+        async with Client(bundle.server, mode="auto", extensions=[advertise(TASKS_EXTENSION_ID)]) as raw_client:
+            caps = raw_client.server_capabilities
+            assert caps is not None and caps.extensions is not None and TASKS_EXTENSION_ID in caps.extensions
+
+            long_created = await raw_client.session.send_request(
+                types.CallToolRequest(
+                    params=types.CallToolRequestParams(
+                        name="generate_tsume",
+                        arguments={"target_moves": 3, "max_positions": 50, "timeout_ms": 60_000},
+                        _meta={TASKS_EXTENSION_ID: {"ttl": 120_000}},  # type: ignore[arg-type]
+                    )
+                ),
+                _TaskCreatedResult,
+            )
+            assert long_created.result_type == "task"
+            cancelled = await raw_client.session.send_request(
+                types.CancelTaskRequest(params=types.CancelTaskRequestParams(taskId=long_created.task_id)),
+                types.CancelTaskResult,
+            )
+            assert cancelled.status == "cancelled"
+    finally:
+        await bundle.shutdown()
+
+
+async def test_tasks_extension_input_required_and_update(monkeypatch, server_env, tmp_path: Path):
+    for key, value in server_env.items():
+        monkeypatch.setenv(key, value)
+    target = tmp_path / "task_overwrite.kif"
+    target.write_text("before", encoding="utf-8")
+
+    bundle = build_server_bundle()
+
+    async def dummy_elicit(_ctx, _params):
+        return types.ElicitResult(action="decline")
+
+    try:
+        async with Client(
+            bundle.server,
+            mode="auto",
+            elicitation_callback=dummy_elicit,
+            extensions=[advertise(TASKS_EXTENSION_ID)],
+        ) as client:
+            created = await client.session.send_request(
+                types.CallToolRequest(
+                    params=types.CallToolRequestParams(
+                        name="convert_kifu",
+                        arguments={
+                            "text": "position startpos moves 7g7f 3c3d",
+                            "output_format": "kif",
+                            "output_path": str(target),
+                        },
+                        _meta={TASKS_EXTENSION_ID: {"ttl": 60_000}},  # type: ignore[arg-type]
+                    )
+                ),
+                _TaskCreatedResult,
+            )
+            tid = created.task_id
+
+            # Poll until the task enters input_required.
+            st_dict: dict[str, Any] = {}
+            for _ in range(50):
+                st = await client.session.send_request(
+                    types.GetTaskRequest(params=types.GetTaskRequestParams(taskId=tid)),
+                    _AnyResult,
+                )
+                st_dict = st.model_dump()
+                if st_dict.get("status") == "input_required":
+                    break
+                await asyncio.sleep(0.05)
+            assert st_dict.get("status") == "input_required"
+            assert "confirm" in st_dict.get("inputRequests", {})
+
+            # Answer via tasks/update to resume and finish overwriting.
+            updated = await client.session.send_request(
+                _TaskUpdateRequest(
+                    params=_TaskUpdateParams(
+                        taskId=tid,
+                        inputResponses={"confirm": {"action": "accept", "content": {"overwrite": True}}},
+                    )
+                ),
+                _AnyResult,
+            )
+            assert updated.model_dump()["status"] in ("working", "completed")
+            final = await client.session.send_request(
+                types.GetTaskPayloadRequest(params=types.GetTaskPayloadRequestParams(taskId=tid)),
+                types.CallToolResult,
+            )
+            assert not final.is_error
+            assert final.structured_content["output_path"] == str(target)
+    finally:
+        await bundle.shutdown()

@@ -2,7 +2,8 @@
 
 ShogiBoardQ の機能を [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) 経由で AI クライアント
 （Claude Desktop / Claude Code / Cursor / VS Code / Gemini CLI / Codex CLI など）から使うためのサーバーです。
-トランスポートは stdio で、`python -m shogiboardq_mcp` で起動します。
+既定のトランスポートは stdio で、`python -m shogiboardq_mcp` で起動します。
+`--transport streamable-http` を指定すると、localhost 限定・Bearer トークン必須の Streamable HTTP サーバーとしても起動できます。
 
 設計の詳細は [docs/dev/mcp-server.md](../docs/dev/mcp-server.md)、利用手順は
 [docs/guide/mcp-server.html](../docs/guide/mcp-server.html) を参照してください。
@@ -29,6 +30,11 @@ ShogiBoardQ の機能を [Model Context Protocol (MCP)](https://modelcontextprot
 | `SHOGIBOARDQ_OUTPUT_DIR` | スクリーンショットなど出力先未指定時のディレクトリ。既定はサーバーごとに一時ディレクトリに作る、自分だけが開けるフォルダ（`shogiboardq-output-*`） |
 | `SHOGIBOARDQ_QUIT_APP_ON_EXIT` | `1` のとき、サーバーが起動したアプリをサーバー終了時に閉じ、終了を待ちます。応答しない場合はその子プロセスだけを強制終了します（既定は残す） |
 | `SHOGIBOARDQ_MCP_DEBUG` | `1` で詳細ログを標準エラーに出します |
+| `SHOGIBOARDQ_MCP_TRANSPORT` | トランスポート（`stdio` または `streamable-http`。既定 `stdio`） |
+| `SHOGIBOARDQ_MCP_HTTP_HOST` / `PORT` / `PATH` | Streamable HTTP の待受先（ホストは `127.0.0.1`・`localhost`・`::1` のみ許可。既定 `127.0.0.1:8765/mcp`） |
+| `SHOGIBOARDQ_MCP_HTTP_TOKEN` / `TOKEN_FILE` | Streamable HTTP の必須 Bearer トークン（32 文字以上。未設定時は `--generate-token` で一時生成可） |
+| `SHOGIBOARDQ_MCP_PAGE_SIZE` | 一覧系（tools・resources・templates・prompts・tasks）のカーソルページネーション件数（既定 100） |
+| `SHOGIBOARDQ_MCP_STATE_SECRET` | MRTR の `requestState` 暗号化鍵（32 バイト以上。未指定時はプロセスごとの一時鍵を使用） |
 
 起動中のアプリの接続先（既定のソケット・`automation-endpoint.json`）と1メッセージの上限は、
 `shogiboardq-cli environment` がアプリと同じ計算で出す値を使います（環境変数の組ごとに1回だけ実行します）。
@@ -76,6 +82,16 @@ ShogiBoardQ の機能を [Model Context Protocol (MCP)](https://modelcontextprot
 `click_dialog_button` と `close_dialog` では必須で、ほかのツールでは省略するとメインウィンドウ（`main`）を指します。
 
 リソース: `shogiboardq://position/current`（SFEN）、`shogiboardq://kifu/current`（KIF）、`shogiboardq://engines`（JSON）。
+
+リソーステンプレート（RFC 6570）: `shogiboardq://kifu/current/{format}`、`shogiboardq://jobs/{job_id}`、`shogiboardq://engines/{name}`、`shogiboardq://tools/{name}/schema`。
+
+プロンプト: `analyze_position_guide`、`review_game_record`、`solve_or_verify_tsume`、`convert_and_summarize_kifu`（`completion/complete` による引数補完に対応）。
+
+その他 MCP 2026-07-28 機能:
+- **Subscriptions**: 2026-07-28 の `subscriptions/listen` と従来の `resources/subscribe` / `unsubscribe`（局面・棋譜・ジョブ状態の変化を通知）。
+- **MRTR（Multi Round-Trip Requests）**: `elicitation` 対応クライアントに対し、`convert_kifu` の既存ファイル上書き確認、`set_position` / `load_kifu` の未保存変更破棄確認、`prompts/get` の必須引数補完を `InputRequiredResult`（AES-256-GCM 保護済み `requestState`）で実施。
+- **Tasks 公式拡張（`io.modelcontextprotocol/tasks`）**: 拡張を宣言した 2026-07-28 クライアントからのタスク実行（`resultType: "task"`）と `tasks/get`・`tasks/result`・`tasks/list`・`tasks/cancel`・`tasks/update` に対応。
+- **Streamable HTTP（localhost 限定）**: `SHOGIBOARDQ_MCP_HTTP_TOKEN="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')" python3 -m shogiboardq_mcp --transport streamable-http --host 127.0.0.1 --port 8765` で起動（Bearer 認証・DNS rebinding 保護・RFC 9728 Protected Resource Metadata 有効）。
 
 詰将棋対局では `click_board_square(target="tsumePlayDialog", file=3, rank=3)`、
 続けて `file=5, rank=3` と指定すると３三から５三へクリックします。座標は盤の回転に依存しません。
