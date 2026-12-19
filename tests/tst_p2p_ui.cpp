@@ -64,6 +64,14 @@ using namespace P2p;
 
 namespace {
 
+/// メッセージボックスが題名を持つか（macOS の QMessageBox は、macOS の決まりに従って題名を付けない。Qt が
+/// setWindowTitle を無視する）。題名はほかの OS でだけ確かめ、アイコンと本文はどの OS でも確かめる
+#ifdef Q_OS_MACOS
+constexpr bool kMessageHasTitle = false;
+#else
+constexpr bool kMessageHasTitle = true;
+#endif
+
 void saveShot(QWidget* widget, const QString& name)
 {
     const QString dir = qEnvironmentVariable("SBQ_P2P_UI_SHOTS");
@@ -734,13 +742,13 @@ private slots:
         QMessageBox* firstBox = visibleBox();
         QVERIFY(firstBox);
         QCOMPARE(firstBox->icon(), QMessageBox::Warning);
-        QCOMPARE(firstBox->windowTitle(), QStringLiteral("接続"));
+        if (kMessageHasTitle) QCOMPARE(firstBox->windowTitle(), QStringLiteral("接続"));
         QCOMPARE(firstBox->text(), QStringLiteral("接続失敗テスト"));
         emit window->connectFailureNoticeRequested(false, QStringLiteral("対局の申し込み"), QStringLiteral("申込拒否テスト"));
         QMessageBox* secondBox = visibleBox();
         QVERIFY(secondBox);
         QCOMPARE(secondBox->icon(), QMessageBox::Information);
-        QCOMPARE(secondBox->windowTitle(), QStringLiteral("対局の申し込み"));
+        if (kMessageHasTitle) QCOMPARE(secondBox->windowTitle(), QStringLiteral("対局の申し込み"));
         QCOMPARE(secondBox->text(), QStringLiteral("申込拒否テスト"));
         secondBox->close();
         ui.shutdown();

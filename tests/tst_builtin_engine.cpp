@@ -61,6 +61,13 @@ bool createDataFile(const QString& path)
     return true;
 }
 
+/// 一時フォルダの、リンクをたどった先の場所。アプリは実行ファイルの実体のフォルダ（ExecutableDirectory::path()）から
+/// 探すので、テストでも同じ形で渡す（macOS の一時フォルダは /var/… で、/var は /private/var へのリンク）
+QString canonicalFolder(const QTemporaryDir& dir)
+{
+    return QFileInfo(dir.path()).canonicalFilePath();
+}
+
 } // namespace
 
 class TestBuiltinEngine : public QObject
@@ -114,10 +121,11 @@ private slots:
 #else
         const QString exeName = QStringLiteral("Shidare/shidare");
 #endif
-        const QString standardExe = standard.filePath(exeName);
+        const QString standardDir = canonicalFolder(standard);
+        const QString standardExe = QDir(standardDir).filePath(exeName);
         QVERIFY(createRunnableFile(standardExe));
         QVERIFY(createDataFile(standard.filePath(QStringLiteral("Shidare/book/shidare_book.db"))));
-        const std::optional<EngineEntry> standardEntry = BuiltinEngines::shidareIn(standard.path());
+        const std::optional<EngineEntry> standardEntry = BuiltinEngines::shidareIn(standardDir);
         QVERIFY(standardEntry.has_value());
         QCOMPARE(standardEntry->name, QString::fromLatin1(BuiltinEngines::kShidareName));
         QCOMPARE(standardEntry->author, QString::fromLatin1(BuiltinEngines::kShidareAuthor));
@@ -141,7 +149,7 @@ private slots:
         // macOS .app バンドル配置（Contents/MacOS/shidare + Contents/Resources/Shidare/book/shidare_book.db）
         QTemporaryDir macBundle;
         QVERIFY(macBundle.isValid());
-        const QString macosDir = macBundle.filePath(QStringLiteral("Contents/MacOS"));
+        const QString macosDir = QDir(canonicalFolder(macBundle)).filePath(QStringLiteral("Contents/MacOS"));
         const QString macExe = macosDir + QStringLiteral("/shidare");
         QVERIFY(createRunnableFile(macExe));
         QVERIFY(createDataFile(macBundle.filePath(QStringLiteral("Contents/Resources/Shidare/book/shidare_book.db"))));
@@ -157,9 +165,10 @@ private slots:
         // Linux では実行ファイル直下の裸の shidare を誤検出しない（Shidare/shidare のみ許可）
         QTemporaryDir bareDir;
         QVERIFY(bareDir.isValid());
-        QVERIFY(createRunnableFile(bareDir.filePath(QStringLiteral("shidare"))));
-        QVERIFY(BuiltinEngines::shidareExecutablePathIn(bareDir.path()).isEmpty());
-        QVERIFY(!BuiltinEngines::shidareIn(bareDir.path()).has_value());
+        const QString bareFolder = canonicalFolder(bareDir);
+        QVERIFY(createRunnableFile(QDir(bareFolder).filePath(QStringLiteral("shidare"))));
+        QVERIFY(BuiltinEngines::shidareExecutablePathIn(bareFolder).isEmpty());
+        QVERIFY(!BuiltinEngines::shidareIn(bareFolder).has_value());
 #endif
     }
 
