@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import secrets
+import sys
 from pathlib import Path
 
 import httpx2
@@ -59,22 +60,37 @@ def test_resolve_token_from_env_file_and_generate(monkeypatch, tmp_path: Path):
     resolved, generated = resolve_http_token()
     assert resolved == "b" * 48 and generated is False
 
-    # Group/world readable token file is rejected (M1)
-    tok_file.chmod(0o644)
-    with pytest.raises(ValueError, match="chmod 600"):
-        resolve_http_token()
-    tok_file.chmod(0o600)
-
-    # Symlink token file is rejected (M1)
-    tok_link = tmp_path / "mcp.token.link"
-    tok_link.symlink_to(tok_file)
-    monkeypatch.setenv("SHOGIBOARDQ_MCP_HTTP_TOKEN_FILE", str(tok_link))
-    with pytest.raises(ValueError, match="symlink"):
-        resolve_http_token()
-
     monkeypatch.delenv("SHOGIBOARDQ_MCP_HTTP_TOKEN_FILE")
     resolved, generated = resolve_http_token(generate=True)
     assert len(resolved) >= 32 and generated is True
+
+
+@pytest.mark.skipif(sys.platform.startswith("win"), reason="Windows has no group/other permission bits")
+def test_refuses_group_or_world_readable_token_file(monkeypatch, tmp_path: Path):
+    """M1"""
+    monkeypatch.delenv("SHOGIBOARDQ_MCP_HTTP_TOKEN", raising=False)
+    tok_file = tmp_path / "mcp.token"
+    tok_file.write_text(f"{'b' * 48}\n", encoding="utf-8")
+    tok_file.chmod(0o644)
+    monkeypatch.setenv("SHOGIBOARDQ_MCP_HTTP_TOKEN_FILE", str(tok_file))
+    with pytest.raises(ValueError, match="chmod 600"):
+        resolve_http_token()
+
+
+def test_refuses_symlink_token_file(monkeypatch, tmp_path: Path):
+    """M1"""
+    monkeypatch.delenv("SHOGIBOARDQ_MCP_HTTP_TOKEN", raising=False)
+    tok_file = tmp_path / "mcp.token"
+    tok_file.write_text(f"{'b' * 48}\n", encoding="utf-8")
+    tok_file.chmod(0o600)
+    tok_link = tmp_path / "mcp.token.link"
+    try:
+        tok_link.symlink_to(tok_file)
+    except OSError:
+        pytest.skip("Symlinks are unavailable")
+    monkeypatch.setenv("SHOGIBOARDQ_MCP_HTTP_TOKEN_FILE", str(tok_link))
+    with pytest.raises(ValueError, match="symlink|not a regular file"):
+        resolve_http_token()
 
 
 @pytest.mark.parametrize("bad_port", [0, -1, 65536])
