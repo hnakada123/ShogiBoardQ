@@ -22,7 +22,7 @@
 set -euo pipefail
 
 pkgname=shogiboardq
-pkgver=2026.12.14
+pkgver=2026.12.19
 pkgrel=1
 maintainer='hnakada123 <hnakada123@gmail.com>'
 
