@@ -6,6 +6,7 @@
 #include "executabledirectory.h"
 #include "privatefileio.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -21,15 +22,22 @@ namespace BuiltinEngines {
 namespace {
 
 #ifndef Q_OS_WIN
-bool hasTrustedOwnershipAndMode(const struct stat& st)
+/// 起動した利用者と、アプリ本体（動いている実行ファイル）の所有者。本体の所有者が分からなければ自分とみなす
+InstallUsers currentInstallUsers()
 {
-    const uid_t myUid = ::geteuid();
-    if (st.st_uid != 0 && st.st_uid != myUid) return false;
-    if ((st.st_mode & S_IWOTH) != 0) return false;
-    if ((st.st_mode & S_IWGRP) != 0) {
-        if (st.st_uid == 0 || st.st_gid != ::getegid()) return false;
+    InstallUsers users{::geteuid(), ::getegid(), ::geteuid()};
+    const QString application = QFileInfo(QCoreApplication::applicationFilePath()).canonicalFilePath();
+    struct stat st {};
+    if (!application.isEmpty() && ::lstat(QFile::encodeName(application).constData(), &st) == 0
+        && S_ISREG(st.st_mode)) {
+        users.application = st.st_uid;
     }
-    return true;
+    return users;
+}
+
+bool hasTrustedOwnershipAndMode(const struct stat& st, const InstallUsers& users)
+{
+    return isTrustedInstall(st.st_uid, st.st_gid, st.st_mode, users);
 }
 #endif
 
@@ -46,9 +54,10 @@ bool isTrustedExecutableIn(const QString& candidate, const QString& canonicalBas
         : canonicalBase + QLatin1Char('/');
     if (!canonical.startsWith(prefix)) return false;
 #ifndef Q_OS_WIN
+    const InstallUsers users = currentInstallUsers();
     struct stat fileSt {};
     if (::lstat(QFile::encodeName(candidate).constData(), &fileSt) != 0
-        || !S_ISREG(fileSt.st_mode) || !hasTrustedOwnershipAndMode(fileSt)) {
+        || !S_ISREG(fileSt.st_mode) || !hasTrustedOwnershipAndMode(fileSt, users)) {
         return false;
     }
     // 候補ファイルから canonicalBase までの全親ディレクトリを lstat で辿り symlink と書込権限を検証する（L7）
@@ -57,7 +66,7 @@ bool isTrustedExecutableIn(const QString& candidate, const QString& canonicalBas
     for (int depth = 0; depth < 32 && !dirPath.isEmpty(); ++depth) {
         struct stat dirSt {};
         if (::lstat(QFile::encodeName(dirPath).constData(), &dirSt) != 0
-            || !S_ISDIR(dirSt.st_mode) || !hasTrustedOwnershipAndMode(dirSt)) {
+            || !S_ISDIR(dirSt.st_mode) || !hasTrustedOwnershipAndMode(dirSt, users)) {
             return false;
         }
         if (dirPath == cleanBase) break;
@@ -124,6 +133,17 @@ QString shidareVersion()
     return {};
 #endif
 }
+
+#ifndef Q_OS_WIN
+bool isTrustedInstall(uint owner, uint group, uint mode, const InstallUsers& users)
+{
+    if (owner != 0 && owner != users.self && owner != users.application) return false;
+    if ((mode & S_IWOTH) != 0) return false;
+    // グループへの書込みは、自分の所有で自分のグループのときだけ認める（umask 002 の開発環境）
+    if ((mode & S_IWGRP) != 0 && (owner == 0 || owner != users.self || group != users.selfGroup)) return false;
+    return true;
+}
+#endif
 
 QString shidareExecutablePathIn(const QString& executableDirectory)
 {

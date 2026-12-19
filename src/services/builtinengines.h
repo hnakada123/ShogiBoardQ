@@ -29,6 +29,22 @@ inline constexpr char kShidareAuthor[] = "hnakada123";
 /// ビルド時に組み込んだ Shidare のバージョン（例: "1.0.4"。未定義なら空）
 QString shidareVersion();
 
+#ifndef Q_OS_WIN
+/// 内蔵エンジンの所有者を判定するときの、起動した利用者とアプリ本体の所有者
+struct InstallUsers
+{
+    uint self = 0;         ///< 起動した利用者
+    uint selfGroup = 0;    ///< 起動した利用者のグループ
+    uint application = 0;  ///< アプリ本体（動いている実行ファイル）の所有者
+};
+
+/// 所有者と書込権限（st_uid・st_gid・st_mode）から、内蔵エンジンのファイル・フォルダとして信頼できるか。
+/// 所有者は root・自分・アプリ本体の所有者だけを認める。アプリ本体の所有者を認めるのは、ほかのアカウントが
+/// インストールしたアプリでも内蔵エンジンを使えるようにするため（本体を差し替えられる人なので、認めても危険は
+/// 増えない）。だれでも書き込めるもの、自分のグループ以外に書込みを許すものは、所有者によらず認めない
+bool isTrustedInstall(uint owner, uint group, uint mode, const InstallUsers& users);
+#endif
+
 /// 指定したアプリの実行ファイルフォルダから内蔵 Shidare の実行ファイルを探す（無ければ空）
 QString shidareExecutablePathIn(const QString& executableDirectory);
 /// 現在のアプリの実行ファイルフォルダから内蔵 Shidare の実行ファイルを探す（無ければ空）

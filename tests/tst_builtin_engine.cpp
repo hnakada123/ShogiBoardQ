@@ -105,6 +105,39 @@ private slots:
         settings.sync();
     }
 
+#ifndef Q_OS_WIN
+    /// ほかのアカウントがインストールしたアプリでも内蔵エンジンを使える。アプリ本体と所有者の違うもの・
+    /// ほかの人が書き換えられるものは使わない
+    void trustsWhoInstalledTheApp()
+    {
+        using BuiltinEngines::InstallUsers;
+        using BuiltinEngines::isTrustedInstall;
+        constexpr uint root = 0, me = 502, installer = 501, stranger = 503, myGroup = 20, otherGroup = 80;
+
+        const InstallUsers installedByOther{me, myGroup, installer};
+        QVERIFY(isTrustedInstall(installer, otherGroup, 0755, installedByOther));
+        QVERIFY(isTrustedInstall(root, root, 0755, installedByOther));
+        QVERIFY(isTrustedInstall(me, myGroup, 0755, installedByOther));
+        QVERIFY(!isTrustedInstall(stranger, myGroup, 0755, installedByOther));
+        QVERIFY(!isTrustedInstall(installer, otherGroup, 0757, installedByOther));
+        QVERIFY(!isTrustedInstall(installer, otherGroup, 0775, installedByOther));
+        QVERIFY(!isTrustedInstall(installer, myGroup, 0775, installedByOther));
+
+        // 自分で入れたアプリの中に、ほかの人の所有するエンジンが置かれていたら使わない
+        const InstallUsers installedByMe{me, myGroup, me};
+        QVERIFY(isTrustedInstall(me, myGroup, 0755, installedByMe));
+        QVERIFY(isTrustedInstall(me, myGroup, 0775, installedByMe));
+        QVERIFY(!isTrustedInstall(me, otherGroup, 0775, installedByMe));
+        QVERIFY(!isTrustedInstall(installer, myGroup, 0755, installedByMe));
+
+        // パッケージで入れたアプリ（root の所有）
+        const InstallUsers installedByRoot{me, myGroup, root};
+        QVERIFY(isTrustedInstall(root, root, 0755, installedByRoot));
+        QVERIFY(!isTrustedInstall(root, root, 0775, installedByRoot));
+        QVERIFY(!isTrustedInstall(installer, myGroup, 0755, installedByRoot));
+    }
+#endif
+
     /// 配布配置（Shidare/shidare と macOS バンドル内配置）の検出と定跡・任意 NNUE パスの解決
     void resolvesBundledLayouts()
     {
