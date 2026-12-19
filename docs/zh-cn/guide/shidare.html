@@ -81,12 +81,12 @@
         <table class="info-table">
             <thead><tr><th scope="col">使用方式</th><th scope="col">功能与准备</th></tr></thead>
             <tbody>
-                <tr><td>作为内置引擎使用</td><td>在对局、研究、棋谱分析、将死搜索等的引擎列表中显示为“Shidare 1.0.4（内置）”。无需注册引擎。</td></tr>
+                <tr><td>作为内置引擎使用</td><td>在对局、研究、棋谱分析、将死搜索等的引擎列表中显示为“Shidare 1.0.6（内置）”。无需注册引擎。</td></tr>
                 <tr><td>诘棋的内置搜索</td><td>Shidare 的诘棋搜索内置于 ShogiBoardQ 本体，用于诘棋练习的“内置判定”和诘棋局面生成器的内置将死搜索。</td></tr>
                 <tr><td>在其他将棋 GUI 中使用</td><td>在其他支持 USI 的 GUI 的引擎注册中，选择发布 ZIP 中 <code>Shidare</code> 文件夹里的可执行文件。</td></tr>
             </tbody>
         </table>
-        <p class="guide-step-text">源码和详细规格公开在 <a href="https://github.com/hnakada123/Shidare">Shidare 的 GitHub 仓库</a>，选项说明公开在 <a href="https://hnakada123.github.io/Shidare/options.html">Shidare 的选项说明页面</a>（日文）。本页根据子模块中的 Shidare 1.0.4 进行说明。</p>
+        <p class="guide-step-text">源码和详细规格公开在 <a href="https://github.com/hnakada123/Shidare">Shidare 的 GitHub 仓库</a>，选项说明公开在 <a href="https://hnakada123.github.io/Shidare/options.html">Shidare 的选项说明页面</a>（日文）。本页根据子模块中的 Shidare 1.0.6 进行说明。</p>
         <div class="features-grid">
             <div class="feature-card">
                 <h3>对局与棋力调整</h3>
@@ -114,13 +114,13 @@
         <p class="section-desc">无需注册引擎，即可直接从引擎列表中选择</p>
         <div class="guide-step">
             <div class="guide-step-header"><span class="guide-step-number">1</span><h3 class="guide-step-title">从引擎列表中选择</h3></div>
-            <p class="guide-step-text">在<a href="game-play.html#game-start">对局设置</a>的对局者，以及<a href="consideration.html">研究模式</a>、<a href="kifu-analysis.html">棋谱分析</a>、<a href="tsumi-search.html">将死搜索</a>使用的引擎中选择“Shidare 1.0.4（内置）”。如果有已注册的引擎，它排在这些引擎之后。在 <a href="csa-game.html">CSA 网络对局</a>和 <a href="p2p-game.html">P2P对局</a>中让引擎代为走棋时也可以选择。</p>
+            <p class="guide-step-text">在<a href="game-play.html#game-start">对局设置</a>的对局者，以及<a href="consideration.html">研究模式</a>、<a href="kifu-analysis.html">棋谱分析</a>、<a href="tsumi-search.html">将死搜索</a>使用的引擎中选择“Shidare 1.0.6（内置）”。如果有已注册的引擎，它排在这些引擎之后。在 <a href="csa-game.html">CSA 网络对局</a>和 <a href="p2p-game.html">P2P对局</a>中让引擎代为走棋时也可以选择。</p>
         </div>
         <div class="guide-step">
             <div class="guide-step-header"><span class="guide-step-number">2</span><h3 class="guide-step-title">在引擎注册界面中更改设置</h3></div>
             <p class="guide-step-text">通过“设置”→“引擎设置…”打开的“引擎注册”列表中也会显示内置的 Shidare。内置引擎不能取消注册或调整顺序，只能通过“打开搜索设置…”（或双击列表中的引擎）更改线程数、棋力等设置。</p>
             <div class="screenshot-item screenshot-item--compact">
-                <img src="../../images/zh-cn/shidare/shidare-01-registration.png" alt="引擎注册界面。列表中有“Shidare 1.0.4（内置）”，右侧显示可执行文件的位置和“打开搜索设置…”" width="880" height="620">
+                <img src="../../images/zh-cn/shidare/shidare-01-registration.png" alt="引擎注册界面。列表中有“Shidare 1.0.6（内置）”，右侧显示可执行文件的位置和“打开搜索设置…”" width="880" height="620">
                 <p class="screenshot-caption">引擎注册：内置的 Shidare 无需注册即显示在列表中</p>
             </div>
             <p class="guide-step-text">注册其他 USI 引擎的方法请参阅<a href="game-play.html#engine-registration">引擎注册指南</a>。</p>
@@ -170,7 +170,7 @@
         <table class="info-table">
             <thead><tr><th scope="col">用途</th><th scope="col">动作</th></tr></thead>
             <tbody>
-                <tr><td><a href="tsumi-search.html">将死搜索</a></td><td>选择“Shidare 1.0.4（内置）”作为引擎后，通过标准 USI 的 <code>go mate</code> 搜索。找到将死时，返回直到将死的全部手顺：攻方是最快将死的着法，守方是最长抵抗的应着。</td></tr>
+                <tr><td><a href="tsumi-search.html">将死搜索</a></td><td>选择“Shidare 1.0.6（内置）”作为引擎后，通过标准 USI 的 <code>go mate</code> 搜索。找到将死时，返回直到将死的全部手顺：攻方是最快将死的着法，守方是最长抵抗的应着。</td></tr>
                 <tr><td><a href="tsume-play.html">诘棋练习</a></td><td>由内置判定（同时运行 Shidare 的迭代加深搜索与证明数搜索）判定题目，并针对用户的将军走守方的应着。错过将死时会显示解围的着法。</td></tr>
                 <tr><td><a href="tsumeshogi-generator.html">诘棋局面生成器</a></td><td>在引擎栏中选择“内置将死搜索（无需外部引擎）”，无需外部引擎即可生成诘棋并检查余诘。也可以选择已注册的 KomoringHeights 等作为确认将死的 USI 引擎。</td></tr>
             </tbody>
@@ -198,7 +198,7 @@ cmake --build build --config Release</code></pre></div>
             <div class="build-steps"><pre><code>cmake -S Shidare -B build-shidare -DCMAKE_BUILD_TYPE=Release
 cmake --build build-shidare --config Release
 ./build-shidare/shidare --version</code></pre></div>
-            <p class="guide-step-text">最后一条命令是 Linux 和 macOS 的示例，会显示 <code>Shidare 1.0.4</code>。在 Windows 上请运行输出文件夹中的 <code>shidare.exe</code>。USI 命令、搜索原理、测试和学习工具的详情请参阅 <a href="https://github.com/hnakada123/Shidare#readme">Shidare 的 README</a>（日文）。</p>
+            <p class="guide-step-text">最后一条命令是 Linux 和 macOS 的示例，会显示 <code>Shidare 1.0.6</code>。在 Windows 上请运行输出文件夹中的 <code>shidare.exe</code>。USI 命令、搜索原理、测试和学习工具的详情请参阅 <a href="https://github.com/hnakada123/Shidare#readme">Shidare 的 README</a>（日文）。</p>
         </div>
     </div>
 </section>

@@ -81,12 +81,12 @@
         <table class="info-table">
             <thead><tr><th scope="col">How to use</th><th scope="col">What it does / what you need</th></tr></thead>
             <tbody>
-                <tr><td>As the built-in engine</td><td>It appears as Shidare 1.0.4 (Built-in) in the engine lists for games, consideration, game analysis, mate search, and more. No engine registration is needed.</td></tr>
+                <tr><td>As the built-in engine</td><td>It appears as Shidare 1.0.6 (Built-in) in the engine lists for games, consideration, game analysis, mate search, and more. No engine registration is needed.</td></tr>
                 <tr><td>Built-in tsume search</td><td>Shidare's tsume search is built into ShogiBoardQ itself. It is used by the Built-in solver of Tsume Shogi Play and by the built-in mate solver of the Tsume Position Generator.</td></tr>
                 <tr><td>In other shogi GUIs</td><td>Register the executable in the <code>Shidare</code> folder of the release ZIP in any other USI-compatible GUI.</td></tr>
             </tbody>
         </table>
-        <p class="guide-step-text">The source code and detailed specifications are on <a href="https://github.com/hnakada123/Shidare">Shidare's GitHub repository</a>, and the options are explained on <a href="https://hnakada123.github.io/Shidare/options.html">Shidare's option guide</a> (in Japanese). This page describes Shidare 1.0.4, the version in the submodule.</p>
+        <p class="guide-step-text">The source code and detailed specifications are on <a href="https://github.com/hnakada123/Shidare">Shidare's GitHub repository</a>, and the options are explained on <a href="https://hnakada123.github.io/Shidare/options.html">Shidare's option guide</a> (in Japanese). This page describes Shidare 1.0.6, the version in the submodule.</p>
         <div class="features-grid">
             <div class="feature-card">
                 <h3>Games and Strength Control</h3>
@@ -114,13 +114,13 @@
         <p class="section-desc">Choose it from the engine list right away, without registering it</p>
         <div class="guide-step">
             <div class="guide-step-header"><span class="guide-step-number">1</span><h3 class="guide-step-title">Choose It from the Engine List</h3></div>
-            <p class="guide-step-text">Choose Shidare 1.0.4 (Built-in) as a player in <a href="game-play.html#game-start">game setup</a>, or as the engine in <a href="consideration.html">Consideration Mode</a>, <a href="kifu-analysis.html">Game Analysis</a>, and <a href="tsumi-search.html">Mate Search</a>. Engines you have registered are listed before it. You can also choose it when an engine plays for you in <a href="csa-game.html">CSA network games</a> and <a href="p2p-game.html">P2P games</a>.</p>
+            <p class="guide-step-text">Choose Shidare 1.0.6 (Built-in) as a player in <a href="game-play.html#game-start">game setup</a>, or as the engine in <a href="consideration.html">Consideration Mode</a>, <a href="kifu-analysis.html">Game Analysis</a>, and <a href="tsumi-search.html">Mate Search</a>. Engines you have registered are listed before it. You can also choose it when an engine plays for you in <a href="csa-game.html">CSA network games</a> and <a href="p2p-game.html">P2P games</a>.</p>
         </div>
         <div class="guide-step">
             <div class="guide-step-header"><span class="guide-step-number">2</span><h3 class="guide-step-title">Change Its Settings in Engine Registration</h3></div>
             <p class="guide-step-text">The built-in Shidare also appears in the list of Engine Registration, which opens from Settings → Engine Settings…. A built-in engine cannot be unregistered or moved in the list; click Open Engine Settings… (or double-click the engine in the list) to change only its settings, such as threads and strength.</p>
             <div class="screenshot-item screenshot-item--compact">
-                <img src="../../images/en/shidare/shidare-01-registration.png" alt="Engine Registration. The list shows Shidare 1.0.4 (Built-in), with its executable path and Open Engine Settings… on the right" width="880" height="620">
+                <img src="../../images/en/shidare/shidare-01-registration.png" alt="Engine Registration. The list shows Shidare 1.0.6 (Built-in), with its executable path and Open Engine Settings… on the right" width="880" height="620">
                 <p class="screenshot-caption">Engine Registration: the built-in Shidare is listed without registration</p>
             </div>
             <p class="guide-step-text">To register other USI engines, see the <a href="game-play.html#engine-registration">engine registration guide</a>.</p>
@@ -170,7 +170,7 @@
         <table class="info-table">
             <thead><tr><th scope="col">Use</th><th scope="col">Behavior</th></tr></thead>
             <tbody>
-                <tr><td><a href="tsumi-search.html">Mate Search</a></td><td>When you choose Shidare 1.0.4 (Built-in) as the engine, it searches with standard USI <code>go mate</code>. When a mate is found, it returns the full line to mate: the attacker's moves that mate fastest and the defender's longest-resisting replies.</td></tr>
+                <tr><td><a href="tsumi-search.html">Mate Search</a></td><td>When you choose Shidare 1.0.6 (Built-in) as the engine, it searches with standard USI <code>go mate</code>. When a mate is found, it returns the full line to mate: the attacker's moves that mate fastest and the defender's longest-resisting replies.</td></tr>
                 <tr><td><a href="tsume-play.html">Tsume Shogi Play</a></td><td>The Built-in solver, which runs Shidare's iterative-deepening search and proof-number search together, judges the problem and plays the defender's reply to each of your checks. If you miss the mate, it shows the escape.</td></tr>
                 <tr><td><a href="tsumeshogi-generator.html">Tsume Position Generator</a></td><td>Choose Built-in mate solver (no external engine) for the engine to generate puzzles and check cooks without an external engine. You can also choose a registered engine such as KomoringHeights as the USI engine that confirms mates.</td></tr>
             </tbody>
@@ -198,7 +198,7 @@ cmake --build build --config Release</code></pre></div>
             <div class="build-steps"><pre><code>cmake -S Shidare -B build-shidare -DCMAKE_BUILD_TYPE=Release
 cmake --build build-shidare --config Release
 ./build-shidare/shidare --version</code></pre></div>
-            <p class="guide-step-text">The last command is for Linux and macOS and prints <code>Shidare 1.0.4</code>. On Windows, run <code>shidare.exe</code> in the output folder. For USI commands, how the search works, tests, and the learning tools, see <a href="https://github.com/hnakada123/Shidare#readme">Shidare's README</a> (in Japanese).</p>
+            <p class="guide-step-text">The last command is for Linux and macOS and prints <code>Shidare 1.0.6</code>. On Windows, run <code>shidare.exe</code> in the output folder. For USI commands, how the search works, tests, and the learning tools, see <a href="https://github.com/hnakada123/Shidare#readme">Shidare's README</a> (in Japanese).</p>
         </div>
     </div>
 </section>
