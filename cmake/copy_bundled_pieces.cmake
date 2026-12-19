@@ -2,6 +2,10 @@
 # 駒の制作に使う同梱の書体（fonts/ のフォントファイルとライセンス文）を DEST_DIR へ同期コピーする。
 # 使用方法: cmake -DSOURCE_DIR=<src> -DDEST_DIR=<dst> -P cmake/copy_bundled_pieces.cmake
 
+# -P で動かすスクリプトは、呼び出し元の CMakeLists.txt の版の宣言を引き継がない。宣言がないと CMake 4 より前では
+# if() の IN_LIST（CMP0057）を使えずに止まるので、プロジェクトと同じ版を宣言する
+cmake_minimum_required(VERSION 3.16...3.28)
+
 if(NOT DEFINED SOURCE_DIR OR NOT DEFINED DEST_DIR OR "${SOURCE_DIR}" STREQUAL "" OR "${DEST_DIR}" STREQUAL "")
     message(FATAL_ERROR "SOURCE_DIR and DEST_DIR must be defined and non-empty")
 endif()

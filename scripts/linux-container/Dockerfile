@@ -45,6 +45,9 @@ RUN pacman -Syyuu --noconfirm --needed ${PACKAGES} \
 #   scripts/bundled_licenses.py がそのまま動き、glibc 依存も 2.38 以下に保たれる）。
 ARG CURL_PKGVER=8.23.0-1
 ARG CURL_PKGBUILD_SHA256=8a2c61727c7d55d06f4e5e896f93bca16599b6fb6ddd446ba190d36747d981e4
+# スナップショットの libsndfile は古い libFLAC.so=12 を要求し、flac 1.5（libFLAC.so=14）を入れられない。libsndfile は
+# 次の段で新しい flac に合わせて作り直すので、それまでの間だけこの1つの依存を満たしたものとして扱う
+# （作り直した後の pacman -Dk で、壊れた依存が残っていないことを確かめる）。
 COPY packages.sha256 curl-signing-key.asc /tmp/updates/
 RUN cd /tmp/updates \
  && while read -r sum file; do \
@@ -52,7 +55,7 @@ RUN cd /tmp/updates \
       curl -fsSL --retry 5 -o "${file}" "${url}"; \
     done < packages.sha256 \
  && sha256sum -c packages.sha256 \
- && pacman -U --noconfirm $(awk '{print $2}' packages.sha256)
+ && pacman -U --noconfirm --assume-installed libFLAC.so=12-64 $(awk '{print $2}' packages.sha256)
 
 RUN useradd -m curlbuild \
  && install -d -o curlbuild /home/curlbuild/curl \
@@ -119,6 +122,7 @@ RUN useradd -m pkgbuilder \
  && pacman -U --noconfirm "/home/pkgbuilder/qtkeychain-qt6/qtkeychain-qt6-${QTKEYCHAIN_VERSION}-1-x86_64.pkg.tar.zst" \
  && userdel -r pkgbuilder \
  && pacman -Q glib2 libsndfile sqlite libsodium qtkeychain-qt6 \
+ && pacman -Dk \
  && pacman -Scc --noconfirm
 
 # 更新した全共有ライブラリが GLIBC_2.38 以下であることをビルド時に検証する。
