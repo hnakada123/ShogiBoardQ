@@ -431,7 +431,8 @@ void TsumeshogiGeneratorDialog::fitSettingsArea()
 void TsumeshogiGeneratorDialog::fitToFont()
 {
     applyTableHeaderStyle();
-    m_resultsUi.table->verticalHeader()->setDefaultSectionSize(QFontMetrics(font()).height() + 10);
+    m_resultsUi.table->verticalHeader()->setDefaultSectionSize(
+        qMax(QFontMetrics(font()).height() + 10, TableButtonDelegate::minimumBoardRowHeight()));
     DialogUtils::fitWrappedLabels(this);
 }
 

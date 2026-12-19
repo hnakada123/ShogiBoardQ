@@ -941,6 +941,31 @@ private slots:
         QVERIFY(optimized.viewport()->grab().toImage() != beforeDisable);
     }
 
+    // 文字が低い書体（macOS の日本語の画面）や小さな文字でも、盤の印は格子に見える大きさを保つ
+    // （以前は行の高さを文字だけで決めていたので、マスの幅が2ピクセルになり、線で埋まって見えた）
+    void boardIconStaysLegibleWithSmallText()
+    {
+        constexpr int kButtonInset = 4; // ボタンの上と下に空ける分（TableButtonDelegate::paint）
+        constexpr int kLegibleSide = 9; // マスの幅3ピクセル
+        ThinkingTableView view(AnalysisSettings::ThinkingTable::Match);
+        const TableButtonDelegate button(nullptr, TableButtonDelegate::Face::BoardIcon);
+        for (int pointSize = 6; pointSize <= 12; ++pointSize) {
+            view.setFontPointSize(pointSize);
+            // 行の高さを自分で決める表（思考・検討・棋譜解析の結果）
+            const int rowHeight = view.verticalHeader()->defaultSectionSize();
+            QVERIFY2(TableButtonDelegate::boardIconSide(QSize(80, rowHeight - kButtonInset)) >= kLegibleSide,
+                     qPrintable(QStringLiteral("%1 pt: row %2").arg(pointSize).arg(rowHeight)));
+            QVERIFY(rowHeight >= KifuMoveDelegate::textHeight(view.font()) + 4);
+            // 行の高さを内容に合わせる表（詰将棋の応手の一覧・駒の働き）
+            QStyleOptionViewItem option;
+            option.font = view.font();
+            option.fontMetrics = QFontMetrics(view.font());
+            const int hint = button.sizeHint(option, QModelIndex()).height();
+            QVERIFY2(TableButtonDelegate::boardIconSide(QSize(80, hint - kButtonInset)) >= kLegibleSide,
+                     qPrintable(QStringLiteral("%1 pt: hint %2").arg(pointSize).arg(hint)));
+        }
+    }
+
     // 「盤面」の列の盤の印は、行の高さが1ピクセル違うだけで大きさが変わらない
     // （英語の画面は日本語より行が1ピクセル低く、余白を引いて四捨五入する決め方では印が1段小さくなっていた）
     void boardIconKeepsItsSizeAcrossLanguages()

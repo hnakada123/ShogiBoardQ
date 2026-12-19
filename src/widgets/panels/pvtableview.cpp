@@ -147,5 +147,7 @@ void PvTableView::onCustomContextMenuRequested(const QPoint& pos)
 void PvTableView::updateRowHeight()
 {
     // 読み筋は日本語棋譜の書体で書くことがあるので、高い方の書体に合わせる
-    verticalHeader()->setDefaultSectionSize(KifuMoveDelegate::textHeight(font()) + m_rowPadding);
+    const int textRow = KifuMoveDelegate::textHeight(font()) + m_rowPadding;
+    verticalHeader()->setDefaultSectionSize(
+        m_columns.board >= 0 ? qMax(textRow, TableButtonDelegate::minimumBoardRowHeight()) : textRow);
 }

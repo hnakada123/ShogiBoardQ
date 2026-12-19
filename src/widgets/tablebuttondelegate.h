@@ -47,6 +47,16 @@ public:
         return qMax(2, room / 3) * 3;
     }
 
+    /// 盤の印のボタンを置く行の高さの下限。印のマスの幅が3ピクセル（一辺 9）になる高さで、これより低いと線で
+    /// 埋まって格子に見えない（macOS の日本語の画面は、文字の高さだけで決めると行が 17 ピクセルになる）。
+    /// 行の高さを自分で決める表が使い、内容に合わせる表には sizeHint で伝わる
+    static constexpr int minimumBoardRowHeight()
+    {
+        constexpr int side = 3 * 3;
+        constexpr int line = 1;
+        return side + line + 2 * kBoardIconMargin + 2 * kVerticalInset;
+    }
+
     QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override
     {
         if (m_face == Face::Text) {
@@ -55,7 +65,7 @@ public:
             return QSize(option.fontMetrics.horizontalAdvance(label) + 24, option.fontMetrics.height() + 12);
         }
         const int side = option.fontMetrics.height();
-        return QSize(side + 20, side + 4);
+        return QSize(side + 20, qMax(side + 2 * kVerticalInset, minimumBoardRowHeight()));
     }
 
     void paint(QPainter* painter, const QStyleOptionViewItem& option,
@@ -69,7 +79,7 @@ public:
         // 文字のないセルはボタンを描かない（押せない行）
         if (label.isEmpty()) return;
 
-        const QRect rect = cell.rect.adjusted(4, 2, -4, -2);
+        const QRect rect = cell.rect.adjusted(4, kVerticalInset, -4, -kVerticalInset);
         if (rect.width() <= 0 || rect.height() <= 0) return;
 
         const bool enabled = (cell.state & QStyle::State_Enabled) && (index.flags() & Qt::ItemIsEnabled);
@@ -84,6 +94,8 @@ public:
 private:
     /// 盤の印とボタンの枠の間に残す余白の下限
     static constexpr int kBoardIconMargin = 3;
+    /// セルの上下の端とボタンの間
+    static constexpr int kVerticalInset = 2;
 
     struct CachedButton {
         QSize size;
