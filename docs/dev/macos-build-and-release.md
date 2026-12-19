@@ -276,9 +276,17 @@ macdeployqt build/ShogiBoardQ.app -verbose=2
 `macdeployqt` が自動で行う処理：
 
 1. 依存する Qt フレームワーク（QtWidgets, QtNetwork, QtMultimedia, QtGui, QtCore 等）を `Contents/Frameworks/` にコピー
-2. Qt プラグイン（platforms/cocoa, imageformats/svg 等）を `Contents/PlugIns/` にコピー
+2. Qt プラグイン（platforms/cocoa, iconengines/svgicon 等）を `Contents/PlugIns/` にコピー
 3. ライブラリの `@rpath` を書き換え（`install_name_tool`）
 4. `qt.conf` を `Contents/Resources/` に生成
+
+**SVG の画像形式プラグイン `imageformats/libqsvg.dylib` は自分で入れる。** `macdeployqt` は、実行ファイルが QtSvg を直接リンクしていないと、これをコピーしない。アプリは標準以外の駒（SVG）を `QImageReader` で読むのでリンクには現れず、無いと、どの駒を選んでも標準の駒で表示される（2026.12.19 の macOS 版で起きた）。開発用のビルドは Qt のフォルダのプラグインを読むので、この不足は配布物でしか分からない。
+
+```bash
+cp "$(qtpaths -query QT_INSTALL_PLUGINS)/imageformats/libqsvg.dylib" build/ShogiBoardQ.app/Contents/PlugIns/imageformats/
+```
+
+配布スクリプトは自動で入れ、配布物に無ければ失敗にする。
 
 ### 4.2 バンドル後の構造確認
 
@@ -317,7 +325,7 @@ ShogiBoardQ が使わないものを削除し、Apple Silicon 専用の配布で
 | `PlugIns/tls/` の SecureTransport 以外、`PlugIns/networkinformation/` | 通信対局の「TLS（暗号化）」は macOS 標準の Security フレームワークを使う SecureTransport バックエンドで行う（OpenSSL バックエンドは libssl の同梱が要る）。ネットワーク情報は使わない |
 | `PlugIns/multimedia/libffmpegmediaplugin.dylib`、`libav*` / `libsw*` | 駒音は macOS 標準の darwin バックエンドで再生する |
 | `PlugIns/sqldrivers/` の SQLite 以外 | SQLite のみ使用 |
-| `PlugIns/imageformats/` の gif / wbmp / macheif / icns / tga / macjp2 | SVG / ICO（アイコン）と JPEG / TIFF / WebP（盤面画像出力）のみ使用 |
+| `PlugIns/imageformats/` の gif / wbmp / macheif / icns / tga / macjp2 | SVG（駒）・ICO（アイコン）と JPEG / TIFF / WebP（盤面画像出力）のみ使用 |
 
 ```bash
 C=build/ShogiBoardQ.app/Contents
@@ -336,7 +344,7 @@ find $C -type f \( -perm +111 -o -name '*.dylib' \) | while read -r f; do
 done
 ```
 
-残るのは Qt フレームワーク（Concurrent, Core, DBus, Gui, Multimedia, Network, Sql, Svg, Widgets）と、プラグイン 10 個（cocoa, macstyle, svgicon, darwin multimedia, sqlite, securetransport, ico / jpeg / tiff / webp）。
+残るのは Qt フレームワーク（Concurrent, Core, DBus, Gui, Multimedia, Network, Sql, Svg, Widgets）と、プラグイン 11 個（cocoa, macstyle, svgicon, darwin multimedia, sqlite, securetransport, ico / jpeg / svg / tiff / webp）。
 削除後はバンドル全体を署名し直す（[6.4](#64-手動でのコード署名)。アドホック署名なら `codesign --force --deep --sign - build/ShogiBoardQ.app`）。
 
 起動後、読み込まれたライブラリがすべてバンドル内のものか確認する：

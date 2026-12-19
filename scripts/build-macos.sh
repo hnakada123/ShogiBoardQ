@@ -372,6 +372,20 @@ fi
 info "macdeployqt でフレームワークをバンドル中..."
 macdeployqt "$APP_BUNDLE" -verbose=2
 
+# macdeployqt は、実行ファイルが QtSvg を直接リンクしていないと、SVG の画像形式プラグインを入れない。アプリは
+# 標準以外の駒（SVG）を QImageReader で読むのでリンクには現れず、無いと、選んだ駒がすべて標準の駒で表示される。
+# macdeployqt と同じ Qt から入れる（arm64 への縮小と署名は、ほかのプラグインと一緒に下で行う）。
+SVG_PLUGIN="$APP_BUNDLE/Contents/PlugIns/imageformats/libqsvg.dylib"
+if [[ ! -f "$SVG_PLUGIN" ]]; then
+    QT_PLUGINS_DIR=$("$(dirname "$(command -v macdeployqt)")/qtpaths" -query QT_INSTALL_PLUGINS) \
+        || die "Qt のプラグインの場所を調べられません（qtpaths）。"
+    [[ -f "$QT_PLUGINS_DIR/imageformats/libqsvg.dylib" ]] \
+        || die "Qt に SVG の画像形式プラグインがありません: $QT_PLUGINS_DIR/imageformats/libqsvg.dylib"
+    mkdir -p "$(dirname "$SVG_PLUGIN")"
+    cp "$QT_PLUGINS_DIR/imageformats/libqsvg.dylib" "$SVG_PLUGIN"
+    info "SVG の画像形式プラグインを追加しました。"
+fi
+
 # ──────────────────────────────────────────────
 # Step 7.5: 未使用の Qt 部品を削除（最小構成）
 # ──────────────────────────────────────────────
@@ -384,7 +398,7 @@ macdeployqt "$APP_BUNDLE" -verbose=2
 #   - ネットワーク情報: 使用しない
 #   - FFmpeg バックエンド: 駒音は macOS 標準の darwin バックエンドで再生できる
 #   - SQL ドライバー: SQLite のみ使用
-#   - 画像形式: アイコン用の SVG / ICO と、盤面画像出力の JPEG / TIFF / WebP のみ残す
+#   - 画像形式: 駒用の SVG、アイコン用の ICO と、盤面画像出力の JPEG / TIFF / WebP のみ残す
 info "未使用の Qt 部品を削除中..."
 CONTENTS="$APP_BUNDLE/Contents"
 rm -rf \
@@ -472,6 +486,8 @@ info "PlugIns:    $(find "$APP_BUNDLE/Contents/PlugIns" -type f 2>/dev/null | wc
 # ──────────────────────────────────────────────
 
 [[ -f "$APP_BUNDLE/Contents/PlugIns/sqldrivers/libqsqlite.dylib" ]] || die "SQLite ドライバーが配布物にありません。"
+[[ -f "$APP_BUNDLE/Contents/PlugIns/imageformats/libqsvg.dylib" ]] \
+    || die "SVG の画像形式プラグインが配布物にありません（標準以外の駒を表示できません）。"
 [[ -f "$APP_BUNDLE/Contents/PlugIns/tls/libqsecuretransportbackend.dylib" ]] \
     || die "TLS プラグイン（SecureTransport バックエンド）が配布物にありません。"
 [[ -f "$APP_BUNDLE/Contents/Resources/pieces/deep_ebony/Sente_fu45.svg" \
