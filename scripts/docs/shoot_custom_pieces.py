@@ -12,8 +12,9 @@ usage: shoot_custom_pieces.py <ja_JP|en|zh_CN|zh_TW> <出力フォルダ> [デ�
   appearance-pieces-bar.png   保存した後の「対局画面の外観」の「駒」タブ（作った駒が一覧の最後に選ばれている）
   creator-image-piece.png     もう一度「制作…」を開いた「画像の駒」タブ。「作る駒」で銀を選び、「画像を選ぶ…」で
                               見本の犬の絵（sample_images/dog.png）を割り当てたところ（保存はしない）
-「画像を選ぶ…」のファイル選択の画面は自動化 API から操作できないので、X のキー入力でファイルの場所を打つ
-（x11ctl.py。小文字・数字・/ - . だけを打てるので、絵を SBQ_SOCKET_DIR に写して使う）。
+「画像を選ぶ…」のボタンとファイル選択の画面は、自動化 API からは操作できない（任意のファイルを選ばせないための
+アプリの制限）ので、この Xvfb の画面へ X の入力を送って操作する（x11ctl.py。ボタンは隣の部品の位置から場所を
+求めて押し、ファイルの場所はキーで打つ。小文字・数字・/ - . だけを打てるので、絵を SBQ_SOCKET_DIR に写して使う）。
 アプリは launch.sh で起動する（設定・カスタム駒のフォルダは作業フォルダに隔離する）。撮った画像を
 docs/images/{,en/,zh-cn/,zh-tw/}custom-pieces/ に写す。
 """
@@ -107,6 +108,18 @@ def main():
         time.sleep(0.5)
         x11("key", "Return")
 
+    def click_image_chooser(creator):
+        """「画像を選ぶ…」を押す。ボタンは自動化 API に出ないので、「作る駒」の欄の左端と、右隣の「画像を外す」の間を押す"""
+        def box(widget):
+            return call("widget.text", target=creator, widget=widget)["widgets"][0]["geometry"]
+
+        field, remove = box("pieceImagePieceCombo"), box("pieceImageRemoveButton")
+        title = next(w["title"] for w in call("dialog.list")["windows"] if w["class"] == "PieceCreatorDialog")
+        window_id = x11("wait", title, "10")
+        x11("focus", window_id)
+        left, top = (int(n) for n in x11("geom", window_id).split()[:2])
+        x11("click", str(left + (field["x"] + remove["x"]) // 2), str(top + remove["y"] + remove["height"] // 2))
+
     def file_dialog_title():
         return next(w["title"] for w in call("dialog.list")["windows"]
                     if w["class"] in ("KDEPlatformFileDialog", "QFileDialog") and w["visible"])
@@ -148,10 +161,12 @@ def main():
         creator = window("PieceCreatorDialog")
         set_value("pieceCreatorTabs", IMAGE_TAB)
         set_value("pieceImagePieceCombo", IMAGE_PIECE)
-        call("widget.click", target=creator, widget="pieceImageChooseButton")
+        click_image_chooser(creator)
         choose_file(sample)
         wait(lambda: call("widget.text", target=creator, widget="pieceImageRemoveButton")["widgets"][0]["enabled"],
              "image to be assigned")
+        # カーソルがボタンの上に残ると、ボタンが色づいて写る。画面の右下の隅（ウィンドウの無い所）へどかす
+        x11("click", "9999", "9999")
         set_value("pieceImageScaleSpin", IMAGE_SCALE)
         shoot("creator-image-piece.png", creator)
         call("dialog.close", target=creator)
