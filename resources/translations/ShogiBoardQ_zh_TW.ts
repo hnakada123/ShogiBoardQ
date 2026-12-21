@@ -6587,7 +6587,7 @@
 先手 ▲７六歩&#x3000;後手 △３四歩
 ABC abc 0123456789</source>
         <translation>棋盤／棋譜／分析
-先手 ▲７六歩 後手 △３四歩
+先手 ▲７六步 後手 △３四步
 ABC abc 0123456789</translation>
     </message>
     <message>
