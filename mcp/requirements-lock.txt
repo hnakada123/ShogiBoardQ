@@ -8,7 +8,7 @@ click==8.5.1
 colorama==0.4.6; sys_platform == "win32"
 cryptography==51.0.1
 h11==0.16.0
-httpcore2==2.13.1
+httpcore2==2.14.0
 httpx2==2.13.1
 idna==3.22
 iniconfig==2.3.1
