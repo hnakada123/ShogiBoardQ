@@ -21768,164 +21768,269 @@ Are you sure you want to declare?</translation>
         <translation>Ink and Gold (Simplified, 2-Char)</translation>
     </message>
     <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="123"/>
+        <source>淡虎斑（繁体字・2文字）</source>
+        <translation>Light Tiger Grain (Traditional, 2-Char)</translation>
+    </message>
+    <message>
         <location filename="../../src/style/piecestylecatalog.cpp" line="124"/>
+        <source>絹虎斑（繁体字・2文字）</source>
+        <translation>Silk Tiger Grain (Traditional, 2-Char)</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="125"/>
+        <source>飴虎斑（繁体字・2文字）</source>
+        <translation>Amber Tiger Grain (Traditional, 2-Char)</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="126"/>
+        <source>紅虎斑（繁体字・2文字）</source>
+        <translation>Red Tiger Grain (Traditional, 2-Char)</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="127"/>
+        <source>山吹虎斑（繁体字・2文字）</source>
+        <translation>Golden Tiger Grain (Traditional, 2-Char)</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="128"/>
+        <source>糸柾（繁体字・2文字）</source>
+        <translation>Straight Grain (Traditional, 2-Char)</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="129"/>
+        <source>白木（繁体字・2文字）</source>
+        <translation>Pale Wood (Traditional, 2-Char)</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="130"/>
+        <source>飴柾（繁体字・2文字）</source>
+        <translation>Amber Straight (Traditional, 2-Char)</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="131"/>
+        <source>笹杢（繁体字・2文字）</source>
+        <translation>Bamboo Grain (Traditional, 2-Char)</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="132"/>
+        <source>胡桃（繁体字・2文字）</source>
+        <translation>Walnut (Traditional, 2-Char)</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="133"/>
+        <source>生成り（繁体字・2文字）</source>
+        <translation>Linen (Traditional, 2-Char)</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="134"/>
+        <source>薄桜（繁体字・2文字）</source>
+        <translation>Pale Cherry (Traditional, 2-Char)</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="135"/>
+        <source>青磁（繁体字・2文字）</source>
+        <translation>Celadon (Traditional, 2-Char)</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="136"/>
+        <source>月白（繁体字・2文字）</source>
+        <translation>Moon White (Traditional, 2-Char)</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="137"/>
+        <source>藤鼠（繁体字・2文字）</source>
+        <translation>Wisteria Gray (Traditional, 2-Char)</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="138"/>
+        <source>黒檀（繁体字・2文字）</source>
+        <translation>Ebony (Traditional, 2-Char)</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="139"/>
+        <source>鉄紺（繁体字・2文字）</source>
+        <translation>Iron Navy (Traditional, 2-Char)</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="140"/>
+        <source>深緑（繁体字・2文字）</source>
+        <translation>Forest Green (Traditional, 2-Char)</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="141"/>
+        <source>葡萄（繁体字・2文字）</source>
+        <translation>Grape (Traditional, 2-Char)</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="142"/>
+        <source>墨金（繁体字・2文字）</source>
+        <translation>Ink and Gold (Traditional, 2-Char)</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="146"/>
         <source>戦国文字</source>
         <translation>Sengoku Kanji</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="127"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="149"/>
         <source>すし将棋</source>
         <translation>Sushi Shogi</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="128"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="150"/>
         <source>宇宙将棋</source>
         <translation>Space Shogi</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="129"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="151"/>
         <source>動き方ガイド駒</source>
         <translation>Move Guide Pieces</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="130"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="152"/>
         <source>Facet（木肌）</source>
         <translation>Facet (Wood)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="131"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="153"/>
         <source>Facet（白）</source>
         <translation>Facet (White)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="132"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="154"/>
         <source>Facet（墨）</source>
         <translation>Facet (Ink)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="133"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="155"/>
         <source>Atelier（木肌）</source>
         <translation>Atelier (Wood)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="134"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="156"/>
         <source>Atelier（白）</source>
         <translation>Atelier (White)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="135"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="157"/>
         <source>Atelier（墨）</source>
         <translation>Atelier (Ink)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="136"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="158"/>
         <source>Ribbon（木肌）</source>
         <translation>Ribbon (Wood)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="137"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="159"/>
         <source>Ribbon（白）</source>
         <translation>Ribbon (White)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="138"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="160"/>
         <source>Ribbon（墨）</source>
         <translation>Ribbon (Ink)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="139"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="161"/>
         <source>端正（木肌）</source>
         <translation>Sei (Wood)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="140"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="162"/>
         <source>端正（白）</source>
         <translation>Sei (White)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="141"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="163"/>
         <source>端正（墨）</source>
         <translation>Sei (Ink)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="142"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="164"/>
         <source>凛（木肌）</source>
         <translation>Rin (Wood)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="143"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="165"/>
         <source>凛（白）</source>
         <translation>Rin (White)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="144"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="166"/>
         <source>凛（墨）</source>
         <translation>Rin (Ink)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="145"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="167"/>
         <source>墨（木肌）</source>
         <translation>Sumi (Wood)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="146"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="168"/>
         <source>墨（白）</source>
         <translation>Sumi (White)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="147"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="169"/>
         <source>墨（墨）</source>
         <translation>Sumi (Ink)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="497"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="519"/>
         <source>虎斑</source>
         <translation>Tiger Grain</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="498"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="520"/>
         <source>木肌</source>
         <translation>Natural Wood</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="499"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="521"/>
         <source>淡色</source>
         <translation>Light Colors</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="500"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="522"/>
         <source>深色</source>
         <translation>Dark Colors</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="501"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="523"/>
         <source>意匠</source>
         <translation>Symbolic</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="502"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="524"/>
         <source>チェス</source>
         <translation>Chess</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="503"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="525"/>
         <source>アルファベット</source>
         <translation>Alphabet</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="504"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="526"/>
         <source>カスタム</source>
         <translation>Custom</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="505"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="527"/>
         <source>2文字駒</source>
         <translation>2-Character</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="506"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="528"/>
         <source>簡体字</source>
         <translation>Simplified Chinese</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="529"/>
+        <source>繁体字</source>
+        <translation>Traditional Chinese</translation>
     </message>
 </context>
 <context>

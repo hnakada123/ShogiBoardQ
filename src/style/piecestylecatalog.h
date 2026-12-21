@@ -31,7 +31,7 @@ public:
 
     /// 分類。値は外観ダイアログの絞り込みの設定に保存するので、足すときは Count の前に足して既存の値を変えない
     /// （0 は「すべて」で、標準の駒はそこにだけ出る）。絞り込みに出す並びは filterFamilies()
-    enum class Family { Standard, Torafu, Wood, Tint, Deep, Design, Chess, Alphabet, Custom, TwoChar, Simplified, Count };
+    enum class Family { Standard, Torafu, Wood, Tint, Deep, Design, Chess, Alphabet, Custom, TwoChar, Simplified, Traditional, Count };
 
     struct Entry {
         QString id;              ///< 保存する名前（standard / 同梱ID / "custom:<pack_id>"）

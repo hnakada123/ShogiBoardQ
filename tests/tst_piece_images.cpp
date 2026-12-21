@@ -16,7 +16,7 @@
 
 #include "piecestylecatalog.h"
 #include "appearancesettings.h"
-#include "bundled_simplified_pieces.h"
+#include "bundled_chinese_pieces.h"
 #include "bundled_two_char_pieces.h"
 #include "boardappearance.h"
 #include "custompiecepack.h"
@@ -112,13 +112,14 @@ QString generatorMismatch(const PieceSetRecipe& recipe, const QString& style, in
 }
 
 /// 簡体字の2文字駒の書体のファイル（環境変数で渡し、SHA-256 が合うときだけ。無ければ空）
-QString simplifiedTwoCharFont()
+/// 試験に環境変数で渡された書体のファイル（無い・版が違えば空）
+QString fontFileFromEnvironment(const BundledChinesePieces::FontFile& font)
 {
-    const QString path = qEnvironmentVariable(BundledSimplifiedPieces::twoCharFontEnvironmentVariable());
+    const QString path = qEnvironmentVariable(font.environmentVariable);
     QFile file(path);
     if (path.isEmpty() || !file.open(QIODevice::ReadOnly)) return {};
     QCryptographicHash hash(QCryptographicHash::Sha256);
-    if (!hash.addData(&file) || hash.result().toHex() != BundledSimplifiedPieces::twoCharFontSha256()) return {};
+    if (!hash.addData(&file) || hash.result().toHex() != QByteArray(font.sha256)) return {};
     return path;
 }
 }
@@ -214,7 +215,7 @@ private slots:
     void standardAndVariantsAreAvailable()
     {
         QCOMPARE(AppearanceSettings::pieceStyle(), QStringLiteral("standard"));
-        QCOMPARE(PieceStyleCatalog::ids().size(), 103);
+        QCOMPARE(PieceStyleCatalog::ids().size(), 123);
         QVERIFY(PieceStyleCatalog::ids().contains(QStringLiteral("sengoku")));
         QCOMPARE(PieceStyleCatalog::ids().first(), QStringLiteral("standard"));
         for (const auto& removed : {"clear", "wood", "ivory", "dark"})
@@ -331,39 +332,42 @@ private slots:
         }
     }
 
-    /// 同梱の簡体字の駒（simplified_*）は、駒の制作の生成器が今のレシピで書き出す画像と合っている。
-    /// 書体は同梱していないので、1文字駒は OS に Noto Serif CJK SC があるとき、2文字駒は
-    /// 環境変数 SHOGIBOARDQ_LXGW_WENKAI_MEDIUM に LXGWWenKai-Medium.ttf を渡したときだけ比べる。
-    /// 文字の組み方（PieceLettering）や木肌のプリセットを変えたら、tests/generate_simplified_pieces で書き出し直す
-    void bundledSimplifiedPiecesMatchGenerator()
+    /// 同梱の中国語の字の駒（simplified_*・traditional_twochar_*）は、駒の制作の生成器が今のレシピで書き出す画像と
+    /// 合っている。書体は同梱していないので、簡体字の1文字駒は OS に Noto Serif CJK SC があるとき、2文字駒は
+    /// 環境変数（簡体字は SHOGIBOARDQ_LXGW_WENKAI_MEDIUM、繁体字は SHOGIBOARDQ_LXGW_WENKAI_TC_MEDIUM）に書体の
+    /// ファイルを渡したときだけ比べる。文字の組み方（PieceLettering）や木肌のプリセットを変えたら、
+    /// tests/generate_chinese_pieces で書き出し直す
+    void bundledChinesePiecesMatchGenerator()
     {
+        using BundledChinesePieces::Kind;
         QTemporaryDir scratch;
         QVERIFY(scratch.isValid());
         const QString generatedPath = scratch.filePath(QStringLiteral("generated.svg"));
-        const auto surfaces = BundledSimplifiedPieces::surfaces();
+        const auto surfaces = BundledChinesePieces::surfaces();
         QCOMPARE(surfaces.size(), 20);
-        for (const auto& surface : surfaces) {
-            for (const QString& style : {BundledSimplifiedPieces::oneCharStyleId(surface),
-                                         BundledSimplifiedPieces::twoCharStyleId(surface)}) {
+        for (const Kind kind : BundledChinesePieces::kKinds) {
+            for (const auto& surface : surfaces) {
+                const QString style = BundledChinesePieces::styleId(kind, surface);
                 QVERIFY2(PieceStyleCatalog::contains(style), qPrintable(style));
-                QCOMPARE(PieceStyleCatalog::family(style), PieceStyleCatalog::Family::Simplified);
+                QCOMPARE(PieceStyleCatalog::family(style), BundledChinesePieces::family(kind));
             }
         }
-        const bool hasOneCharFont = QFontDatabase::families().contains(BundledSimplifiedPieces::oneCharFontFamily());
-        const QString twoCharFont = simplifiedTwoCharFont();
-        if (!hasOneCharFont && twoCharFont.isEmpty())
-            QSKIP("Noto Serif CJK SC and LXGW WenKai Medium are not available");
-        for (const bool twoChar : {false, true}) {
-            if (twoChar ? twoCharFont.isEmpty() : !hasOneCharFont) {
-                qInfo("skipped %s simplified pieces: font not available", twoChar ? "two-char" : "one-char");
+        int compared = 0;
+        for (const Kind kind : BundledChinesePieces::kKinds) {
+            const auto font = BundledChinesePieces::fontFile(kind);
+            const QString fontPath = font ? fontFileFromEnvironment(*font) : QString();
+            const bool available =
+                font ? !fontPath.isEmpty() : QFontDatabase::families().contains(BundledChinesePieces::systemFontFamily());
+            if (!available) {
+                qInfo("skipped %s: font not available",
+                      qPrintable(BundledChinesePieces::styleId(kind, surfaces.constFirst())));
                 continue;
             }
+            ++compared;
             bool allPieces = true;
             for (const auto& surface : surfaces) {
-                const QString style = twoChar ? BundledSimplifiedPieces::twoCharStyleId(surface)
-                                              : BundledSimplifiedPieces::oneCharStyleId(surface);
-                const PieceSetRecipe recipe = twoChar ? BundledSimplifiedPieces::twoCharRecipe(surface, twoCharFont)
-                                                      : BundledSimplifiedPieces::oneCharRecipe(surface);
+                const QString style = BundledChinesePieces::styleId(kind, surface);
+                const PieceSetRecipe recipe = BundledChinesePieces::recipe(kind, surface, fontPath);
                 // 2文字駒と同じく、全部の駒を比べるのは1つ目のセットだけにし、残りは歩と龍で木肌を比べる
                 for (int piece = 0; piece < PieceSetRecipe::kPieceCount; ++piece) {
                     if (!allPieces && piece != 0 && piece != PieceSetRecipe::kPieceCount - 1) continue;
@@ -375,6 +379,7 @@ private slots:
                 allPieces = false;
             }
         }
+        if (compared == 0) QSKIP("Noto Serif CJK SC, LXGW WenKai Medium and LXGW WenKai TC Medium are not available");
     }
 
     /// 2文字駒は、表の駒が2文字、成駒が1文字（歩兵と「と」など、同じ木肌の1文字の駒とは違う画像）
@@ -529,7 +534,7 @@ private slots:
 
         // 元のフォルダを戻すとキャッシュが自動無効化され、外部の駒が再び描画される
         PieceStyleCatalog::setBundledPiecesDirectoryOverride(originalDir);
-        QCOMPARE(PieceStyleCatalog::ids().size(), 103);
+        QCOMPARE(PieceStyleCatalog::ids().size(), 123);
         QCOMPARE(provider.iconForStyle(Piece::BlackPawn, QStringLiteral("deep_ebony")).pixmap(90).toImage(),
                  ebonyPawn);
     }

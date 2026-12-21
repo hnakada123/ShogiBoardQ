@@ -1272,13 +1272,15 @@ private slots:
                 if (family == Family::Alphabet) QVERIFY(id.startsWith(QLatin1String("alphabet_")));
                 if (family == Family::TwoChar) QVERIFY(id.startsWith(QLatin1String("twochar_")));
                 if (family == Family::Simplified) QVERIFY(id.startsWith(QLatin1String("simplified_")));
+                if (family == Family::Traditional) QVERIFY(id.startsWith(QLatin1String("traditional_")));
             }
             const int expected = row == 0 ? static_cast<int>(PieceStyleCatalog::ids().size())
                 : family == Family::Custom ? 0
                 : family == Family::Design ? 4
                 : family == Family::Chess || family == Family::Alphabet ? 9
                 : family == Family::TwoChar ? 20
-                : family == Family::Simplified ? 40 : 5;
+                : family == Family::Simplified ? 40
+                : family == Family::Traditional ? 20 : 5;
             QCOMPARE(visible, expected);
         }
         filter->setCurrentIndex(0);
