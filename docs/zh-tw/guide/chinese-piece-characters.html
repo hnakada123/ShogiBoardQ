@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中文棋子文字：簡體字・繁體字棋子，以及と金仍寫作「と」的理由 - ShogiBoardQ</title>
+    <meta name="description" content="以棋子圖片和字形對照，解說 ShogiBoardQ 的簡體字・繁體字棋子換了日文棋子的哪些字、と金為什麼仍寫作「と」，以及為什麼以中文字型繪製。">
+    <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/chinese-piece-characters.html">
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/chinese-piece-characters.html">
+    <meta property="og:title" content="中文棋子文字：簡體字・繁體字棋子，以及と金仍寫作「と」的理由 - ShogiBoardQ">
+    <meta property="og:description" content="簡體字棋子換了 6 個字，繁體字棋子換了 2 個字，と金仍寫作「と」。解說棋子文字與字型的選擇方式。">
+    <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/chinese-piece-characters/fu-glyphs.png">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:site_name" content="ShogiBoardQ">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="中文棋子文字：簡體字・繁體字棋子，以及と金仍寫作「と」的理由 - ShogiBoardQ">
+    <meta name="twitter:description" content="簡體字棋子換了 6 個字，繁體字棋子換了 2 個字，と金仍寫作「と」。解說棋子文字與字型的選擇方式。">
+    <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/chinese-piece-characters/fu-glyphs.png">
+    <link rel="icon" type="image/png" href="../../images/shogiboardq-icon.png">
+    <link rel="stylesheet" href="../../css/style.css">
+    <style>
+        /* このページだけの表と図（色と大きさは ../css/style.css の値を使う） */
+        .piece-compare {
+            table-layout: fixed;
+        }
+
+        .piece-compare th,
+        .piece-compare td {
+            padding: 0.5rem 0.6rem;
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .piece-compare th:first-child,
+        .piece-compare td:first-child {
+            width: 30%;
+            text-align: left;
+        }
+
+        .piece-compare img {
+            display: block;
+            width: 52px;
+            height: 52px;
+            margin: 0 auto 0.15rem;
+        }
+
+        .piece-compare .piece-text {
+            font-size: 0.9rem;
+        }
+
+        .piece-compare td.changed {
+            background: var(--color-accent-light);
+        }
+
+        .piece-compare td.changed .piece-text {
+            font-weight: 700;
+            color: var(--color-accent-deeper);
+        }
+
+        .glyph-figure img {
+            width: 448px;
+        }
+
+        .back-link-group {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 0.75rem 2rem;
+        }
+
+        @media (max-width: 600px) {
+            .piece-compare th,
+            .piece-compare td {
+                padding: 0.4rem 0.25rem;
+                font-size: 0.8rem;
+            }
+
+            .piece-compare img {
+                width: 42px;
+                height: 42px;
+            }
+
+            .piece-compare .piece-text {
+                font-size: 0.8rem;
+            }
+        }
+    </style>
+    <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/chinese-piece-characters.html">
+    <link rel="alternate" hreflang="en" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/chinese-piece-characters.html">
+    <link rel="alternate" hreflang="zh-Hans" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/chinese-piece-characters.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/chinese-piece-characters.html">
+    <link rel="alternate" hreflang="x-default" href="https://hnakada123.github.io/ShogiBoardQ/guide/chinese-piece-characters.html">
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a href="../index.html" class="nav-logo">ShogiBoardQ</a>
+        <details class="lang-menu">
+            <summary aria-label="介面語言"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span>繁體中文</span></summary>
+            <ul>
+                <li><a href="../../guide/chinese-piece-characters.html" lang="ja" hreflang="ja">日本語</a></li>
+                <li><a href="../../en/guide/chinese-piece-characters.html" lang="en" hreflang="en">English</a></li>
+                <li><a href="../../zh-cn/guide/chinese-piece-characters.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></li>
+                <li><a href="chinese-piece-characters.html" lang="zh-Hant" hreflang="zh-Hant" aria-current="page">繁體中文</a></li>
+            </ul>
+        </details>
+        <button class="nav-toggle" aria-label="選單" aria-controls="guide-nav" aria-expanded="false" onclick="const menu = document.getElementById('guide-nav'); this.setAttribute('aria-expanded', menu.classList.toggle('open'));">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
+            <li><a href="../index.html">首頁</a></li>
+            <li><a href="index.html">使用指南</a></li>
+            <li><a href="#summary">重點</a></li>
+            <li><a href="#characters">棋子文字</a></li>
+            <li><a href="#tokin">と金</a></li>
+            <li><a href="#fonts">字型</a></li>
+            <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main>
+<!-- Hero -->
+<section class="hero hero--sub">
+    <div class="hero-content">
+        <h1>中文棋子文字</h1>
+        <p class="hero-subtitle">簡體字・繁體字棋子換了哪些字，と金為什麼仍寫作「と」</p>
+        <div class="hero-badges">
+            <span class="badge">簡體字換 6 個字</span>
+            <span class="badge">繁體字換 2 個字</span>
+            <span class="badge">と金仍為「と」</span>
+            <span class="badge">中文字型</span>
+        </div>
+    </div>
+</section>
+
+<!-- Section 1 -->
+<section id="summary" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">重點</h2>
+        <p class="section-desc">ShogiBoardQ 內建的簡體字・繁體字棋子的文字是這樣決定的</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">簡體字・繁體字棋子文字的決定方式</span>
+                </div>
+                <ul class="guide-step-text">
+                    <li>簡體字棋子將日文棋子的「歩」「車」「馬」「銀」「飛」「龍」6 個字換成了「步」「车」「马」「银」「飞」「龙」。</li>
+                    <li>繁體字的二字棋子只將「歩」「将」2 個字換成了「步」「將」，其他字與日文棋子相同。</li>
+                    <li>棋子名稱的字與中文介面的著法顯示相同（簡體字為「步」「飞」「银」「马」「龙」，繁體字為「步」），棋盤上的棋子與棋譜的字一致。</li>
+                    <li>と金與日文棋子一樣仍寫作「と」：中文介面的著法顯示也寫作「と」，而且「と」本來就是由「金」字草書變來的。</li>
+                    <li>文字以中文字型繪製：內建楷書字型是日文字型，沒有簡體字，並且會將「步」繪成與「歩」相同的字形。</li>
+                </ul>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 2 -->
+<section id="characters" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">棋子文字對照</h2>
+        <p class="section-desc">以相同木質（細直紋）的二字棋子對照 15 種棋子的文字</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">日文・簡體字・繁體字棋子</span>
+                </div>
+                <table class="info-table piece-compare">
+                    <thead>
+                        <tr><th scope="col">棋子</th><th scope="col">日文</th><th scope="col">簡體字</th><th scope="col">繁體字</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>步兵</td><td><img src="../../images/chinese-piece-characters/pieces/ja-fu.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">歩兵</span></td><td class="changed"><img src="../../images/chinese-piece-characters/pieces/sc-fu.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">步兵</span></td><td class="changed"><img src="../../images/chinese-piece-characters/pieces/tc-fu.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">步兵</span></td></tr>
+                        <tr><td>香車</td><td><img src="../../images/chinese-piece-characters/pieces/ja-kyou.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">香車</span></td><td class="changed"><img src="../../images/chinese-piece-characters/pieces/sc-kyou.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">香车</span></td><td><img src="../../images/chinese-piece-characters/pieces/tc-kyou.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">香車</span></td></tr>
+                        <tr><td>桂馬</td><td><img src="../../images/chinese-piece-characters/pieces/ja-kei.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">桂馬</span></td><td class="changed"><img src="../../images/chinese-piece-characters/pieces/sc-kei.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">桂马</span></td><td><img src="../../images/chinese-piece-characters/pieces/tc-kei.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">桂馬</span></td></tr>
+                        <tr><td>銀將</td><td><img src="../../images/chinese-piece-characters/pieces/ja-gin.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">銀将</span></td><td class="changed"><img src="../../images/chinese-piece-characters/pieces/sc-gin.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">银将</span></td><td class="changed"><img src="../../images/chinese-piece-characters/pieces/tc-gin.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">銀將</span></td></tr>
+                        <tr><td>金將</td><td><img src="../../images/chinese-piece-characters/pieces/ja-kin.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">金将</span></td><td><img src="../../images/chinese-piece-characters/pieces/sc-kin.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">金将</span></td><td class="changed"><img src="../../images/chinese-piece-characters/pieces/tc-kin.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">金將</span></td></tr>
+                        <tr><td>角行</td><td><img src="../../images/chinese-piece-characters/pieces/ja-kaku.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">角行</span></td><td><img src="../../images/chinese-piece-characters/pieces/sc-kaku.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">角行</span></td><td><img src="../../images/chinese-piece-characters/pieces/tc-kaku.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">角行</span></td></tr>
+                        <tr><td>飛車</td><td><img src="../../images/chinese-piece-characters/pieces/ja-hi.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">飛車</span></td><td class="changed"><img src="../../images/chinese-piece-characters/pieces/sc-hi.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">飞车</span></td><td><img src="../../images/chinese-piece-characters/pieces/tc-hi.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">飛車</span></td></tr>
+                        <tr><td>王將</td><td><img src="../../images/chinese-piece-characters/pieces/ja-ou.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">王将</span></td><td><img src="../../images/chinese-piece-characters/pieces/sc-ou.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">王将</span></td><td class="changed"><img src="../../images/chinese-piece-characters/pieces/tc-ou.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">王將</span></td></tr>
+                        <tr><td>玉將</td><td><img src="../../images/chinese-piece-characters/pieces/ja-gyoku.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">玉将</span></td><td><img src="../../images/chinese-piece-characters/pieces/sc-gyoku.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">玉将</span></td><td class="changed"><img src="../../images/chinese-piece-characters/pieces/tc-gyoku.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">玉將</span></td></tr>
+                        <tr><td>と金</td><td><img src="../../images/chinese-piece-characters/pieces/ja-to.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">と</span></td><td><img src="../../images/chinese-piece-characters/pieces/sc-to.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">と</span></td><td><img src="../../images/chinese-piece-characters/pieces/tc-to.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">と</span></td></tr>
+                        <tr><td>成香</td><td><img src="../../images/chinese-piece-characters/pieces/ja-narikyou.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">杏</span></td><td><img src="../../images/chinese-piece-characters/pieces/sc-narikyou.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">杏</span></td><td><img src="../../images/chinese-piece-characters/pieces/tc-narikyou.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">杏</span></td></tr>
+                        <tr><td>成桂</td><td><img src="../../images/chinese-piece-characters/pieces/ja-narikei.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">圭</span></td><td><img src="../../images/chinese-piece-characters/pieces/sc-narikei.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">圭</span></td><td><img src="../../images/chinese-piece-characters/pieces/tc-narikei.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">圭</span></td></tr>
+                        <tr><td>成銀</td><td><img src="../../images/chinese-piece-characters/pieces/ja-narigin.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">全</span></td><td><img src="../../images/chinese-piece-characters/pieces/sc-narigin.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">全</span></td><td><img src="../../images/chinese-piece-characters/pieces/tc-narigin.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">全</span></td></tr>
+                        <tr><td>龍馬</td><td><img src="../../images/chinese-piece-characters/pieces/ja-uma.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">馬</span></td><td class="changed"><img src="../../images/chinese-piece-characters/pieces/sc-uma.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">马</span></td><td><img src="../../images/chinese-piece-characters/pieces/tc-uma.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">馬</span></td></tr>
+                        <tr><td>龍王</td><td><img src="../../images/chinese-piece-characters/pieces/ja-ryuu.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">龍</span></td><td class="changed"><img src="../../images/chinese-piece-characters/pieces/sc-ryuu.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">龙</span></td><td><img src="../../images/chinese-piece-characters/pieces/tc-ryuu.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">龍</span></td></tr>
+                    </tbody>
+                </table>
+                <p class="guide-step-text">日文為「細直紋（二字）」，簡體字為「細直紋（簡體·二字）」，繁體字為「細直紋（繁體·二字）」的先手棋子。與日文棋子文字不同的棋子標有顏色。單字棋子的字與二字棋子的第一個字相同，簡體字的單字棋子為「步」「香」「桂」「银」「金」「角」「飞」「王」「玉」。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">簡體字換掉的 6 個字</span>
+                </div>
+                <p class="guide-step-text">「车」「马」「银」「飞」「龙」是中國大陸使用的簡化字。台灣、香港使用的繁體字寫作「車」「馬」「銀」「飛」「龍」，與日文棋子相同。</p>
+                <p class="guide-step-text">「步」不是簡化字，在中國大陸和台灣都是標準字。日文的「歩」是日本的字形，下半部為「少」，右下比「步」多一點（「步」7 畫，「歩」8 畫）。中文不使用這個字形，因此繁體字棋子也換成了「步」。</p>
+                <p class="guide-step-text">「将」的日本新字體與中國大陸的簡化字是同一個字（同一個字元編碼），所以沒有替換。不過字型中的字形略有不同（請參閱<a href="#fonts">字型</a>）。</p>
+                <p class="guide-step-text">「香」「桂」「金」「角」「王」「玉」「兵」「行」以及成駒的「杏」「圭」「全」，在日文和中文中是相同的字，因此保持不變。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">繁體字換掉的 2 個字</span>
+                </div>
+                <p class="guide-step-text">繁體字的二字棋子只換了「步」和「將」。「將」是台灣的標準字，日文的「将」是它的新字體。</p>
+                <p class="guide-step-text">未升變棋子的字與製作原創棋子的「文字預設」中的「二字棋子（舊字體）」相同。不同之處在於成駒為單字（と・杏・圭・全・馬・龍），以及以台灣字形的楷書字型繪製。</p>
+                <p class="guide-step-text">繁體字的單字棋子與日文單字棋子只差「步」一個字，因此沒有內建。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">4</span>
+                    <span class="guide-step-title">段的漢字數字與著法顯示</span>
+                </div>
+                <p class="guide-step-text">表示棋盤段的「一」至「九」沒有簡化字，在日文、簡體字、繁體字中都是相同的字。</p>
+                <p class="guide-step-text">在中文介面中，將「設定」→「棋譜與棋盤座標表示」設為「跟隨介面語言」時，著法中的棋子名稱也會以中文字形顯示（簡體字為「▲７六步」「△同飞」，繁體字為「▲７六步」「△同飛」）。搭配簡體字・繁體字棋子，棋盤上的棋子與棋譜的字就會一致（<a href="multilanguage.html#notation">棋譜記法與棋盤座標</a>）。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 3 -->
+<section id="tokin" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">と金仍寫作「と」的理由</h2>
+        <p class="section-desc">即使是簡體字・繁體字棋子，只有と金與日文棋子一樣寫作「と」</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">「と」本來是「金」的草書</span>
+                </div>
+                <p class="guide-step-text">と金的「と」與平假名「と」形狀相同，但一般認為它來自將「金」字大幅簡寫的草書，後來變得像平假名「と」（也有說法認為它來自代替「金」書寫的同音字「今」的草書）。手寫的棋子在步兵的背面寫草書的「金」。</p>
+                <p class="guide-step-text">也就是說，「と」不是日語的詞，而是在將棋中表示升變後的步兵、已經固定下來的符號。我們認為中文棋子也沿用這個符號比較自然。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">讓棋盤上的棋子與棋譜一致</span>
+                </div>
+                <p class="guide-step-text">中文介面的著法顯示中，と金也寫作「と」（例如「▲５三と」「△同と」）。換成中文字形的棋子名稱，簡體字只有「步」「飞」「银」「马」「龙」，繁體字只有「步」。</p>
+                <p class="guide-step-text">如果只將棋子改成漢字，棋盤上的棋子與棋譜的字就不一致了。簡體字・繁體字棋子的文字優先與著法顯示保持一致。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">改為漢字的方案與未採用的理由</span>
+                </div>
+                <p class="guide-step-text">我們也考慮過將と金寫成漢字，但因為以下理由都沒有採用。</p>
+                <table class="info-table info-table--label-nowrap">
+                    <thead>
+                        <tr><th scope="col">方案</th><th scope="col">未採用的理由</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>紅色的「金」</strong></td><td>能讀懂，但與金將的區別只剩下文字的顏色。在小棋盤上，或對不易分辨顏色的人來說難以區分。</td></tr>
+                        <tr><td><strong>草書的「金」</strong></td><td>忠於由來，但形狀與「と」幾乎相同，看起來像漢字的效果很小。</td></tr>
+                        <tr><td><strong>二字的「成步」</strong></td><td>在中文裡意思通順，但二字棋子的成駒都寫成單字（杏・圭・全等），只有と金會變成兩個字。若要統一，就得重新決定其他成駒是否也寫成兩個字（成香・成桂・成銀等）。</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">4</span>
+                    <span class="guide-step-title">「と」也以中文字型繪製</span>
+                </div>
+                <p class="guide-step-text">中文字型中也收錄了假名，因此「と」與其他字以相同的字型繪製。在<a href="#characters">對照表</a>的「と金」一列中，可以看到日文棋子與簡體字・繁體字棋子的「と」筆法的不同。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">5</span>
+                    <span class="guide-step-title">想將「と」換成別的字時</span>
+                </div>
+                <p class="guide-step-text">在「製作原創棋子」中選擇「文字預設」後，在「と」一欄輸入喜歡的字（例如「金」或「成步」），就能製作寫有該字的棋子（<a href="custom-pieces.html#creator">原創棋子製作</a>）。不過，棋譜中的著法顯示仍為「と」。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 4 -->
+<section id="fonts" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">以中文字型繪製的理由</h2>
+        <p class="section-desc">不僅換了文字，字型也使用中文字型</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">內建楷書字型畫不出來</span>
+                </div>
+                <p class="guide-step-text">日文的二字棋子以應用程式內建的楷書字型（Yuji Syuku）繪製。它是日文字型，不含「飞」「银」「马」「龙」「车」。雖然含有「步」，但會繪成與「歩」相同的字形（右下有一點）。</p>
+                <div class="screenshot-item screenshot-item--compact glyph-figure">
+                    <a href="../../images/chinese-piece-characters/fu-glyphs.png"><img src="../../images/chinese-piece-characters/fu-glyphs.png" alt="內建楷書字型的「歩」和「步」字形相同，LXGW WenKai TC 的「步」右下沒有點" width="448" height="116" loading="lazy"></a>
+                    <p class="screenshot-caption">左邊一組是「內建楷書字型（Yuji Syuku）」的「歩」和「步」，字形相同。右邊一組是 LXGW WenKai TC 的「歩」和「步」，「步」的右下沒有點。</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">同一個字，不同地區的字形也不同</span>
+                </div>
+                <p class="guide-step-text">即使字元編碼相同，日本、中國大陸、台灣的標準字形也可能不同。例如「将」的右上部，在中國大陸的字形中是「夕」的形狀；「角」中間的豎畫，在日本的字形中停在下面的橫畫，在中國大陸的字形中一直穿到底。</p>
+                <div class="screenshot-item screenshot-item--compact glyph-figure">
+                    <a href="../../images/chinese-piece-characters/region-glyphs.png"><img src="../../images/chinese-piece-characters/region-glyphs.png" alt="以 Noto Serif CJK 的日本字形與中國大陸字形對照的「将」和「角」" width="448" height="116" loading="lazy"></a>
+                    <p class="screenshot-caption">Noto Serif CJK 的日本字形（每組左邊）與中國大陸字形（每組右邊）。左邊一組是「将」，右邊一組是「角」。</p>
+                </div>
+                <p class="guide-step-text">簡體字棋子以中國大陸字形的字型繪製，繁體字棋子以台灣字形的字型繪製。因此在對照表中，簡體字棋子的「将」「角」也是中國大陸的字形。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">使用的字型</span>
+                </div>
+                <table class="info-table">
+                    <thead>
+                        <tr><th scope="col">棋子</th><th scope="col">字型</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>簡體字（單字）</strong></td><td>宋體 Noto Serif CJK SC</td></tr>
+                        <tr><td><strong>簡體字（二字）</strong></td><td>楷書 LXGW WenKai（霞鶩文楷）</td></tr>
+                        <tr><td><strong>繁體字（二字）</strong></td><td>台灣字形的楷書 LXGW WenKai TC（霞鶩文楷 TC）</td></tr>
+                    </tbody>
+                </table>
+                <p class="guide-step-text">棋子的字已轉為外框寫入 SVG，因此顯示棋子不需要這些字型。儲存庫和發布套件中都不包含這些字型。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">4</span>
+                    <span class="guide-step-title">在製作畫面中製作時</span>
+                </div>
+                <p class="guide-step-text">在「製作原創棋子」的「文字預設」中選擇「單字棋子（簡體字）」「二字棋子（簡體字）」或「二字棋子（繁體字）」，文字就會換成與內建棋子相同的字，字型也會換成系統中安裝的中文字型（<a href="custom-pieces.html#creator">原創棋子製作</a>）。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+</main>
+
+<!-- Back Link -->
+<div class="back-link-section">
+    <div class="back-link-group">
+        <a href="../index.html#columns" class="back-link">← 返回首頁的專欄</a>
+        <a href="index.html#columns" class="back-link">← 使用指南的專欄</a>
+        <a href="piece-style.html#chinese" class="back-link">← 棋子樣式（簡體字・繁體字棋子）</a>
+    </div>
+</div>
+
+<!-- Footer -->
+<footer class="site-footer">
+    <p>&copy; 2025 ShogiBoardQ</p>
+</footer>
+
+<script>
+document.addEventListener('click', function (event) {
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+    });
+});
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        menu.removeAttribute('open');
+        menu.querySelector('summary').focus();
+    });
+});
+</script>
+
+</body>
+</html>

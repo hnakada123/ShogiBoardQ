@@ -117,11 +117,14 @@ T["ja"] = {
     # 解説記事の節（ホームと目次。記事のある言語だけに置く）。記事は (アイコン, ガイドのページ, 見出し, ホームの説明, 目次の説明)
     "columns": {
         "title": "コラム",
-        "desc": "詰将棋の読み解きや解析の実例など、ShogiBoardQにまつわる解説記事をまとめています。",
+        "desc": "詰将棋の読み解きや中国語の駒文字など、ShogiBoardQにまつわる解説記事をまとめています。",
         "articles": [
             ("piece", "tsume-61ply-q135-83narikyo", "詰将棋61手詰 第135問「▲８三成香」の働き解説",
              "「この駒の働き」に無関係に見える32手目 △１二玉・△１三玉 が載る理由と、▲８三成香が配置として必須であることを、局面図と手順再生動画で詳しく解説します。",
              "「この駒の働き」に無関係に見える32手目 △１二玉・△１三玉 が記載される理由と、▲８三成香が配置として必須であることを、局面図・手順再生動画・判定ロジックで解説します。"),
+            ("language", "chinese-piece-characters", "中国語の駒文字：簡体字・繁体字の駒と、と金が「と」のままの理由",
+             "簡体字・繁体字の駒で日本語の駒からどの字を替えたのか、と金をなぜ「と」のままにしたのか、なぜ中国語の書体で描いたのかを、駒の画像と字形の図で解説します。",
+             "簡体字・繁体字の駒で日本語の駒からどの字を替えたのか、と金をなぜ「と」のままにしたのか、なぜ中国語の書体で描いたのかを、駒の画像と字形の図で解説します。"),
         ],
     },
     "ft_title": "機能一覧",
@@ -266,6 +269,15 @@ T["en"] = {
     "pieces": ["Standard Pieces", "Light Tiger Grain", "Walnut", "Pale Cherry", "Ebony", "Iron Navy", "Sengoku Kanji",
                "Facet (Wood)", "Atelier (White)", "Ribbon (Ink)", "Sei (Wood)", "Rin (Ink)"],
     "more": "Learn more",
+    "columns": {
+        "title": "Columns",
+        "desc": "Articles about ShogiBoardQ, such as how the characters of the Chinese pieces were chosen.",
+        "articles": [
+            ("language", "chinese-piece-characters", "Chinese Piece Characters: Simplified and Traditional Pieces, and Why the Promoted Pawn Stays と",
+             "Which characters the Simplified and Traditional Chinese pieces change from the Japanese pieces, why the promoted pawn stays と, and why the pieces use Chinese typefaces, explained with piece images and glyph comparisons.",
+             "Which characters the Simplified and Traditional Chinese pieces change from the Japanese pieces, why the promoted pawn stays と, and why the pieces use Chinese typefaces, explained with piece images and glyph comparisons."),
+        ],
+    },
     "ft_title": "Features",
     "ft_desc": "The User Guide explains every feature, organized by task.",
     "engine_note": "Games and analysis can use the built-in Shidare engine without registration. You can also <a href=\"{engine}\">register</a> other shogi engines that support the USI protocol. We thank the developers of shogi engines, and the developers of the shogi applications we learned from, for their work.",
@@ -408,6 +420,15 @@ T["zh-cn"] = {
     "pieces": ["标准棋子", "浅虎纹", "胡桃木", "淡樱", "乌木", "铁蓝", "战国汉字", "Facet（木色）", "Atelier（白色）",
                "Ribbon（墨色）", "端正（木色）", "凛（墨色）"],
     "more": "了解更多",
+    "columns": {
+        "title": "专栏",
+        "desc": "汇集与 ShogiBoardQ 相关的解说文章，例如中文棋子文字的选择方法。",
+        "articles": [
+            ("language", "chinese-piece-characters", "中文棋子文字：简体字・繁体字棋子，以及と金仍写作“と”的理由",
+             "用棋子图片和字形对照，解说简体字・繁体字棋子换了日文棋子的哪些字、と金为什么仍写作“と”，以及为什么使用中文字体绘制。",
+             "用棋子图片和字形对照，解说简体字・繁体字棋子换了日文棋子的哪些字、と金为什么仍写作“と”，以及为什么使用中文字体绘制。"),
+        ],
+    },
     "ft_title": "功能一览",
     "ft_desc": "使用指南按用途介绍了全部功能的用法。",
     "engine_note": "对局、研究和分析可以直接使用内置的将棋引擎 Shidare，无需注册。也可以<a href=\"{engine}\">注册</a>其他支持 USI 协议的将棋引擎来使用。在此向各位将棋引擎开发者，以及我们参考过的将棋对局软件的开发者致以谢意。",
@@ -550,6 +571,15 @@ T["zh-tw"] = {
     "pieces": ["標準棋子", "淺虎紋", "胡桃木", "淡櫻", "烏木", "鐵藍", "戰國漢字", "Facet（木色）", "Atelier（白色）",
                "Ribbon（墨色）", "端正（木色）", "凜（墨色）"],
     "more": "了解更多",
+    "columns": {
+        "title": "專欄",
+        "desc": "彙整與 ShogiBoardQ 相關的解說文章，例如中文棋子文字的選擇方式。",
+        "articles": [
+            ("language", "chinese-piece-characters", "中文棋子文字：簡體字・繁體字棋子，以及と金仍寫作「と」的理由",
+             "以棋子圖片和字形對照，解說簡體字・繁體字棋子換了日文棋子的哪些字、と金為什麼仍寫作「と」，以及為什麼以中文字型繪製。",
+             "以棋子圖片和字形對照，解說簡體字・繁體字棋子換了日文棋子的哪些字、と金為什麼仍寫作「と」，以及為什麼以中文字型繪製。"),
+        ],
+    },
     "ft_title": "功能一覽",
     "ft_desc": "使用指南依用途介紹所有功能的用法。",
     "engine_note": "對局、研究與分析可以直接使用內建的將棋引擎 Shidare，無需註冊。也可以<a href=\"{engine}\">註冊</a>其他支援 USI 協定的將棋引擎來使用。在此向各位將棋引擎開發者，以及我們參考過的將棋對局軟體的開發者致上謝意。",

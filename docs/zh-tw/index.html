@@ -63,6 +63,7 @@
         <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
             <li><a href="#highlights">特色</a></li>
             <li><a href="#features">功能</a></li>
+            <li><a href="#columns">專欄</a></li>
             <li><a href="#download">下載</a></li>
             <li><a href="guide/index.html">使用指南</a></li>
             <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
@@ -390,8 +391,22 @@
     </div>
 </section>
 
+<!-- Columns -->
+<section id="columns" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">專欄</h2>
+        <p class="section-desc">彙整與 ShogiBoardQ 相關的解說文章，例如中文棋子文字的選擇方式。</p>
+        <ul class="mini-grid">
+            <li><a href="guide/chinese-piece-characters.html" class="mini-card">
+                <span class="mini-card__icon"><img src="../images/icons/language.svg" alt=""></span>
+                <div class="mini-card__text"><h4>中文棋子文字：簡體字・繁體字棋子，以及と金仍寫作「と」的理由</h4><p>以棋子圖片和字形對照，解說簡體字・繁體字棋子換了日文棋子的哪些字、と金為什麼仍寫作「と」，以及為什麼以中文字型繪製。</p></div>
+            </a></li>
+        </ul>
+    </div>
+</section>
+
 <!-- Download -->
-<section id="download" class="section">
+<section id="download" class="section section--alt">
     <div class="section-inner">
         <h2 class="section-title">下載</h2>
         <p class="section-desc">可從 GitHub 發行頁面取得最新版本，免費使用。</p>
@@ -471,7 +486,7 @@
 </section>
 
 <!-- License -->
-<section id="license" class="section section--alt">
+<section id="license" class="section">
     <div class="section-inner">
         <h2 class="section-title">授權</h2>
         <div class="license-content">
@@ -500,6 +515,7 @@
             <ul>
                 <li><a href="#highlights">特色</a></li>
                 <li><a href="#features">功能</a></li>
+                <li><a href="#columns">專欄</a></li>
                 <li><a href="#download">下載</a></li>
                 <li><a href="guide/index.html">使用指南</a></li>
             </ul>

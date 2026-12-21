@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chinese Piece Characters: Simplified and Traditional Pieces, and Why the Promoted Pawn Stays と - ShogiBoardQ</title>
+    <meta name="description" content="Which characters the ShogiBoardQ Simplified and Traditional Chinese pieces change from the Japanese pieces, why the promoted pawn stays と, and why the pieces use Chinese typefaces, explained with piece images and glyph comparisons.">
+    <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/chinese-piece-characters.html">
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/en/guide/chinese-piece-characters.html">
+    <meta property="og:title" content="Chinese Piece Characters: Simplified and Traditional Pieces, and Why the Promoted Pawn Stays と - ShogiBoardQ">
+    <meta property="og:description" content="The Simplified Chinese pieces change six characters, the Traditional Chinese pieces two, and the promoted pawn stays と. How the characters and typefaces were chosen.">
+    <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/chinese-piece-characters/fu-glyphs.png">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:site_name" content="ShogiBoardQ">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Chinese Piece Characters: Simplified and Traditional Pieces, and Why the Promoted Pawn Stays と - ShogiBoardQ">
+    <meta name="twitter:description" content="The Simplified Chinese pieces change six characters, the Traditional Chinese pieces two, and the promoted pawn stays と. How the characters and typefaces were chosen.">
+    <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/chinese-piece-characters/fu-glyphs.png">
+    <link rel="icon" type="image/png" href="../../images/shogiboardq-icon.png">
+    <link rel="stylesheet" href="../../css/style.css">
+    <style>
+        /* このページだけの表と図（色と大きさは ../css/style.css の値を使う） */
+        .piece-compare {
+            table-layout: fixed;
+        }
+
+        .piece-compare th,
+        .piece-compare td {
+            padding: 0.5rem 0.6rem;
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .piece-compare th:first-child,
+        .piece-compare td:first-child {
+            width: 30%;
+            text-align: left;
+        }
+
+        .piece-compare img {
+            display: block;
+            width: 52px;
+            height: 52px;
+            margin: 0 auto 0.15rem;
+        }
+
+        .piece-compare .piece-text {
+            font-size: 0.9rem;
+        }
+
+        .piece-compare td.changed {
+            background: var(--color-accent-light);
+        }
+
+        .piece-compare td.changed .piece-text {
+            font-weight: 700;
+            color: var(--color-accent-deeper);
+        }
+
+        .glyph-figure img {
+            width: 448px;
+        }
+
+        .back-link-group {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 0.75rem 2rem;
+        }
+
+        @media (max-width: 600px) {
+            .piece-compare th,
+            .piece-compare td {
+                padding: 0.4rem 0.25rem;
+                font-size: 0.8rem;
+            }
+
+            .piece-compare img {
+                width: 42px;
+                height: 42px;
+            }
+
+            .piece-compare .piece-text {
+                font-size: 0.8rem;
+            }
+        }
+    </style>
+    <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/chinese-piece-characters.html">
+    <link rel="alternate" hreflang="en" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/chinese-piece-characters.html">
+    <link rel="alternate" hreflang="zh-Hans" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/chinese-piece-characters.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/chinese-piece-characters.html">
+    <link rel="alternate" hreflang="x-default" href="https://hnakada123.github.io/ShogiBoardQ/guide/chinese-piece-characters.html">
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a href="../index.html" class="nav-logo">ShogiBoardQ</a>
+        <details class="lang-menu">
+            <summary aria-label="Language"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span>English</span></summary>
+            <ul>
+                <li><a href="../../guide/chinese-piece-characters.html" lang="ja" hreflang="ja">日本語</a></li>
+                <li><a href="chinese-piece-characters.html" lang="en" hreflang="en" aria-current="page">English</a></li>
+                <li><a href="../../zh-cn/guide/chinese-piece-characters.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></li>
+                <li><a href="../../zh-tw/guide/chinese-piece-characters.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a></li>
+            </ul>
+        </details>
+        <button class="nav-toggle" aria-label="Menu" aria-controls="guide-nav" aria-expanded="false" onclick="const menu = document.getElementById('guide-nav'); this.setAttribute('aria-expanded', menu.classList.toggle('open'));">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
+            <li><a href="../index.html">Home</a></li>
+            <li><a href="index.html">User Guide</a></li>
+            <li><a href="#summary">Summary</a></li>
+            <li><a href="#characters">Characters</a></li>
+            <li><a href="#tokin">Tokin</a></li>
+            <li><a href="#fonts">Typefaces</a></li>
+            <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main>
+<!-- Hero -->
+<section class="hero hero--sub">
+    <div class="hero-content">
+        <h1>Chinese Piece Characters</h1>
+        <p class="hero-subtitle">Which characters the Simplified and Traditional Chinese pieces change, and why the promoted pawn stays と</p>
+        <div class="hero-badges">
+            <span class="badge">Six characters changed (Simplified)</span>
+            <span class="badge">Two characters changed (Traditional)</span>
+            <span class="badge">Tokin stays と</span>
+            <span class="badge">Chinese typefaces</span>
+        </div>
+    </div>
+</section>
+
+<!-- Section 1 -->
+<section id="summary" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">Summary</h2>
+        <p class="section-desc">The characters of the Simplified and Traditional Chinese pieces bundled with ShogiBoardQ were chosen as follows</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">How the Characters Were Chosen</span>
+                </div>
+                <ul class="guide-step-text">
+                    <li>The Simplified Chinese pieces change six characters of the Japanese pieces: 歩, 車, 馬, 銀, 飛, and 龍 become 步, 车, 马, 银, 飞, and 龙.</li>
+                    <li>The Traditional Chinese 2-character pieces change only two characters, 歩 and 将, to 步 and 將. All other characters match the Japanese pieces.</li>
+                    <li>The piece names use the same characters as the move notation of the Chinese interfaces (步, 飞, 银, 马, and 龙 in Simplified Chinese; 步 in Traditional Chinese), so the characters on the board and in the game record match.</li>
+                    <li>The promoted pawn (tokin) stays と, as on the Japanese pieces, because the Chinese move notation also writes と, and と itself originally came from a cursive form of 金.</li>
+                    <li>The characters are drawn in Chinese typefaces, because the bundled kaisho font is a Japanese font: it has no Simplified Chinese characters and draws 步 with the same shape as 歩.</li>
+                </ul>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 2 -->
+<section id="characters" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">Comparing the Characters</h2>
+        <p class="section-desc">The 15 pieces of the 2-character sets with the same surface (Straight Grain)</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">Japanese, Simplified Chinese, and Traditional Chinese Pieces</span>
+                </div>
+                <table class="info-table piece-compare">
+                    <thead>
+                        <tr><th scope="col">Piece</th><th scope="col">Japanese</th><th scope="col">Simplified</th><th scope="col">Traditional</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Pawn</td><td><img src="../../images/chinese-piece-characters/pieces/ja-fu.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">歩兵</span></td><td class="changed"><img src="../../images/chinese-piece-characters/pieces/sc-fu.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">步兵</span></td><td class="changed"><img src="../../images/chinese-piece-characters/pieces/tc-fu.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">步兵</span></td></tr>
+                        <tr><td>Lance</td><td><img src="../../images/chinese-piece-characters/pieces/ja-kyou.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">香車</span></td><td class="changed"><img src="../../images/chinese-piece-characters/pieces/sc-kyou.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">香车</span></td><td><img src="../../images/chinese-piece-characters/pieces/tc-kyou.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">香車</span></td></tr>
+                        <tr><td>Knight</td><td><img src="../../images/chinese-piece-characters/pieces/ja-kei.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">桂馬</span></td><td class="changed"><img src="../../images/chinese-piece-characters/pieces/sc-kei.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">桂马</span></td><td><img src="../../images/chinese-piece-characters/pieces/tc-kei.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">桂馬</span></td></tr>
+                        <tr><td>Silver</td><td><img src="../../images/chinese-piece-characters/pieces/ja-gin.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">銀将</span></td><td class="changed"><img src="../../images/chinese-piece-characters/pieces/sc-gin.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">银将</span></td><td class="changed"><img src="../../images/chinese-piece-characters/pieces/tc-gin.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">銀將</span></td></tr>
+                        <tr><td>Gold</td><td><img src="../../images/chinese-piece-characters/pieces/ja-kin.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">金将</span></td><td><img src="../../images/chinese-piece-characters/pieces/sc-kin.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">金将</span></td><td class="changed"><img src="../../images/chinese-piece-characters/pieces/tc-kin.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">金將</span></td></tr>
+                        <tr><td>Bishop</td><td><img src="../../images/chinese-piece-characters/pieces/ja-kaku.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">角行</span></td><td><img src="../../images/chinese-piece-characters/pieces/sc-kaku.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">角行</span></td><td><img src="../../images/chinese-piece-characters/pieces/tc-kaku.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">角行</span></td></tr>
+                        <tr><td>Rook</td><td><img src="../../images/chinese-piece-characters/pieces/ja-hi.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">飛車</span></td><td class="changed"><img src="../../images/chinese-piece-characters/pieces/sc-hi.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">飞车</span></td><td><img src="../../images/chinese-piece-characters/pieces/tc-hi.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">飛車</span></td></tr>
+                        <tr><td>King (王)</td><td><img src="../../images/chinese-piece-characters/pieces/ja-ou.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">王将</span></td><td><img src="../../images/chinese-piece-characters/pieces/sc-ou.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">王将</span></td><td class="changed"><img src="../../images/chinese-piece-characters/pieces/tc-ou.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">王將</span></td></tr>
+                        <tr><td>King (玉)</td><td><img src="../../images/chinese-piece-characters/pieces/ja-gyoku.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">玉将</span></td><td><img src="../../images/chinese-piece-characters/pieces/sc-gyoku.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">玉将</span></td><td class="changed"><img src="../../images/chinese-piece-characters/pieces/tc-gyoku.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">玉將</span></td></tr>
+                        <tr><td>Tokin</td><td><img src="../../images/chinese-piece-characters/pieces/ja-to.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">と</span></td><td><img src="../../images/chinese-piece-characters/pieces/sc-to.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">と</span></td><td><img src="../../images/chinese-piece-characters/pieces/tc-to.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">と</span></td></tr>
+                        <tr><td>Promoted Lance</td><td><img src="../../images/chinese-piece-characters/pieces/ja-narikyou.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">杏</span></td><td><img src="../../images/chinese-piece-characters/pieces/sc-narikyou.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">杏</span></td><td><img src="../../images/chinese-piece-characters/pieces/tc-narikyou.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">杏</span></td></tr>
+                        <tr><td>Promoted Knight</td><td><img src="../../images/chinese-piece-characters/pieces/ja-narikei.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">圭</span></td><td><img src="../../images/chinese-piece-characters/pieces/sc-narikei.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">圭</span></td><td><img src="../../images/chinese-piece-characters/pieces/tc-narikei.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">圭</span></td></tr>
+                        <tr><td>Promoted Silver</td><td><img src="../../images/chinese-piece-characters/pieces/ja-narigin.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">全</span></td><td><img src="../../images/chinese-piece-characters/pieces/sc-narigin.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">全</span></td><td><img src="../../images/chinese-piece-characters/pieces/tc-narigin.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">全</span></td></tr>
+                        <tr><td>Horse</td><td><img src="../../images/chinese-piece-characters/pieces/ja-uma.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">馬</span></td><td class="changed"><img src="../../images/chinese-piece-characters/pieces/sc-uma.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">马</span></td><td><img src="../../images/chinese-piece-characters/pieces/tc-uma.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">馬</span></td></tr>
+                        <tr><td>Dragon</td><td><img src="../../images/chinese-piece-characters/pieces/ja-ryuu.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="ja">龍</span></td><td class="changed"><img src="../../images/chinese-piece-characters/pieces/sc-ryuu.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hans">龙</span></td><td><img src="../../images/chinese-piece-characters/pieces/tc-ryuu.png" alt="" width="52" height="52" loading="lazy"><span class="piece-text" lang="zh-Hant">龍</span></td></tr>
+                    </tbody>
+                </table>
+                <p class="guide-step-text">The Japanese pieces are Straight Grain (2-Char), the Simplified Chinese pieces Straight Grain (Simplified, 2-Char), and the Traditional Chinese pieces Straight Grain (Traditional, 2-Char), all shown for Black. Pieces whose characters differ from the Japanese pieces are highlighted. The 1-character pieces use the first character of the 2-character pieces; the Simplified Chinese 1-character pieces are 步, 香, 桂, 银, 金, 角, 飞, 王, and 玉.</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">The Six Characters Changed in Simplified Chinese</span>
+                </div>
+                <p class="guide-step-text">车, 马, 银, 飞, and 龙 are the simplified characters used in mainland China. Traditional Chinese, used in Taiwan and Hong Kong, writes them 車, 馬, 銀, 飛, and 龍, the same as the Japanese pieces.</p>
+                <p class="guide-step-text">步 is not a simplified character: it is the standard form in both mainland China and Taiwan. The Japanese 歩 is a Japanese form whose lower part is 少, with one more dot at the bottom right than 步 (7 strokes for 步, 8 for 歩). It is not used in Chinese, so the Traditional Chinese pieces also use 步.</p>
+                <p class="guide-step-text">将 is not changed, because the Japanese simplified form (shinjitai) and the mainland Chinese simplified form are the same character (the same code point). Its glyph shape differs slightly between typefaces, though (see <a href="#fonts">Typefaces</a>).</p>
+                <p class="guide-step-text">香, 桂, 金, 角, 王, 玉, 兵, and 行, and the promoted pieces 杏, 圭, and 全, are the same characters in Japanese and Chinese, so they stay as they are.</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">The Two Characters Changed in Traditional Chinese</span>
+                </div>
+                <p class="guide-step-text">The Traditional Chinese 2-character pieces change only 步 and 將. 將 is the standard form in Taiwan; the Japanese 将 is its simplified form (shinjitai).</p>
+                <p class="guide-step-text">The unpromoted pieces use the same characters as the 2-Character (Traditional Kanji) lettering preset of the piece creator. The differences are the 1-character promoted pieces (と, 杏, 圭, 全, 馬, and 龍) and the kaisho typeface with Taiwanese glyph shapes.</p>
+                <p class="guide-step-text">There is no Traditional Chinese 1-character set, because it would differ from the Japanese 1-character pieces only in 步.</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">4</span>
+                    <span class="guide-step-title">Rank Numerals and Move Notation</span>
+                </div>
+                <p class="guide-step-text">The rank numerals 一 to 九 on the board have no simplified forms; they are the same characters in Japanese, Simplified Chinese, and Traditional Chinese.</p>
+                <p class="guide-step-text">In the Chinese interfaces, when Settings → Move notation and board coordinates is set to Follow UI language, the piece names in moves are also shown in Chinese character forms (▲７六步 and △同飞 in Simplified Chinese, ▲７六步 and △同飛 in Traditional Chinese). Combined with the Simplified or Traditional Chinese pieces, the characters on the board and in the game record match (<a href="multilanguage.html#notation">Move Notation and Board Coordinates</a>).</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 3 -->
+<section id="tokin" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">Why the Promoted Pawn Stays と</h2>
+        <p class="section-desc">Even on the Simplified and Traditional Chinese pieces, the promoted pawn alone is written と, as on the Japanese pieces</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">と Came from a Cursive 金</span>
+                </div>
+                <p class="guide-step-text">The と of tokin has the same shape as the hiragana と, but it is said to come from 金 (gold) written in a heavily abbreviated cursive style that came to resemble the hiragana. Another theory traces it to a cursive 今, a character with the same reading that was written in place of 金. Handwritten pieces carry a cursive 金 on the back of the pawn.</p>
+                <p class="guide-step-text">In other words, と is not a Japanese word but a symbol established in shogi for a promoted pawn. We considered it natural to keep the same symbol on the Chinese pieces.</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">Matching the Board and the Game Record</span>
+                </div>
+                <p class="guide-step-text">The move notation of the Chinese interfaces also writes the promoted pawn as と (for example, ▲５三と and △同と). The only piece names shown in Chinese character forms are 步, 飞, 银, 马, and 龙 in Simplified Chinese and 步 in Traditional Chinese.</p>
+                <p class="guide-step-text">If only the piece were changed to a kanji, the characters on the board and in the game record would no longer match. The characters of the Chinese pieces were chosen to match the move notation first.</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">Kanji Alternatives and Why They Were Not Used</span>
+                </div>
+                <p class="guide-step-text">We also considered writing the promoted pawn as a kanji, but did not adopt any of these alternatives:</p>
+                <table class="info-table info-table--label-nowrap">
+                    <thead>
+                        <tr><th scope="col">Alternative</th><th scope="col">Why it was not used</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>金 in red</strong></td><td>It is readable, but it would differ from the gold general only in color, which is hard to tell apart on small boards or for people who have difficulty distinguishing colors.</td></tr>
+                        <tr><td><strong>Cursive 金</strong></td><td>It is faithful to the origin, but its shape is almost the same as と, so it would hardly look like a kanji.</td></tr>
+                        <tr><td><strong>成步 (2 characters)</strong></td><td>It makes sense in Chinese, but the 2-character pieces write every promoted piece with one character (杏, 圭, 全, and so on), so only the promoted pawn would have two. Matching them would mean deciding again whether the other promoted pieces should also use two characters (成香, 成桂, 成銀, and so on).</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">4</span>
+                    <span class="guide-step-title">と Is Drawn in the Chinese Typeface Too</span>
+                </div>
+                <p class="guide-step-text">Chinese typefaces also contain kana, so と is drawn in the same typeface as the other characters. In the Tokin row of the <a href="#characters">comparison table</a>, you can see how the brushwork of と differs between the Japanese pieces and the Chinese pieces.</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">5</span>
+                    <span class="guide-step-title">Using Another Character for と</span>
+                </div>
+                <p class="guide-step-text">In Create Custom Pieces, choose a Lettering Preset and then enter any character in the Tokin field (for example, 金 or 成步) to make pieces with that character (<a href="custom-pieces.html#creator">Custom Pieces</a>). The moves in the game record still show と, though.</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 4 -->
+<section id="fonts" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">Why the Pieces Use Chinese Typefaces</h2>
+        <p class="section-desc">Not only the characters but also the typefaces are Chinese</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">The Bundled Kaisho Font Cannot Draw Them</span>
+                </div>
+                <p class="guide-step-text">The Japanese 2-character pieces are drawn with the kaisho font bundled with the application (Yuji Syuku). It is a Japanese font, so it does not contain 飞, 银, 马, 龙, or 车. It does contain 步, but draws it with the same shape as 歩 (with the dot at the bottom right).</p>
+                <div class="screenshot-item screenshot-item--compact glyph-figure">
+                    <a href="../../images/chinese-piece-characters/fu-glyphs.png"><img src="../../images/chinese-piece-characters/fu-glyphs.png" alt="歩 and 步 have the same shape in the bundled kaisho font, while 步 in LXGW WenKai TC has no dot at the bottom right" width="448" height="116" loading="lazy"></a>
+                    <p class="screenshot-caption">Left pair: 歩 and 步 in the Bundled Kaisho Font (Yuji Syuku), with the same shape. Right pair: 歩 and 步 in LXGW WenKai TC, where 步 has no dot at the bottom right.</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">The Same Character Can Look Different by Region</span>
+                </div>
+                <p class="guide-step-text">Even with the same code point, the standard glyph shape can differ between Japan, mainland China, and Taiwan. For example, the upper right of 将 takes the shape of 夕 in the mainland Chinese form, and the middle vertical stroke of 角 stops at the lower horizontal stroke in the Japanese form but runs through to the bottom in the mainland Chinese form.</p>
+                <div class="screenshot-item screenshot-item--compact glyph-figure">
+                    <a href="../../images/chinese-piece-characters/region-glyphs.png"><img src="../../images/chinese-piece-characters/region-glyphs.png" alt="将 and 角 compared in the Japanese and mainland Chinese forms of Noto Serif CJK" width="448" height="116" loading="lazy"></a>
+                    <p class="screenshot-caption">The Japanese form (left of each pair) and the mainland Chinese form (right of each pair) in Noto Serif CJK: 将 on the left, 角 on the right.</p>
+                </div>
+                <p class="guide-step-text">The Simplified Chinese pieces are drawn in typefaces with mainland Chinese glyph shapes, and the Traditional Chinese pieces in a typeface with Taiwanese glyph shapes. In the comparison table, 将 and 角 on the Simplified Chinese pieces therefore take the mainland Chinese shapes.</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">Typefaces Used</span>
+                </div>
+                <table class="info-table">
+                    <thead>
+                        <tr><th scope="col">Pieces</th><th scope="col">Typeface</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>Simplified Chinese (1-character)</strong></td><td>Noto Serif CJK SC, a Song (Mincho-style) typeface</td></tr>
+                        <tr><td><strong>Simplified Chinese (2-character)</strong></td><td>LXGW WenKai, a kaisho typeface</td></tr>
+                        <tr><td><strong>Traditional Chinese (2-character)</strong></td><td>LXGW WenKai TC, a kaisho typeface with Taiwanese glyph shapes</td></tr>
+                    </tbody>
+                </table>
+                <p class="guide-step-text">The characters are converted to outlines in the SVG files, so these typefaces are not needed to display the pieces. The typefaces are not included in the repository or in the distributed packages.</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">4</span>
+                    <span class="guide-step-title">Making Them in the Piece Creator</span>
+                </div>
+                <p class="guide-step-text">In Create Custom Pieces, selecting 1-Character (Simplified Chinese), 2-Character (Simplified Chinese), or 2-Character (Traditional Chinese) in Lettering Preset changes the text to the same characters as the bundled pieces and the font to a Chinese font installed on your system (<a href="custom-pieces.html#creator">Custom Pieces</a>).</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+</main>
+
+<!-- Back Link -->
+<div class="back-link-section">
+    <div class="back-link-group">
+        <a href="../index.html#columns" class="back-link">← Back to Columns on the Home Page</a>
+        <a href="index.html#columns" class="back-link">← Columns in the User Guide</a>
+        <a href="piece-style.html#chinese" class="back-link">← Piece Styles (Simplified and Traditional Chinese Pieces)</a>
+    </div>
+</div>
+
+<!-- Footer -->
+<footer class="site-footer">
+    <p>&copy; 2025 ShogiBoardQ</p>
+</footer>
+
+<script>
+document.addEventListener('click', function (event) {
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+    });
+});
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        menu.removeAttribute('open');
+        menu.querySelector('summary').focus();
+    });
+});
+</script>
+
+</body>
+</html>

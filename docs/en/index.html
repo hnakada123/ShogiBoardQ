@@ -63,6 +63,7 @@
         <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
             <li><a href="#highlights">Highlights</a></li>
             <li><a href="#features">Features</a></li>
+            <li><a href="#columns">Columns</a></li>
             <li><a href="#download">Download</a></li>
             <li><a href="guide/index.html">User Guide</a></li>
             <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
@@ -390,8 +391,22 @@
     </div>
 </section>
 
+<!-- Columns -->
+<section id="columns" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">Columns</h2>
+        <p class="section-desc">Articles about ShogiBoardQ, such as how the characters of the Chinese pieces were chosen.</p>
+        <ul class="mini-grid">
+            <li><a href="guide/chinese-piece-characters.html" class="mini-card">
+                <span class="mini-card__icon"><img src="../images/icons/language.svg" alt=""></span>
+                <div class="mini-card__text"><h4>Chinese Piece Characters: Simplified and Traditional Pieces, and Why the Promoted Pawn Stays と</h4><p>Which characters the Simplified and Traditional Chinese pieces change from the Japanese pieces, why the promoted pawn stays と, and why the pieces use Chinese typefaces, explained with piece images and glyph comparisons.</p></div>
+            </a></li>
+        </ul>
+    </div>
+</section>
+
 <!-- Download -->
-<section id="download" class="section">
+<section id="download" class="section section--alt">
     <div class="section-inner">
         <h2 class="section-title">Download</h2>
         <p class="section-desc">Get the latest release from GitHub. ShogiBoardQ is free to use.</p>
@@ -471,7 +486,7 @@
 </section>
 
 <!-- License -->
-<section id="license" class="section section--alt">
+<section id="license" class="section">
     <div class="section-inner">
         <h2 class="section-title">License</h2>
         <div class="license-content">
@@ -500,6 +515,7 @@
             <ul>
                 <li><a href="#highlights">Highlights</a></li>
                 <li><a href="#features">Features</a></li>
+                <li><a href="#columns">Columns</a></li>
                 <li><a href="#download">Download</a></li>
                 <li><a href="guide/index.html">User Guide</a></li>
             </ul>
