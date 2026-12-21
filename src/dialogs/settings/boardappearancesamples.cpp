@@ -79,10 +79,12 @@ QListWidget* createGallery(QWidget* parent, const QString& objectName)
     list->setWordWrap(true);
     list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     list->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    // 選んだ見本は枠を 1px 太くし、その分だけ余白を狭める。項目の大きさは選ぶ前の枠と余白で決まるので、
+    // 枠と余白の合計を変えると、選んだ見本だけ名前を書く幅が狭まり、項目の幅いっぱいの名前が省略される
     list->setStyleSheet(QStringLiteral(
         "QListWidget { border: 0; background: palette(base); }"
-        "QListWidget::item { border: 1px solid palette(midlight); border-radius: 6px; padding: 5px; }"
-        "QListWidget::item:selected { border: 2px solid palette(highlight); background: palette(alternate-base); color: palette(text); }"
+        "QListWidget::item { border: 1px solid palette(midlight); border-radius: 6px; padding: 6px; }"
+        "QListWidget::item:selected { border: 2px solid palette(highlight); padding: 5px; background: palette(alternate-base); color: palette(text); }"
         "QListWidget::item:hover { border-color: palette(highlight); }"));
     return list;
 }

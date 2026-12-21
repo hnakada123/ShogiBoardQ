@@ -400,6 +400,41 @@ private slots:
         QCOMPARE(sample(boards), standard);
     }
 
+    void selectedSampleKeepsLabelWidth()
+    {
+        // 見本の項目の大きさは選んでいないときの枠と余白で決まる。選んだ見本・マウスを載せた見本でも名前を書く幅が
+        // 同じでないと、項目の幅いっぱいの名前（「淡虎斑（繁体字・2文字）」「Light Tiger Grain (2-Char)」）が
+        // 選んだときだけ省略される
+        BoardAppearanceDialog dialog;
+        const auto lists = dialog.findChildren<QListWidget*>();
+        QVERIFY(!lists.isEmpty());
+        for (QListWidget* list : lists) {
+            list->ensurePolished();
+            QVERIFY(list->count() > 0);
+            QStyleOptionViewItem normal;
+            normal.initFrom(list);
+            normal.widget = list;
+            normal.rect = QRect(0, 0, 180, 150);
+            normal.features = QStyleOptionViewItem::HasDisplay | QStyleOptionViewItem::HasDecoration
+                              | QStyleOptionViewItem::WrapText;
+            normal.text = list->item(0)->text();
+            normal.icon = list->item(0)->icon();
+            normal.decorationSize = list->iconSize();
+            normal.decorationPosition = QStyleOptionViewItem::Top;
+            normal.displayAlignment = Qt::AlignHCenter | Qt::AlignTop;
+            const QRect text = list->style()->subElementRect(QStyle::SE_ItemViewItemText, &normal, list);
+            QVERIFY(text.isValid());
+            const QStyle::State selected = QStyle::State_Selected;
+            const QStyle::State hovered = QStyle::State_MouseOver;
+            for (const QStyle::State state : {selected, hovered, selected | hovered}) {
+                QStyleOptionViewItem shown(normal);
+                shown.state |= state;
+                QVERIFY2(list->style()->subElementRect(QStyle::SE_ItemViewItemText, &shown, list).width() == text.width(),
+                         qPrintable(list->objectName()));
+            }
+        }
+    }
+
     void surfaceTextureIsStableAndOptional()
     {
         auto render = [](bool grain) {
