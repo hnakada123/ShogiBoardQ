@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>定跡学習（有名定跡コース・定跡暗記・カスタムパック） - ShogiBoardQ</title>
+    <meta name="description" content="ShogiBoardQの定跡学習機能の使い方。基本の囲い・居飛車・振り飛車の同梱17コースを解説モードとドリルモードで学び、手持ち定跡ファイルからの暗記練習、内蔵Shidareによる定跡外手の簡易解説、戦型自動判定、カスタムコースパック作成とCLI検証まで解説します。">
+    <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/guide/joseki-study.html">
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/guide/joseki-study.html">
+    <meta property="og:title" content="定跡学習（有名定跡コース・定跡暗記・カスタムパック） - ShogiBoardQ">
+    <meta property="og:description" content="同梱17コースの解説・ドリル、手持ち定跡ファイルの暗記練習、内蔵Shidare簡易解析、戦型自動判定とカスタムコース仕様（v1）のガイド。">
+    <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/joseki-study/course-dialog.png">
+    <meta property="og:locale" content="ja_JP">
+    <meta property="og:site_name" content="ShogiBoardQ">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="定跡学習（有名定跡コース・定跡暗記・カスタムパック） - ShogiBoardQ">
+    <meta name="twitter:description" content="同梱17コースの解説・ドリル、手持ち定跡ファイルの暗記練習、内蔵Shidare簡易解析、戦型自動判定とカスタムコース仕様（v1）のガイド。">
+    <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/joseki-study/course-dialog.png">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/joseki-study.html">
+    <link rel="alternate" hreflang="en" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/joseki-study.html">
+    <link rel="alternate" hreflang="zh-Hans" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/joseki-study.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/joseki-study.html">
+    <link rel="alternate" hreflang="x-default" href="https://hnakada123.github.io/ShogiBoardQ/guide/joseki-study.html">
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a href="../index.html" class="nav-logo">ShogiBoardQ</a>
+        <details class="lang-menu">
+            <summary aria-label="表示言語"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span>日本語</span></summary>
+            <ul>
+                <li><a href="joseki-study.html" lang="ja" hreflang="ja" aria-current="page">日本語</a></li>
+                <li><a href="../en/guide/joseki-study.html" lang="en" hreflang="en">English</a></li>
+                <li><a href="../zh-cn/guide/joseki-study.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></li>
+                <li><a href="../zh-tw/guide/joseki-study.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a></li>
+            </ul>
+        </details>
+        <button class="nav-toggle" aria-label="メニュー" aria-controls="guide-nav" aria-expanded="false" onclick="const menu = document.getElementById('guide-nav'); this.setAttribute('aria-expanded', menu.classList.toggle('open'));">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
+            <li><a href="../index.html">ホーム</a></li>
+            <li><a href="index.html">利用ガイド</a></li>
+            <li><a href="#courses">コース一覧</a></li>
+            <li><a href="#study">解説・ドリル</a></li>
+            <li><a href="#book-drill">定跡暗記・自動判定</a></li>
+            <li><a href="#custom-pack">カスタムパック</a></li>
+            <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main>
+<!-- Hero -->
+<section class="hero hero--sub">
+    <div class="hero-content">
+        <h1>定跡学習</h1>
+        <p class="hero-subtitle">有名な囲い・戦法を盤上で学び、ドリル・手持ち定跡暗記・内蔵 Shidare で実戦力を磨く</p>
+        <div class="hero-badges">
+            <span class="badge">同梱 17 コース（34 レッスン）</span>
+            <span class="badge">解説＆ドリルモード</span>
+            <span class="badge">手持ち定跡から暗記練習</span>
+            <span class="badge">Shidare 簡易解説</span>
+            <span class="badge">戦型自動判定</span>
+            <span class="badge">カスタムパック仕様 v1</span>
+        </div>
+    </div>
+</section>
+
+<!-- Section 1: Courses -->
+<section id="courses" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">コース一覧と進捗管理</h2>
+        <p class="section-desc">基本の囲い・居飛車・振り飛車の定番 17 コースを同梱し、難易度や習得状況で絞り込みながら計画的に学習できます</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">定跡学習ダイアログを開く</span>
+                </div>
+                <p class="guide-step-text">メニューバーの「対局」→「定跡学習…」、メニューウィンドウの「定跡」グループ、または<a href="joseki.html">定跡ウィンドウ</a>のツールバーボタンから「定跡学習」を開きます（対局中や解析中などの待機外では自動で無効化されます）。</p>
+                <p class="guide-step-text">上部のフィルタで「カテゴリ（基本の囲い／居飛車／振り飛車／その他／カスタム）」「難易度（入門〜中級）」「習得状況（未挑戦／学習中／完了）」を絞り込めます。コースとレッスンを選ぶと、右下にそのレッスンの完成形プレビュー盤面が表示されます。</p>
+                <div class="screenshot-item">
+                    <a href="../images/joseki-study/course-dialog.png"><img src="../images/joseki-study/course-dialog.png" alt="定跡学習コース一覧ダイアログ：17コースの一覧とフィルタ、四間飛車のレッスン一覧と完成形プレビュー盤面" width="1040" height="700" loading="lazy"></a>
+                    <p class="screenshot-caption">コース一覧画面：17コースをカテゴリ・難易度・習得状況で絞り込み、レッスンの目標と完成形を確認</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">同梱 17 コース（全 34 レッスン）</span>
+                </div>
+                <p class="guide-step-text">同梱コースはすべて 4 言語（日本語・英語・簡体字・繁体字）の解説付きで、全手順の合法性と内蔵エンジン <a href="shidare.html">Shidare</a> による評価値チェックを通過しています。</p>
+                <table class="info-table">
+                    <thead>
+                        <tr><th scope="col">カテゴリ</th><th scope="col">コース名</th><th scope="col">難易度</th><th scope="col">学べる内容</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>基本の囲い</strong></td><td>美濃囲い／舟囲い</td><td>★ 入門</td><td>片美濃→本美濃→高美濃、対振り飛車の基本舟囲いと左銀活用</td></tr>
+                        <tr><td><strong>基本の囲い</strong></td><td>矢倉囲い／居飛車穴熊／エルモ囲い／雁木囲い</td><td>★★ 初級</td><td>金矢倉の組み順、穴熊の潜り方、▲７九金のエルモ囲い、▲６七銀の雁木囲い</td></tr>
+                        <tr><td><strong>居飛車</strong></td><td>原始棒銀／嬉野流</td><td>★ 入門</td><td>２筋突破の基本と切り替え、初手▲６八銀〜▲７九角からの２筋攻め</td></tr>
+                        <tr><td><strong>居飛車</strong></td><td>相矢倉／相掛かり／右四間飛車</td><td>★★ 初級</td><td>矢倉の攻め筋、飛車先交換と引き飛車、４筋集中の右四間飛車</td></tr>
+                        <tr><td><strong>居飛車</strong></td><td>角換わり（腰掛け銀）／横歩取り（基本形）</td><td>★★★ 中級</td><td>角交換と腰掛け銀の基本構え、飛車先交換から▲３四飛〜中住まい</td></tr>
+                        <tr><td><strong>振り飛車</strong></td><td>四間飛車</td><td>★ 入門</td><td>ノーマル四間飛車の基本形、対棒銀のカウンター手順</td></tr>
+                        <tr><td><strong>振り飛車</strong></td><td>ゴキゲン中飛車／三間飛車・早石田／向かい飛車</td><td>★★ 初級</td><td>角道を開けた５筋の位取り、▲７五歩〜▲７六飛の早石田、飛車先逆襲の向かい飛車</td></tr>
+                    </tbody>
+                </table>
+                <p class="guide-step-text">各レッスンの閲覧回数・ドリル達成回数・初回正答率・簡易復習スケジュール（SRS）はユーザーデータフォルダ内の SQLite データベースに自動保存されます。コース単位または全体のリセットも可能です。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 2: Guided & Drill Mode -->
+<section id="study" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">解説モード・ドリルモード・Shidare 連携</h2>
+        <p class="section-desc">「盤上で手順と狙いを理解する → 実際に指して覚える → 実戦対局や検討へ移す」までを 1 つの画面で行えます</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">解説モード：盤上矢印と変化・ワナで理解する</span>
+                </div>
+                <p class="guide-step-text">「学習を開始…」を押すと、最初に<strong>解説モード</strong>で開きます。「最初」「前へ」「次へ」「最後」ボタンや手順バーのクリックで 1 手ずつ進退しながら、各手の狙い解説と盤上の矢印・マス強調を確認できます。</p>
+                <p class="guide-step-text">分岐や「よくあるワナ」が登録されている局面では、右パネルの下に一覧が表示され、別変化や悪手に対する反撃手順を一時的に辿ってから「本筋へ戻る」ことができます。</p>
+                <div class="screenshot-item">
+                    <a href="../images/joseki-study/study-guided.png"><img src="../images/joseki-study/study-guided.png" alt="定跡学習の解説モード：原始棒銀の基本突破で▲１五銀から２四の急所へ2本の矢印が表示されている画面" width="1112" height="743" loading="lazy"></a>
+                    <p class="screenshot-caption">解説モード：手順バー・解説文・盤上矢印で、各手の狙いを視覚的に理解</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">ドリルモード：実際に指して記憶を定着させる</span>
+                </div>
+                <p class="guide-step-text">右上の「ドリルモード」へ切り替えると、自分の手番を盤上で直接指して練習できます。手順前後による合流や別解も正しく正解として判定されます。相手の応手パターンは「応手: 本筋」「出現比率ランダム」「未習得・復習優先」から選べます。</p>
+                <p class="guide-step-text">迷ったときは「ヒント」ボタンを 1 回押すと動かすべき駒が強調され、2 回押すと移動先の矢印が表示されます。よくある悪手を指した場合は理由と反撃手順が表示され、「反撃手順を盤で見る」で 1 手ずつ確認できます。</p>
+                <div class="screenshot-item">
+                    <a href="../images/joseki-study/study-drill.png"><img src="../images/joseki-study/study-drill.png" alt="定跡学習のドリルモード：美濃囲いでヒント矢印が表示され、Shidare で調べる・自動解析コントロールが表示されている画面" width="1112" height="743" loading="lazy"></a>
+                    <p class="screenshot-caption">ドリルモード：2段階ヒント・一手戻す・内蔵 Shidare 解析・メイン画面連携ボタンを搭載</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">定跡外の手を Shidare で調べる・実戦対局や検討へ移す</span>
+                </div>
+                <p class="guide-step-text">ドリル中にコースへ登録されていない合法手を指したときは、<strong>「Shidare で調べる」</strong>ボタン（または「自動解析」チェックボックス）を使うと、内蔵エンジン Shidare が直前局面との評価値差・推奨手・相手からの反撃読み筋を短時間で提示します。反撃読み筋もそのまま盤上で再生できます。</p>
+                <p class="guide-step-text">左下の<strong>「この局面から対局…」</strong>を押すと、現在の局面をメイン画面へ移して内蔵 Shidare 対人間の対局開始ダイアログを開きます。<strong>「メイン画面で検討」</strong>を押すと、現在局面をメイン画面へ反映して<a href="consideration.html">検討モード</a>のドックを前面に表示します（メイン画面に未保存の棋譜がある場合は確認ダイアログが出ます）。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 3: Book Drill & Opening Detection -->
+<section id="book-drill" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">手持ち定跡ファイルからの暗記練習と戦型自動判定</h2>
+        <p class="section-desc">普段使っている定跡ファイル（<code>.db</code> / <code>.ybb</code> / <code>.sbk</code>）をそのままドリル教材にし、通常閲覧中の戦型も自動判定します</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">開いている定跡ファイルから暗記ドリルを始める</span>
+                </div>
+                <p class="guide-step-text"><a href="joseki.html">定跡ウィンドウ</a>で定跡ファイルを開いていると、コース一覧上部の<strong>「開いている定跡から練習…」</strong>ボタンが有効になります。また、<a href="joseki-tree.html">定跡ツリー</a>の任意のノードを右クリックして<strong>「この局面から定跡暗記練習…」</strong>を選ぶと、その局面を起点にして直接条件設定を開けます。</p>
+                <p class="guide-step-text">条件ダイアログでは「開始局面（平手初期局面／現在の局面）」「自分の手番」「最大手数」「最小出現比率」「最小出現頻度」「評価値下限」「相手の応手の選び方」を指定でき、現在の条件で何手まで出題できるかがリアルタイム表示されます。</p>
+                <div class="screenshot-item">
+                    <a href="../images/joseki-study/book-drill-setup.png"><img src="../images/joseki-study/book-drill-setup.png" alt="定跡ファイルから暗記練習ダイアログ：開始局面・手番・最大手数・出現比率・頻度・評価値下限と候補手プレビュー" width="480" height="420" loading="lazy"></a>
+                    <p class="screenshot-caption">定跡ファイル暗記条件ダイアログ：条件変更に合わせて開始局面の候補手数と最有力ライン長を即時計算</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">ステータスバーの戦型・囲い自動判定</span>
+                </div>
+                <p class="guide-step-text">通常の棋譜閲覧や研究中に、同梱コース・カスタムコースの局面と一致する戦法や囲いへ進むと、メインウィンドウ右下のステータスバーに<strong>「戦型: 四間飛車・美濃囲い」</strong>のように自動表示されます（先後反転して後手側が組んだ戦法・囲いにも対応）。</p>
+                <p class="guide-step-text">表示をクリックすると、該当コースを選択した状態で定跡学習ダイアログを直接開けます（戦法と囲いの両方が一致している場合はメニューから選択できます）。なお、CSA 対局や P2P 対局など助言が禁止されている対局中は自動で非表示になります。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 4: Custom Course Pack Spec & CLI -->
+<section id="custom-pack" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">カスタム定跡コースパックの管理・公開仕様（v1）・CLI 検証</h2>
+        <p class="section-desc">自作の定跡コースをフォルダ単位で取り込み・書き出し・共有でき、配布前に CLI で厳密検証できます</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">アプリ内でのカスタムコース管理</span>
+                </div>
+                <p class="guide-step-text">コース一覧画面上部の<strong>「コース管理」</strong>メニューから、カスタムコースパックを管理できます。</p>
+                <table class="info-table">
+                    <thead>
+                        <tr><th scope="col">メニュー項目</th><th scope="col">機能</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>コースフォルダを取り込む…</strong></td><td>指定したコースフォルダのスキーマ・全手合法性・到達性・翻訳を検証し、ユーザーデータフォルダ配下の <code>courses/</code> へ安全に取り込みます。</td></tr>
+                        <tr><td><strong>選択コースを書き出す…</strong></td><td>選択中のコース（同梱コース・カスタムコースの両方に対応）を指定フォルダへ一式書き出します。同梱コースをひな形にして自作コースを編集する用途にも便利です。</td></tr>
+                        <tr><td><strong>選択カスタムコースを削除…</strong></td><td>選択中のユーザー追加コースのフォルダと学習履歴を削除します（同梱コースは削除できません）。</td></tr>
+                        <tr><td><strong>カスタムコースフォルダを開く</strong></td><td>ユーザー追加コースの保存フォルダをファイルマネージャで開きます。</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">カスタムコースパック公開仕様（v1）</span>
+                </div>
+                <p class="guide-step-text">1 コース＝1 フォルダ構成とし、手順グラフ（<code>course.json</code>）と翻訳テキスト（<code>i18n/&lt;lang&gt;.json</code>）を分離して配置します。カスタムコースは最低 1 言語（例：<code>i18n/ja.json</code> のみ）から有効です。</p>
+                <div class="build-steps">
+<pre><code>my_opening_pack/
+├── course.json          # 必須: メタ情報・lessons[]・positions{}（UTF-8 JSON、上限 1 MiB）
+└── i18n/                # 必須: 翻訳ファイル（各上限 512 KiB、パック総容量上限 4 MiB）
+    ├── ja.json
+    ├── en.json          # 任意（不足キーは自動フォールバック）
+    ├── zh-CN.json
+    └── zh-TW.json</code></pre>
+                </div>
+                <p class="guide-step-text"><code>positions</code> のキーには<strong>手数を除いた正規化 SFEN（盤面・手番・持駒の 3 語）</strong>を使用するため、手順前後による合流を自然に扱えます。安全のため、シンボリックリンクやパストラバーサルを含むフォルダは拒否され、すべての解説文はプレーンテキストとして表示されます。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">CLI コマンドでコースパックを検証する</span>
+                </div>
+                <p class="guide-step-text">自作コースの取り込み前や配布前、CI パイプラインでは、<code>shogiboardq-cli validate-courses</code> を使ってスキーマ・全手の合法性・ゴール到達性・翻訳キー欠落をまとめて検証できます。単一コースフォルダにも、複数コースを含む親ディレクトリにも対応します。</p>
+                <div class="build-steps">
+<pre><code># 単一コースフォルダの検証
+./build/shogiboardq-cli validate-courses --directory /path/to/my_opening_pack
+
+# 親ディレクトリ配下の全コースを 4 言語完備＋フォルダ名一致で厳密検証
+./build/shogiboardq-cli validate-courses --directory data/courses --require-all-languages</code></pre>
+                </div>
+                <p class="guide-step-text">結果は JSON 形式で出力され、<code>valid</code>・<code>course_count</code>・<code>valid_count</code>・<code>invalid_count</code> およびコースごとの <code>issues</code> を機械的に確認できます。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+</main>
+
+<!-- Back Link -->
+<div class="back-link-section">
+    <a href="index.html" class="back-link">← 利用ガイドに戻る</a>
+</div>
+
+<!-- Footer -->
+<footer class="site-footer">
+    <p>&copy; 2025 ShogiBoardQ</p>
+</footer>
+
+<script>
+document.addEventListener('click', function (event) {
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+    });
+});
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        menu.removeAttribute('open');
+        menu.querySelector('summary').focus();
+    });
+});
+</script>
+
+</body>
+</html>

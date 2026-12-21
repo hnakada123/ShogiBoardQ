@@ -63,7 +63,6 @@
         <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
             <li><a href="#highlights">特長</a></li>
             <li><a href="#features">機能</a></li>
-            <li><a href="#columns">コラム</a></li>
             <li><a href="#download">ダウンロード</a></li>
             <li><a href="guide/index.html">利用ガイド</a></li>
             <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
@@ -274,6 +273,10 @@
                     <span class="mini-card__icon"><img src="images/icons/joseki-tree.svg" alt=""></span>
                     <div class="mini-card__text"><h4>定跡ツリー</h4><p>定跡手を起点の局面から木の形に並べ、出現比率・評価値・合流を見ながら、棋譜を動かさずに読み進められます。</p></div>
                 </a></li>
+                <li><a href="guide/joseki-study.html" class="mini-card">
+                    <span class="mini-card__icon"><img src="images/icons/joseki-study.svg" alt=""></span>
+                    <div class="mini-card__text"><h4>定跡学習</h4><p>美濃・エルモ・雁木・棒銀・四間飛車・横歩取りなど同梱17コースを解説とドリルで学び、手持ち定跡の暗記練習・Shidare簡易解析・戦型自動判定・カスタムコースにも対応。</p></div>
+                </a></li>
                 <li><a href="guide/kyokumenshu-viewer.html" class="mini-card">
                     <span class="mini-card__icon"><img src="images/icons/position-viewer.svg" alt=""></span>
                     <div class="mini-card__text"><h4>局面集ビューア</h4><p>SFEN形式の局面集を盤面で閲覧し、選んだ局面をメイン画面に取り込めます。</p></div>
@@ -387,22 +390,8 @@
     </div>
 </section>
 
-<!-- Columns -->
-<section id="columns" class="section">
-    <div class="section-inner">
-        <h2 class="section-title">コラム</h2>
-        <p class="section-desc">詰将棋の読み解きや解析の実例など、ShogiBoardQにまつわる解説記事をまとめています。</p>
-        <ul class="mini-grid">
-            <li><a href="guide/tsume-61ply-q135-83narikyo.html" class="mini-card">
-                <span class="mini-card__icon"><img src="images/icons/piece.svg" alt=""></span>
-                <div class="mini-card__text"><h4>詰将棋61手詰 第135問「▲８三成香」の働き解説</h4><p>「この駒の働き」に無関係に見える32手目 △１二玉・△１三玉 が載る理由と、▲８三成香が配置として必須であることを、局面図と手順再生動画で詳しく解説します。</p></div>
-            </a></li>
-        </ul>
-    </div>
-</section>
-
 <!-- Download -->
-<section id="download" class="section section--alt">
+<section id="download" class="section">
     <div class="section-inner">
         <h2 class="section-title">ダウンロード</h2>
         <p class="section-desc">最新版はGitHubのリリースページから入手できます。無料でご利用いただけます。</p>
@@ -482,7 +471,7 @@
 </section>
 
 <!-- License -->
-<section id="license" class="section">
+<section id="license" class="section section--alt">
     <div class="section-inner">
         <h2 class="section-title">ライセンス</h2>
         <div class="license-content">
@@ -511,7 +500,6 @@
             <ul>
                 <li><a href="#highlights">特長</a></li>
                 <li><a href="#features">機能</a></li>
-                <li><a href="#columns">コラム</a></li>
                 <li><a href="#download">ダウンロード</a></li>
                 <li><a href="guide/index.html">利用ガイド</a></li>
             </ul>

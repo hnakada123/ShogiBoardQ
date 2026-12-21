@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Joseki Study (Courses, Book Drills &amp; Custom Packs) - ShogiBoardQ</title>
+    <meta name="description" content="Learn classic shogi openings and castles interactively in ShogiBoardQ with 17 bundled courses, guided and drill modes, memorization drills from your own joseki books, quick Shidare analysis for off-book moves, automatic opening detection, and the open Custom Course Pack Specification (v1).">
+    <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/joseki-study.html">
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/en/guide/joseki-study.html">
+    <meta property="og:title" content="Joseki Study (Courses, Book Drills &amp; Custom Packs) - ShogiBoardQ">
+    <meta property="og:description" content="17 bundled opening/castle courses, memorization drills from your own joseki book, Shidare quick check, opening detection, and Custom Course Pack Spec v1.">
+    <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/en/joseki-study/course-dialog.png">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:site_name" content="ShogiBoardQ">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Joseki Study (Courses, Book Drills &amp; Custom Packs) - ShogiBoardQ">
+    <meta name="twitter:description" content="17 bundled opening/castle courses, memorization drills from your own joseki book, Shidare quick check, opening detection, and Custom Course Pack Spec v1.">
+    <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/en/joseki-study/course-dialog.png">
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/joseki-study.html">
+    <link rel="alternate" hreflang="en" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/joseki-study.html">
+    <link rel="alternate" hreflang="zh-Hans" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/joseki-study.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/joseki-study.html">
+    <link rel="alternate" hreflang="x-default" href="https://hnakada123.github.io/ShogiBoardQ/guide/joseki-study.html">
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a href="../../index.html" class="nav-logo">ShogiBoardQ</a>
+        <details class="lang-menu">
+            <summary aria-label="Language"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span>English</span></summary>
+            <ul>
+                <li><a href="../../guide/joseki-study.html" lang="ja" hreflang="ja">日本語</a></li>
+                <li><a href="joseki-study.html" lang="en" hreflang="en" aria-current="page">English</a></li>
+                <li><a href="../../zh-cn/guide/joseki-study.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></li>
+                <li><a href="../../zh-tw/guide/joseki-study.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a></li>
+            </ul>
+        </details>
+        <button class="nav-toggle" aria-label="Menu" aria-controls="guide-nav" aria-expanded="false" onclick="const menu = document.getElementById('guide-nav'); this.setAttribute('aria-expanded', menu.classList.toggle('open'));">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
+            <li><a href="../../index.html">Home</a></li>
+            <li><a href="index.html">User Guide</a></li>
+            <li><a href="#courses">Courses</a></li>
+            <li><a href="#study">Guided &amp; Drill</a></li>
+            <li><a href="#book-drill">Book Drill</a></li>
+            <li><a href="#custom-pack">Custom Packs</a></li>
+            <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main>
+<!-- Hero -->
+<section class="hero hero--sub">
+    <div class="hero-content">
+        <h1>Joseki Study</h1>
+        <p class="hero-subtitle">Master classic shogi castles and openings on the board with guided lessons, interactive drills, book practice, and built-in Shidare checks</p>
+        <div class="hero-badges">
+            <span class="badge">17 Bundled Courses (34 Lessons)</span>
+            <span class="badge">Guided &amp; Drill Modes</span>
+            <span class="badge">Practice from Open Book</span>
+            <span class="badge">Shidare Quick Check</span>
+            <span class="badge">Opening Detection</span>
+            <span class="badge">Course Pack Spec v1</span>
+        </div>
+        <p class="screenshot-note">Screenshots were captured on Linux with the English interface.</p>
+    </div>
+</section>
+
+<!-- Section 1 -->
+<section id="courses" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">Course Catalog &amp; Progress Tracking</h2>
+        <p class="section-desc">Explore 17 bundled castle, Static Rook, and Ranging Rook courses with category, difficulty, and mastery filters</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">Open the Joseki Study Dialog</span>
+                </div>
+                <p class="guide-step-text">Open Game → Joseki Study… from the menu bar, choose Joseki Study in the Menu Window, or click the toolbar button in the <a href="joseki.html">Joseki Window</a>. The action is automatically disabled during active games or analysis sessions.</p>
+                <p class="guide-step-text">Filter courses by Category (Basic Castles, Static Rook, Ranging Rook, Other, Custom), Difficulty (Beginner to Intermediate), and Status (Not started, In progress, Completed). Selecting any lesson shows its finished formation on the live preview board.</p>
+                <div class="screenshot-item">
+                    <a href="../../images/en/joseki-study/course-dialog.png"><img src="../../images/en/joseki-study/course-dialog.png" alt="Joseki Study course catalog dialog showing 17 bundled courses, filters, and the Fourth File Rook preview board" width="1040" height="700" loading="lazy"></a>
+                    <p class="screenshot-caption">Course Catalog: filter 17 bundled courses and preview each lesson's target formation</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">17 Bundled Courses (34 Lessons)</span>
+                </div>
+                <p class="guide-step-text">Every bundled course ships with 4-language explanations (Japanese, English, Simplified Chinese, Traditional Chinese) and is verified for move legality and soundness using built-in <a href="shidare.html">Shidare</a>.</p>
+                <table class="info-table">
+                    <thead>
+                        <tr><th scope="col">Category</th><th scope="col">Courses</th><th scope="col">Difficulty</th><th scope="col">Key Topics</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>Basic Castles</strong></td><td>Mino Castle, Boat Castle</td><td>★ Beginner</td><td>Incomplete → Full → High Mino; basic Boat Castle and left silver development</td></tr>
+                        <tr><td><strong>Basic Castles</strong></td><td>Yagura Castle, Static Rook Anaguma, Elmo Castle, Snowroof (Gangi)</td><td>★★ Elementary</td><td>Gold Yagura build order, Anaguma tuck, G-7i Elmo setup, S-6g Snowroof defense</td></tr>
+                        <tr><td><strong>Static Rook</strong></td><td>Primitive Climbing Silver, Ureshino Opening</td><td>★ Beginner</td><td>2nd-file breakthrough and switch; S-6h / B-7i Ureshino setup</td></tr>
+                        <tr><td><strong>Static Rook</strong></td><td>Double Yagura, Double Wing Attack, Right Fourth File Rook</td><td>★★ Elementary</td><td>Yagura attacking ideas, rook pawn trade, concentrated 4th-file strike</td></tr>
+                        <tr><td><strong>Static Rook</strong></td><td>Bishop Exchange (Reclining Silver), Side Pawn Picker</td><td>★★★ Intermediate</td><td>Bishop trade &amp; Reclining Silver; capturing the side pawn and Central King</td></tr>
+                        <tr><td><strong>Ranging Rook</strong></td><td>Fourth File Rook</td><td>★ Beginner</td><td>Normal Fourth File Rook setup and counterplay against Climbing Silver</td></tr>
+                        <tr><td><strong>Ranging Rook</strong></td><td>Cheerful Central Rook, Quick Ishida, Opposing Rook</td><td>★★ Elementary</td><td>Open-diagonal Central Rook, P-7e/R-7f Quick Ishida, Opposing Rook counterattack</td></tr>
+                    </tbody>
+                </table>
+                <p class="guide-step-text">Views, drill clears, best first-try accuracy, and simple spaced-repetition (SRS) review dates are saved automatically in a local SQLite database. You can reset progress for a single course or all courses at any time.</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 2 -->
+<section id="study" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">Guided Mode, Drill Mode &amp; Shidare Integration</h2>
+        <p class="section-desc">Understand each move with board arrows, practice playing the line yourself, and jump directly into a game or analysis</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">Guided Mode: Study Moves, Branches &amp; Common Traps</span>
+                </div>
+                <p class="guide-step-text">Clicking Start studying… opens the lesson in <strong>Guided Mode</strong>. Step forward or backward using the navigation buttons or move strip to inspect move notes, board arrows, and highlighted squares.</p>
+                <p class="guide-step-text">When a position has side variations or common mistakes, they appear below the controls so you can explore the detour and refutation line before clicking Return to main line.</p>
+                <div class="screenshot-item">
+                    <a href="../../images/en/joseki-study/study-guided.png"><img src="../../images/en/joseki-study/study-guided.png" alt="Joseki Study Guided Mode showing Primitive Climbing Silver with two target arrows pointing to 2d" width="1112" height="742" loading="lazy"></a>
+                    <p class="screenshot-caption">Guided Mode: follow the move strip, explanations, and visual board arrows step by step</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">Drill Mode: Practice Playing on the Board</span>
+                </div>
+                <p class="guide-step-text">Switch to <strong>Drill Mode</strong> to play your side directly on the board. Transpositions and alternate accepted moves are recognized automatically. Choose how the opponent replies: Main line, Weighted random, or Review priority.</p>
+                <p class="guide-step-text">Click Hint once to highlight the piece to move, and a second time to display an arrow to the destination square. Playing a documented mistake explains why it is bad and lets you step through the opponent's refutation right on the board.</p>
+                <div class="screenshot-item">
+                    <a href="../../images/en/joseki-study/study-drill.png"><img src="../../images/en/joseki-study/study-drill.png" alt="Joseki Study Drill Mode showing Mino Castle with a hint arrow, Check with Shidare button, and main window handoff buttons" width="1112" height="742" loading="lazy"></a>
+                    <p class="screenshot-caption">Drill Mode: two-stage hints, undo, Shidare off-book checks, and main window handoff buttons</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">Check Off-Book Moves with Shidare &amp; Handoff to Main Window</span>
+                </div>
+                <p class="guide-step-text">If you play a legal move that is not in the course, click <strong>Check with Shidare</strong> (or enable <strong>Auto-analyze</strong>) to run a quick built-in Shidare check showing the evaluation drop, recommended move, and a playable refutation PV.</p>
+                <p class="guide-step-text">Use <strong>Play from Here…</strong> to transfer the current position to the main board and open the New Game dialog preset against built-in Shidare, or <strong>Analyze in Main Window</strong> to open the <a href="consideration.html">Consideration</a> dock on that position (with unsaved-record protection).</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 3 -->
+<section id="book-drill" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">Memorization Drills from Your Own Joseki Book &amp; Opening Detection</h2>
+        <p class="section-desc">Drill any loaded joseki book (<code>.db</code> / <code>.ybb</code> / <code>.sbk</code>) and see detected openings while browsing records</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">Practice Directly from an Open Joseki Book</span>
+                </div>
+                <p class="guide-step-text">Whenever a joseki book is open in the <a href="joseki.html">Joseki Window</a>, <strong>Practice from Open Book…</strong> becomes enabled in the Course Catalog. You can also right-click any node in the <a href="joseki-tree.html">Joseki Tree</a> and select <strong>Memorization Drill from Here…</strong> to start directly from that position.</p>
+                <p class="guide-step-text">Configure the start position (initial or current), your side, maximum plies, minimum ratio (%), minimum frequency, optional minimum score, and opponent reply mode while watching the live candidate preview update.</p>
+                <div class="screenshot-item">
+                    <a href="../../images/en/joseki-study/book-drill-setup.png"><img src="../../images/en/joseki-study/book-drill-setup.png" alt="Memorization Drill from Joseki Book setup dialog with filters and live candidate preview" width="480" height="420" loading="lazy"></a>
+                    <p class="screenshot-caption">Book Drill Setup: filter book moves by ratio, frequency, and evaluation score with instant preview</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">Automatic Opening &amp; Castle Indicator in the Status Bar</span>
+                </div>
+                <p class="guide-step-text">While browsing or studying game records in the main window, ShogiBoardQ automatically matches positions against all bundled and custom courses (including mirrored White-side setups) and displays the detected opening and castle in the bottom-right status bar.</p>
+                <p class="guide-step-text">Click the indicator to jump straight to the matching course in Joseki Study (or pick between the detected opening and castle from a menu). During CSA or P2P online matches where move advice is restricted, the indicator is automatically hidden.</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 4 -->
+<section id="custom-pack" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">Custom Course Packs (Spec v1) &amp; CLI Validator</h2>
+        <p class="section-desc">Import, export, share, and validate your own folder-based opening courses</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">Manage Custom Courses in the App</span>
+                </div>
+                <p class="guide-step-text">Open the <strong>Manage Courses</strong> menu at the top right of the Course Catalog dialog:</p>
+                <table class="info-table">
+                    <thead>
+                        <tr><th scope="col">Action</th><th scope="col">Description</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>Import Course Folder…</strong></td><td>Validates schema, move legality, goal reachability, and translations, then safely copies the pack into your user <code>courses/</code> folder.</td></tr>
+                        <tr><td><strong>Export Selected Course…</strong></td><td>Exports the selected bundled or custom course to a folder of your choice—ideal for sharing or using a bundled course as a template.</td></tr>
+                        <tr><td><strong>Delete Selected Custom Course…</strong></td><td>Deletes a user-imported custom course folder and its study progress (bundled courses are protected).</td></tr>
+                        <tr><td><strong>Open Custom Courses Folder</strong></td><td>Opens your user custom courses folder in the system file manager.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">Custom Course Pack Specification (v1)</span>
+                </div>
+                <p class="guide-step-text">Each course lives in its own folder containing a language-independent <code>course.json</code> and an <code>i18n/</code> directory with at least one UTF-8 JSON language file:</p>
+                <div class="build-steps">
+<pre><code>my_opening_pack/
+├── course.json          # Required: metadata, lessons[], positions{} (max 1 MiB)
+└── i18n/                # Required: translation files (max 512 KiB each, 4 MiB total)
+    ├── en.json
+    ├── ja.json          # Optional for custom packs (automatic fallback)
+    ├── zh-CN.json
+    └── zh-TW.json</code></pre>
+                </div>
+                <p class="guide-step-text">Keys in <code>positions</code> use normalized SFEN strings without move numbers (board, side to move, hands), allowing transpositions to merge automatically. Symbolic links and path traversal are rejected, and all text is rendered strictly as plain text.</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">Validate Course Packs via CLI</span>
+                </div>
+                <p class="guide-step-text">Before importing or sharing a pack, run <code>shogiboardq-cli validate-courses</code> on either a single course directory or a parent directory containing multiple courses:</p>
+                <div class="build-steps">
+<pre><code># Validate a single custom course pack
+./build/shogiboardq-cli validate-courses --directory /path/to/my_opening_pack
+
+# Strictly validate all courses in a directory (requiring all 4 languages and matching IDs)
+./build/shogiboardq-cli validate-courses --directory data/courses --require-all-languages</code></pre>
+                </div>
+                <p class="guide-step-text">The command outputs a JSON report containing <code>valid</code>, <code>course_count</code>, <code>valid_count</code>, <code>invalid_count</code>, and detailed per-course <code>issues</code>.</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+</main>
+
+<!-- Back Link -->
+<div class="back-link-section">
+    <a href="index.html" class="back-link">&larr; Back to User Guide</a>
+</div>
+
+<!-- Footer -->
+<footer class="site-footer">
+    <p>&copy; 2025 ShogiBoardQ</p>
+</footer>
+
+<script>
+document.addEventListener('click', function (event) {
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+    });
+});
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        menu.removeAttribute('open');
+        menu.querySelector('summary').focus();
+    });
+});
+</script>
+
+</body>
+</html>

@@ -63,7 +63,7 @@ private slots:
 
         const QDir dir(coursesRoot);
         const QFileInfoList entries = dir.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
-        QVERIFY2(entries.size() >= 12, "Expected all 12 official bundled courses");
+        QVERIFY2(entries.size() >= 17, "Expected all 17 official bundled courses");
 
         for (const QFileInfo& entry : entries) {
             JosekiCourseParser::ParseOptions opts;
@@ -99,12 +99,14 @@ private slots:
         QVERIFY(catalog.hasBundledDirectory());
         QVERIFY2(catalog.warnings().isEmpty(), qPrintable(catalog.warnings().join(QLatin1Char('\n'))));
         for (const char* id : {"castle_mino", "castle_funa", "castle_yagura", "castle_anaguma",
+                               "castle_elmo", "castle_gangi",
                                "ibisha_bogin", "ibisha_yagura", "ibisha_kakugawari", "ibisha_aigakari",
+                               "ibisha_migishiken", "ibisha_yokofudori", "ibisha_ureshino",
                                "furibisha_shiken", "furibisha_nakabisha", "furibisha_hayaishida", "furibisha_mukaibisha"}) {
             QVERIFY2(catalog.findByStorageId(QString::fromLatin1(id)) != nullptr, id);
         }
 
-        QVERIFY(catalog.courses().size() >= 12);
+        QVERIFY(catalog.courses().size() >= 17);
         QCOMPARE(catalog.courses().at(0).category, JosekiCourseCategory::Castle);
     }
 
@@ -133,10 +135,10 @@ private slots:
         QVERIFY2(!id2.isEmpty(), qPrintable(err));
         QCOMPARE(id2, QStringLiteral("custom:castle_mino-2"));
 
-        // 2. カタログから同梱 12 + カスタム 2 = 14 コースが認識されること
+        // 2. カタログから同梱 17 + カスタム 2 = 19 コースが認識されること
         JosekiCourseCatalog catalog;
         catalog.reload();
-        QCOMPARE(catalog.courses().size(), 14);
+        QCOMPARE(catalog.courses().size(), 19);
         const JosekiCourse* customCourse = catalog.findByStorageId(id1);
         QVERIFY(customCourse != nullptr);
         QCOMPARE(customCourse->sourceKind, JosekiCourseSourceKind::Custom);
@@ -158,7 +160,7 @@ private slots:
         QVERIFY2(JosekiCoursePackStorage::removeCustomCourse(id1, &err), qPrintable(err));
         QVERIFY2(JosekiCoursePackStorage::removeCustomCourse(id2, &err), qPrintable(err));
         catalog.reload();
-        QCOMPARE(catalog.courses().size(), 12);
+        QCOMPARE(catalog.courses().size(), 17);
 
         // 6. 不正なディレクトリは取り込み拒否されること
         QTemporaryDir badDir;
@@ -189,8 +191,8 @@ private slots:
         const QJsonObject allJson = QJsonDocument::fromJson(allOut).object();
         QCOMPARE(allJson.value(QStringLiteral("ok")).toBool(), true);
         QCOMPARE(allJson.value(QStringLiteral("valid")).toBool(), true);
-        QCOMPARE(allJson.value(QStringLiteral("course_count")).toInt(), 12);
-        QCOMPARE(allJson.value(QStringLiteral("valid_count")).toInt(), 12);
+        QCOMPARE(allJson.value(QStringLiteral("course_count")).toInt(), 17);
+        QCOMPARE(allJson.value(QStringLiteral("valid_count")).toInt(), 17);
         QCOMPARE(allJson.value(QStringLiteral("invalid_count")).toInt(), 0);
 
         // 2. 単一コースディレクトリを検証
@@ -241,8 +243,8 @@ private slots:
 
         JosekiOpeningDetector detector;
         detector.buildFromCatalog(catalog);
-        QCOMPARE(detector.indexedCourseCount(), 12);
-        QVERIFY(detector.indexedPositionCount() > 50);
+        QCOMPARE(detector.indexedCourseCount(), 17);
+        QVERIFY(detector.indexedPositionCount() > 80);
 
         // 1. 平手初期局面および浅い 2 手目では誤検出しないこと
         const QStringList shallow = replaySfens(SfenUtils::hirateSfen(), {QStringLiteral("7g7f"), QStringLiteral("3c3d")});

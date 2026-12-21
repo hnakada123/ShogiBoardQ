@@ -5,6 +5,8 @@
 
 #include "appactivitystate.h"
 #include "applicationfonts.h"
+#include "applicationtranslations.h"
+#include "appsettings.h"
 #include "boardsquaresize.h"
 #include "boardviewerwidget.h"
 #include "enginemovevalidator.h"
@@ -362,7 +364,7 @@ private slots:
         auto* preview = dialog.findChild<ScaledBoardPreviewWidget*>(QStringLiteral("josekiCoursePreview"));
         auto* bookDrillBtn = dialog.findChild<QPushButton*>(QStringLiteral("josekiCourseBookDrillBtn"));
         QVERIFY(list && preview && bookDrillBtn);
-        QCOMPARE(list->count(), 12);
+        QCOMPARE(list->count(), 17);
         QVERIFY(!bookDrillBtn->isEnabled());
 
         // 定跡を開くと「開いている定跡から練習…」が自動で有効化されること
@@ -500,7 +502,7 @@ private slots:
         auto* exportAct = dialog.findChild<QAction*>(QStringLiteral("josekiCourseExportAction"));
         auto* deleteAct = dialog.findChild<QAction*>(QStringLiteral("josekiCourseDeleteAction"));
         QVERIFY(list && catCombo && manageBtn && exportAct && deleteAct);
-        QCOMPARE(list->count(), 13);
+        QCOMPARE(list->count(), 18);
 
         // 同梱コース選択中は「削除」が無効、「書き出し」が有効
         QVERIFY(dialog.selectCourseByStorageId(QStringLiteral("castle_mino")));
@@ -517,7 +519,7 @@ private slots:
 
         // フィルタ中に対象外の同梱コースを selectCourseByStorageId すると絞り込みを解除して選択すること
         QVERIFY(dialog.selectCourseByStorageId(QStringLiteral("furibisha_shiken")));
-        QCOMPARE(list->count(), 13);
+        QCOMPARE(list->count(), 18);
         QCOMPARE(list->currentItem()->data(Qt::UserRole).toString(), QStringLiteral("furibisha_shiken"));
         dialog.reject();
 
@@ -588,6 +590,135 @@ private slots:
             QVERIFY(!indicator->isVisible());
         }
         QVERIFY(indicator->isVisible());
+    }
+
+    /// 環境変数 SHOGIBOARDQ_GUIDE_SHOTS_OUT 指定時のみ、公開ガイド用 4 言語スクリーンショットを撮影する
+    void captureGuideScreenshotsIfRequested()
+    {
+        const QString outDir = qEnvironmentVariable("SHOGIBOARDQ_GUIDE_SHOTS_OUT");
+        if (outDir.isEmpty()) return;
+
+        const QString lang = qEnvironmentVariable("SHOGIBOARDQ_GUIDE_SHOTS_LANG", QStringLiteral("ja_JP"));
+        const QString localeCode = (lang == QLatin1String("ja_JP")) ? QStringLiteral("ja")
+            : (lang == QLatin1String("zh_CN")) ? QStringLiteral("zh-CN")
+            : (lang == QLatin1String("zh_TW")) ? QStringLiteral("zh-TW")
+            : QStringLiteral("en");
+
+        AppSettings::language.set(lang);
+        QLocale::setDefault(QLocale(lang));
+        ApplicationTranslations translations(QStringLiteral(TRANSLATION_DIR));
+        ApplicationFonts::initialize(AppSettings::uiFontFamily(), translations.language());
+        JosekiSettings::josekiStudyCourseFontSize.set(10);
+        JosekiSettings::josekiStudyFontSize.set(10);
+        JosekiSettings::josekiStudyBoardSquareSize.set(52);
+        JosekiSettings::josekiStudyBookDrillDialogFontSize.set(10);
+
+        const QString coursesRoot = QDir(QStringLiteral(SOURCE_DIR)).filePath(QStringLiteral("data/courses"));
+        JosekiCourseCatalog::setBundledCoursesDirectoryOverride(coursesRoot);
+        JosekiCourseCatalog::setCustomCoursesDirectoryOverride({});
+        const auto resetOverrides = qScopeGuard([] {
+            JosekiCourseCatalog::setBundledCoursesDirectoryOverride({});
+            JosekiCourseCatalog::setCustomCoursesDirectoryOverride({});
+        });
+
+        QVERIFY(QDir().mkpath(outDir));
+        const auto grabTo = [&](QWidget* w, const QString& fileName) {
+            QApplication::processEvents();
+            QTest::qWait(80);
+            QVERIFY(w->grab().save(QDir(outDir).filePath(fileName)));
+        };
+
+        // 1. コース一覧ダイアログ（17 コース＋開いている定跡あり）
+        JosekiBookSession bookSession;
+        QVERIFY(bookSession.addMove(SfenUtils::hirateSfen(),
+                                    {QStringLiteral("7g7f"), QStringLiteral("3c3d"), 20, 20, 120, QString()}));
+        QVERIFY(bookSession.addMove(SfenUtils::hirateSfen(),
+                                    {QStringLiteral("2g2f"), QStringLiteral("8c8d"), 15, 20, 80, QString()}));
+        {
+            JosekiCourseDialog courseDlg;
+            courseDlg.setBookDrillContext(&bookSession);
+            courseDlg.resize(1040, 700);
+            courseDlg.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&courseDlg));
+            QVERIFY(courseDlg.selectCourseByStorageId(QStringLiteral("furibisha_shiken")));
+            grabTo(&courseDlg, QStringLiteral("course-dialog.png"));
+            courseDlg.reject();
+        }
+
+        JosekiStudyDialog::MainWindowHandoff handoff;
+        handoff.playFromPosition = [](const QString&, Turn) { return false; };
+        handoff.considerPosition = [](const QString&) { return false; };
+
+        JosekiCourseCatalog catalog;
+        catalog.reload();
+
+        // 2. 学習画面（解説モード：原始棒銀 7 手目・2 本矢印付き）
+        {
+            const JosekiCourse* bogin = catalog.findByStorageId(QStringLiteral("ibisha_bogin"));
+            QVERIFY(bogin != nullptr);
+            JosekiStudyProgressRepository repo;
+            repo.open();
+            JosekiStudyDialog studyDlg;
+            studyDlg.setMainWindowHandoff(handoff);
+            studyDlg.setDeviationEngineOverrideForTesting(QStringLiteral(SHIDARE_EXECUTABLE), 300);
+            studyDlg.setCourse(*bogin, QStringLiteral("bogin_basic"), &repo, localeCode);
+            studyDlg.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&studyDlg));
+            auto* nextBtn = studyDlg.findChild<QPushButton*>(QStringLiteral("josekiStudyNextBtn"));
+            QVERIFY(nextBtn != nullptr);
+            for (int i = 0; i < 7; ++i) nextBtn->click();
+            grabTo(&studyDlg, QStringLiteral("study-guided.png"));
+            studyDlg.reject();
+        }
+
+        // 3. 学習画面（ドリルモード：美濃囲い・ヒント矢印＋Shidare 解析コントロール表示）
+        {
+            const JosekiCourse* mino = catalog.findByStorageId(QStringLiteral("castle_mino"));
+            QVERIFY(mino != nullptr);
+            JosekiStudyProgressRepository repo;
+            repo.open();
+            JosekiStudyDialog studyDlg;
+            studyDlg.setMainWindowHandoff(handoff);
+            studyDlg.setDeviationEngineOverrideForTesting(QStringLiteral(SHIDARE_EXECUTABLE), 300);
+            studyDlg.setCourse(*mino, QStringLiteral("kata_to_hon_mino"), &repo, localeCode);
+            studyDlg.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&studyDlg));
+            auto* drillBtn = studyDlg.findChild<QPushButton*>(QStringLiteral("josekiStudyDrillBtn"));
+            auto* hintBtn = studyDlg.findChild<QPushButton*>(QStringLiteral("josekiStudyHintBtn"));
+            QVERIFY(drillBtn && hintBtn);
+            drillBtn->click();
+            QTest::qWait(40);
+            hintBtn->click();
+            hintBtn->click();
+            grabTo(&studyDlg, QStringLiteral("study-drill.png"));
+            studyDlg.reject();
+        }
+
+        // 4. 定跡ファイル暗記条件ダイアログ
+        {
+            JosekiBook sampleBook;
+            Position p = Position::hirate();
+            const QString s0 = p.toSfen(p.sideToMove(), 1);
+            sampleBook.putMove(s0, {QStringLiteral("7g7f"), QStringLiteral("3c3d"), 20, 20, 120, QString()});
+            sampleBook.putMove(s0, {QStringLiteral("2g2f"), QStringLiteral("8c8d"), 15, 20, 80, QString()});
+            sampleBook.putMove(s0, {QStringLiteral("5g5f"), QStringLiteral("3c3d"), 5, 20, 40, QString()});
+            const QStringList seq = {QStringLiteral("7g7f"), QStringLiteral("3c3d"), QStringLiteral("2g2f"),
+                                     QStringLiteral("4c4d")};
+            for (int i = 0; i < seq.size(); ++i) {
+                const auto mv = UsiMove::parse(seq.at(i));
+                QVERIFY(mv.has_value());
+                const QString curSfen = p.toSfen(p.sideToMove(), i + 1);
+                if (i > 0) {
+                    sampleBook.putMove(curSfen, {seq.at(i), QStringLiteral("none"), 18, 20, 90, QString()});
+                }
+                QVERIFY(EngineMoveValidator::applyIfLegal(p, *mv));
+            }
+            JosekiBookDrillSetupDialog setupDlg(sampleBook, QStringLiteral("shidare_book.db"), s0);
+            setupDlg.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&setupDlg));
+            grabTo(&setupDlg, QStringLiteral("book-drill-setup.png"));
+            setupDlg.reject();
+        }
     }
 };
 

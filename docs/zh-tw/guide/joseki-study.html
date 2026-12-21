@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>定式學習（經典定式課程・定式檔練習・自訂課程包） - ShogiBoardQ</title>
+    <meta name="description" content="ShogiBoardQ 定式學習功能使用指南：介紹 17 門內建圍玉與戰法課程、解說與練習模式、自有定式檔記憶練習、內建 Shidare 簡評、狀態列戰型自動辨識，以及自訂課程包公開規範（v1）與 CLI 驗證。">
+    <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/joseki-study.html">
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/joseki-study.html">
+    <meta property="og:title" content="定式學習（經典定式課程・定式檔練習・自訂課程包） - ShogiBoardQ">
+    <meta property="og:description" content="內建 17 門定式與圍玉課程、定式檔記憶練習、Shidare 簡評、戰型自動辨識與自訂課程包規範（v1）指南。">
+    <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/zh-tw/joseki-study/course-dialog.png">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:site_name" content="ShogiBoardQ">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="定式學習（經典定式課程・定式檔練習・自訂課程包） - ShogiBoardQ">
+    <meta name="twitter:description" content="內建 17 門定式與圍玉課程、定式檔記憶練習、Shidare 簡評、戰型自動辨識與自訂課程包規範（v1）指南。">
+    <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/zh-tw/joseki-study/course-dialog.png">
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/joseki-study.html">
+    <link rel="alternate" hreflang="en" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/joseki-study.html">
+    <link rel="alternate" hreflang="zh-Hans" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/joseki-study.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/joseki-study.html">
+    <link rel="alternate" hreflang="x-default" href="https://hnakada123.github.io/ShogiBoardQ/guide/joseki-study.html">
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a href="../../index.html" class="nav-logo">ShogiBoardQ</a>
+        <details class="lang-menu">
+            <summary aria-label="介面語言"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span>繁體中文</span></summary>
+            <ul>
+                <li><a href="../../guide/joseki-study.html" lang="ja" hreflang="ja">日本語</a></li>
+                <li><a href="../../en/guide/joseki-study.html" lang="en" hreflang="en">English</a></li>
+                <li><a href="../../zh-cn/guide/joseki-study.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></li>
+                <li><a href="joseki-study.html" lang="zh-Hant" hreflang="zh-Hant" aria-current="page">繁體中文</a></li>
+            </ul>
+        </details>
+        <button class="nav-toggle" aria-label="選單" aria-controls="guide-nav" aria-expanded="false" onclick="const menu = document.getElementById('guide-nav'); this.setAttribute('aria-expanded', menu.classList.toggle('open'));">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
+            <li><a href="../../index.html">首頁</a></li>
+            <li><a href="index.html">使用指南</a></li>
+            <li><a href="#courses">課程清單</a></li>
+            <li><a href="#study">解說與練習</a></li>
+            <li><a href="#book-drill">定式練習與辨識</a></li>
+            <li><a href="#custom-pack">自訂課程包</a></li>
+            <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main>
+<!-- Hero -->
+<section class="hero hero--sub">
+    <div class="hero-content">
+        <h1>定式學習</h1>
+        <p class="hero-subtitle">在棋盤上系統學習經典圍玉與戰法，結合互動練習、定式檔記憶訓練與內建 Shidare 全面提升實戰力</p>
+        <div class="hero-badges">
+            <span class="badge">內建 17 門課程（34 課）</span>
+            <span class="badge">解說與練習模式</span>
+            <span class="badge">定式檔記憶練習</span>
+            <span class="badge">Shidare 簡評</span>
+            <span class="badge">戰型自動辨識</span>
+            <span class="badge">自訂課程規範 v1</span>
+        </div>
+        <p class="screenshot-note">畫面截圖為 Linux 繁體中文介面。</p>
+    </div>
+</section>
+
+<!-- Section 1 -->
+<section id="courses" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">課程目錄與學習進度</h2>
+        <p class="section-desc">內建 17 門涵蓋基本圍玉、居飛車與振飛車的經典課程，支援依分類、難度與掌握程度篩選學習</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">開啟定式學習對話框</span>
+                </div>
+                <p class="guide-step-text">可從選單列「對局」→「定式學習…」、選單視窗的「定式」群組或<a href="joseki.html">定式視窗</a>工具列按鈕開啟（對局或解析進行中會自動停用）。</p>
+                <p class="guide-step-text">上方篩選列支援依分類（基本圍玉／居飛車／振飛車／其他／自訂）、難度（入門～中級）與學習狀態篩選。選取任意課程與課次後，右下角會即時顯示該課目標完成陣形。</p>
+                <div class="screenshot-item">
+                    <a href="../../images/zh-tw/joseki-study/course-dialog.png"><img src="../../images/zh-tw/joseki-study/course-dialog.png" alt="定式學習課程清單對話框：顯示 17 門課程、篩選列與四間飛車預覽棋盤" width="1040" height="700" loading="lazy"></a>
+                    <p class="screenshot-caption">課程目錄：依分類、難度與進度篩選 17 門內建課程，並預覽各課完成陣形</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">內建 17 門課程（共 34 課）</span>
+                </div>
+                <p class="guide-step-text">所有內建課程皆附四語解說（日語、英語、簡體中文、繁體中文），並通過全著法合法性檢驗與內建引擎 <a href="shidare.html">Shidare</a> 評估驗證。</p>
+                <table class="info-table">
+                    <thead>
+                        <tr><th scope="col">分類</th><th scope="col">課程名稱</th><th scope="col">難度</th><th scope="col">主要學習內容</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>基本圍玉</strong></td><td>美濃圍／舟圍</td><td>★ 入門</td><td>片美濃→本美濃→高美濃；對振飛車基本舟圍與左銀活用</td></tr>
+                        <tr><td><strong>基本圍玉</strong></td><td>矢倉圍／居飛車穴熊／Elmo圍玉／雁木圍</td><td>★★ 初級</td><td>金矢倉組法、穴熊入城、▲7九金 Elmo 圍玉、▲6七銀雁木圍</td></tr>
+                        <tr><td><strong>居飛車</strong></td><td>原始棒銀／嬉野流</td><td>★ 入門</td><td>2路突破與轉換、初手▲6八銀接▲7九角的 2 路攻勢</td></tr>
+                        <tr><td><strong>居飛車</strong></td><td>相矢倉／相掛／右四間飛車</td><td>★★ 初級</td><td>矢倉進攻筋、飛車先交換與退飛車、4 路集中突破的右四間飛車</td></tr>
+                        <tr><td><strong>居飛車</strong></td><td>角交換（腰掛銀）／取橫步（基本形）</td><td>★★★ 中級</td><td>換角與腰掛銀基本構型、互換飛車先至▲3四飛與中住圍玉</td></tr>
+                        <tr><td><strong>振飛車</strong></td><td>四間飛車</td><td>★ 入門</td><td>標準四間飛車基本形與對抗棒銀的反擊手段</td></tr>
+                        <tr><td><strong>振飛車</strong></td><td>爽快中飛車／三間飛車・早石田／向飛車</td><td>★★ 初級</td><td>開角道中飛車、▲7五步至▲7六飛早石田、向飛車飛車先反擊</td></tr>
+                    </tbody>
+                </table>
+                <p class="guide-step-text">瀏覽次數、通關次數、首次正確率與簡易間隔複習（SRS）紀錄都會自動儲存在本機 SQLite 資料庫中，支援依單一課程或全部重設。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 2 -->
+<section id="study" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">解說模式、練習模式與 Shidare 聯動</h2>
+        <p class="section-desc">在同一視窗內完成「看懂意圖 → 棋盤實作記憶 → 銜接實戰對局與研討」的完整學習流程</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">解說模式：透過棋盤箭頭與分支理解每手重點</span>
+                </div>
+                <p class="guide-step-text">點擊「開始學習…」後預設開啟<strong>解說模式</strong>。透過步進按鈕或著法列逐步前後移動，即可查看每手的重點解說、棋盤箭頭與醒目方格。</p>
+                <p class="guide-step-text">當局面有常見分支或陷阱著法時，右側面板會列出對應條目，方便先探索變化與反擊手順，再隨時返回主線。</p>
+                <div class="screenshot-item">
+                    <a href="../../images/zh-tw/joseki-study/study-guided.png"><img src="../../images/zh-tw/joseki-study/study-guided.png" alt="定式學習解說模式：原始棒銀基本突破局面中棋盤上顯示指向 2 四的雙箭頭" width="1112" height="743" loading="lazy"></a>
+                    <p class="screenshot-caption">解說模式：搭配著法列、解說文字與棋盤箭頭直覺掌握構想</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">練習模式：親手落子鞏固記憶</span>
+                </div>
+                <p class="guide-step-text">切換至右上角<strong>練習模式</strong>即可執己方直接在棋盤上行棋。系統會自動辨識手順前後合流與合理別解，對手應手可選「主線」「依權重隨機」或「優先複習未掌握局面」。</p>
+                <p class="guide-step-text">不確定時點擊「提示」1 次會標記應移動之棋子，點擊 2 次會顯示落點箭頭；若走出常見惡手，畫面會說明理由並支援直接在棋盤上逐步重播對手反擊變化。</p>
+                <div class="screenshot-item">
+                    <a href="../../images/zh-tw/joseki-study/study-drill.png"><img src="../../images/zh-tw/joseki-study/study-drill.png" alt="定式學習練習模式：美濃圍局面下顯示提示箭頭、用 Shidare 分析與主畫面聯動按鈕" width="1112" height="743" loading="lazy"></a>
+                    <p class="screenshot-caption">練習模式：兩階段提示、悔棋、Shidare 簡評與主畫面對局／研討聯動</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">定式外著法以 Shidare 簡評，並一鍵轉入對局或研討</span>
+                </div>
+                <p class="guide-step-text">練習中走出未收錄的合法著法時，點擊<strong>「用 Shidare 分析」</strong>（或勾選<strong>「自動分析」</strong>），內建 Shidare 會快速計算評價值變化、推薦著法與對手最佳反擊變化，並可在棋盤上逐步檢視。</p>
+                <p class="guide-step-text">左下角的<strong>「從此局面開始對局…」</strong>會將目前局面載入主畫面並預設人類對戰內建 Shidare 的對局設定；<strong>「在主畫面研討」</strong>會將目前局面送入主畫面並開啟<a href="consideration.html">研討模式</a>面板（主畫面有未儲存棋譜時會先確認）。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 3 -->
+<section id="book-drill" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">自有定式檔記憶練習與戰型自動辨識</h2>
+        <p class="section-desc">直接把開啟中的定式檔（<code>.db</code> / <code>.ybb</code> / <code>.sbk</code>）轉為記憶題庫，並在日常看譜時自動辨識戰型</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">從已開啟的定式檔開始記憶練習</span>
+                </div>
+                <p class="guide-step-text">在<a href="joseki.html">定式視窗</a>開啟定式檔後，課程目錄上方的<strong>「從開啟的定式練習…」</strong>按鈕就會啟用；也可在<a href="joseki-tree.html">定式樹</a>右鍵點擊任意節點選擇<strong>「從此局面進行定式記憶練習…」</strong>。</p>
+                <p class="guide-step-text">在條件對話框中可設定起始局面、己方手番、最大手數、最小出現比率、最小出現頻率、評價值下限與對手應手方式，並即時預覽符合條件的候選著法數與主線深度。</p>
+                <div class="screenshot-item">
+                    <a href="../../images/zh-tw/joseki-study/book-drill-setup.png"><img src="../../images/zh-tw/joseki-study/book-drill-setup.png" alt="從定式檔進行記憶練習對話框：顯示各項篩選條件與即時候選著法預覽" width="480" height="420" loading="lazy"></a>
+                    <p class="screenshot-caption">定式練習條件對話框：調整條件時即時計算起始局面候選數與主線可出題深度</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">狀態列自動辨識戰型與圍玉</span>
+                </div>
+                <p class="guide-step-text">平常瀏覽或研究棋譜時，當局面進入內建或自訂課程中的戰法與圍玉，主視窗右下角狀態列會自動顯示如<strong>「戰型：四間飛車 / 美濃圍」</strong>的提示（同樣支援先後手鏡像辨識後手方戰法）。</p>
+                <p class="guide-step-text">點擊該提示即可直接開啟對應課程學習（同時符合戰法與圍玉時可從選單挑選）。在 CSA 或 P2P 連線對局等禁止助言模式下會自動隱藏。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 4 -->
+<section id="custom-pack" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">自訂課程包管理、公開規範（v1）與 CLI 驗證</h2>
+        <p class="section-desc">以資料夾單位匯入、匯出與分享自製課程，並在發佈前透過 CLI 嚴格檢查</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">在應用程式內管理自訂課程</span>
+                </div>
+                <p class="guide-step-text">點擊課程目錄右上角的<strong>「管理課程」</strong>按鈕即可執行各項管理作業：</p>
+                <table class="info-table">
+                    <thead>
+                        <tr><th scope="col">操作項目</th><th scope="col">說明</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>匯入課程資料夾…</strong></td><td>對課程結構、合法著法、目標可達性與翻譯鍵完成嚴格驗證後，安全複製到使用者資料夾下的 <code>courses/</code>。</td></tr>
+                        <tr><td><strong>匯出所選課程…</strong></td><td>將選取的內建或自訂課程匯出到指定資料夾，方便分享或以內建課程為範本修改製作。</td></tr>
+                        <tr><td><strong>刪除所選自訂課程…</strong></td><td>刪除使用者匯入的自訂課程資料夾及對應學習紀錄（內建課程受保護無法刪除）。</td></tr>
+                        <tr><td><strong>開啟自訂課程資料夾</strong></td><td>在系統檔案管理員中開啟使用者自訂課程資料夾。</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">自訂課程包公開規範（v1）</span>
+                </div>
+                <p class="guide-step-text">每門課程使用獨立資料夾，內含與語言無關的 <code>course.json</code> 以及至少含 1 個語言檔的 <code>i18n/</code> 資料夾：</p>
+                <div class="build-steps">
+<pre><code>my_opening_pack/
+├── course.json          # 必填：中繼資料、lessons[]、positions{}（上限 1 MiB）
+└── i18n/                # 必填：翻譯檔（單檔上限 512 KiB，整包上限 4 MiB）
+    ├── zh-TW.json
+    ├── ja.json          # 自訂包選填（缺漏鍵自動回退）
+    ├── en.json
+    └── zh-CN.json</code></pre>
+                </div>
+                <p class="guide-step-text"><code>positions</code> 的鍵採用去除手數的標準化 SFEN（盤面、手番、持駒三段），可自然相容手順前後合流。系統會拒絕符號連結與路徑穿越，所有文字皆以純文字安全顯示。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">使用 CLI 指令驗證課程包</span>
+                </div>
+                <p class="guide-step-text">匯入或發佈前可使用 <code>shogiboardq-cli validate-courses</code> 檢查單一課程資料夾或包含多門課程的父資料夾：</p>
+                <div class="build-steps">
+<pre><code># 驗證單一自訂課程資料夾
+./build/shogiboardq-cli validate-courses --directory /path/to/my_opening_pack
+
+# 嚴格驗證整個課程資料夾（要求四語齊全且資料夾名與課程 ID 一致）
+./build/shogiboardq-cli validate-courses --directory data/courses --require-all-languages</code></pre>
+                </div>
+                <p class="guide-step-text">指令會輸出 JSON 報告，包含 <code>valid</code>、<code>course_count</code>、<code>valid_count</code>、<code>invalid_count</code> 以及各課程的 <code>issues</code> 明細。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+</main>
+
+<!-- Back Link -->
+<div class="back-link-section">
+    <a href="index.html" class="back-link">&larr; 返回使用指南</a>
+</div>
+
+<!-- Footer -->
+<footer class="site-footer">
+    <p>&copy; 2025 ShogiBoardQ</p>
+</footer>
+
+<script>
+document.addEventListener('click', function (event) {
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+    });
+});
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        menu.removeAttribute('open');
+        menu.querySelector('summary').focus();
+    });
+});
+</script>
+
+</body>
+</html>

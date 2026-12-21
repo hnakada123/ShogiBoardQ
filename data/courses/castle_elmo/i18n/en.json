@@ -1,0 +1,23 @@
+{
+  "course.title": "Elmo Castle",
+  "course.summary": "A popular modern static-rook castle against Ranging Rook combining speed and solidity with G-7i and S-6h.",
+  "lesson.basic.title": "Basic Elmo Castle",
+  "lesson.basic.goal": "Build the compact, sturdy Elmo Castle with S-6h and G-7i.",
+  "lesson.reinforce.title": "Adding the Right Gold and Edge Pawns",
+  "lesson.reinforce.goal": "Add G4i-5h and answer the edge pawns to prepare for both sharp and slow battles.",
+  "e.l1.1": "S-6h thickens the squares above the king and vacates 7i.",
+  "e.l1.2": "Opponent moves the king toward the castle.",
+  "e.l1.3": "Pulling the gold to 7i is the signature move of Elmo Castle, guarding directly beneath the king.",
+  "e.l1.4": "Opponent's king enters 8b.",
+  "e.l1.5": "Develop S-4h to keep quick attacking options ready.",
+  "e.l1.6": "Opponent completes Incomplete Mino.",
+  "e.l1.7": "Push P-5f to control the center and complete the basic Elmo Castle.",
+  "e.l1.alt_48s": "Developing S-4h before G-7i is also sound and transposes cleanly.",
+  "e.l1.ng_24p": "Pushing P-2d prematurely into B-3c loses a pawn to Bx2d.",
+  "e.l2.1": "Bring the right gold to 5h to strengthen both the center and lateral defense.",
+  "e.l2.2": "Opponent pushes the 1st-file edge pawn.",
+  "e.l2.3": "Answer naturally with P-1f.",
+  "e.l2.4": "Opponent pushes the edge pawn on the king side.",
+  "e.l2.5": "P-9f guards the king-side edge, completing a well-rounded Elmo setup.",
+  "e.l2.ng_24p": "Pushing P-2d while the bishop guards 2d simply drops a pawn to Bx2d."
+}
