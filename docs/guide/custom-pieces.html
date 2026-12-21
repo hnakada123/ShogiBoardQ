@@ -106,6 +106,27 @@
             <div class="guide-step">
                 <div class="guide-step-header">
                     <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">簡体字・繁体字の駒を作る</span>
+                </div>
+                <p class="guide-step-text">「表記プリセット」に中国語の字のものはありませんが、15 駒の文字を書き換えれば、簡体字・繁体字の駒を作れます。同梱の簡体字・繁体字の駒（<a href="piece-style.html#chinese">駒の種類</a>）も、同じ仕組みで次の字を使って作っています。</p>
+                <table class="info-table">
+                    <thead><tr><th scope="col">表記</th><th scope="col">表の駒</th><th scope="col">成駒</th></tr></thead>
+                    <tbody>
+                        <tr><td>簡体字（1文字）</td><td>步・香・桂・银・金・角・飞・王・玉</td><td>と・杏・圭・全・马・龙</td></tr>
+                        <tr><td>簡体字（2文字）</td><td>步兵・香车・桂马・银将・金将・角行・飞车・王将・玉将</td><td>と・杏・圭・全・马・龙</td></tr>
+                        <tr><td>繁体字（2文字）</td><td>步兵・香車・桂馬・銀將・金將・角行・飛車・王將・玉將</td><td>と・杏・圭・全・馬・龍</td></tr>
+                    </tbody>
+                </table>
+                <p class="guide-step-text">書体は、その字を含む中国語の書体を選びます。同梱の楷書体（Yuji Syuku）は日本語の書体なので、「飞」「银」「马」「龙」「车」を含まず（その駒は赤字で警告されます）、「步」を「歩」と同じ形で描きます。「OS の書体を使う」なら、簡体字は「Noto Serif CJK SC」、繁体字は「Noto Serif CJK TC」のように、地域に合った書体を選びます。楷書の2文字駒は、楷書の書体のファイルを「フォントファイルを指定」で選びます（同梱の駒は、簡体字は LXGW WenKai、繁体字は LXGW WenKai TC で作っています）。2文字駒のプリセットを選ぶと書体が同梱の楷書体に替わるので、プリセットを選んでから書体を選び、最後に文字を書き換えます。</p>
+                <div class="screenshot-item">
+                    <a href="../images/custom-pieces/creator-font-simplified.png"><img src="../images/custom-pieces/creator-font-simplified.png" alt="「オリジナル駒を制作」ダイアログの「書体・文字」タブで、OS の書体 Noto Serif CJK SC を選び、15 駒の文字を簡体字に書き換えて、右側の盤面プレビューを確認している画面" width="1120" height="760" loading="lazy"></a>
+                    <p class="screenshot-caption">「書体・文字」タブ：OS の書体「Noto Serif CJK SC」の「極太」で、15 駒の文字を簡体字に書き換えたところ</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">4</span>
                     <span class="guide-step-title">駒面・木目・配色を仕上げて保存する</span>
                 </div>
                 <p class="guide-step-text">「駒面・木目・配色」タブでは、既存の 20 種類の木肌バリエーション（糸柾・淡虎斑・胡桃・薄桜・黒檀など）と無地を「木肌プリセット」から一括適用できます。</p>
@@ -120,7 +141,7 @@
 
             <div class="guide-step">
                 <div class="guide-step-header">
-                    <span class="guide-step-number">4</span>
+                    <span class="guide-step-number">5</span>
                     <span class="guide-step-title">画像から駒を1種類作る（画像の駒）</span>
                 </div>
                 <p class="guide-step-text">「画像の駒」タブでは、1つの画像から駒を1種類作れます。たとえば、犬の画像を読み込んで銀だけを犬の駒にできます。「作る駒」で駒を選び、「画像を選ぶ…」で PNG・JPEG・WebP・BMP の画像を選ぶと（このタブへ画像ファイルをドロップしても選べます）、その駒だけが画像の駒になり、ほかの駒は文字の駒のままです。成駒は別の駒として選ぶので、銀を画像にしても成銀は文字の駒のままです。駒ごとに別の画像を割り当てることもできます。</p>

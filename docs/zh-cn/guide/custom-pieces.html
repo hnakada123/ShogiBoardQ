@@ -107,6 +107,27 @@
             <div class="guide-step">
                 <div class="guide-step-header">
                     <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">制作简体字・繁体字棋子</span>
+                </div>
+                <p class="guide-step-text">“文字预设”中没有中文字的预设，但只要改写 15 种棋子的文字，就能制作简体字・繁体字棋子。内置的简体字・繁体字棋子（<a href="piece-style.html#chinese">棋子样式</a>）也是用同样的方式、以下列文字制作的。</p>
+                <table class="info-table">
+                    <thead><tr><th scope="col">文字</th><th scope="col">成驹以外的棋子</th><th scope="col">成驹</th></tr></thead>
+                    <tbody>
+                        <tr><td>简体字（单字）</td><td>步・香・桂・银・金・角・飞・王・玉</td><td>と・杏・圭・全・马・龙</td></tr>
+                        <tr><td>简体字（二字）</td><td>步兵・香车・桂马・银将・金将・角行・飞车・王将・玉将</td><td>と・杏・圭・全・马・龙</td></tr>
+                        <tr><td>繁体字（二字）</td><td>步兵・香車・桂馬・銀將・金將・角行・飛車・王將・玉將</td><td>と・杏・圭・全・馬・龍</td></tr>
+                    </tbody>
+                </table>
+                <p class="guide-step-text">字体请选择包含这些字的中文字体。“内置楷书字体（Yuji Syuku）”是日文字体，不含“飞”“银”“马”“龙”“车”（这些棋子会标红提示），并且会把“步”画成与“歩”相同的字形。使用“使用系统字体”时，请选择符合地区的字体，例如简体字用“Noto Serif CJK SC”，繁体字用“Noto Serif CJK TC”。楷书的二字棋子请用“指定字体文件”选择楷书字体文件（内置棋子中，简体字使用 LXGW WenKai，繁体字使用 LXGW WenKai TC）。选择二字棋子的预设时，字体会切换为内置楷书字体，因此请先选择预设，再选择字体，最后改写文字。</p>
+                <div class="screenshot-item">
+                    <a href="../../images/zh-cn/custom-pieces/creator-font-simplified.png"><img src="../../images/zh-cn/custom-pieces/creator-font-simplified.png" alt="在“制作原创棋子”对话框的“字体与文字”标签页中选择系统字体 Noto Serif CJK SC，将 15 种棋子的文字改写为简体字，并在右侧的棋盘预览中确认的画面" width="1120" height="760" loading="lazy"></a>
+                    <p class="screenshot-caption">“字体与文字”标签页：以系统字体“Noto Serif CJK SC”的“特粗体”，将 15 种棋子的文字改写为简体字</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">4</span>
                     <span class="guide-step-title">调整棋面、木纹与配色并保存</span>
                 </div>
                 <p class="guide-step-text">在“棋面、木纹与配色”标签页中，可通过“木质预设”一键套用 20 种内置木纹与色调（细直纹、浅虎纹、胡桃木、淡樱、乌木等）或纯色无木纹样式。</p>
@@ -121,7 +142,7 @@
 
             <div class="guide-step">
                 <div class="guide-step-header">
-                    <span class="guide-step-number">4</span>
+                    <span class="guide-step-number">5</span>
                     <span class="guide-step-title">用一张图片制作一种棋子（图片棋子）</span>
                 </div>
                 <p class="guide-step-text">在“图片棋子”标签页中，可以用一张图片制作一种棋子。例如，读取一张狗的图片，只把银做成狗的棋子。在“制作的棋子”中选择棋子，点击“选择图片…”并选择 PNG、JPEG、WebP 或 BMP 图片（也可以把图片文件拖放到此标签页），只有该棋子会成为图片棋子，其他棋子仍为文字棋子。成驹要作为另一种棋子单独选择，因此把银做成图片后，成银仍是文字棋子。也可以为每种棋子指定不同的图片。</p>
