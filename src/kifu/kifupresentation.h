@@ -14,8 +14,8 @@ class PvText;
 struct RecordEntry;
 
 // Presentation only. Never use these strings in a file writer or a protocol.
-// 駒名・筋・段の表は core の ShogiNotation、日本語の指し手は KifMoveText（中国語（簡体字）表記は、その駒名を
-// 簡体字にしたもの。kanji）、英語表記の移動元の要否は KI2 と同じ判定（Ki2MoveNotation::annotate の sources）、
+// 駒名・筋・段の表は core の ShogiNotation、日本語の指し手は KifMoveText（中国語の表記は、その駒名を
+// 中国語の字形にしたもの。kanji）、英語表記の移動元の要否は KI2 と同じ判定（Ki2MoveNotation::annotate の sources）、
 // 手合割の名前は core の Handicaps の表を使う。
 namespace KifuPresentation {
 using Notation = NotationStyle::Notation;
@@ -28,8 +28,8 @@ QString rankLabel(int rank);
 /**
  * @brief KIF の表記（KifMoveText が作る日本語の駒名と記号）を style の漢字の表記にする
  *
- * 中国語（簡体字）表記は駒名の字を簡体字にする（歩→步・飛→飞・銀→银・馬→马・龍→龙。ほかの字と記号は同じ）。
- * 日本語表記と英語表記では何もしない（英語表記の手は KIF の表記から作らない）。
+ * 中国語の表記は駒名の字を中国語の字形にする（簡体字は歩→步・飛→飞・銀→银・馬→马・龍→龙、繁体字は歩→步。
+ * ほかの字と記号は同じ）。日本語表記と英語表記では何もしない（英語表記の手は KIF の表記から作らない）。
  */
 QString kanji(QString kifText, Options style = options());
 /// 局面 beforeSfen の上の1手 usi の表記（style の表記。駒のない移動元や読めない手は usi のまま）
@@ -51,9 +51,9 @@ QString pvMove(const PvText& line, int ply);
 /// 読み筋の手の後に続く語（終局の宣言は手番の印と終局語、末尾の注記はそのまま。局面と合う手が1つも無ければ
 /// エンジンが送った語のまま。無ければ空）。局面を伴わないので、読み筋の手数には入らない
 QString pvEnding(const PvText& line);
-/// 盤上の駒の表記（日本語表記は「▲８三成香」（中国語表記は駒名が簡体字）、英語表記は「▲+L8c」。手番の印は駒の持ち主）
+/// 盤上の駒の表記（日本語表記は「▲８三成香」（中国語の表記は駒名が中国語の字形）、英語表記は「▲+L8c」。手番の印は駒の持ち主）
 QString piece(Piece piece, BoardSquare square);
-/// side の持ち駒（飛・角・金・銀・桂・香・歩の順。日本語表記は「飛 歩二」、中国語表記は「飞 步二」、英語表記は「R, P×2」。無ければ「なし」）
+/// side の持ち駒（飛・角・金・銀・桂・香・歩の順。日本語表記は「飛 歩二」、中国語（簡体字）表記は「飞 步二」、英語表記は「R, P×2」。無ければ「なし」）
 QString hand(const Position& position, Turn side);
 /// 1手の表記（手数・分岐の印は付けない）。日本語・中国語の表記なら棋譜の表記 kifText（kanji）、英語表記なら
 /// 指す前の局面 beforeSfen と指し手 usi から作る（usi が無ければ kifText のまま）

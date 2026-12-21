@@ -91,7 +91,7 @@ private slots:
         QCOMPARE(entryLabel(RecordEntry::ending(TerminalType::Try, Turn::White), hirate), QStringLiteral("△トライ"));
         QCOMPARE(entryLabel(RecordEntry::ending(TerminalType::Custom, Turn::White, {}, QStringLiteral("独自の結果")), hirate),
                  QStringLiteral("△独自の結果"));
-        NotationStyle::configure("zh_TW", "auto", false);
+        NotationStyle::configure("zh_TW", "japanese", false);
         const QString canonical = QStringLiteral("▲同　飛成(28)");
         QCOMPARE(moveLabel(canonical, hirate, "2h2b+"), canonical);
         QCOMPARE(entryLabel(first, hirate), QStringLiteral("▲７六歩(77)"));
@@ -109,7 +109,8 @@ private slots:
                  QStringLiteral("△独自の結果"));
     }
 
-    /// 表記の設定: 「言語に合わせる」は英語なら英語表記、簡体字中国語なら中国語（簡体字）表記、ほかは日本語表記。
+    /// 表記の設定: 「言語に合わせる」は英語なら英語表記、簡体字・繁体字中国語なら中国語（簡体字・繁体字）表記、
+    /// 日本語なら日本語表記。
     /// 日本語表記・英語表記を選べば、どの言語でもその表記
     void notationFollowsLanguage_data()
     {
@@ -119,7 +120,8 @@ private slots:
         QTest::newRow("ja-auto") << "ja_JP" << "auto" << Notation::Japanese;
         QTest::newRow("en-auto") << "en" << "auto" << Notation::Western;
         QTest::newRow("zh_CN-auto") << "zh_CN" << "auto" << Notation::SimplifiedChinese;
-        QTest::newRow("zh_TW-auto") << "zh_TW" << "auto" << Notation::Japanese;
+        QTest::newRow("zh_TW-auto") << "zh_TW" << "auto" << Notation::TraditionalChinese;
+        QTest::newRow("zh_TW-japanese") << "zh_TW" << "japanese" << Notation::Japanese;
         QTest::newRow("zh_CN-japanese") << "zh_CN" << "japanese" << Notation::Japanese;
         QTest::newRow("zh_CN-western") << "zh_CN" << "western" << Notation::Western;
         QTest::newRow("en-japanese") << "en" << "japanese" << Notation::Japanese;
@@ -167,6 +169,36 @@ private slots:
         QCOMPARE(piece(Piece::BlackPromotedSilver, BoardSquare{8, 3}), QStringLiteral("▲８三成银"));
         QCOMPARE(rankLabel(6), QStringLiteral("六"));
         QCOMPARE(branchMark(), QStringLiteral("+"));
+    }
+
+    /// 中国語（繁体字）表記は日本語表記と同じ形で、「歩」を「步」にする（飛・銀・馬・龍は日本語と同じ字）
+    void traditionalChineseMoves()
+    {
+        const Options chinese{Notation::TraditionalChinese, false};
+        const QString hirate = SfenUtils::hirateSfen();
+        QCOMPARE(move(hirate, "7g7f", chinese), QStringLiteral("▲７六步(77)"));
+        const QString pieces = "4k4/9/9/9/4+B4/9/9/9/4K4 b RSP 1";
+        QCOMPARE(move(pieces, "R*5b", chinese), QStringLiteral("▲５二飛打"));
+        QCOMPARE(move(pieces, "S*4b", chinese), QStringLiteral("▲４二銀打"));
+        QCOMPARE(move(pieces, "5e1a", chinese), QStringLiteral("▲１一馬(55)"));
+        QCOMPARE(move(pieces, "P*5d", chinese), QStringLiteral("▲５四步打"));
+        QCOMPARE(move("4k4/9/9/9/4+R4/9/9/9/4K4 b - 1", "5e5b", chinese), QStringLiteral("▲５二龍(55)"));
+        QCOMPARE(kanji(QStringLiteral("▲同　竜(28)△８八成銀(79)▲同　と(87)"), chinese),
+                 QStringLiteral("▲同　龍(28)△８八成銀(79)▲同　と(87)"));
+
+        NotationStyle::configure("zh_TW", "auto", false);
+        const PvText line = PvText::play(hirate, QStringLiteral("7g7f 3c3d 8h2b+ 3a2b"));
+        QCOMPARE(pv(line), QStringLiteral("▲７六步(77)△３四步(33)▲２二角成(88)△同銀(31)"));
+        QCOMPARE(pvMove(line, 1), QStringLiteral("▲７六步(77)"));
+        const auto moves = TestReplay::buildGameMoves(hirate, {"7g7f"});
+        const RecordEntry first = RecordEntry::played(moves.at(0), QStringLiteral("▲７六歩(77)"), QString());
+        QCOMPARE(entryLabel(first, hirate), QStringLiteral("▲７六步(77)"));
+        QCOMPARE(first.displayText, QStringLiteral("▲７六歩(77)"));
+        const auto position = Position::fromSfen(QStringLiteral("4k4/9/9/9/9/9/9/9/4K4 b G2Pr2s 1"));
+        QVERIFY(position);
+        QCOMPARE(hand(*position, Turn::Black), QStringLiteral("金 步二"));
+        QCOMPARE(hand(*position, Turn::White), QStringLiteral("飛 銀二"));
+        QCOMPARE(piece(Piece::BlackPawn, BoardSquare{8, 3}), QStringLiteral("▲８三步"));
     }
 
     void metadataPreservesUserContent()

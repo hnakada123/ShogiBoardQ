@@ -3010,8 +3010,9 @@ private slots:
         NotationStyle::configure(language, notation, false);
         ApplicationFonts::initialize({}, language);
         const bool western = KifuPresentation::options().notation == KifuPresentation::Notation::Western;
-        // 簡体字中国語の画面の「言語に合わせる」は、駒名を簡体字にして UI の書体で書く
-        const bool simplified = KifuPresentation::options().notation == KifuPresentation::Notation::SimplifiedChinese;
+        // 中国語の画面の「言語に合わせる」は、駒名を中国語の字形（歩は簡体字・繁体字とも「步」）にして UI の書体で書く
+        const bool chinese = KifuPresentation::options().notation == KifuPresentation::Notation::SimplifiedChinese
+            || KifuPresentation::options().notation == KifuPresentation::Notation::TraditionalChinese;
         window = std::make_unique<MainWindow>();
         window->resize(1400, 1000);
         window->show();
@@ -3020,9 +3021,9 @@ private slots:
         paste(QString::fromUtf8(fixture.readAll()));
         auto* model = record()->kifuView()->model();
         QTRY_VERIFY(model->rowCount() > 3);
-        const QString firstMove = western ? QStringLiteral("P-7f") : simplified ? QStringLiteral("７六步") : QStringLiteral("７六歩");
+        const QString firstMove = western ? QStringLiteral("P-7f") : chinese ? QStringLiteral("７六步") : QStringLiteral("７六歩");
         QVERIFY2(model->index(1, 0).data().toString().contains(firstMove), qPrintable(model->index(1, 0).data().toString()));
-        const QFont cellFont = western || simplified ? record()->kifuView()->font()
+        const QFont cellFont = western || chinese ? record()->kifuView()->font()
             : ApplicationFonts::japaneseFont(record()->kifuView()->font());
         QVERIFY(record()->kifuView()->rowHeight(1) >= QFontMetrics(cellFont).height() + 4);
         const QString saved = copy("actionCopyKIF");

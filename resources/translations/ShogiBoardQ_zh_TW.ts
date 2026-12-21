@@ -13372,22 +13372,22 @@ OKを選択すると保存先が指定できます。</source>
         <translation type="vanished">錯誤</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="268"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="280"/>
         <source>なし</source>
         <translation>無</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="274"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="286"/>
         <source>（定跡）</source>
         <translation>（定跡）</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="279"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="291"/>
         <source>%1（定跡）</source>
         <translation>%1（定跡）</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="280"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="292"/>
         <source>%1（定跡 %2%）</source>
         <translation>%1（定跡 %2%）</translation>
     </message>
@@ -13522,7 +13522,7 @@ OKを選択すると保存先が指定できます。</source>
         <translation>去左五枚</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="299"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="311"/>
         <source>局面指定</source>
         <translation>指定局面</translation>
     </message>
@@ -13562,7 +13562,7 @@ OKを選択すると保存先が指定できます。</source>
         <translation>不限時</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="310"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="322"/>
         <source>%1+%2秒加算</source>
         <translation>%1+每步加%2秒</translation>
     </message>
@@ -13820,9 +13820,35 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 
 日本語表記：同は直前と同じマス、成は成り、不成は成らない手、打は持ち駒を打つ手です。
 簡体字中国語の画面では、駒名を簡体字（步・飞・银・马・龙）で表示します。
+繁体字中国語の画面では、「歩」を「步」で表示します。
 日本語の字形で表示するには、日本語表記を選んでください。
 盤の反転でマスの座標は変わりません。駒画像は外観設定で選択できます。</source>
         <translation>記法設定僅影響顯示，棋譜儲存格式保持不變。
+
+西文記法：K=玉將、R=飛車、B=角行、G=金將、S=銀將、N=桂馬、L=香車、P=步兵。
+棋子名稱前的 + 表示成駒；著法末尾的 + 表示升變，= 表示不成，x 表示吃子，* 表示打入持駒。
+例如：▲P-7f、△Bx8h+、▲P*5e。筋為 1 至 9，段為 a 至 i。
+需要區分著法時會顯示起點；工具提示中始終顯示起點。[+] 表示變化分支。
+
+日文記法：同表示與上一手相同的終點，成表示升變，不成表示不升變，打表示打入持駒。
+簡體中文介面以簡體字顯示棋子名稱（步、飞、银、马、龙）。
+繁體中文介面將「歩」顯示為「步」。
+如需顯示日文字形，請選擇日文記法。
+翻轉棋盤不會改變格子的座標。棋子圖像可在對局外觀中選擇。</translation>
+    </message>
+    <message>
+        <source>表記設定は表示だけに適用されます。棋譜の保存形式は変わりません。
+
+英語表記：K=玉、R=飛、B=角、G=金、S=銀、N=桂、L=香、P=歩。
+駒名の前の + は成駒、手の末尾の + は成り、= は不成、x は駒取り、* は駒打ちです。
+例：▲P-7f、△Bx8h+、▲P*5e。筋は1〜9、段はa〜iです。
+移動元は区別が必要な場合に表示し、ツールチップでは常に確認できます。[+] は分岐を表します。
+
+日本語表記：同は直前と同じマス、成は成り、不成は成らない手、打は持ち駒を打つ手です。
+簡体字中国語の画面では、駒名を簡体字（步・飞・银・马・龙）で表示します。
+日本語の字形で表示するには、日本語表記を選んでください。
+盤の反転でマスの座標は変わりません。駒画像は外観設定で選択できます。</source>
+        <translation type="vanished">記法設定僅影響顯示，棋譜儲存格式保持不變。
 
 西文記法：K=玉將、R=飛車、B=角行、G=金將、S=銀將、N=桂馬、L=香車、P=步兵。
 棋子名稱前的 + 表示成駒；著法末尾的 + 表示升變，= 表示不成，x 表示吃子，* 表示打入持駒。

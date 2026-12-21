@@ -355,10 +355,13 @@ private slots:
         qApp->installTranslator(&translator);
         NotationStyle::configure(language, notation, false);
         const bool western = KifuPresentation::options().notation == KifuPresentation::Notation::Western;
-        // 中国語（簡体字）表記（簡体字中国語の画面の「言語に合わせる」）は、日本語表記の駒名を簡体字にする
-        const bool simplified = KifuPresentation::options().notation == KifuPresentation::Notation::SimplifiedChinese;
-        QCOMPARE(simplified, language == QStringLiteral("zh_CN") && notation == QStringLiteral("auto"));
-        const auto shown = [simplified](QString text) { return simplified ? text.replace(u'歩', u'步') : text; };
+        // 中国語の表記（中国語の画面の「言語に合わせる」）は、日本語表記の駒名を中国語の字形にする（ここで使う駒は歩だけで、
+        // 簡体字・繁体字とも「步」）
+        const KifuPresentation::Notation style = KifuPresentation::options().notation;
+        const bool chinese = style == KifuPresentation::Notation::SimplifiedChinese
+            || style == KifuPresentation::Notation::TraditionalChinese;
+        QCOMPARE(chinese, language.startsWith(QStringLiteral("zh_")) && notation == QStringLiteral("auto"));
+        const auto shown = [chinese](QString text) { return chinese ? text.replace(u'歩', u'步') : text; };
         ApplicationFonts::initialize({}, language);
 
         KifuRecordListModel rows(&tree);
@@ -433,11 +436,11 @@ private slots:
         result.beforeSfen = imported.startSfen();
         results.appendRow(result);
         QCOMPARE(cell(4, KifuAnalysisListModel::PvColumn), western ? QStringLiteral("▲P-7f") : shown(QStringLiteral("▲７六歩(77)")));
-        // UIの書体と棋譜の書体を分け、ビュー個別の文字サイズを維持する。簡体字の駒名は UI の書体（中国語の書体）で書く
+        // UIの書体と棋譜の書体を分け、ビュー個別の文字サイズを維持する。中国語の字形の駒名は UI の書体（中国語の書体）で書く
         QFont viewFont = QApplication::font();
         viewFont.setPointSize(19);
         viewFont.setBold(true);
-        const QFont expectedFont = western || simplified ? viewFont : ApplicationFonts::japaneseFont(viewFont);
+        const QFont expectedFont = western || chinese ? viewFont : ApplicationFonts::japaneseFont(viewFont);
         for (const auto& index : {rows.index(1, 0), branches.index(0, 0), thinking.index(0, ShogiEngineThinkingModel::PvColumn)}) {
             const QVariant role = index.data(Qt::FontRole);
             const QFont painted = role.isValid() ? qvariant_cast<QFont>(role).resolve(viewFont) : viewFont;

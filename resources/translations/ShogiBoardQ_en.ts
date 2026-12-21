@@ -14417,22 +14417,22 @@ Positions: SFEN / BOD (board diagram)</translation>
         <translation type="vanished">Error</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="268"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="280"/>
         <source>なし</source>
         <translation>none</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="274"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="286"/>
         <source>（定跡）</source>
         <translation>(Book)</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="279"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="291"/>
         <source>%1（定跡）</source>
         <translation>%1 (book)</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="280"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="292"/>
         <source>%1（定跡 %2%）</source>
         <translation>%1 (book %2%)</translation>
     </message>
@@ -14567,7 +14567,7 @@ Positions: SFEN / BOD (board diagram)</translation>
         <translation>Left Five-Piece Handicap</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="299"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="311"/>
         <source>局面指定</source>
         <translation>Custom position</translation>
     </message>
@@ -14607,7 +14607,7 @@ Positions: SFEN / BOD (board diagram)</translation>
         <translation>Unlimited</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="310"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="322"/>
         <source>%1+%2秒加算</source>
         <translation>%1 + %2 s increment</translation>
     </message>
@@ -14865,9 +14865,35 @@ Restart the application to apply them.</translation>
 
 日本語表記：同は直前と同じマス、成は成り、不成は成らない手、打は持ち駒を打つ手です。
 簡体字中国語の画面では、駒名を簡体字（步・飞・银・马・龙）で表示します。
+繁体字中国語の画面では、「歩」を「步」で表示します。
 日本語の字形で表示するには、日本語表記を選んでください。
 盤の反転でマスの座標は変わりません。駒画像は外観設定で選択できます。</source>
         <translation>Notation settings affect display only. Saved game formats stay unchanged.
+
+Western notation: K=king, R=rook, B=bishop, G=gold, S=silver, N=knight, L=lance, P=pawn.
+A leading + marks a promoted piece; a trailing + means promotion, = declines promotion, x captures, and * drops a piece.
+Examples: ▲P-7f, △Bx8h+, ▲P*5e. Files are 1–9; ranks are a–i.
+Origins appear when needed to distinguish moves, and always in tooltips. [+] marks a branch.
+
+Japanese notation: 同 means the preceding destination, 成 means promotion, 不成 declines promotion, and 打 drops a piece from hand.
+The Simplified Chinese interface shows piece names in simplified characters (步, 飞, 银, 马, 龙).
+The Traditional Chinese interface shows 歩 as 步.
+To show the Japanese forms, choose Japanese notation.
+Flipping the board does not change square coordinates. Choose piece images in Game Appearance.</translation>
+    </message>
+    <message>
+        <source>表記設定は表示だけに適用されます。棋譜の保存形式は変わりません。
+
+英語表記：K=玉、R=飛、B=角、G=金、S=銀、N=桂、L=香、P=歩。
+駒名の前の + は成駒、手の末尾の + は成り、= は不成、x は駒取り、* は駒打ちです。
+例：▲P-7f、△Bx8h+、▲P*5e。筋は1〜9、段はa〜iです。
+移動元は区別が必要な場合に表示し、ツールチップでは常に確認できます。[+] は分岐を表します。
+
+日本語表記：同は直前と同じマス、成は成り、不成は成らない手、打は持ち駒を打つ手です。
+簡体字中国語の画面では、駒名を簡体字（步・飞・银・马・龙）で表示します。
+日本語の字形で表示するには、日本語表記を選んでください。
+盤の反転でマスの座標は変わりません。駒画像は外観設定で選択できます。</source>
+        <translation type="vanished">Notation settings affect display only. Saved game formats stay unchanged.
 
 Western notation: K=king, R=rook, B=bishop, G=gold, S=silver, N=knight, L=lance, P=pawn.
 A leading + marks a promoted piece; a trailing + means promotion, = declines promotion, x captures, and * drops a piece.

@@ -45,6 +45,16 @@ char16_t simplifiedChar(char16_t ch)
     }
 }
 
+/// KIF の表記に使う駒名の字の繁体字（同じ字なら 0。飛・銀・馬・龍は日本語と同じ字）
+char16_t traditionalChar(char16_t ch)
+{
+    switch (ch) {
+    case u'歩': return u'步';
+    case u'竜': return u'龍';
+    default:    return 0;
+    }
+}
+
 /// 漢字の表記（日本語・中国語）か
 bool usesKanji(Options style)
 {
@@ -98,9 +108,11 @@ QString rankLabel(int rank)
 
 QString kanji(QString kifText, Options style)
 {
-    if (style.notation != Notation::SimplifiedChinese) return kifText;
+    const bool simplified = style.notation == Notation::SimplifiedChinese;
+    if (!simplified && style.notation != Notation::TraditionalChinese) return kifText;
     for (qsizetype i = 0; i < kifText.size(); ++i) {
-        if (const char16_t simplified = simplifiedChar(kifText.at(i).unicode())) kifText[i] = QChar(simplified);
+        const char16_t ch = kifText.at(i).unicode();
+        if (const char16_t replaced = simplified ? simplifiedChar(ch) : traditionalChar(ch)) kifText[i] = QChar(replaced);
     }
     return kifText;
 }

@@ -12,7 +12,7 @@
 
 namespace MoveFont {
 
-/// 日本語表記なら、指し手を日本語棋譜の書体で書く（中国語（簡体字）表記は簡体字の駒名なので、画面の書体のまま）
+/// 日本語表記なら、指し手を日本語棋譜の書体で書く（中国語の表記は中国語の字形の駒名なので、画面の書体のまま）
 inline bool usesJapaneseFont()
 {
     return NotationStyle::options().notation == NotationStyle::Notation::Japanese;

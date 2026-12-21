@@ -33,6 +33,8 @@ void configure(const QString& language, const QString& notation, bool alwaysOrig
         current.notation = Notation::Western;
     else if (followsLanguage && language == QStringLiteral("zh_CN"))
         current.notation = Notation::SimplifiedChinese;
+    else if (followsLanguage && language == QStringLiteral("zh_TW"))
+        current.notation = Notation::TraditionalChinese;
     else
         current.notation = Notation::Japanese;
     current.alwaysOrigin = alwaysOrigin;
