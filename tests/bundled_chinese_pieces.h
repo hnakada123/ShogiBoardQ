@@ -89,24 +89,15 @@ inline PieceStyleCatalog::Family family(Kind kind)
                                             : PieceStyleCatalog::Family::Simplified;
 }
 
-/// 字（並びは PieceSetRecipe::labels と同じ）。成駒は1文字で、と金は「と」のまま。
+/// 字（並びは PieceSetRecipe::labels と同じ）。制作画面の表記プリセットの簡体字・繁体字と同じ表を使う。成駒は1文字で、と金は「と」のまま。
 /// 簡体字で日本語の駒と違うのは 步・飞・银・马・龙・车 で、アプリの简体中文の指し手の表記（KifuPresentation）と同じ字。
 /// 繁体字で違うのは 步（繁體中文の指し手の表記と同じ）と 將（台湾の標準の字）
 inline std::array<QString, PieceSetRecipe::kPieceCount> labels(Kind kind)
 {
-    using Labels = std::array<const char*, PieceSetRecipe::kPieceCount>;
-    static constexpr Labels simplified = {
-        "步", "香", "桂", "银", "金", "角", "飞", "王", "玉", "と", "杏", "圭", "全", "马", "龙"};
-    static constexpr Labels simplifiedTwoChar = {
-        "步兵", "香车", "桂马", "银将", "金将", "角行", "飞车", "王将", "玉将", "と", "杏", "圭", "全", "马", "龙"};
-    static constexpr Labels traditionalTwoChar = {
-        "步兵", "香車", "桂馬", "銀將", "金將", "角行", "飛車", "王將", "玉將", "と", "杏", "圭", "全", "馬", "龍"};
-    const Labels& raw = kind == Kind::Simplified          ? simplified
-                        : kind == Kind::SimplifiedTwoChar ? simplifiedTwoChar
-                                                          : traditionalTwoChar;
-    std::array<QString, PieceSetRecipe::kPieceCount> out;
-    for (std::size_t i = 0; i < out.size(); ++i) out[i] = QString::fromUtf8(raw[i]);
-    return out;
+    using Preset = PieceSetRecipe::LetteringPreset;
+    return PieceSetRecipe::letteringPresetLabels(kind == Kind::Simplified          ? Preset::OneCharChineseSimplified
+                                                 : kind == Kind::SimplifiedTwoChar ? Preset::TwoCharChineseSimplified
+                                                                                   : Preset::TwoCharChineseTraditional);
 }
 
 /// レシピ。簡体字の1文字駒は宋体（Noto Serif CJK SC の Black）・肉付けなし、2文字駒は楷書の書体のファイル

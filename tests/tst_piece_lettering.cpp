@@ -10,6 +10,7 @@
 #include "piecestylecatalog.h"
 
 #include <QDirIterator>
+#include <QFontDatabase>
 #include <QImage>
 #include <QJsonObject>
 #include <QPainterPath>
@@ -78,13 +79,17 @@ private slots:
         QVERIFY(PieceBundledFont::filePath().endsWith(QStringLiteral("fonts/YujiSyuku-Regular.ttf")));
         const PieceLettering lettering(PieceBundledFont::rawFont());
         for (int i = 0; i < static_cast<int>(Preset::Count); ++i) {
-            for (const QString& label : PieceSetRecipe::letteringPresetLabels(static_cast<Preset>(i))) {
+            const auto preset = static_cast<Preset>(i);
+            // 簡体字・繁体字のプリセットは同梱の楷書体を使わない（下で確かめるとおり簡体字を持たない）
+            if (PieceSetRecipe::isChinesePreset(preset)) continue;
+            for (const QString& label : PieceSetRecipe::letteringPresetLabels(preset)) {
                 for (const QString& character : PieceLettering::characters(label)) {
                     QVERIFY2(lettering.hasGlyph(character), qPrintable(character));
                 }
             }
         }
         QVERIFY(!lettering.hasGlyph(QString(QChar(0xE001))));
+        QVERIFY(!lettering.hasGlyph(QStringLiteral("飞")));
     }
 
     /// 同梱駒のフォルダが無ければ使えず、レシピの検査は読めないと知らせる
@@ -153,6 +158,72 @@ private slots:
         QCOMPARE(fileFont.fontSource, FontSource::File);
         QCOMPARE(fileFont.thickening, 2);
         QCOMPARE(fileFont.labels, PieceSetRecipe::letteringPresetLabels(Preset::TwoCharKyujitai));
+    }
+
+    /// 簡体字・繁体字のプリセットは、同梱の楷書体（簡体字を持たず「步」を「歩」と同じ形で描く日本語の書体）を
+    /// 使わず、OS の中国語の書体にする（あれば）。2文字駒は肉付けも入れる。日本語のプリセットに戻すと、
+    /// 中国語のプリセットが選んだ書体を日本語の既定の書体に戻す。フォントファイルを指定しているときは文字だけ
+    void chinesePresetsUseChineseFonts()
+    {
+        const auto idxOf = [](const char* id) {
+            return static_cast<std::size_t>(PieceSetRecipe::indexOfPieceId(QString::fromLatin1(id)));
+        };
+        const auto simplified = PieceSetRecipe::letteringPresetLabels(Preset::OneCharChineseSimplified);
+        QCOMPARE(simplified[idxOf("fu")], QStringLiteral("步"));
+        QCOMPARE(simplified[idxOf("hi")], QStringLiteral("飞"));
+        QCOMPARE(simplified[idxOf("ryuu")], QStringLiteral("龙"));
+        QCOMPARE(simplified[idxOf("to")], QStringLiteral("と"));
+        const auto simplifiedTwoChar = PieceSetRecipe::letteringPresetLabels(Preset::TwoCharChineseSimplified);
+        QCOMPARE(simplifiedTwoChar[idxOf("kyou")], QStringLiteral("香车"));
+        QCOMPARE(simplifiedTwoChar[idxOf("uma")], QStringLiteral("马"));
+        const auto traditionalTwoChar = PieceSetRecipe::letteringPresetLabels(Preset::TwoCharChineseTraditional);
+        QCOMPARE(traditionalTwoChar[idxOf("fu")], QStringLiteral("步兵"));
+        QCOMPARE(traditionalTwoChar[idxOf("ou")], QStringLiteral("王將"));
+        QCOMPARE(traditionalTwoChar[idxOf("ryuu")], QStringLiteral("龍"));
+
+        QVERIFY(!PieceSetRecipe::isChinesePreset(Preset::TwoCharKyujitai));
+        QVERIFY(PieceSetRecipe::chineseFontFamily(Preset::TwoCharKyujitai).isEmpty());
+        QVERIFY(!PieceSetRecipe::isTwoCharPreset(Preset::OneCharChineseSimplified));
+
+        const PieceSetRecipe japanese = PieceSetRecipe::defaultRecipe();
+        for (const Preset preset : {Preset::OneCharChineseSimplified, Preset::TwoCharChineseSimplified,
+                                    Preset::TwoCharChineseTraditional}) {
+            QVERIFY(PieceSetRecipe::isChinesePreset(preset));
+            const QString family = PieceSetRecipe::chineseFontFamily(preset);
+            const int thickening = PieceSetRecipe::isTwoCharPreset(preset) ? PieceSetRecipe::kBundledFontThickening : 0;
+            // OS の書体からも、同梱の楷書体からも、OS の書体にする
+            for (const PieceSetRecipe& start : {japanese, kaishoRecipe()}) {
+                PieceSetRecipe chinese = start;
+                chinese.applyLetteringPreset(preset);
+                QCOMPARE(chinese.labels, PieceSetRecipe::letteringPresetLabels(preset));
+                QCOMPARE(chinese.fontSource, FontSource::System);
+                QCOMPARE(chinese.fontFamily, family.isEmpty() ? start.fontFamily : family);
+                QCOMPARE(chinese.thickening, thickening);
+
+                chinese.applyLetteringPreset(Preset::OneCharStandard);
+                QCOMPARE(chinese.fontSource, FontSource::System);
+                QCOMPARE(chinese.fontFamily, family.isEmpty() ? start.fontFamily : PieceSetRecipe::defaultFontFamily());
+            }
+
+            PieceSetRecipe fileFont = japanese;
+            fileFont.fontSource = FontSource::File;
+            fileFont.fontFilePath = QStringLiteral("/tmp/does-not-matter.ttf");
+            fileFont.applyLetteringPreset(preset);
+            QCOMPARE(fileFont.fontSource, FontSource::File);
+            QCOMPARE(fileFont.fontFamily, japanese.fontFamily);
+            QCOMPARE(fileFont.thickening, 0);
+            QCOMPARE(fileFont.labels, PieceSetRecipe::letteringPresetLabels(preset));
+        }
+
+        // 自分で選んだ日本語の書体は、日本語のプリセットで変えない
+        PieceSetRecipe chosen = japanese;
+        chosen.fontFamily = QStringLiteral("Some Japanese Font");
+        chosen.applyLetteringPreset(Preset::OneCharSimplified);
+        QCOMPARE(chosen.fontFamily, QStringLiteral("Some Japanese Font"));
+
+        // 同梱の簡体字の1文字駒と同じ書体が入っていれば、それを選ぶ
+        if (QFontDatabase::families().contains(QStringLiteral("Noto Serif CJK SC")))
+            QCOMPARE(PieceSetRecipe::chineseFontFamily(Preset::OneCharChineseSimplified), QStringLiteral("Noto Serif CJK SC"));
     }
 
     /// 書体の出どころと肉付けは保存したレシピから戻る。肉付けの無い以前のレシピは 0 になる

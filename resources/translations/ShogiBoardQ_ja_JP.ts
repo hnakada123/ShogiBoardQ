@@ -911,7 +911,7 @@
     </message>
     <message>
         <location filename="../../src/dialogs/settings/appearancedetailstab.cpp" line="103"/>
-        <location filename="../../src/dialogs/settings/boardappearancesamples.cpp" line="132"/>
+        <location filename="../../src/dialogs/settings/boardappearancesamples.cpp" line="134"/>
         <source>手番</source>
         <translation>手番</translation>
     </message>
@@ -1263,7 +1263,7 @@
 駒台：%3&#x3000;／&#x3000;対局者情報：%4</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancesamples.cpp" line="137"/>
+        <location filename="../../src/dialogs/settings/boardappearancesamples.cpp" line="139"/>
         <source>▲先手</source>
         <translation>▲先手</translation>
     </message>
@@ -18975,6 +18975,11 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>肉付け</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/settings/piececreatorbasictab.cpp" line="183"/>
+        <source>駒の文字を入れ替えます。2文字駒のプリセットは、書体を同梱の楷書体に、肉付けを楷書体に合う値にします。簡体字・繁体字のプリセットは、同梱の楷書体の代わりに、その字を持つ OS の書体（2文字駒は楷書体を優先）にします（フォントファイルを指定しているときは文字だけを替えます）。</source>
+        <translation>駒の文字を入れ替えます。2文字駒のプリセットは、書体を同梱の楷書体に、肉付けを楷書体に合う値にします。簡体字・繁体字のプリセットは、同梱の楷書体の代わりに、その字を持つ OS の書体（2文字駒は楷書体を優先）にします（フォントファイルを指定しているときは文字だけを替えます）。</translation>
+    </message>
+    <message>
         <location filename="../../src/dialogs/settings/piececreatorbasictab.cpp" line="145"/>
         <source>文字の輪郭を太らせます。太さを選べない書体を太く見せるときに使います。</source>
         <translation>文字の輪郭を太らせます。太さを選べない書体を太く見せるときに使います。</translation>
@@ -18995,32 +19000,31 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>文字表記と配置</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatorbasictab.cpp" line="183"/>
         <source>駒の文字を入れ替えます。2文字駒のプリセットは、書体を同梱の楷書体に、肉付けを楷書体に合う値にします（フォントファイルを指定しているときは文字だけを替えます）。</source>
-        <translation>駒の文字を入れ替えます。2文字駒のプリセットは、書体を同梱の楷書体に、肉付けを楷書体に合う値にします（フォントファイルを指定しているときは文字だけを替えます）。</translation>
+        <translation type="vanished">駒の文字を入れ替えます。2文字駒のプリセットは、書体を同梱の楷書体に、肉付けを楷書体に合う値にします（フォントファイルを指定しているときは文字だけを替えます）。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatorbasictab.cpp" line="187"/>
+        <location filename="../../src/dialogs/settings/piececreatorbasictab.cpp" line="188"/>
         <source>表記プリセット</source>
         <translation>表記プリセット</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatorbasictab.cpp" line="223"/>
+        <location filename="../../src/dialogs/settings/piececreatorbasictab.cpp" line="224"/>
         <source>文字の大きさ</source>
         <translation>文字の大きさ</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatorbasictab.cpp" line="224"/>
+        <location filename="../../src/dialogs/settings/piececreatorbasictab.cpp" line="225"/>
         <source>縦横比</source>
         <translation>縦横比</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatorbasictab.cpp" line="225"/>
+        <location filename="../../src/dialogs/settings/piececreatorbasictab.cpp" line="226"/>
         <source>2文字の間隔</source>
         <translation>2文字の間隔</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatorbasictab.cpp" line="226"/>
+        <location filename="../../src/dialogs/settings/piececreatorbasictab.cpp" line="227"/>
         <source>上下位置</source>
         <translation>上下位置</translation>
     </message>
@@ -19129,12 +19133,12 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">保存した駒は文字をパス化した SVG として書き出されます。他者へ配布する場合は、使用したフォントのライセンス条件を確認してください。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatorbasictab.cpp" line="333"/>
+        <location filename="../../src/dialogs/settings/piececreatorbasictab.cpp" line="334"/>
         <source>フォントファイルを選択</source>
         <translation>フォントファイルを選択</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatorbasictab.cpp" line="335"/>
+        <location filename="../../src/dialogs/settings/piececreatorbasictab.cpp" line="336"/>
         <source>フォントファイル (*.ttf *.otf *.ttc)</source>
         <translation>フォントファイル (*.ttf *.otf *.ttc)</translation>
     </message>
@@ -19595,158 +19599,173 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>龍</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="217"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="282"/>
         <source>なし</source>
         <translation>なし</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="218"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="283"/>
         <source>糸柾（縦木目）</source>
         <translation>糸柾（縦木目）</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="219"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="284"/>
         <source>虎斑</source>
         <translation>虎斑</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="220"/>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="320"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="285"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="446"/>
         <source>絹虎斑</source>
         <translation>絹虎斑</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="221"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="286"/>
         <source>流れ斑</source>
         <translation>流れ斑</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="222"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="287"/>
         <source>杢（うねり）</source>
         <translation>杢（うねり）</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="231"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="296"/>
         <source>1文字駒（標準）</source>
         <translation>1文字駒（標準）</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="232"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="297"/>
         <source>1文字駒（竜）</source>
         <translation>1文字駒（竜）</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="233"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="298"/>
         <source>2文字駒（新字体）</source>
         <translation>2文字駒（新字体）</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="234"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="299"/>
         <source>2文字駒（新字体・成駒1文字）</source>
         <translation>2文字駒（新字体・成駒1文字）</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="235"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="300"/>
         <source>2文字駒（旧字体）</source>
         <translation>2文字駒（旧字体）</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="316"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="301"/>
+        <source>1文字駒（簡体字）</source>
+        <translation>1文字駒（簡体字）</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="302"/>
+        <source>2文字駒（簡体字）</source>
+        <translation>2文字駒（簡体字）</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="303"/>
+        <source>2文字駒（繁体字）</source>
+        <translation>2文字駒（繁体字）</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="442"/>
         <source>糸柾（標準）</source>
         <translation>糸柾（標準）</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="318"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="444"/>
         <source>淡虎斑</source>
         <translation>淡虎斑</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="322"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="448"/>
         <source>飴虎斑</source>
         <translation>飴虎斑</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="324"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="450"/>
         <source>紅虎斑</source>
         <translation>紅虎斑</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="326"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="452"/>
         <source>山吹虎斑</source>
         <translation>山吹虎斑</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="328"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="454"/>
         <source>白木</source>
         <translation>白木</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="330"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="456"/>
         <source>飴柾</source>
         <translation>飴柾</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="332"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="458"/>
         <source>笹杢</source>
         <translation>笹杢</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="334"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="460"/>
         <source>胡桃</source>
         <translation>胡桃</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="336"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="462"/>
         <source>生成り</source>
         <translation>生成り</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="338"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="464"/>
         <source>薄桜</source>
         <translation>薄桜</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="340"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="466"/>
         <source>青磁</source>
         <translation>青磁</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="342"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="468"/>
         <source>月白</source>
         <translation>月白</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="344"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="470"/>
         <source>藤鼠</source>
         <translation>藤鼠</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="346"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="472"/>
         <source>黒檀</source>
         <translation>黒檀</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="348"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="474"/>
         <source>鉄紺</source>
         <translation>鉄紺</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="350"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="476"/>
         <source>深緑</source>
         <translation>深緑</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="352"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="478"/>
         <source>葡萄</source>
         <translation>葡萄</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="354"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="480"/>
         <source>墨金</source>
         <translation>墨金</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="356"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="482"/>
         <source>無地（単色・木目なし）</source>
         <translation>無地（単色・木目なし）</translation>
     </message>

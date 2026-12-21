@@ -182,7 +182,8 @@ void PieceCreatorBasicTab::buildLetteringSection(QVBoxLayout* pageLayout)
     }
     m_letteringPresetCombo->setToolTip(QCoreApplication::translate(
         "PieceCreatorDialog",
-        "駒の文字を入れ替えます。2文字駒のプリセットは、書体を同梱の楷書体に、肉付けを楷書体に合う値にします"
+        "駒の文字を入れ替えます。2文字駒のプリセットは、書体を同梱の楷書体に、肉付けを楷書体に合う値にします。"
+        "簡体字・繁体字のプリセットは、同梱の楷書体の代わりに、その字を持つ OS の書体（2文字駒は楷書体を優先）にします"
         "（フォントファイルを指定しているときは文字だけを替えます）。"));
     presetForm->addRow(QCoreApplication::translate("PieceCreatorDialog", "表記プリセット"), m_letteringPresetCombo);
     groupLayout->addLayout(presetForm);

@@ -76,6 +76,9 @@ public:
         TwoCharShinjitai,
         TwoCharShinjitaiOneProm,
         TwoCharKyujitai,
+        OneCharChineseSimplified,   ///< 簡体字の1文字駒（同梱の simplified_* と同じ字）
+        TwoCharChineseSimplified,   ///< 簡体字の2文字駒（同梱の simplified_twochar_* と同じ字）
+        TwoCharChineseTraditional,  ///< 繁体字の2文字駒（同梱の traditional_twochar_* と同じ字）
         Count,
     };
 
@@ -208,8 +211,15 @@ public:
     static std::array<QString, kPieceCount> letteringPresetLabels(LetteringPreset preset);
     /// 表の駒を2文字で書くプリセットか
     static bool isTwoCharPreset(LetteringPreset preset);
+    /// 簡体字・繁体字のプリセットか
+    static bool isChinesePreset(LetteringPreset preset);
+    /// 簡体字・繁体字のプリセットに使う OS の書体（候補のうち入っている最初のもの。2文字駒は楷書体を先に
+    /// 探す）。日本語のプリセット・候補が1つも無いときは空
+    static QString chineseFontFamily(LetteringPreset preset);
     /// 文字を入れ替え、表記に合う書体にする: 2文字駒は同梱の楷書体と肉付け、1文字駒は同梱の楷書体を
-    /// 使っていれば OS の書体に戻す。フォントファイルを指定しているときは文字だけを替える
+    /// 使っていれば OS の書体に戻す。簡体字・繁体字は同梱の楷書体（日本語の書体）を使わず、OS の中国語の
+    /// 書体（chineseFontFamily）にし、2文字駒は肉付けも入れる。日本語のプリセットは、中国語のプリセットが
+    /// 選んだ書体のままなら日本語の既定の書体に戻す。フォントファイルを指定しているときは文字だけを替える
     void applyLetteringPreset(LetteringPreset preset);
 
     /// 同梱 20 種の木肌バリエーション + 無地（単色）のプリセット一覧

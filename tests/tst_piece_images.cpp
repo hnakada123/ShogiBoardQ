@@ -911,7 +911,7 @@ private slots:
 
     void pieceSetRecipePresetsAndJsonRoundtrip()
     {
-        // 全 5 種の文字表記プリセットが 15 駒すべて非空で期待どおりの文字を持つ
+        // 全 8 種の文字表記プリセットが 15 駒すべて非空で期待どおりの文字を持つ
         for (int i = 0; i < static_cast<int>(PieceSetRecipe::LetteringPreset::Count); ++i) {
             const auto preset = static_cast<PieceSetRecipe::LetteringPreset>(i);
             const auto labels = PieceSetRecipe::letteringPresetLabels(preset);

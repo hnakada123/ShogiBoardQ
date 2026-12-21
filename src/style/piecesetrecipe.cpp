@@ -64,6 +64,71 @@ QString imageLabelKey(PieceSetRecipe::ImageFace::LabelPlace place)
     return QStringLiteral("bottom");
 }
 
+/// 簡体字・繁体字のプリセットが選ぶ OS の書体の候補（前にあるものから選ぶ）。同梱の駒と同じ書体
+/// （1文字駒は Noto Serif CJK SC、2文字駒は LXGW WenKai・LXGW WenKai TC）を先に、OS に付く書体を後に置く。
+/// 2文字駒は楷書体を探し、無ければ宋体・明体にする
+QStringList chineseFontCandidates(PieceSetRecipe::LetteringPreset preset)
+{
+    using Preset = PieceSetRecipe::LetteringPreset;
+    QStringList simplifiedSerif = {
+        QStringLiteral("Noto Serif CJK SC"), QStringLiteral("Noto Serif SC"), QStringLiteral("Source Han Serif SC"),
+#ifdef Q_OS_WIN
+        QStringLiteral("SimSun"),
+#elif defined(Q_OS_MACOS)
+        QStringLiteral("Songti SC"), QStringLiteral("STSong"),
+#endif
+    };
+    QStringList traditionalSerif = {
+        QStringLiteral("Noto Serif CJK TC"), QStringLiteral("Noto Serif TC"), QStringLiteral("Source Han Serif TC"),
+#ifdef Q_OS_WIN
+        QStringLiteral("PMingLiU"), QStringLiteral("MingLiU"),
+#elif defined(Q_OS_MACOS)
+        QStringLiteral("Songti TC"),
+#endif
+    };
+    switch (preset) {
+    case Preset::OneCharChineseSimplified:
+        return simplifiedSerif;
+    case Preset::TwoCharChineseSimplified:
+        return QStringList{
+            QStringLiteral("LXGW WenKai"),
+#ifdef Q_OS_WIN
+            QStringLiteral("KaiTi"),
+#elif defined(Q_OS_MACOS)
+            QStringLiteral("Kaiti SC"), QStringLiteral("STKaiti"),
+#endif
+        } + simplifiedSerif;
+    case Preset::TwoCharChineseTraditional:
+        return QStringList{
+            QStringLiteral("LXGW WenKai TC"),
+#ifdef Q_OS_WIN
+            QStringLiteral("DFKai-SB"),
+#elif defined(Q_OS_MACOS)
+            QStringLiteral("Kaiti TC"), QStringLiteral("BiauKai"),
+#endif
+        } + traditionalSerif;
+    case Preset::OneCharStandard:
+    case Preset::OneCharSimplified:
+    case Preset::TwoCharShinjitai:
+    case Preset::TwoCharShinjitaiOneProm:
+    case Preset::TwoCharKyujitai:
+    case Preset::Count:
+        break;
+    }
+    return {};
+}
+
+/// 簡体字・繁体字のプリセットが選びうる書体か
+bool isChineseCandidateFamily(const QString& family)
+{
+    using Preset = PieceSetRecipe::LetteringPreset;
+    for (const Preset preset : {Preset::OneCharChineseSimplified, Preset::TwoCharChineseSimplified,
+                                Preset::TwoCharChineseTraditional}) {
+        if (chineseFontCandidates(preset).contains(family, Qt::CaseInsensitive)) return true;
+    }
+    return false;
+}
+
 } // namespace
 
 void PieceSetRecipe::ImageFace::resetPlacement()
@@ -233,6 +298,9 @@ QString PieceSetRecipe::letteringPresetName(LetteringPreset preset)
     case LetteringPreset::TwoCharShinjitai: return tr("2文字駒（新字体）");
     case LetteringPreset::TwoCharShinjitaiOneProm: return tr("2文字駒（新字体・成駒1文字）");
     case LetteringPreset::TwoCharKyujitai: return tr("2文字駒（旧字体）");
+    case LetteringPreset::OneCharChineseSimplified: return tr("1文字駒（簡体字）");
+    case LetteringPreset::TwoCharChineseSimplified: return tr("2文字駒（簡体字）");
+    case LetteringPreset::TwoCharChineseTraditional: return tr("2文字駒（繁体字）");
     case LetteringPreset::Count: break;
     }
     return {};
@@ -261,6 +329,16 @@ std::array<QString, PieceSetRecipe::kPieceCount> PieceSetRecipe::letteringPreset
     case LetteringPreset::TwoCharKyujitai:
         return fromUtf8({"步兵", "香車", "桂馬", "銀將", "金將", "角行", "飛車", "王將", "玉將",
                          "と金", "成香", "成桂", "成銀", "龍馬", "龍王"});
+    // 中国語の字は、中国語の画面の指し手の表記（KifuPresentation::kanji）と同じ。と金は「と」のまま
+    case LetteringPreset::OneCharChineseSimplified:
+        return fromUtf8({"步", "香", "桂", "银", "金", "角", "飞", "王", "玉",
+                         "と", "杏", "圭", "全", "马", "龙"});
+    case LetteringPreset::TwoCharChineseSimplified:
+        return fromUtf8({"步兵", "香车", "桂马", "银将", "金将", "角行", "飞车", "王将", "玉将",
+                         "と", "杏", "圭", "全", "马", "龙"});
+    case LetteringPreset::TwoCharChineseTraditional:
+        return fromUtf8({"步兵", "香車", "桂馬", "銀將", "金將", "角行", "飛車", "王將", "玉將",
+                         "と", "杏", "圭", "全", "馬", "龍"});
     case LetteringPreset::Count: break;
     }
     return letteringPresetLabels(LetteringPreset::OneCharStandard);
@@ -272,19 +350,67 @@ bool PieceSetRecipe::isTwoCharPreset(LetteringPreset preset)
     case LetteringPreset::TwoCharShinjitai:
     case LetteringPreset::TwoCharShinjitaiOneProm:
     case LetteringPreset::TwoCharKyujitai:
+    case LetteringPreset::TwoCharChineseSimplified:
+    case LetteringPreset::TwoCharChineseTraditional:
         return true;
     case LetteringPreset::OneCharStandard:
     case LetteringPreset::OneCharSimplified:
+    case LetteringPreset::OneCharChineseSimplified:
     case LetteringPreset::Count:
         break;
     }
     return false;
 }
 
+bool PieceSetRecipe::isChinesePreset(LetteringPreset preset)
+{
+    switch (preset) {
+    case LetteringPreset::OneCharChineseSimplified:
+    case LetteringPreset::TwoCharChineseSimplified:
+    case LetteringPreset::TwoCharChineseTraditional:
+        return true;
+    case LetteringPreset::OneCharStandard:
+    case LetteringPreset::OneCharSimplified:
+    case LetteringPreset::TwoCharShinjitai:
+    case LetteringPreset::TwoCharShinjitaiOneProm:
+    case LetteringPreset::TwoCharKyujitai:
+    case LetteringPreset::Count:
+        break;
+    }
+    return false;
+}
+
+QString PieceSetRecipe::chineseFontFamily(LetteringPreset preset)
+{
+    const QStringList candidates = chineseFontCandidates(preset);
+    if (candidates.isEmpty()) return {};
+    const QStringList installed = QFontDatabase::families();
+    for (const QString& family : candidates) {
+        for (const QString& name : installed) {
+            if (name.compare(family, Qt::CaseInsensitive) == 0) return name;
+        }
+    }
+    return {};
+}
+
 void PieceSetRecipe::applyLetteringPreset(LetteringPreset preset)
 {
     labels = letteringPresetLabels(preset);
     if (fontSource == FontSource::File) return;
+
+    if (isChinesePreset(preset)) {
+        // 同梱の楷書体は日本語の書体で、簡体字を持たず「步」を「歩」と同じ形で描くので使わない
+        const bool wasBundled = fontSource == FontSource::Bundled;
+        fontSource = FontSource::System;
+        if (const QString family = chineseFontFamily(preset); !family.isEmpty()) fontFamily = family;
+        if (isTwoCharPreset(preset)) {
+            thickening = kBundledFontThickening;
+        } else if (wasBundled) {
+            thickening = 0;
+        }
+        return;
+    }
+    if (isChineseCandidateFamily(fontFamily)) fontFamily = defaultFontFamily();
 
     if (isTwoCharPreset(preset)) {
         if (PieceBundledFont::isAvailable()) {
