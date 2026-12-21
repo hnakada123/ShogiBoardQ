@@ -13,7 +13,6 @@
 #include "usimove.h"
 
 #include <QDir>
-#include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -262,10 +261,10 @@ private slots:
              QStringLiteral("8c8d"), QStringLiteral("2h6h"), QStringLiteral("7a6b")});
         Q_UNUSED(shiken);
         const auto shikenRes = detector.detect(shikenValid, QStringLiteral("ja"));
-        QVERIFY(shikenRes.opening.has_value());
-        QCOMPARE(shikenRes.opening->storageId, QStringLiteral("furibisha_shiken"));
-        QCOMPARE(shikenRes.opening->title, QStringLiteral("四間飛車"));
-        QVERIFY(!shikenRes.opening->mirrored);
+        QVERIFY(shikenRes.black.opening.has_value());
+        QCOMPARE(shikenRes.black.opening->storageId, QStringLiteral("furibisha_shiken"));
+        QCOMPARE(shikenRes.black.opening->title, QStringLiteral("四間飛車"));
+        QVERIFY(!shikenRes.black.opening->mirrored);
 
         // 3. 四間飛車から美濃囲い（片美濃〜本美濃）へ組むと、戦法と囲いの両方を検出すること
         const QStringList shikenMino = replaySfens(
@@ -275,18 +274,18 @@ private slots:
              QStringLiteral("4h3h"), QStringLiteral("4b3b"), QStringLiteral("3h2h"), QStringLiteral("6a5b"),
              QStringLiteral("3i3h"), QStringLiteral("5c5d"), QStringLiteral("6i5h")});
         const auto bothRes = detector.detect(shikenMino, QStringLiteral("ja"));
-        QVERIFY(bothRes.opening.has_value());
-        QCOMPARE(bothRes.opening->storageId, QStringLiteral("furibisha_shiken"));
-        QVERIFY(bothRes.castle.has_value());
-        QCOMPARE(bothRes.castle->storageId, QStringLiteral("castle_mino"));
+        QVERIFY(bothRes.black.opening.has_value());
+        QCOMPARE(bothRes.black.opening->storageId, QStringLiteral("furibisha_shiken"));
+        QVERIFY(bothRes.black.castle.has_value());
+        QCOMPARE(bothRes.black.castle->storageId, QStringLiteral("castle_mino"));
 
-        // 4. 先後反転（後手が四間飛車を指した場合）でもミラー一致で検出すること
+        // 4. 四間飛車の局面を先後反転した局面（後手番の局面から始まる棋譜）も、後手の四間飛車として検出すること
         const QString flippedShikenKey = JosekiOpeningDetector::flipNormalizedPositionKey(shikenValid.last());
         QVERIFY(!flippedShikenKey.isEmpty());
         const auto mirrorRes = detector.detect({flippedShikenKey + QStringLiteral(" 7")}, QStringLiteral("en"));
-        QVERIFY(mirrorRes.opening.has_value());
-        QCOMPARE(mirrorRes.opening->storageId, QStringLiteral("furibisha_shiken"));
-        QVERIFY(mirrorRes.opening->mirrored);
+        QVERIFY(mirrorRes.white.opening.has_value());
+        QCOMPARE(mirrorRes.white.opening->storageId, QStringLiteral("furibisha_shiken"));
+        QVERIFY(mirrorRes.white.opening->mirrored);
     }
 
     // 手順がコースを外れたら、外れる前に一致した局面で判定し続けないこと
@@ -316,8 +315,8 @@ private slots:
             "7g7f 3c3d 2g2f 8c8d 2f2e 8d8e 8h2b+ 3a2b 7i8h 9c9d 8h7g 4a4b 9g9f 4b3b 1g1f 1c1d 6i7h 2b3c"));
         QVERIFY(!kakugawari.isEmpty());
         const auto onCourse = detector.detect(kakugawari.mid(0, 7), ja);
-        QVERIFY(onCourse.opening.has_value());
-        QCOMPARE(onCourse.opening->storageId, QStringLiteral("ibisha_yokofudori"));
+        QVERIFY(onCourse.black.opening.has_value());
+        QCOMPARE(onCourse.black.opening->storageId, QStringLiteral("ibisha_yokofudori"));
         QVERIFY(detector.detect(kakugawari.mid(0, 8), ja).isEmpty());
         QVERIFY(detector.detect(kakugawari, ja).isEmpty());
 
@@ -325,7 +324,7 @@ private slots:
         const QStringList goteKakugawari = play(QStringLiteral(
             "7g7f 3c3d 2g2f 8c8d 2f2e 8d8e 6i7h 2b8h+ 7i8h 3a2b 3i3h 7a7b"));
         QVERIFY(!goteKakugawari.isEmpty());
-        QVERIFY(detector.detect(goteKakugawari.mid(0, 8), ja).opening.has_value());
+        QVERIFY(detector.detect(goteKakugawari.mid(0, 8), ja).black.opening.has_value());
         QVERIFY(detector.detect(goteKakugawari, ja).isEmpty());
 
         // 3. 横歩を取った（ゴールに着いた）後は、コースにない手が続いても横歩取りのまま
@@ -333,30 +332,109 @@ private slots:
             "7g7f 3c3d 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 2e2d 2c2d 2h2d 8e8f 8g8f 8b8f 2d3d 9c9d 9g9f"));
         QVERIFY(!yokofudori.isEmpty());
         const auto afterGoal = detector.detect(yokofudori, ja);
-        QVERIFY(afterGoal.opening.has_value());
-        QCOMPARE(afterGoal.opening->storageId, QStringLiteral("ibisha_yokofudori"));
-        QVERIFY(afterGoal.opening->isGoal);
+        QVERIFY(afterGoal.black.opening.has_value());
+        QCOMPARE(afterGoal.black.opening->storageId, QStringLiteral("ibisha_yokofudori"));
+        QVERIFY(afterGoal.black.opening->isGoal);
 
         // 4. 飛車を振った後は先手がコースと違う手を指しても四間飛車のまま。玉を動かす前に外れた美濃囲いは出さない
         const QStringList shiken = play(QStringLiteral(
             "7g7f 3c3d 6g6f 8c8d 2h6h 7a6b 7i7h 5a4b 5i4h 4b3b 4h3h 6a5b 3h2h 5c5d"));
         QVERIFY(!shiken.isEmpty());
         const auto shikenRes = detector.detect(shiken, ja);
-        QVERIFY(shikenRes.opening.has_value());
-        QCOMPARE(shikenRes.opening->storageId, QStringLiteral("furibisha_shiken"));
-        QVERIFY(!shikenRes.castle.has_value());
+        QVERIFY(shikenRes.black.opening.has_value());
+        QCOMPARE(shikenRes.black.opening->storageId, QStringLiteral("furibisha_shiken"));
+        QVERIFY(!shikenRes.black.castle.has_value());
 
         // 5. 雁木囲いのコースの開始局面から飛車を振った四間飛車に、雁木囲いを出さない
         const QStringList shikenNotGangi = play(QStringLiteral("7g7f 3c3d 6g6f 8c8d 2h6h 5a4b 5i4h"));
         QVERIFY(!shikenNotGangi.isEmpty());
         const auto notGangiRes = detector.detect(shikenNotGangi, ja);
-        QVERIFY(notGangiRes.opening.has_value());
-        QCOMPARE(notGangiRes.opening->storageId, QStringLiteral("furibisha_shiken"));
-        QVERIFY(!notGangiRes.castle.has_value());
+        QVERIFY(notGangiRes.black.opening.has_value());
+        QCOMPARE(notGangiRes.black.opening->storageId, QStringLiteral("furibisha_shiken"));
+        QVERIFY(!notGangiRes.black.castle.has_value());
 
         // 6. コースの分岐の局面も実際の手数で扱う（2・3 手目の「７六歩 ８四歩（６六歩）」を四間飛車と判定しない）
         QVERIFY(detector.detect(play(QStringLiteral("7g7f 8c8d")), ja).isEmpty());
         QVERIFY(detector.detect(play(QStringLiteral("7g7f 8c8d 6g6f")), ja).isEmpty());
+    }
+
+    // 後手が組んだ戦法・囲いも判定し、先手のものと分ける（平手では後手が 1 手遅れる）
+    void openingDetectorRecognizesGoteOpenings()
+    {
+        const QString coursesRoot = QDir(QStringLiteral(SOURCE_DIR)).filePath(QStringLiteral("data/courses"));
+        JosekiCourseCatalog::setBundledCoursesDirectoryOverride(coursesRoot);
+        JosekiCourseCatalog::setCustomCoursesDirectoryOverride(QString());
+        const auto cleanup = qScopeGuard([] {
+            JosekiCourseCatalog::setBundledCoursesDirectoryOverride(QString());
+            JosekiCourseCatalog::setCustomCoursesDirectoryOverride(QString());
+        });
+        JosekiCourseCatalog catalog;
+        catalog.reload();
+        JosekiOpeningDetector detector;
+        detector.buildFromCatalog(catalog);
+
+        const auto play = [](const QString& moves) {
+            const QStringList usi = moves.split(QLatin1Char(' '));
+            const QStringList sfens = replaySfens(SfenUtils::hirateSfen(), usi);
+            return sfens.size() == usi.size() + 1 ? sfens : QStringList();
+        };
+        const auto id = [](const std::optional<JosekiOpeningDetector::Match>& match) {
+            return match ? match->storageId : QString();
+        };
+        const QString ja = QStringLiteral("ja");
+
+        // 1. 後手四間飛車（四間飛車のコースの手順を後手が指す）
+        const QStringList goteShiken = play(QStringLiteral("7g7f 3c3d 2g2f 4c4d 3i4h 8b4b 2f2e 5a6b 5i6h 2b3c 6h7h 6b7b"));
+        QVERIFY(!goteShiken.isEmpty());
+        const auto shikenRes = detector.detect(goteShiken, ja);
+        QCOMPARE(id(shikenRes.white.opening), QStringLiteral("furibisha_shiken"));
+        QCOMPARE(shikenRes.white.opening->side, Turn::White);
+        QVERIFY(shikenRes.white.opening->mirrored);
+        QVERIFY(shikenRes.black.isEmpty());
+
+        // 2. 後手四間飛車から美濃囲い
+        const QStringList goteMino = play(QStringLiteral(
+            "7g7f 3c3d 2g2f 4c4d 3i4h 8b4b 5i6h 5a6b 6h7h 6b7b 6i5h 7b8b 5g5f 7a7b"));
+        QVERIFY(!goteMino.isEmpty());
+        const auto minoRes = detector.detect(goteMino, ja);
+        QCOMPARE(id(minoRes.white.opening), QStringLiteral("furibisha_shiken"));
+        QCOMPARE(id(minoRes.white.castle), QStringLiteral("castle_mino"));
+
+        // 3. 後手のゴキゲン中飛車・後手の雁木囲い
+        const QStringList goteNakabisha = play(QStringLiteral("7g7f 3c3d 2g2f 5c5d 2f2e 8b5b 5i6h 5d5e 6h7h 5a6b 4i5h 6b7b"));
+        QVERIFY(!goteNakabisha.isEmpty());
+        QCOMPARE(id(detector.detect(goteNakabisha, ja).white.opening), QStringLiteral("furibisha_nakabisha"));
+        const QStringList goteGangi = play(QStringLiteral("7g7f 3c3d 2g2f 4c4d 3i4h 3a4b 5g5f 4b4c 6g6f 6a5b 6i7h 4a3b"));
+        QVERIFY(!goteGangi.isEmpty());
+        QCOMPARE(id(detector.detect(goteGangi, ja).white.castle), QStringLiteral("castle_gangi"));
+
+        // 4. 先手の囲いと後手の戦法の両方（先手の舟囲いと後手四間飛車）
+        const QStringList both = play(QStringLiteral(
+            "7g7f 3c3d 2g2f 4c4d 2f2e 2b3c 5i6h 8b4b 6h7h 5a6b 3i4h 6b7b 5g5f 7b8b 4i5h 7a7b"));
+        QVERIFY(!both.isEmpty());
+        const auto bothRes = detector.detect(both, ja);
+        QCOMPARE(id(bothRes.black.castle), QStringLiteral("castle_funa"));
+        QCOMPARE(bothRes.black.castle->side, Turn::Black);
+        QVERIFY(!bothRes.black.opening.has_value());
+        QCOMPARE(id(bothRes.white.opening), QStringLiteral("furibisha_shiken"));
+        QVERIFY(!bothRes.white.castle.has_value());
+
+        // 5. 後手が飛車を振る前にコースを外れたら判定しない（向かい飛車の手順から四間飛車に振る）
+        const QStringList goteLeaves = play(QStringLiteral("7g7f 3c3d 2g2f 4c4d 2f2e 2b3c 5i6h 8b4b"));
+        QVERIFY(!goteLeaves.isEmpty());
+        QCOMPARE(id(detector.detect(goteLeaves.mid(0, 8), ja).white.opening), QStringLiteral("furibisha_mukaibisha"));
+        QVERIFY(!detector.detect(goteLeaves, ja).white.opening.has_value());
+
+        // 6. 相手（先手）の手でコースを外れたら、後手の次の手を待たずに判定しない
+        const QStringList senteLeaves = play(QStringLiteral("7g7f 3c3d 2g2f 4c4d 2f2e 2b3c 4i5h"));
+        QVERIFY(!senteLeaves.isEmpty());
+        QCOMPARE(id(detector.detect(senteLeaves.mid(0, 7), ja).white.opening), QStringLiteral("furibisha_mukaibisha"));
+        QVERIFY(detector.detect(senteLeaves, ja).isEmpty());
+
+        // 7. 相掛かりの対称な局面は、先手・後手の両方が同じコース
+        const auto aigakari = detector.detect(play(QStringLiteral("2g2f 8c8d 2f2e 8d8e")), ja);
+        QCOMPARE(id(aigakari.black.opening), QStringLiteral("ibisha_aigakari"));
+        QCOMPARE(id(aigakari.white.opening), QStringLiteral("ibisha_aigakari"));
     }
 };
 

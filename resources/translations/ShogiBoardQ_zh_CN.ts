@@ -9860,38 +9860,48 @@ YaneuraOu 定跡格式的着法行至少需要 5 个字段
 <context>
     <name>JosekiStudyUiController</name>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="147"/>
         <source>戦型: %1・%2</source>
-        <translation>战型：%1 / %2</translation>
+        <translation type="vanished">战型：%1 / %2</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="149"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="183"/>
         <source>戦型: %1</source>
         <translation>战型：%1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="151"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="183"/>
         <source>囲い: %1</source>
         <translation>围玉：%1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="159"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="154"/>
         <source>クリックすると定跡学習で該当コースを開きます。</source>
         <translation>点击在定式学习中打开对应课程。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="160"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="155"/>
         <source>現在の動作モードでは定跡学習を開けません。</source>
         <translation>当前模式下无法打开定式学习。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="170"/>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="174"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="162"/>
+        <source>%1・%2</source>
+        <comment>戦法と囲い</comment>
+        <translation>%1 / %2</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="180"/>
+        <source>%1&#x3000;%2</source>
+        <comment>先手と後手の戦型</comment>
+        <translation>%1&#x3000;%2</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="211"/>
         <source>「%1」を学ぶ…</source>
         <translation>学习“%1”…</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="275"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="308"/>
         <source>開いている定跡</source>
         <translation>当前打开的定式</translation>
     </message>

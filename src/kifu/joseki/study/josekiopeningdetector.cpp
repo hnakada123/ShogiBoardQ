@@ -9,6 +9,7 @@
 #include "shogiposition.h"
 #include "usimove.h"
 
+#include <QMap>
 #include <QSet>
 #include <algorithm>
 
@@ -66,6 +67,42 @@ QString flipHandField(const QString& hand)
         flipped.append(ch.isLetter() ? swapPieceCase(ch) : ch);
     }
     return flipped;
+}
+
+/// 局面キーの手番の欄だけを替えたキー（先後反転した局面を、手番を変えずに引くのに使う）
+QString withSideToMove(const QString& key, QStringView sideToMove)
+{
+    const qsizetype first = key.indexOf(QLatin1Char(' '));
+    const qsizetype second = first < 0 ? -1 : key.indexOf(QLatin1Char(' '), first + 1);
+    if (second < 0) return {};
+    return key.left(first + 1) + sideToMove + key.mid(second);
+}
+
+/// 局面キーの盤から一方の駒だけを残した並び（もう一方の駒は空きマスにする）
+QString sideShape(const QString& key, Turn side)
+{
+    const qsizetype boardEnd = key.indexOf(QLatin1Char(' '));
+    const QStringView board = QStringView(key).left(boardEnd < 0 ? key.size() : boardEnd);
+    QString shape = side == Turn::Black ? QStringLiteral("b:") : QStringLiteral("w:");
+    shape.reserve(2 + Position::kSquareCount + Position::kRanks + 8);
+    bool promoted = false;
+    for (const QChar ch : board) {
+        if (ch == QLatin1Char('/')) {
+            shape.append(ch);
+        } else if (ch.isDigit()) {
+            shape.append(QString(ch.digitValue(), QLatin1Char('.')));
+        } else if (ch == QLatin1Char('+')) {
+            promoted = true;
+            continue;
+        } else if (side == Turn::Black ? ch.isUpper() : ch.isLower()) {
+            if (promoted) shape.append(QLatin1Char('+'));
+            shape.append(ch);
+        } else {
+            shape.append(QLatin1Char('.'));
+        }
+        promoted = false;
+    }
+    return shape;
 }
 
 /// 学習者の飛車（竜）が最初の筋を離れたか。振り飛車・右四間飛車は飛車を振ったところ、横歩取りは横歩を取ったところで戦法が決まる
@@ -272,7 +309,10 @@ void JosekiOpeningDetector::indexCourse(int courseIndex, const JosekiCourse& cou
         entry.hasContinuation = v.hasContinuation;
         entry.established = entry.isGoal
             || (castle ? learnerKingLeftHome(v.position, v.learner) : learnerRookLeftHomeFile(v.position, v.learner));
+        entry.learner = v.learner;
         m_index[it.key()].append(entry);
+        m_courses[courseIndex].shapes.insert(sideShape(it.key(), Turn::Black));
+        m_courses[courseIndex].shapes.insert(sideShape(it.key(), Turn::White));
     }
 
     // 本筋・分岐でたどれないゴール局面も、手順を入れ替えて着いたときのために含める
@@ -288,7 +328,10 @@ void JosekiOpeningDetector::indexCourse(int courseIndex, const JosekiCourse& cou
             entry.learnerToMove = goal.section(QLatin1Char(' '), 1, 1)
                 == (lesson.learnerSide == Turn::Black ? QLatin1String("b") : QLatin1String("w"));
             entry.established = true;
+            entry.learner = lesson.learnerSide;
             m_index[goal].append(entry);
+            m_courses[courseIndex].shapes.insert(sideShape(goal, Turn::Black));
+            m_courses[courseIndex].shapes.insert(sideShape(goal, Turn::White));
         }
     }
 }
@@ -315,53 +358,88 @@ bool JosekiOpeningDetector::courseContains(int courseIndex, const QString& posKe
                        [courseIndex](const IndexEntry& e) { return e.courseIndex == courseIndex; });
 }
 
-QHash<int, int> JosekiOpeningDetector::leftCoursePlies(const QStringList& keys) const
+bool JosekiOpeningDetector::courseContainsAny(int courseIndex, const QStringList& posKeys) const
+{
+    return std::any_of(posKeys.cbegin(), posKeys.cend(),
+                       [this, courseIndex](const QString& key) { return courseContains(courseIndex, key); });
+}
+
+bool JosekiOpeningDetector::shapeInCourse(int courseIndex, const QStringList& posKeys, Turn side) const
+{
+    if (posKeys.isEmpty()) return false;
+    // 手番違いのキーは盤が同じなので、1 つ目だけで比べる
+    return m_courses.at(courseIndex).shapes.contains(sideShape(posKeys.first(), side));
+}
+
+QHash<int, int> JosekiOpeningDetector::leftCoursePlies(const QList<QStringList>& keys, bool pairwise) const
 {
     QHash<int, int> left;
     QSet<int> established;
-    for (qsizetype ply = 0; ply < keys.size(); ++ply) {
-        const auto it = m_index.constFind(keys.at(ply));
-        if (keys.at(ply).isEmpty() || it == m_index.constEnd()) continue;
-        const QString next = ply + 1 < keys.size() ? keys.at(ply + 1) : QString();
-        for (const IndexEntry& entry : *it) {
-            if (entry.committed && entry.established) established.insert(entry.courseIndex);
-            if (next.isEmpty() || !entry.hasContinuation || established.contains(entry.courseIndex)) continue;
-            if (courseContains(entry.courseIndex, next)) continue;
-            // 囲いは自分の駒の形なので、相手の手でコースを外れても変わらない
-            if (m_courses.at(entry.courseIndex).category == JosekiCourseCategory::Castle && !entry.learnerToMove) continue;
-            left.insert(entry.courseIndex, static_cast<int>(ply));
+    const qsizetype count = keys.size();
+    for (qsizetype ply = 0; ply + 1 < count; ++ply) {
+        for (const QString& key : keys.at(ply)) {
+            const auto it = m_index.constFind(key);
+            if (it == m_index.constEnd()) continue;
+            for (const IndexEntry& entry : *it) {
+                const int course = entry.courseIndex;
+                if (entry.committed && entry.established) established.insert(course);
+                if (!entry.hasContinuation || established.contains(course)) continue;
+                if (courseContainsAny(course, keys.at(ply + 1))) continue;
+                const bool castle = m_courses.at(course).category == JosekiCourseCategory::Castle;
+                // 反転では、相手の手の後の局面はコースにない。相手の駒の並びがコースにあれば、組んだ側が指した
+                // 2 手後の局面と比べる
+                qsizetype after = ply + 1;
+                if (pairwise && (castle || shapeInCourse(course, keys.at(ply + 1), opponent(entry.learner)))) {
+                    if (ply + 2 >= count) continue;
+                    if (courseContainsAny(course, keys.at(ply + 2))) continue;
+                    after = ply + 2;
+                }
+                // 囲いは自分の駒の形なので、相手の手でコースを外れても、自分の駒の並びがコースにあれば変わらない
+                if (castle) {
+                    if (!pairwise && !entry.learnerToMove) continue;
+                    if (shapeInCourse(course, keys.at(after), entry.learner)) continue;
+                }
+                left.insert(course, static_cast<int>(ply));
+            }
         }
     }
     return left;
 }
 
-void JosekiOpeningDetector::considerKey(const QString& posKey, int recordPly, bool mirrored,
-                                        const QHash<int, int>& leftPlies, const QString& localeCode,
-                                        Result& result, int& bestOpeningScore, int& bestCastleScore) const
+void JosekiOpeningDetector::considerKeys(const QStringList& posKeys, int recordPly, bool mirrored,
+                                         const QHash<int, int>& leftPlies, const QString& localeCode,
+                                         Result& result, BestScores& scores) const
 {
-    const auto it = m_index.constFind(posKey);
-    if (it == m_index.constEnd() || it->isEmpty()) return;
-
-    // 同一カテゴリ内で複数コースにまたがる曖昧な共通局面は、単一候補に絞れるかゴール到達時のみ採用。
-    // 後で手順がコースを外れたなら、その手数までの一致は候補にしない
-    QList<IndexEntry> openingCandidates;
-    QList<IndexEntry> castleCandidates;
-    for (const IndexEntry& entry : *it) {
-        if (!isMatchable(entry)) continue;
-        const auto left = leftPlies.constFind(entry.courseIndex);
-        if (left != leftPlies.constEnd() && recordPly <= *left) continue;
-        const CourseInfo& info = m_courses.at(entry.courseIndex);
-        if (info.category == JosekiCourseCategory::Castle) castleCandidates.append(entry);
-        else openingCandidates.append(entry);
+    // コースごとに 1 つ（手番違いのキーの両方にあれば手数の深いほう）。後で手順がコースを外れたなら、その手数までの一致は使わない
+    QMap<int, IndexEntry> byCourse;
+    for (const QString& key : posKeys) {
+        const auto it = m_index.constFind(key);
+        if (it == m_index.constEnd()) continue;
+        for (const IndexEntry& entry : *it) {
+            if (!isMatchable(entry)) continue;
+            const auto left = leftPlies.constFind(entry.courseIndex);
+            if (left != leftPlies.constEnd() && recordPly <= *left) continue;
+            const auto known = byCourse.constFind(entry.courseIndex);
+            if (known == byCourse.constEnd() || entry.coursePly > known->coursePly) byCourse.insert(entry.courseIndex, entry);
+        }
     }
 
-    auto pickBest = [&](const QList<IndexEntry>& candidates, std::optional<Match>& target, int& bestScore) {
-        if (candidates.isEmpty()) return;
+    // 組んだ側・種類（戦法・囲い）ごとに分ける
+    std::array<std::array<QList<IndexEntry>, 2>, 2> candidates;
+    for (const IndexEntry& entry : std::as_const(byCourse)) {
+        const Turn side = mirrored ? opponent(entry.learner) : entry.learner;
+        const bool castle = m_courses.at(entry.courseIndex).category == JosekiCourseCategory::Castle;
+        candidates[turnIndex(side)][castle ? 1 : 0].append(entry);
+    }
+
+    // 同一カテゴリ内で複数コースにまたがる曖昧な共通局面は、単一候補に絞れるかゴール到達時のみ採用
+    auto pickBest = [&](const QList<IndexEntry>& list, Turn side, std::optional<Match>& target, int& bestScore) {
+        if (list.isEmpty()) return;
         const IndexEntry* chosen = nullptr;
-        if (candidates.size() == 1) {
-            chosen = &candidates.first();
+        if (list.size() == 1) {
+            chosen = &list.first();
         } else {
-            for (const IndexEntry& e : candidates) {
+            for (const IndexEntry& e : list) {
                 if (e.isGoal && (!chosen || e.coursePly > chosen->coursePly)) chosen = &e;
             }
         }
@@ -382,12 +460,16 @@ void JosekiOpeningDetector::considerKey(const QString& posKey, int recordPly, bo
             m.matchedPly = recordPly;
             m.isGoal = chosen->isGoal;
             m.mirrored = mirrored;
+            m.side = side;
             target = std::move(m);
         }
     };
 
-    pickBest(openingCandidates, result.opening, bestOpeningScore);
-    pickBest(castleCandidates, result.castle, bestCastleScore);
+    for (const Turn side : {Turn::Black, Turn::White}) {
+        const std::size_t s = turnIndex(side);
+        pickBest(candidates[s][0], side, result.side(side).opening, scores.value[s][0]);
+        pickBest(candidates[s][1], side, result.side(side).castle, scores.value[s][1]);
+    }
 }
 
 JosekiOpeningDetector::Result JosekiOpeningDetector::detect(const QStringList& sfensUpToCurrent,
@@ -396,28 +478,30 @@ JosekiOpeningDetector::Result JosekiOpeningDetector::detect(const QStringList& s
     Result result;
     if (m_index.isEmpty() || sfensUpToCurrent.isEmpty()) return result;
 
-    QStringList keys;
-    QStringList flippedKeys;
-    keys.reserve(sfensUpToCurrent.size());
-    flippedKeys.reserve(sfensUpToCurrent.size());
+    // 反転は、先後反転した局面（手番も反転）と、手番だけを元に戻した局面の両方で引く。平手では後手が 1 手遅れるので、
+    // 両者が同じ数だけ指した局面を、手番を戻したほうのキーでコースと比べる
+    QList<QStringList> directKeys;
+    QList<QStringList> mirroredKeys;
+    directKeys.reserve(sfensUpToCurrent.size());
+    mirroredKeys.reserve(sfensUpToCurrent.size());
     for (const QString& sfen : sfensUpToCurrent) {
         const QString key = sfen.isEmpty() ? QString() : SfenUtils::normalizeSfenKey(sfen);
-        keys.append(key);
-        flippedKeys.append(key.isEmpty() ? QString() : flipNormalizedPositionKey(key));
-    }
-    const QHash<int, int> directLeft = leftCoursePlies(keys);
-    const QHash<int, int> mirroredLeft = leftCoursePlies(flippedKeys);
-
-    int bestOpeningScore = -1;
-    int bestCastleScore = -1;
-    for (int ply = 0; ply < keys.size(); ++ply) {
-        const QString& key = keys.at(ply);
-        if (key.isEmpty()) continue;
-        considerKey(key, ply, false, directLeft, localeCode, result, bestOpeningScore, bestCastleScore);
-        const QString& flipped = flippedKeys.at(ply);
-        if (!flipped.isEmpty() && flipped != key) {
-            considerKey(flipped, ply, true, mirroredLeft, localeCode, result, bestOpeningScore, bestCastleScore);
+        const QString flipped = key.isEmpty() ? QString() : flipNormalizedPositionKey(key);
+        if (key.isEmpty() || flipped.isEmpty()) {
+            directKeys.append(key.isEmpty() ? QStringList() : QStringList{key});
+            mirroredKeys.append(QStringList());
+            continue;
         }
+        directKeys.append(QStringList{key});
+        mirroredKeys.append(QStringList{withSideToMove(flipped, key.section(QLatin1Char(' '), 1, 1)), flipped});
+    }
+    const QHash<int, int> directLeft = leftCoursePlies(directKeys, false);
+    const QHash<int, int> mirroredLeft = leftCoursePlies(mirroredKeys, true);
+
+    BestScores scores;
+    for (int ply = 0; ply < directKeys.size(); ++ply) {
+        considerKeys(directKeys.at(ply), ply, false, directLeft, localeCode, result, scores);
+        considerKeys(mirroredKeys.at(ply), ply, true, mirroredLeft, localeCode, result, scores);
     }
     return result;
 }

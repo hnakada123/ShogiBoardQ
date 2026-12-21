@@ -548,32 +548,55 @@ private slots:
         navState.goToRoot();
         QVERIFY(!indicator->isVisible());
 
-        // 四間飛車の手順を分岐ツリーへ追加し最終手へ移動すると戦型が表示されること
-        Position pos = Position::hirate();
-        KifuBranchNode* cur = tree.root();
-        const QStringList moves = {
-            QStringLiteral("7g7f"), QStringLiteral("3c3d"), QStringLiteral("6g6f"),
-            QStringLiteral("8c8d"), QStringLiteral("2h6h"), QStringLiteral("7a6b")
+        // 平手から手順を指して最終手へ移動する
+        const auto showLine = [&tree, &navState](const QString& line) {
+            tree.setRootSfen(SfenUtils::hirateSfen());
+            navState.goToRoot();
+            Position pos = Position::hirate();
+            KifuBranchNode* cur = tree.root();
+            int ply = 0;
+            for (const QString& mvStr : line.split(QLatin1Char(' '))) {
+                const auto mv = UsiMove::parse(mvStr);
+                if (!mv) return false;
+                const Piece moving = pos.pieceAt(mv->from);
+                const Piece captured = pos.pieceAt(mv->to);
+                if (!EngineMoveValidator::applyIfLegal(pos, *mv)) return false;
+                ++ply;
+                const ShogiMove sm(*mv, moving, captured);
+                cur = tree.addRecord(cur, RecordEntry::played(sm, mvStr, pos.toSfen(pos.sideToMove(), ply + 1)));
+                if (!cur) return false;
+            }
+            navState.setCurrentNode(cur);
+            return true;
         };
-        int ply = 0;
-        for (const QString& mvStr : moves) {
-            const auto mv = UsiMove::parse(mvStr);
-            QVERIFY(mv.has_value());
-            const Piece moving = pos.pieceAt(mv->from);
-            const Piece captured = pos.pieceAt(mv->to);
-            QVERIFY(EngineMoveValidator::applyIfLegal(pos, *mv));
-            ++ply;
-            const ShogiMove sm(*mv, moving, captured);
-            const RecordEntry entry = RecordEntry::played(sm, mvStr, pos.toSfen(pos.sideToMove(), ply + 1));
-            cur = tree.addRecord(cur, entry);
-            QVERIFY(cur != nullptr);
-        }
-        navState.setCurrentNode(cur);
+
+        // 四間飛車の手順を分岐ツリーへ追加し最終手へ移動すると、先手の戦型として ▲ を付けて表示されること
+        QVERIFY(showLine(QStringLiteral("7g7f 3c3d 6g6f 8c8d 2h6h 7a6b")));
         QVERIFY(indicator->isVisible());
         QVERIFY(indicator->isEnabled());
         QVERIFY2(indicator->text().contains(QStringLiteral("四間飛車"))
                      || indicator->text().contains(QStringLiteral("Fourth File Rook")),
                  qPrintable(indicator->text()));
+        QVERIFY2(indicator->text().contains(QStringLiteral("▲")) && !indicator->text().contains(QStringLiteral("△")),
+                 qPrintable(indicator->text()));
+
+        // 先手の舟囲いと後手四間飛車は、▲ と △ を付けて両方を表示すること
+        QVERIFY(showLine(QStringLiteral("7g7f 3c3d 2g2f 4c4d 2f2e 2b3c 5i6h 8b4b 6h7h 5a6b 3i4h 6b7b 5g5f 7b8b 4i5h 7a7b")));
+        QVERIFY(indicator->isVisible());
+        {
+            const QString text = indicator->text();
+            const qsizetype black = text.indexOf(QStringLiteral("▲"));
+            const qsizetype white = text.indexOf(QStringLiteral("△"));
+            QVERIFY2(black >= 0 && white > black, qPrintable(text));
+        }
+
+        // 相掛かりの対称な局面は、両者が同じなので印を付けずに 1 つだけ表示すること
+        QVERIFY(showLine(QStringLiteral("2g2f 8c8d 2f2e 8d8e")));
+        QVERIFY(indicator->isVisible());
+        QVERIFY2(!indicator->text().contains(QStringLiteral("▲")) && !indicator->text().contains(QStringLiteral("△")),
+                 qPrintable(indicator->text()));
+
+        QVERIFY(showLine(QStringLiteral("7g7f 3c3d 6g6f 8c8d 2h6h 7a6b")));
 
         // ローカル対局中は戦型名は表示しつつクリック（定跡学習起動）は無効化される
         {

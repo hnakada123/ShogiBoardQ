@@ -28,6 +28,8 @@
 #include <QTimer>
 #include <QToolButton>
 
+#include <algorithm>
+
 JosekiStudyUiController::JosekiStudyUiController(const Deps& deps, QObject* parent)
     : QObject(parent)
     , m_deps(deps)
@@ -142,14 +144,7 @@ void JosekiStudyUiController::updateOpeningIndicator()
         return;
     }
 
-    QString label;
-    if (m_lastDetection.opening && m_lastDetection.castle) {
-        label = tr("戦型: %1・%2").arg(m_lastDetection.opening->title, m_lastDetection.castle->title);
-    } else if (m_lastDetection.opening) {
-        label = tr("戦型: %1").arg(m_lastDetection.opening->title);
-    } else if (m_lastDetection.castle) {
-        label = tr("囲い: %1").arg(m_lastDetection.castle->title);
-    }
+    QString label = openingIndicatorText();
     label.replace(QLatin1Char('&'), QStringLiteral("&&"));
 
     const bool clickable = canOpenStudy();
@@ -161,29 +156,67 @@ void JosekiStudyUiController::updateOpeningIndicator()
     m_openingButton->show();
 }
 
+QString JosekiStudyUiController::openingIndicatorText() const
+{
+    const auto sideText = [](const JosekiOpeningDetector::SideResult& side) {
+        if (side.opening && side.castle) return tr("%1・%2", "戦法と囲い").arg(side.opening->title, side.castle->title);
+        return side.opening ? side.opening->title : side.castle ? side.castle->title : QString();
+    };
+    const auto courseId = [](const std::optional<JosekiOpeningDetector::Match>& match) {
+        return match ? match->storageId : QString();
+    };
+
+    const JosekiOpeningDetector::SideResult& black = m_lastDetection.black;
+    const JosekiOpeningDetector::SideResult& white = m_lastDetection.white;
+    QString text;
+    if (!black.isEmpty() && !white.isEmpty() && courseId(black.opening) == courseId(white.opening)
+        && courseId(black.castle) == courseId(white.castle)) {
+        // 相居飛車の対称な局面など、両者が同じ戦法・囲いなら印を付けずに 1 つ
+        text = sideText(black);
+    } else {
+        QStringList parts;
+        if (!black.isEmpty()) parts.append(QStringLiteral("▲") + sideText(black));
+        if (!white.isEmpty()) parts.append(QStringLiteral("△") + sideText(white));
+        text = parts.size() == 2 ? tr("%1　%2", "先手と後手の戦型").arg(parts.at(0), parts.at(1)) : parts.value(0);
+    }
+    const bool hasOpening = black.opening.has_value() || white.opening.has_value();
+    return hasOpening ? tr("戦型: %1").arg(text) : tr("囲い: %1").arg(text);
+}
+
+QList<JosekiOpeningDetector::Match> JosekiStudyUiController::detectedCourses() const
+{
+    QList<JosekiOpeningDetector::Match> courses;
+    const auto add = [&courses](const std::optional<JosekiOpeningDetector::Match>& match) {
+        if (!match) return;
+        const bool known = std::any_of(courses.cbegin(), courses.cend(), [&match](const JosekiOpeningDetector::Match& m) {
+            return m.storageId == match->storageId;
+        });
+        if (!known) courses.append(*match);
+    };
+    for (const Turn side : {Turn::Black, Turn::White}) {
+        add(m_lastDetection.side(side).opening);
+        add(m_lastDetection.side(side).castle);
+    }
+    return courses;
+}
+
 void JosekiStudyUiController::onOpeningIndicatorClicked()
 {
     if (!canOpenStudy() || m_lastDetection.isEmpty()) return;
 
-    if (m_lastDetection.opening && m_lastDetection.castle) {
+    const QList<JosekiOpeningDetector::Match> courses = detectedCourses();
+    if (courses.size() > 1) {
         QMenu menu(m_openingButton);
-        QString openLabel = tr("「%1」を学ぶ…").arg(m_lastDetection.opening->title);
-        openLabel.replace(QLatin1Char('&'), QStringLiteral("&&"));
-        QAction* actOpen = menu.addAction(openLabel);
-        actOpen->setData(m_lastDetection.opening->storageId);
-        QString castleLabel = tr("「%1」を学ぶ…").arg(m_lastDetection.castle->title);
-        castleLabel.replace(QLatin1Char('&'), QStringLiteral("&&"));
-        QAction* actCastle = menu.addAction(castleLabel);
-        actCastle->setData(m_lastDetection.castle->storageId);
+        for (const JosekiOpeningDetector::Match& course : courses) {
+            QString text = tr("「%1」を学ぶ…").arg(course.title);
+            text.replace(QLatin1Char('&'), QStringLiteral("&&"));
+            menu.addAction(text)->setData(course.storageId);
+        }
         connect(&menu, &QMenu::triggered, this, &JosekiStudyUiController::onOpeningMenuActionTriggered);
         menu.exec(m_openingButton->mapToGlobal(QPoint(0, -menu.sizeHint().height())));
         return;
     }
-
-    const QString targetId = m_lastDetection.opening
-        ? m_lastDetection.opening->storageId
-        : m_lastDetection.castle->storageId;
-    openCourseDialogForCourse(targetId);
+    if (!courses.isEmpty()) openCourseDialogForCourse(courses.first().storageId);
 }
 
 void JosekiStudyUiController::onOpeningMenuActionTriggered(QAction* action)

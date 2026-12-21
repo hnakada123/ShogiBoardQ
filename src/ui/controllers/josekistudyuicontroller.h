@@ -76,6 +76,10 @@ private:
     void ensureDetectorBuilt();
     bool canOpenStudy() const;
     bool allowsOpeningHint() const;
+    /// 判定した戦型・囲いの表示（先手は ▲、後手は △ を付ける。両者が同じなら印を付けずに 1 つ）
+    QString openingIndicatorText() const;
+    /// 判定した戦型・囲いのコース（同じコースは 1 つ。先手の戦法・囲い、後手の戦法・囲いの順）
+    QList<JosekiOpeningDetector::Match> detectedCourses() const;
     QString currentMainSfen() const;
     QString currentLocaleCode() const;
     JosekiStudyDialog::MainWindowHandoff buildHandoff();
