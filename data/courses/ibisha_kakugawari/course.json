@@ -1,0 +1,374 @@
+{
+  "schemaVersion": 1,
+  "id": "ibisha_kakugawari",
+  "category": "ibisha",
+  "difficulty": 3,
+  "side": "black",
+  "titleKey": "course.title",
+  "summaryKey": "course.summary",
+  "author": "ShogiBoardQ Project",
+  "license": "GPL-3.0-or-later",
+  "tags": [
+    "ibisha",
+    "kakugawari",
+    "koshikake"
+  ],
+  "lessons": [
+    {
+      "id": "kaku_exchange",
+      "titleKey": "lesson.exchange.title",
+      "goalKey": "lesson.exchange.goal",
+      "learnerSide": "black",
+      "startSfen": "lnsgkgsnl/1r5b1/p1ppppppp/1p7/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL b - 3",
+      "mainLine": [
+        "2g2f",
+        "8d8e",
+        "8h7g",
+        "3c3d",
+        "7i8h",
+        "2b7g+",
+        "8h7g",
+        "3a2b",
+        "3i4h"
+      ],
+      "goalPositionKeys": [
+        "lnsgkg1nl/1r5s1/p1pppp1pp/6p2/1p7/2P4P1/PPSPPPP1P/5S1R1/LN1GKG1NL w Bb"
+      ],
+      "maxPlies": 17
+    },
+    {
+      "id": "kaku_koshikake",
+      "titleKey": "lesson.koshikake.title",
+      "goalKey": "lesson.koshikake.goal",
+      "learnerSide": "black",
+      "startSfen": "ln1gkg1nl/1r1s3s1/p1pppp1pp/6p2/1p7/2P4P1/PPSPPPP1P/5S1R1/LN1GKG1NL b Bb 13",
+      "mainLine": [
+        "4g4f",
+        "6a5b",
+        "4h4g",
+        "4a3b",
+        "4i5h",
+        "5a4a",
+        "6i7h",
+        "5c5d",
+        "4g5f",
+        "6b5c",
+        "5i6h"
+      ],
+      "goalPositionKeys": [
+        "ln3k1nl/1r2g1gs1/p1ppsp1pp/4p1p2/1p7/2P1SP1P1/PPSPP1P1P/2GKG2R1/LN5NL w Bb"
+      ],
+      "maxPlies": 19
+    }
+  ],
+  "positions": {
+    "lnsgkgsnl/1r5b1/p1ppppppp/1p7/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL b -": {
+      "acceptedMoves": [
+        {
+          "move": "2g2f",
+          "primary": true,
+          "noteKey": "k.l1.1",
+          "highlights": [
+            "2f"
+          ]
+        }
+      ]
+    },
+    "lnsgkgsnl/1r5b1/p1ppppppp/1p7/9/2P4P1/PP1PPPP1P/1B5R1/LNSGKGSNL w -": {
+      "opponentReplies": [
+        {
+          "move": "8d8e",
+          "weight": 80,
+          "tag": "main",
+          "noteKey": "k.l1.2"
+        }
+      ]
+    },
+    "lnsgkgsnl/1r5b1/p1ppppppp/9/1p7/2P4P1/PP1PPPP1P/1B5R1/LNSGKGSNL b -": {
+      "acceptedMoves": [
+        {
+          "move": "8h7g",
+          "primary": true,
+          "noteKey": "k.l1.3",
+          "arrows": [
+            {
+              "from": "8h",
+              "to": "7g",
+              "style": "point"
+            }
+          ],
+          "highlights": [
+            "7g"
+          ]
+        }
+      ]
+    },
+    "lnsgkgsnl/1r5b1/p1ppppppp/9/1p7/2P4P1/PPBPPPP1P/7R1/LNSGKGSNL w -": {
+      "opponentReplies": [
+        {
+          "move": "3c3d",
+          "weight": 80,
+          "tag": "main",
+          "noteKey": "k.l1.4"
+        }
+      ]
+    },
+    "lnsgkgsnl/1r5b1/p1pppp1pp/6p2/1p7/2P4P1/PPBPPPP1P/7R1/LNSGKGSNL b -": {
+      "acceptedMoves": [
+        {
+          "move": "7i8h",
+          "primary": true,
+          "noteKey": "k.l1.5",
+          "arrows": [
+            {
+              "from": "7i",
+              "to": "8h",
+              "style": "point"
+            }
+          ],
+          "highlights": [
+            "8h"
+          ]
+        }
+      ]
+    },
+    "lnsgkgsnl/1r5b1/p1pppp1pp/6p2/1p7/2P4P1/PPBPPPP1P/1S5R1/LN1GKGSNL w -": {
+      "opponentReplies": [
+        {
+          "move": "2b7g+",
+          "weight": 80,
+          "tag": "main",
+          "noteKey": "k.l1.6"
+        }
+      ]
+    },
+    "lnsgkgsnl/1r7/p1pppp1pp/6p2/1p7/2P4P1/PP+bPPPP1P/1S5R1/LN1GKGSNL b b": {
+      "acceptedMoves": [
+        {
+          "move": "8h7g",
+          "primary": true,
+          "noteKey": "k.l1.7",
+          "arrows": [
+            {
+              "from": "8h",
+              "to": "7g",
+              "style": "point"
+            }
+          ],
+          "highlights": [
+            "7g"
+          ]
+        }
+      ],
+      "commonMistakes": [
+        {
+          "move": "8i7g",
+          "reasonKey": "k.l1.ng_77n",
+          "refutationPv": [
+            "3a2b",
+            "3i4h",
+            "7a6b"
+          ],
+          "arrows": [
+            {
+              "from": "8i",
+              "to": "7g",
+              "style": "threat"
+            }
+          ]
+        }
+      ]
+    },
+    "lnsgkgsnl/1r7/p1pppp1pp/6p2/1p7/2P4P1/PPSPPPP1P/7R1/LN1GKGSNL w Bb": {
+      "opponentReplies": [
+        {
+          "move": "3a2b",
+          "weight": 80,
+          "tag": "main",
+          "noteKey": "k.l1.8"
+        }
+      ]
+    },
+    "lnsgkg1nl/1r5s1/p1pppp1pp/6p2/1p7/2P4P1/PPSPPPP1P/7R1/LN1GKGSNL b Bb": {
+      "acceptedMoves": [
+        {
+          "move": "3i4h",
+          "primary": true,
+          "noteKey": "k.l1.9",
+          "highlights": [
+            "4h"
+          ]
+        }
+      ]
+    },
+    "ln1gkg1nl/1r1s3s1/p1pppp1pp/6p2/1p7/2P4P1/PPSPPPP1P/5S1R1/LN1GKG1NL b Bb": {
+      "acceptedMoves": [
+        {
+          "move": "4g4f",
+          "primary": true,
+          "noteKey": "k.l2.1",
+          "arrows": [
+            {
+              "from": "4g",
+              "to": "4f",
+              "style": "point"
+            }
+          ],
+          "highlights": [
+            "4f"
+          ]
+        }
+      ],
+      "commonMistakes": [
+        {
+          "move": "5g5f",
+          "reasonKey": "k.l2.ng_56p_blocks_silver",
+          "refutationPv": [
+            "6a5b",
+            "4g4f",
+            "4a3b"
+          ],
+          "arrows": [
+            {
+              "from": "4h",
+              "to": "5f",
+              "style": "plan"
+            }
+          ]
+        }
+      ]
+    },
+    "ln1gkg1nl/1r1s3s1/p1pppp1pp/6p2/1p7/2P2P1P1/PPSPP1P1P/5S1R1/LN1GKG1NL w Bb": {
+      "opponentReplies": [
+        {
+          "move": "6a5b",
+          "weight": 80,
+          "tag": "main",
+          "noteKey": "k.l2.2"
+        }
+      ]
+    },
+    "ln2kg1nl/1r1sg2s1/p1pppp1pp/6p2/1p7/2P2P1P1/PPSPP1P1P/5S1R1/LN1GKG1NL b Bb": {
+      "acceptedMoves": [
+        {
+          "move": "4h4g",
+          "primary": true,
+          "noteKey": "k.l2.3",
+          "arrows": [
+            {
+              "from": "4g",
+              "to": "5f",
+              "style": "plan"
+            }
+          ],
+          "highlights": [
+            "4g"
+          ]
+        }
+      ]
+    },
+    "ln2kg1nl/1r1sg2s1/p1pppp1pp/6p2/1p7/2P2P1P1/PPSPPSP1P/7R1/LN1GKG1NL w Bb": {
+      "opponentReplies": [
+        {
+          "move": "4a3b",
+          "weight": 80,
+          "tag": "main",
+          "noteKey": "k.l2.4"
+        }
+      ]
+    },
+    "ln2k2nl/1r1sg1gs1/p1pppp1pp/6p2/1p7/2P2P1P1/PPSPPSP1P/7R1/LN1GKG1NL b Bb": {
+      "acceptedMoves": [
+        {
+          "move": "4i5h",
+          "primary": true,
+          "noteKey": "k.l2.5",
+          "highlights": [
+            "5h"
+          ]
+        }
+      ]
+    },
+    "ln2k2nl/1r1sg1gs1/p1pppp1pp/6p2/1p7/2P2P1P1/PPSPPSP1P/4G2R1/LN1GK2NL w Bb": {
+      "opponentReplies": [
+        {
+          "move": "5a4a",
+          "weight": 80,
+          "tag": "main",
+          "noteKey": "k.l2.6"
+        }
+      ]
+    },
+    "ln3k1nl/1r1sg1gs1/p1pppp1pp/6p2/1p7/2P2P1P1/PPSPPSP1P/4G2R1/LN1GK2NL b Bb": {
+      "acceptedMoves": [
+        {
+          "move": "6i7h",
+          "primary": true,
+          "noteKey": "k.l2.7",
+          "highlights": [
+            "7h"
+          ]
+        }
+      ]
+    },
+    "ln3k1nl/1r1sg1gs1/p1pppp1pp/6p2/1p7/2P2P1P1/PPSPPSP1P/2G1G2R1/LN2K2NL w Bb": {
+      "opponentReplies": [
+        {
+          "move": "5c5d",
+          "weight": 80,
+          "tag": "main",
+          "noteKey": "k.l2.8"
+        }
+      ]
+    },
+    "ln3k1nl/1r1sg1gs1/p1pp1p1pp/4p1p2/1p7/2P2P1P1/PPSPPSP1P/2G1G2R1/LN2K2NL b Bb": {
+      "acceptedMoves": [
+        {
+          "move": "4g5f",
+          "primary": true,
+          "noteKey": "k.l2.9",
+          "arrows": [
+            {
+              "from": "4g",
+              "to": "5f",
+              "style": "point"
+            }
+          ],
+          "highlights": [
+            "5f",
+            "5g"
+          ]
+        }
+      ]
+    },
+    "ln3k1nl/1r1sg1gs1/p1pp1p1pp/4p1p2/1p7/2P1SP1P1/PPSPP1P1P/2G1G2R1/LN2K2NL w Bb": {
+      "opponentReplies": [
+        {
+          "move": "6b5c",
+          "weight": 80,
+          "tag": "main",
+          "noteKey": "k.l2.10"
+        }
+      ]
+    },
+    "ln3k1nl/1r2g1gs1/p1ppsp1pp/4p1p2/1p7/2P1SP1P1/PPSPP1P1P/2G1G2R1/LN2K2NL b Bb": {
+      "acceptedMoves": [
+        {
+          "move": "5i6h",
+          "primary": true,
+          "noteKey": "k.l2.11",
+          "arrows": [
+            {
+              "from": "6h",
+              "to": "7i",
+              "style": "plan"
+            }
+          ],
+          "highlights": [
+            "6h"
+          ]
+        }
+      ]
+    }
+  }
+}

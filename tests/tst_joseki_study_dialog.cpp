@@ -6,6 +6,9 @@
 #include "applicationfonts.h"
 #include "boardsquaresize.h"
 #include "boardviewerwidget.h"
+#include "josekibookdrillsetupdialog.h"
+#include "josekibooksession.h"
+#include "josekibookstudysource.h"
 #include "josekicoursecatalog.h"
 #include "josekicoursedialog.h"
 #include "josekicourseparser.h"
@@ -14,11 +17,14 @@
 #include "josekistudyprogressrepository.h"
 #include "scaledboardpreviewwidget.h"
 #include "settingscommon.h"
+#include "sfenutils.h"
 #include "shogiview.h"
 #include "shogiviewhighlighting.h"
 
 #include <QApplication>
+#include <QCheckBox>
 #include <QDir>
+#include <QDoubleSpinBox>
 #include <QLabel>
 #include <QListWidget>
 #include <QPushButton>
@@ -27,6 +33,8 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSettings>
+#include <QSignalSpy>
+#include <QSpinBox>
 #include <QTemporaryDir>
 
 namespace {
@@ -321,21 +329,31 @@ private slots:
         dialog.reject();
     }
 
-    /// コース一覧ダイアログで同梱3コース・プレビュー盤面が大きく余白過多にならず表示されること
+    /// コース一覧ダイアログで同梱12コース・定跡ファイル練習ボタン・プレビュー盤面が表示されること
     void courseDialogDisplaysCleanly()
     {
         JosekiCourseCatalog::setBundledCoursesDirectoryOverride(QStringLiteral(SOURCE_DIR "/data/courses"));
         const auto resetOverride = qScopeGuard([] { JosekiCourseCatalog::setBundledCoursesDirectoryOverride({}); });
 
+        JosekiBookSession bookSession;
         JosekiCourseDialog dialog;
+        dialog.setBookDrillContext(&bookSession);
         dialog.show();
         QVERIFY(QTest::qWaitForWindowExposed(&dialog));
         QTest::qWait(80);
 
         auto* list = dialog.findChild<QListWidget*>(QStringLiteral("josekiCourseList"));
         auto* preview = dialog.findChild<ScaledBoardPreviewWidget*>(QStringLiteral("josekiCoursePreview"));
-        QVERIFY(list && preview);
-        QCOMPARE(list->count(), 3);
+        auto* bookDrillBtn = dialog.findChild<QPushButton*>(QStringLiteral("josekiCourseBookDrillBtn"));
+        QVERIFY(list && preview && bookDrillBtn);
+        QCOMPARE(list->count(), 12);
+        QVERIFY(!bookDrillBtn->isEnabled());
+
+        // 定跡を開くと「開いている定跡から練習…」が自動で有効化されること
+        QVERIFY(bookSession.addMove(SfenUtils::hirateSfen(),
+                                    {QStringLiteral("7g7f"), QStringLiteral("3c3d"), 20, 20, 50, QString()}));
+        QTRY_VERIFY(bookDrillBtn->isEnabled());
+
         saveSnapshotIfRequested(&dialog, QStringLiteral("course_dialog_default"));
 
         // ウィンドウを大きく広げてもプレビュー盤面が幅固定で小さくならず、上下の過大な余白が出ないこと
@@ -354,6 +372,86 @@ private slots:
                                 .arg(fitted.height()).arg(preview->height())));
         saveSnapshotIfRequested(&dialog, QStringLiteral("course_dialog_large"));
         dialog.reject();
+    }
+
+    /// 定跡ファイル暗記条件ダイアログのプレビュー・無効化、および学習画面のハンドオフ連携
+    void bookDrillSetupAndMainWindowHandoff()
+    {
+        const QString s0 = SfenUtils::hirateSfen();
+        JosekiBook book;
+        book.putMove(s0, {QStringLiteral("7g7f"), QStringLiteral("none"), 10, 15, 20, QStringLiteral("基本初手")});
+
+        JosekiBookDrillSetupDialog setup(book, QStringLiteral("test.db"), s0);
+        setup.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&setup));
+        auto* startBtn = setup.findChild<QPushButton*>(QStringLiteral("bookDrillStartButton"));
+        auto* minRatioSpin = setup.findChild<QDoubleSpinBox*>(QStringLiteral("bookDrillMinRatioSpin"));
+        auto* minValueCheck = setup.findChild<QCheckBox*>(QStringLiteral("bookDrillUseMinValue"));
+        QVERIFY(startBtn && minRatioSpin && minValueCheck);
+        QVERIFY(startBtn->isEnabled());
+        saveSnapshotIfRequested(&setup, QStringLiteral("book_drill_setup"));
+
+        // 条件を厳しくして候補0件にすると開始ボタンが無効化されること
+        minValueCheck->setChecked(true);
+        auto* minValSpin = setup.findChild<QSpinBox*>(QStringLiteral("bookDrillMinValueSpin"));
+        QVERIFY(minValSpin);
+        minValSpin->setValue(500);
+        QVERIFY(!startBtn->isEnabled());
+        minValueCheck->setChecked(false);
+        QVERIFY(startBtn->isEnabled());
+        setup.reject();
+
+        // JosekiStudyDialog のカスタムソース読み込みとメイン画面ハンドオフ（キャンセル時閉じず、成立時閉じる）
+        JosekiStudyDialog study;
+        bool acceptHandoff = false;
+        QString handedOffSfen;
+        Turn handedOffSide = Turn::Black;
+        JosekiStudyDialog::MainWindowHandoff handoff;
+        handoff.playFromPosition = [&](const QString& sfen, Turn side) {
+            handedOffSfen = sfen;
+            handedOffSide = side;
+            return acceptHandoff;
+        };
+        handoff.considerPosition = [&](const QString& sfen) {
+            handedOffSfen = sfen;
+            return acceptHandoff;
+        };
+        study.setMainWindowHandoff(handoff);
+        study.setDeviationEngineOverrideForTesting(QStringLiteral(SHIDARE_EXECUTABLE), 300);
+
+        JosekiBookStudySource::Options opts;
+        opts.startSfen = s0;
+        opts.bookTitle = QStringLiteral("test.db");
+        opts.learnerSide = Turn::Black;
+        study.setCustomSource(std::make_unique<JosekiBookStudySource>(book, opts), nullptr,
+                              JosekiStudySession::Mode::Drill, 0);
+        study.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&study));
+        QTest::qWait(40);
+
+        auto* playBtn = study.findChild<QPushButton*>(QStringLiteral("josekiStudyPlayFromHereBtn"));
+        auto* considerBtn = study.findChild<QPushButton*>(QStringLiteral("josekiStudyConsiderFromHereBtn"));
+        auto* analyzeBtn = study.findChild<QPushButton*>(QStringLiteral("josekiStudyAnalyzeBtn"));
+        auto* autoCheck = study.findChild<QCheckBox*>(QStringLiteral("josekiStudyAutoAnalyzeCheck"));
+        QVERIFY(playBtn && considerBtn && analyzeBtn && autoCheck);
+        QVERIFY(playBtn->isVisible() && considerBtn->isVisible());
+        QVERIFY(analyzeBtn->isVisible() && autoCheck->isVisible());
+        QVERIFY(!analyzeBtn->isEnabled());
+        saveSnapshotIfRequested(&study, QStringLiteral("study_book_drill_handoff"));
+
+        // ハンドオフが拒否（未保存確認キャンセル等）されたら閉じない
+        QSignalSpy doneSpy(&study, &JosekiStudyDialog::mainWindowHandoffCompleted);
+        playBtn->click();
+        QCOMPARE(doneSpy.count(), 0);
+        QVERIFY(study.isVisible());
+
+        // ハンドオフが成立したらシグナルを出して閉じる
+        acceptHandoff = true;
+        considerBtn->click();
+        QCOMPARE(doneSpy.count(), 1);
+        QCOMPARE(handedOffSfen, s0);
+        QCOMPARE(handedOffSide, Turn::Black);
+        QCOMPARE(study.result(), static_cast<int>(QDialog::Accepted));
     }
 };
 

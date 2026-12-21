@@ -7,6 +7,9 @@
 #include "apptheme.h"
 #include "dialogutils.h"
 #include "enginemovevalidator.h"
+#include "josekibookdrillsetupdialog.h"
+#include "josekibooksession.h"
+#include "josekibookstudysource.h"
 #include "josekisettings.h"
 #include "josekistudydialog.h"
 #include "josekistudyprogressrepository.h"
@@ -17,6 +20,7 @@
 
 #include <QComboBox>
 #include <QDialogButtonBox>
+#include <QFileInfo>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -192,6 +196,11 @@ QWidget* JosekiCourseDialog::buildFilterBar()
     m_statusCombo->addItems({tr("習得状況: すべて"), tr("未挑戦"), tr("学習中"), tr("完了")});
     connect(m_statusCombo, &QComboBox::currentIndexChanged, this, &JosekiCourseDialog::onFilterChanged);
 
+    m_bookDrillBtn = new QPushButton(tr("開いている定跡から練習…"), bar);
+    m_bookDrillBtn->setObjectName(QStringLiteral("josekiCourseBookDrillBtn"));
+    AppTheme::setRole(m_bookDrillBtn, AppTheme::Role::SecondaryAction);
+    connect(m_bookDrillBtn, &QPushButton::clicked, this, &JosekiCourseDialog::onBookDrillClicked);
+
     m_reloadBtn = new QPushButton(tr("再読み込み"), bar);
     m_reloadBtn->setObjectName(QStringLiteral("josekiCourseReloadBtn"));
     AppTheme::setRole(m_reloadBtn, AppTheme::Role::SecondaryAction);
@@ -201,7 +210,9 @@ QWidget* JosekiCourseDialog::buildFilterBar()
     row->addWidget(m_difficultyCombo);
     row->addWidget(m_statusCombo);
     row->addStretch();
+    row->addWidget(m_bookDrillBtn);
     row->addWidget(m_reloadBtn);
+    updateBookDrillButton();
     return bar;
 }
 
@@ -452,6 +463,45 @@ void JosekiCourseDialog::onLessonSelectionChanged()
 
 void JosekiCourseDialog::onLessonDoubleClicked(QListWidgetItem*) { onStartStudyClicked(); }
 
+void JosekiCourseDialog::setBookDrillContext(const JosekiBookSession* bookSession,
+                                             std::function<QString()> currentSfenProvider)
+{
+    if (m_bookSession) disconnect(m_bookSession, nullptr, this, nullptr);
+    m_bookSession = bookSession;
+    m_currentSfenProvider = std::move(currentSfenProvider);
+    if (m_bookSession) {
+        connect(m_bookSession, &JosekiBookSession::contentChanged, this, &JosekiCourseDialog::onBookSessionChanged);
+        connect(m_bookSession, &JosekiBookSession::filePathChanged, this, &JosekiCourseDialog::onBookSessionChanged);
+    }
+    updateBookDrillButton();
+}
+
+void JosekiCourseDialog::setMainWindowHandoff(JosekiStudyDialog::MainWindowHandoff handoff)
+{
+    m_handoff = std::move(handoff);
+    if (m_studyDialog) m_studyDialog->setMainWindowHandoff(m_handoff);
+}
+
+void JosekiCourseDialog::updateBookDrillButton()
+{
+    if (!m_bookDrillBtn) return;
+    const bool available = m_bookSession && !m_bookSession->isEmpty();
+    m_bookDrillBtn->setEnabled(available);
+    m_bookDrillBtn->setToolTip(available
+        ? tr("定跡ウィンドウで開いている定跡ファイルから暗記ドリルを行います。")
+        : tr("定跡ウィンドウで定跡ファイルを開くと使えます。"));
+}
+
+void JosekiCourseDialog::ensureStudyDialog()
+{
+    if (m_studyDialog) return;
+    m_studyDialog = new JosekiStudyDialog(this);
+    m_studyDialog->setMainWindowHandoff(m_handoff);
+    connect(m_studyDialog, &JosekiStudyDialog::movePlayed, this, &JosekiCourseDialog::movePlayed);
+    connect(m_studyDialog, &JosekiStudyDialog::mainWindowHandoffCompleted,
+            this, &JosekiCourseDialog::onStudyHandoffCompleted);
+}
+
 void JosekiCourseDialog::onStartStudyClicked()
 {
     const JosekiCourse* course = selectedCourse();
@@ -460,13 +510,47 @@ void JosekiCourseDialog::onStartStudyClicked()
     const QString lessonId = course->lessons.at(row).id;
     JosekiSettings::josekiStudyLastCourseId.set(course->storageId);
 
-    if (!m_studyDialog) {
-        m_studyDialog = new JosekiStudyDialog(this);
-        connect(m_studyDialog, &JosekiStudyDialog::movePlayed, this, &JosekiCourseDialog::movePlayed);
-    }
+    ensureStudyDialog();
     m_studyDialog->setCourse(*course, lessonId, m_progressRepo, currentLocaleCode());
     m_studyDialog->exec();
     rebuildCourseList();
+}
+
+void JosekiCourseDialog::onBookDrillClicked()
+{
+    (void)openBookDrill();
+}
+
+bool JosekiCourseDialog::openBookDrill(const QString& overrideStartSfen)
+{
+    if (!m_bookSession || m_bookSession->isEmpty()) return false;
+    const QString path = m_bookSession->filePath();
+    const QString title = path.isEmpty() ? tr("開いている定跡") : QFileInfo(path).fileName();
+    const QString startSfen = !overrideStartSfen.isEmpty()
+        ? overrideStartSfen
+        : (m_currentSfenProvider ? m_currentSfenProvider() : QString());
+
+    const JosekiBookView snapshot = m_bookSession->snapshot();
+    JosekiBookDrillSetupDialog setup(snapshot, title, startSfen, this);
+    if (setup.exec() != QDialog::Accepted) return false;
+
+    auto source = std::make_unique<JosekiBookStudySource>(snapshot, setup.selectedOptions());
+    ensureStudyDialog();
+    m_studyDialog->setCustomSource(std::move(source), m_progressRepo,
+                                   JosekiStudySession::Mode::Drill, setup.selectedReplyMode());
+    m_studyDialog->exec();
+    rebuildCourseList();
+    return true;
+}
+
+void JosekiCourseDialog::onStudyHandoffCompleted()
+{
+    accept();
+}
+
+void JosekiCourseDialog::onBookSessionChanged()
+{
+    updateBookDrillButton();
 }
 
 void JosekiCourseDialog::onResetCourseProgressClicked()

@@ -234,6 +234,33 @@ inline constexpr BoundedSettingKey<int> josekiStudyBoardSquareSize{"JosekiStudy/
 /// 定跡学習ドリルの相手応手選択モード（0=本筋、1=ランダム、2=未習得優先）
 inline constexpr BoundedSettingKey<int> josekiStudyReplyMode{"JosekiStudy/replyMode", 0, 0, 2};
 
+/// 定跡学習ドリルで登録外の手を指したときに自動で Shidare 簡易解析を行うか（デフォルト: false）
+inline constexpr SettingKey<bool> josekiStudyAutoAnalyzeDeviation{"JosekiStudy/autoAnalyzeDeviation", false};
+
+/// 定跡ファイル暗記ドリルの最大手数（デフォルト: 20、範囲 4〜100）
+inline constexpr BoundedSettingKey<int> josekiStudyBookDrillMaxPly{"JosekiStudy/bookDrillMaxPly", 20, 4, 100};
+
+/// 定跡ファイル暗記ドリルの最小出現比率（%。デフォルト: 10.0、範囲 0.0〜100.0）
+inline constexpr BoundedSettingKey<double> josekiStudyBookDrillMinRatio{"JosekiStudy/bookDrillMinRatio", 10.0, 0.0, 100.0};
+
+/// 定跡ファイル暗記ドリルの最小出現頻度（デフォルト: 1）
+inline constexpr BoundedSettingKey<int> josekiStudyBookDrillMinFrequency{"JosekiStudy/bookDrillMinFrequency", 1, 0, 100000000};
+
+/// 定跡ファイル暗記ドリルで評価値下限を使うか（デフォルト: false）
+inline constexpr SettingKey<bool> josekiStudyBookDrillUseMinValue{"JosekiStudy/bookDrillUseMinValue", false};
+
+/// 定跡ファイル暗記ドリルの評価値下限（デフォルト: -300）
+inline constexpr BoundedSettingKey<int> josekiStudyBookDrillMinValue{"JosekiStudy/bookDrillMinValue", -300, -32000, 32000};
+
+/// 定跡ファイル暗記ドリルの学習者手番（0=先手、1=後手。デフォルト: 0）
+inline constexpr BoundedSettingKey<int> josekiStudyBookDrillLearnerSide{"JosekiStudy/bookDrillLearnerSide", 0, 0, 1};
+
+/// 定跡ファイル暗記ドリル条件ダイアログの文字サイズ（0 なら既定サイズ）
+inline constexpr SettingKey<int> josekiStudyBookDrillDialogFontSize{"JosekiStudy/bookDrillDialogFontSize", 0};
+
+/// 定跡ファイル暗記ドリル条件ダイアログの大きさ
+inline constexpr SettingKey<QSize> josekiStudyBookDrillDialogSize{"JosekiStudy/bookDrillDialogSize", QSize(480, 420)};
+
 } // namespace JosekiSettings
 
 #endif // JOSEKISETTINGS_H

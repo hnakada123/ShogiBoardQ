@@ -25,7 +25,7 @@ private slots:
 
         const QDir dir(coursesRoot);
         const QFileInfoList entries = dir.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
-        QVERIFY2(entries.size() >= 3, "Expected at least 3 pilot bundled courses");
+        QVERIFY2(entries.size() >= 12, "Expected all 12 official bundled courses");
 
         for (const QFileInfo& entry : entries) {
             JosekiCourseParser::ParseOptions opts;
@@ -57,12 +57,14 @@ private slots:
 
         QVERIFY(catalog.hasBundledDirectory());
         QVERIFY2(catalog.warnings().isEmpty(), qPrintable(catalog.warnings().join(QLatin1Char('\n'))));
-        QVERIFY(catalog.findByStorageId(QStringLiteral("castle_mino")) != nullptr);
-        QVERIFY(catalog.findByStorageId(QStringLiteral("ibisha_bogin")) != nullptr);
-        QVERIFY(catalog.findByStorageId(QStringLiteral("furibisha_shiken")) != nullptr);
+        for (const char* id : {"castle_mino", "castle_funa", "castle_yagura", "castle_anaguma",
+                               "ibisha_bogin", "ibisha_yagura", "ibisha_kakugawari", "ibisha_aigakari",
+                               "furibisha_shiken", "furibisha_nakabisha", "furibisha_hayaishida", "furibisha_mukaibisha"}) {
+            QVERIFY2(catalog.findByStorageId(QString::fromLatin1(id)) != nullptr, id);
+        }
 
         // 囲い → 居飛車 → 振り飛車 のカテゴリ順で並んでいること
-        QVERIFY(catalog.courses().size() >= 3);
+        QVERIFY(catalog.courses().size() >= 12);
         QCOMPARE(catalog.courses().at(0).category, JosekiCourseCategory::Castle);
     }
 };

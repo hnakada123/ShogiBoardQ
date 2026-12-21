@@ -62,6 +62,9 @@ JosekiModule::JosekiModule(QMainWindow& window, QStatusBar* statusBar, AppCoreSe
     sd.parentWidget = &window;
     sd.pieceSoundPlayer = board.pieceSoundPlayer();
     sd.operationPolicy = m_core.operationPolicy();
+    sd.josekiBook = bookSession;
+    sd.navState = m_core.navState();
+    sd.kifuFileController = record.kifuFileController();
     m_studyController = std::make_unique<JosekiStudyUiController>(sd);
 }
 
@@ -79,6 +82,8 @@ void JosekiModule::wireInternal()
             m_treeController.get(), &JosekiTreeWindowController::showAndRaiseDock);
     connect(m_windowController->josekiWindow(), &JosekiWindow::studyRequested,
             m_studyController.get(), &JosekiStudyUiController::openCourseDialog);
+    connect(m_treeController.get(), &JosekiTreeWindowController::studyFromPositionRequested,
+            m_studyController.get(), &JosekiStudyUiController::openBookDrillFromPosition);
 }
 
 void JosekiModule::wireMenuActions(Ui::MainWindow& ui)

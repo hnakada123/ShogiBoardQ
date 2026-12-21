@@ -399,6 +399,8 @@ set(SRC_SERVICES_SQL
 )
 
 set(SRC_JOSEKI_STUDY
+    src/kifu/joseki/study/josekibookstudysource.cpp
+    src/kifu/joseki/study/josekibookstudysource.h
     src/kifu/joseki/study/josekicoursecatalog.cpp
     src/kifu/joseki/study/josekicoursecatalog.h
     src/kifu/joseki/study/josekicourseparser.cpp
@@ -648,6 +650,8 @@ set(SRC_ANALYSIS
     src/analysis/analysissession.h
     src/analysis/engineanalysisrunner.cpp
     src/analysis/engineanalysisrunner.h
+    src/analysis/josekideviationanalyzer.cpp
+    src/analysis/josekideviationanalyzer.h
     src/analysis/kifuanalysissession.cpp
     src/analysis/kifuanalysissession.h
     src/analysis/matesearchposition.h
@@ -1150,6 +1154,8 @@ set(SRC_DIALOGS
     src/dialogs/joseki/josekibookmergedialog.h
     src/dialogs/joseki/josekicoursedialog.cpp
     src/dialogs/joseki/josekicoursedialog.h
+    src/dialogs/joseki/josekibookdrillsetupdialog.cpp
+    src/dialogs/joseki/josekibookdrillsetupdialog.h
     src/dialogs/joseki/josekiexpanddialog.cpp
     src/dialogs/joseki/josekiexpanddialog.h
     src/dialogs/joseki/josekiimportdialog.cpp
@@ -1166,6 +1172,7 @@ set(SRC_DIALOGS
     src/dialogs/joseki/josekiplayoptionsdialog.h
     src/dialogs/joseki/josekistudydialog.cpp
     src/dialogs/joseki/josekistudydialog.h
+    src/dialogs/joseki/josekistudydialog_ui.cpp
     src/dialogs/kifu/kifuanalysisdialog.cpp
     src/dialogs/kifu/kifuanalysisdialog.h
     src/dialogs/kifu/kifuanalysishelpdialog.cpp

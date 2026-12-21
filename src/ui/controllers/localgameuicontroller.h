@@ -60,6 +60,8 @@ public:
 public slots:
     /// 対局開始ダイアログを出し、選んだ条件で対局を始める
     void startGameFromDialog();
+    /// 現在の局面から humanSide 側を人間・相手側を内蔵 Shidare にプリセットして対局開始ダイアログを開く
+    void startGameFromCurrentPositionWithShidare(Turn humanSide);
     void undoTwoMoves();
     void resumeInterruptedGame();
     /// 「新規」時のローカル対局固有の後始末（連続対局・中断した対局を捨てる）
@@ -75,6 +77,7 @@ public slots:
     void startNextGame(const GameStartPlan& plan);
 
 private:
+    void openStartGameDialog(std::optional<Turn> presetShidareHumanSide);
     QString recordStartSfen() const;
     bool seriesContinues() const;
     QString josekiBookName() const;

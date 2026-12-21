@@ -10,6 +10,7 @@
 #include <memory>
 
 #include "settingsformbinding.h"
+#include "shogitypes.h"
 #include "startgamedialogdata.h"
 
 namespace Ui {
@@ -39,6 +40,8 @@ public:
 
     /// 開始局面を「現在の局面」にする
     void forceCurrentPositionSelection();
+    /// 現在の局面から、humanSide 側を人間・相手側を内蔵 Shidare にプリセットする
+    void presetHumanVsBuiltinShidare(Turn humanSide);
     /// 定跡ウィンドウで開いている定跡の名前（空なら開いていないので、エンジンの「定跡を使う」を押せない）
     void setJosekiBookName(const QString &name);
 

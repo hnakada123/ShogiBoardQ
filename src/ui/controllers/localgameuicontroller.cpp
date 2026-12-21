@@ -63,10 +63,24 @@ QString LocalGameUiController::recordStartSfen() const
 
 void LocalGameUiController::startGameFromDialog()
 {
+    openStartGameDialog(std::nullopt);
+}
+
+void LocalGameUiController::startGameFromCurrentPositionWithShidare(Turn humanSide)
+{
+    openStartGameDialog(humanSide);
+}
+
+void LocalGameUiController::openStartGameDialog(std::optional<Turn> presetShidareHumanSide)
+{
     const bool hasEditedStart = isEditedStart(recordStartSfen());
 
     StartGameDialog dlg(m_deps.shogiView ? m_deps.shogiView->window() : nullptr);
-    if (hasEditedStart) dlg.forceCurrentPositionSelection();
+    if (presetShidareHumanSide) {
+        dlg.presetHumanVsBuiltinShidare(*presetShidareHumanSide);
+    } else if (hasEditedStart) {
+        dlg.forceCurrentPositionSelection();
+    }
     dlg.setJosekiBookName(josekiBookName());
     if (dlg.exec() != QDialog::Accepted) return;
 

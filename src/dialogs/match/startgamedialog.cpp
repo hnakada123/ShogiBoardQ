@@ -260,6 +260,28 @@ void StartGameDialog::forceCurrentPositionSelection()
     ui->comboBoxStartingPosition->setCurrentIndex(0);
 }
 
+void StartGameDialog::presetHumanVsBuiltinShidare(Turn humanSide)
+{
+    forceCurrentPositionSelection();
+    const std::size_t humanIdx = (humanSide == Turn::White) ? 1 : 0;
+    const std::size_t engineIdx = 1 - humanIdx;
+
+    PlayerChoice humanChoice = m_players[humanIdx]->choice();
+    humanChoice.kind = PlayerChoice::Kind::Human;
+    m_players[humanIdx]->setChoice(humanChoice);
+
+    if (const auto shidare = BuiltinEngines::shidare()) {
+        PlayerChoice engineChoice = m_players[engineIdx]->choice();
+        engineChoice.kind = PlayerChoice::Kind::Engine;
+        engineChoice.engine = *shidare;
+        m_players[engineIdx]->setChoice(engineChoice);
+    }
+
+    updateConsecutiveGamesEnabled();
+    updatePlayerKinds();
+    updateSummary();
+}
+
 StartGameDialogData StartGameDialog::data() const
 {
     StartGameDialogData data;

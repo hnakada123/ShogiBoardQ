@@ -3,9 +3,12 @@
 
 #include <QtTest>
 
+#include "josekibook.h"
+#include "josekibookstudysource.h"
 #include "josekicourseparser.h"
 #include "josekistudyprogressrepository.h"
 #include "josekistudysession.h"
+#include "sfenutils.h"
 #include "shogiposition.h"
 
 #include <QDir>
@@ -243,6 +246,65 @@ private slots:
         QVERIFY(session.applyOpponentReply());
         // 未挑戦の 8c8d 分岐が優先して選ばれること
         QCOMPARE(session.lastMoveUsi(), QStringLiteral("8c8d"));
+    }
+
+    void josekiBookStudySourceFiltersAndDrills()
+    {
+        const QString s0 = SfenUtils::hirateSfen();
+        const QString s1 = Position::sfenAfter(s0, QStringLiteral("7g7f"));
+        const QString s2 = Position::sfenAfter(s1, QStringLiteral("3c3d"));
+
+        JosekiBook book;
+        book.putMove(s0, {QStringLiteral("7g7f"), QStringLiteral("3c3d"), 50, 20, 80, QStringLiteral("角道を開ける基本手")});
+        book.putMove(s0, {QStringLiteral("2g2f"), QStringLiteral("3c3d"), 30, 18, 15, QStringLiteral("居飛車党の初手")});
+        book.putMove(s0, {QStringLiteral("5g5f"), QStringLiteral("3c3d"), -200, 16, 5, QStringLiteral("低頻度の手")});
+        book.putMove(s1, {QStringLiteral("3c3d"), QStringLiteral("2g2f"), 0, 20, 90, QStringLiteral("角交換含みの応手")});
+        book.putMove(s2, {QStringLiteral("2g2f"), QStringLiteral("none"), 40, 22, 60, QStringLiteral("飛車先を突く")});
+
+        JosekiBookStudySource::Options opts;
+        opts.startSfen = s0;
+        opts.bookTitle = QStringLiteral("sample.db");
+        opts.learnerSide = Turn::Black;
+        opts.maxPlies = 10;
+        opts.minRatioPercent = 10.0;
+        opts.minFrequency = 1;
+
+        const auto stats = JosekiBookStudySource::preview(book, opts);
+        QCOMPARE(stats.startCandidates, 2);
+        QCOMPARE(stats.mainLinePlies, 3);
+
+        JosekiStudySession session;
+        session.setSource(std::make_unique<JosekiBookStudySource>(book, opts));
+        session.setMode(JosekiStudySession::Mode::Drill);
+
+        QCOMPARE(session.submitMove(UsiMove::fromString(QStringLiteral("5g5f"))).outcome,
+                 JosekiStudySession::MoveOutcome::OffBook);
+
+        const auto fb1 = session.submitMove(UsiMove::fromString(QStringLiteral("7g7f")));
+        QCOMPARE(fb1.outcome, JosekiStudySession::MoveOutcome::Correct);
+        QVERIFY(fb1.message.contains(QStringLiteral("角道を開ける基本手")));
+
+        QVERIFY(session.applyOpponentReply());
+        QCOMPARE(session.lastMoveUsi(), QStringLiteral("3c3d"));
+
+        const auto fb3 = session.submitMove(UsiMove::fromString(QStringLiteral("2g2f")));
+        QCOMPARE(fb3.outcome, JosekiStudySession::MoveOutcome::Correct);
+        QVERIFY(session.isCompleted());
+    }
+
+    void josekiBookStudySourceHandlesZeroFrequencyBook()
+    {
+        const QString s0 = SfenUtils::hirateSfen();
+        JosekiBook book;
+        book.putMove(s0, {QStringLiteral("7g7f"), QStringLiteral("none"), 20, 15, 0, QString()});
+        JosekiBookStudySource::Options opts;
+        opts.startSfen = s0;
+        opts.minRatioPercent = 25.0;
+        opts.minFrequency = 10;
+
+        const auto stats = JosekiBookStudySource::preview(book, opts);
+        QCOMPARE(stats.startCandidates, 1);
+        QCOMPARE(stats.mainLinePlies, 1);
     }
 };
 

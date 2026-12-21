@@ -432,6 +432,12 @@ CREATE INDEX IF NOT EXISTS idx_position_mastery_review
 | `JosekiStudy/autoAnalyzeDeviation` | `bool` | `false` | 登録外の手を指したときに自動で Shidare 解析を行うか（Phase 2） |
 | `JosekiStudy/bookDrillMaxPly` | `int` | `20` | `4..100`。定跡ファイルドリルの最大手数（Phase 2） |
 | `JosekiStudy/bookDrillMinRatio` | `double` | `10.0` | `0.0..100.0`。最小出現比率（%）（Phase 2） |
+| `JosekiStudy/bookDrillMinFrequency` | `int` | `1` | `0..1000000`。最小出現頻度（回）（Phase 2） |
+| `JosekiStudy/bookDrillUseMinValue` | `bool` | `false` | 評価値下限フィルタを有効にするか（Phase 2） |
+| `JosekiStudy/bookDrillMinValue` | `int` | `-300` | `-32000..32000`。評価値下限（cp）（Phase 2） |
+| `JosekiStudy/bookDrillLearnerSide` | `int` | `0` | `0..1`（0＝先手番、1＝後手番）（Phase 2） |
+| `JosekiStudy/bookDrillDialogFontSize` | `int` | `10` | `8..24`。定跡暗記条件ダイアログの文字サイズ（Phase 2） |
+| `JosekiStudy/bookDrillDialogSize` | `QSize` | `QSize(520, 440)` | 定跡暗記条件ダイアログの大きさ（Phase 2） |
 
 ### 8.3 自動化 API・アクセシビリティ
 - `MainWindowActionPolicy`（[mainwindowactionpolicy.cpp](../../src/ui/policy/mainwindowactionpolicy.cpp)）の `kAllowedActions` に `&Ui::MainWindow::actionJosekiStudy` を追加する。

@@ -68,6 +68,10 @@ public:
     /// テスト・同期用: 即座に再構築をスケジュールする
     void scheduleRebuild(bool immediate = false);
 
+signals:
+    /// 選択中ノードの局面を起点に定跡暗記ドリルを開く要求
+    void studyFromPositionRequested(const QString &sfen);
+
 private slots:
     void onDockVisibilityChanged(bool visible);
     void onUndoRequested();
@@ -101,6 +105,7 @@ private:
         MoveBookMoveToTop,
         SortByFrequency,
         SortByValue,
+        StudyFromPosition,
     };
 
     void connectSignals();

@@ -2,21 +2,26 @@
 #define JOSEKISTUDYDIALOG_H
 
 /// @file josekistudydialog.h
-/// @brief 定跡学習（解説モード・ドリルモード）の対局ダイアログ
+/// @brief 定跡学習（解説モード・ドリルモード・定跡ファイル暗記・Shidare 簡易解析）の対局ダイアログ
 
 #include "appdialog.h"
 #include "boardinputroute.h"
 #include "josekicoursetypes.h"
+#include "josekideviationanalyzer.h"
 #include "josekistudysession.h"
 
 #include <QList>
 #include <QString>
 #include <QStringList>
 #include <QTimer>
+#include <functional>
+#include <memory>
 
 class BoardInteractionController;
 class BoardViewerWidget;
+class JosekiStudyProgressRepository;
 class PvMoveStripArea;
+class QCheckBox;
 class QComboBox;
 class QFrame;
 class QHBoxLayout;
@@ -24,14 +29,14 @@ class QLabel;
 class QListWidget;
 class QListWidgetItem;
 class QPushButton;
+class QShowEvent;
 class QVBoxLayout;
-class JosekiStudyProgressRepository;
 
 /**
- * @brief 選んだ定跡コースのレッスンを、解説モード・ドリルモードで学ぶ対局ダイアログ
+ * @brief 定跡コースや手持ち定跡ファイルを解説・ドリルで学ぶ対局ダイアログ
  *
  * 独立した ShogiBoard / ShogiView / BoardInteractionController を持ち、メイン画面の棋譜を変更しない。
- * 誤答時の反撃手順（refutationPv）は、別ウィンドウを開かずこの盤面上で 1 手ずつ再生確認できる。
+ * 誤答時の反撃手順や、登録外手の Shidare 解析結果（反撃読み筋）は盤上で 1 手ずつ再生確認できる。
  */
 class JosekiStudyDialog : public AppDialog, private BoardInputRoute
 {
@@ -45,9 +50,31 @@ public:
     void setCourse(const JosekiCourse& course, const QString& lessonId,
                    JosekiStudyProgressRepository* progressRepo, const QString& localeCode);
 
+    /// 手持ち定跡（JosekiBookStudySource）などのカスタム教材ソースで学習を開始する
+    void setCustomSource(std::unique_ptr<JosekiStudySource> source,
+                         JosekiStudyProgressRepository* progressRepo,
+                         JosekiStudySession::Mode initialMode = JosekiStudySession::Mode::Drill,
+                         int replyMode = -1);
+
+    /// メイン画面連携（「この局面から対局…」「メイン画面で検討」）のハンドラ
+    struct MainWindowHandoff {
+        /// 現在局面をメイン画面へ移して対局開始へ進む（成立したら true を返し、学習画面を閉じる）
+        std::function<bool(const QString& sfen, Turn learnerSide)> playFromPosition;
+        /// 現在局面をメイン画面へ移して検討タブを開く（成立したら true を返し、学習画面を閉じる）
+        std::function<bool(const QString& sfen)> considerPosition;
+    };
+
+    /// メイン画面連携ハンドラを設定する（対応コールバックが有効なボタンのみ表示）
+    void setMainWindowHandoff(MainWindowHandoff handoff);
+
+    /// テスト用: 登録外手解析に使うエンジンパスを差し替える
+    void setDeviationEngineOverrideForTesting(const QString& enginePath, int thinkMs = 300);
+
 signals:
     /// 盤上で指し手が進んだ（駒音を鳴らすため）
     void movePlayed();
+    /// メイン画面連携が成立して学習画面を閉じた（親のコース一覧も閉じる合図）
+    void mainWindowHandoffCompleted();
 
 protected:
     void showEvent(QShowEvent* event) override;
@@ -81,12 +108,20 @@ private slots:
     void onHintClicked();
     void onUndoClicked();
     void onRestartClicked();
+    void onAnalyzeOffBookClicked();
+    void onAutoAnalyzeToggled(bool checked);
+    void onDeviationAnalysisStarted();
+    void onDeviationAnalysisReady(const JosekiDeviationAnalyzer::Result& result);
+    void onDeviationAnalysisFailed(const QString& reason);
+    void onPlayFromHereClicked();
+    void onConsiderFromHereClicked();
     void onPlayRefutationClicked();
     void onRefutationPrevClicked();
     void onRefutationNextClicked();
     void onExitRefutationClicked();
 
 private:
+    // UI 構築（josekistudydialog_ui.cpp）
     void buildUi();
     QWidget* buildTopBar();
     QWidget* buildSidePanel();
@@ -94,23 +129,30 @@ private:
     void buildDetourControls(QVBoxLayout* layout);
     void buildDrillControls(QVBoxLayout* layout);
     void buildRefutationBar(QVBoxLayout* layout);
+    void fitSidePanelMetrics();
+    void updateSidePanelWidth();
+
+    // セッション・盤・反撃・解析制御（josekistudydialog.cpp）
     void loadSelectedLesson();
     void rebuildMainLineStrip();
     void refreshDetourList();
     void applyBoardAnnotations();
     void updateStatusBanner(const JosekiStudySession::Feedback& feedback);
     void updateControlStates();
-    void fitSidePanelMetrics();
-    void updateSidePanelWidth();
+    void setRefutationSequence(const QString& startSfen, const QStringList& pv, const QString& labelText);
+    void clearOffBookState();
     void showRefutationStep(int index, bool playSound);
     void exitRefutationInternal(bool restoreBoard);
     void savePreferences();
     QString formatMoveLabel(const QString& beforeSfen, const QString& usiMove) const;
 
     JosekiStudySession* m_session = nullptr;
+    JosekiDeviationAnalyzer* m_deviationAnalyzer = nullptr;
     JosekiStudyProgressRepository* m_progressRepo = nullptr;
     JosekiCourse m_course;
     QString m_localeCode;
+    bool m_usingCustomSource = false;
+    MainWindowHandoff m_handoff;
     QTimer m_replyTimer;
     bool m_prefsSaved = false;
 
@@ -150,8 +192,18 @@ private:
     QPushButton* m_hintBtn = nullptr;
     QPushButton* m_undoBtn = nullptr;
     QPushButton* m_restartBtn = nullptr;
+    QPushButton* m_analyzeOffBookBtn = nullptr;
+    QCheckBox* m_autoAnalyzeCheck = nullptr;
 
-    // 反撃手順の盤上再生バー（誤答時のみ表示）
+    // フッター連携ボタン
+    QPushButton* m_playFromHereBtn = nullptr;
+    QPushButton* m_considerFromHereBtn = nullptr;
+
+    // 登録外手の Shidare 解析対象
+    QString m_lastOffBookBeforeSfen;
+    QString m_lastOffBookMoveUsi;
+
+    // 反撃手順の盤上再生バー（誤答時・Shidare 解析時に表示）
     QWidget* m_refutationBox = nullptr;
     QLabel* m_refutationLabel = nullptr;
     QPushButton* m_refutationPlayBtn = nullptr;

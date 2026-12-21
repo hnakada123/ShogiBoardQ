@@ -4,6 +4,7 @@
 #include "mainwindowcomposer.h"
 #include "ui_mainwindow.h"
 
+#include <QDockWidget>
 #include <QMainWindow>
 
 #include "analysisresultspanel.h"
@@ -21,6 +22,7 @@
 #include "evaluationgraphpresenter.h"
 #include "gamechannels.h"
 #include "josekiregistrationcontroller.h"
+#include "josekistudyuicontroller.h"
 #include "josekitreewindow.h"
 #include "josekitreewindowcontroller.h"
 #include "josekiwindow.h"
@@ -29,6 +31,7 @@
 #include "kifuloader.h"
 #include "kifunavigationcontroller.h"
 #include "livegamesession.h"
+#include "localgameuicontroller.h"
 #include "mainwindowactionpolicy.h"
 #include "mainwindowactions.h"
 #include "matchcoordinator.h"
@@ -197,6 +200,19 @@ void MainWindowComposer::wireCrossModule()
             reg, &JosekiRegistrationController::onThinkingRowContextMenu);
     connect(m_analysis->analysisResults(), &AnalysisResultsPanel::rowContextMenuAboutToShow,
             reg, &JosekiRegistrationController::onAnalysisRowContextMenu);
+
+    // JosekiStudy -> Match / Analysis (この局面から Shidare と対局 / メイン画面で検討)
+    LocalGameUiController* localGameUi = m_match->localGameUi();
+    QDockWidget* considerationDock = m_shell->dockRegistry()->dock(DockRegistry::DockId::Consideration);
+    m_joseki->studyController()->setMainWindowHandoffs(
+        [localGameUi](Turn humanSide) {
+            if (localGameUi) localGameUi->startGameFromCurrentPositionWithShidare(humanSide);
+        },
+        [considerationDock]() {
+            if (!considerationDock) return;
+            considerationDock->show();
+            considerationDock->raise();
+        });
 }
 
 void MainWindowComposer::shutdown()

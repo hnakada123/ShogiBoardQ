@@ -71,6 +71,7 @@
 #include "registeredengines.h"
 #include "fontsettingsdialog.h"
 #include "jishogiscoredialog.h"
+#include "josekibookdrillsetupdialog.h"
 #include "josekibooksession.h"
 #include "josekicoursedialog.h"
 #include "josekimergedialog.h"
@@ -216,6 +217,11 @@ class TestDialogAppearance : public QObject
         if (name == QLatin1String("engines")) return std::make_unique<EngineRegistrationDialog>();
         if (name == QLatin1String("fontSettings")) return std::make_unique<FontSettingsDialog>();
         if (name == QLatin1String("jishogi")) return std::make_unique<JishogiScoreDialog>(JishogiCalculator::JishogiResult{}, false, false);
+        if (name == QLatin1String("josekiBookDrill")) {
+            JosekiBook book;
+            book.putMove(SfenUtils::hirateSfen(), {QStringLiteral("7g7f"), QStringLiteral("none"), 10, 20, 50, QString()});
+            return std::make_unique<JosekiBookDrillSetupDialog>(book, QStringLiteral("sample.db"), SfenUtils::hirateSfen());
+        }
         if (name == QLatin1String("josekiCourse")) return std::make_unique<JosekiCourseDialog>();
         if (name == QLatin1String("josekiMerge")) {
             // 登録先の定跡はダイアログと一緒に消す
@@ -297,7 +303,7 @@ private slots:
         QTest::addColumn<QString>("name");
         QTest::addColumn<bool>("english");
         for (const auto* name : {"boardColors", "pieceCreator", "customPieceMetadata", "engineOptions", "csaGame", "csaWaiting", "engines",
-             "fontSettings", "jishogi", "josekiCourse", "josekiMerge", "josekiMove", "josekiStudy", "analysis", "paste", "sound", "byoyomiSound", "promotion",
+             "fontSettings", "jishogi", "josekiBookDrill", "josekiCourse", "josekiMerge", "josekiMove", "josekiStudy", "analysis", "paste", "sound", "byoyomiSound", "promotion",
              "pv", "sfen", "startGame", "tsumeCollection", "tsumePlay", "generator", "tsumeSearch", "version", "input",
              "messageBox", "messageBoxChoices"}) {
             for (bool english : {false, true})
@@ -358,7 +364,7 @@ private slots:
         QTest::addColumn<bool>("english");
         // QMessageBox は大きさを自分で決めて固定するので除く
         for (const auto* name : {"boardColors", "pieceCreator", "customPieceMetadata", "engineOptions", "csaGame", "csaWaiting", "engines",
-             "fontSettings", "jishogi", "josekiCourse", "josekiMerge", "josekiMove", "josekiStudy", "analysis", "paste", "sound", "byoyomiSound", "promotion",
+             "fontSettings", "jishogi", "josekiBookDrill", "josekiCourse", "josekiMerge", "josekiMove", "josekiStudy", "analysis", "paste", "sound", "byoyomiSound", "promotion",
              "pv", "sfen", "startGame", "tsumeCollection", "tsumePlay", "generator", "tsumeSearch", "version", "input"}) {
             for (bool english : {false, true})
                 QTest::newRow(qPrintable(QString::fromLatin1(name) + (english ? "-en" : "-ja"))) << QString::fromLatin1(name) << english;

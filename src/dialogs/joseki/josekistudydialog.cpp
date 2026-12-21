@@ -1,5 +1,5 @@
 /// @file josekistudydialog.cpp
-/// @brief 定跡学習（解説モード・ドリルモード）ダイアログの実装
+/// @brief 定跡学習ダイアログのセッション・盤面・反撃再生・Shidare 解析制御実装
 
 #include "josekistudydialog.h"
 
@@ -7,31 +7,24 @@
 #include "boardinteractioncontroller.h"
 #include "boardoverlays.h"
 #include "boardviewerwidget.h"
-#include "dialoglayout.h"
 #include "enginemovevalidator.h"
-#include "fontsizehelper.h"
 #include "josekisettings.h"
 #include "josekistudyprogressrepository.h"
 #include "kifupresentation.h"
-#include "promotedialog.h"
 #include "pvmovestrip.h"
 #include "shogiboard.h"
 #include "shogiposition.h"
 #include "shogiview.h"
 #include "shogiviewhighlighting.h"
 
+#include <QCheckBox>
 #include <QComboBox>
-#include <QDialogButtonBox>
-#include <QFontMetrics>
 #include <QFrame>
-#include <QHBoxLayout>
 #include <QLabel>
 #include <QListWidget>
 #include <QPushButton>
 #include <QShowEvent>
 #include <QSignalBlocker>
-#include <QVBoxLayout>
-#include <functional>
 
 namespace {
 
@@ -62,11 +55,17 @@ BoardArrow toBoardArrow(const JosekiArrowAnnotation& ann, Turn mover)
     return arrow;
 }
 
+QString formatSignedCp(int cp)
+{
+    return (cp > 0) ? QStringLiteral("+%1").arg(cp) : QString::number(cp);
+}
+
 } // namespace
 
 JosekiStudyDialog::JosekiStudyDialog(QWidget* parent)
     : AppDialog(parent)
     , m_session(new JosekiStudySession(this))
+    , m_deviationAnalyzer(new JosekiDeviationAnalyzer(this))
 {
     setObjectName(QStringLiteral("josekiStudyDialog"));
     setWindowTitle(tr("定跡学習"));
@@ -83,6 +82,13 @@ JosekiStudyDialog::JosekiStudyDialog(QWidget* parent)
     connect(m_session, &JosekiStudySession::opponentReplyPending, this, &JosekiStudyDialog::onOpponentReplyPending);
     connect(m_session, &JosekiStudySession::lessonCompleted, this, &JosekiStudyDialog::onLessonCompleted);
 
+    connect(m_deviationAnalyzer, &JosekiDeviationAnalyzer::analysisStarted,
+            this, &JosekiStudyDialog::onDeviationAnalysisStarted);
+    connect(m_deviationAnalyzer, &JosekiDeviationAnalyzer::analysisReady,
+            this, &JosekiStudyDialog::onDeviationAnalysisReady);
+    connect(m_deviationAnalyzer, &JosekiDeviationAnalyzer::analysisFailed,
+            this, &JosekiStudyDialog::onDeviationAnalysisFailed);
+
     const int savedReplyMode = JosekiSettings::josekiStudyReplyMode();
     {
         const QSignalBlocker blocker(m_replyModeCombo);
@@ -95,6 +101,7 @@ JosekiStudyDialog::JosekiStudyDialog(QWidget* parent)
 JosekiStudyDialog::~JosekiStudyDialog()
 {
     m_replyTimer.stop();
+    if (m_deviationAnalyzer) m_deviationAnalyzer->cancel();
     if (!m_prefsSaved) savePreferences();
 }
 
@@ -110,6 +117,7 @@ void JosekiStudyDialog::showEvent(QShowEvent* event)
 void JosekiStudyDialog::done(int result)
 {
     m_replyTimer.stop();
+    if (m_deviationAnalyzer) m_deviationAnalyzer->cancel();
     savePreferences();
     m_prefsSaved = true;
     QDialog::done(result);
@@ -125,314 +133,28 @@ void JosekiStudyDialog::savePreferences()
     }
 }
 
-void JosekiStudyDialog::buildUi()
+void JosekiStudyDialog::setMainWindowHandoff(MainWindowHandoff handoff)
 {
-    QVBoxLayout* root = contentLayout();
-    root->addWidget(buildTopBar());
-
-    auto* body = new QHBoxLayout();
-    body->setSpacing(12);
-
-    m_viewer = new BoardViewerWidget(BoardViewerWidget::ZoomToolbar | BoardViewerWidget::ScrollArea
-                                         | BoardViewerWidget::FitWindowOnZoom,
-                                     BoardViewerWidget::ButtonLabels::Symbols, nullptr, this);
-    m_viewer->view()->setObjectName(QStringLiteral("josekiStudyBoardView"));
-    m_viewer->view()->setSquareSize(JosekiSettings::josekiStudyBoardSquareSize());
-    // 盤の大きさを確定する。ウィンドウは表示時にビューアが盤に合わせて自動調整する
-    m_viewer->fitToBoard();
-    m_interaction = new BoardInteractionController(
-        m_viewer->view(), m_viewer->board(), std::bind(&PromoteDialog::ask, this), this);
-    m_interaction->setInputRoute(this);
-
-    connect(m_viewer->view(), &ShogiView::clicked, m_interaction, &BoardInteractionController::onLeftClick);
-    connect(m_viewer->view(), &ShogiView::rightClicked, m_interaction, &BoardInteractionController::onRightClick);
-    connect(m_viewer->view(), &ShogiView::fieldSizeChanged, this, &JosekiStudyDialog::onBoardSizeChanged);
-    connect(m_viewer, &BoardViewerWidget::boardTransformed, this, &JosekiStudyDialog::onBoardTransformed);
-
-    body->addWidget(m_viewer, 1);
-    body->addWidget(buildSidePanel(), 0);
-    root->addLayout(body, 1);
-
-    auto* footer = new QHBoxLayout();
-    auto* btnDecrease = new QPushButton(QStringLiteral("A-"), this);
-    auto* btnIncrease = new QPushButton(QStringLiteral("A+"), this);
-    btnDecrease->setObjectName(QStringLiteral("josekiStudyFontDecrease"));
-    btnIncrease->setObjectName(QStringLiteral("josekiStudyFontIncrease"));
-    auto* buttonBox = new QDialogButtonBox(QDialogButtonBox::Close, this);
-    connect(buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    footer->addWidget(btnDecrease);
-    footer->addWidget(btnIncrease);
-    footer->addStretch();
-    footer->addWidget(buttonBox);
-    root->addLayout(footer);
-
-    // ウィンドウは開くたびに盤（保存したマスの大きさ）に合わせるので、ウィンドウの大きさは保存しない
-    DialogFontScale::exclude(m_viewer);
-    DialogFontScale::Options fontOpts;
-    fontOpts.decrease = btnDecrease;
-    fontOpts.increase = btnIncrease;
-    if (DialogFontScale* scale = setupFontScale(JosekiSettings::josekiStudyFontSize, fontOpts)) {
-        connect(scale->fontSize(), &FontSizeHelper::fontSizeChanged, this, &JosekiStudyDialog::onFontSizeChanged);
-    }
-    standardizeAppearance();
-    fitSidePanelMetrics();
+    m_handoff = std::move(handoff);
+    if (m_playFromHereBtn) m_playFromHereBtn->setVisible(static_cast<bool>(m_handoff.playFromPosition));
+    if (m_considerFromHereBtn) m_considerFromHereBtn->setVisible(static_cast<bool>(m_handoff.considerPosition));
 }
 
-QWidget* JosekiStudyDialog::buildTopBar()
+void JosekiStudyDialog::setDeviationEngineOverrideForTesting(const QString& enginePath, int thinkMs)
 {
-    auto* bar = new QWidget(this);
-    auto* row = new QHBoxLayout(bar);
-    row->setContentsMargins(0, 0, 0, 0);
-    row->setSpacing(8);
-
-    m_courseLabel = new QLabel(bar);
-    m_courseLabel->setTextFormat(Qt::PlainText);
-    QFont bold = m_courseLabel->font();
-    bold.setBold(true);
-    m_courseLabel->setFont(bold);
-
-    m_lessonCombo = new QComboBox(bar);
-    m_lessonCombo->setObjectName(QStringLiteral("josekiStudyLessonCombo"));
-    m_lessonCombo->setAccessibleName(tr("レッスン選択"));
-    connect(m_lessonCombo, &QComboBox::currentIndexChanged, this, &JosekiStudyDialog::onLessonComboChanged);
-
-    m_guidedBtn = new QPushButton(tr("解説モード"), bar);
-    m_guidedBtn->setObjectName(QStringLiteral("josekiStudyGuidedBtn"));
-    m_guidedBtn->setCheckable(true);
-    m_guidedBtn->setChecked(true);
-    AppTheme::setRole(m_guidedBtn, AppTheme::Role::PanelToolPadded);
-    connect(m_guidedBtn, &QPushButton::clicked, this, &JosekiStudyDialog::onGuidedModeClicked);
-
-    m_drillBtn = new QPushButton(tr("ドリルモード"), bar);
-    m_drillBtn->setObjectName(QStringLiteral("josekiStudyDrillBtn"));
-    m_drillBtn->setCheckable(true);
-    AppTheme::setRole(m_drillBtn, AppTheme::Role::PanelToolPadded);
-    connect(m_drillBtn, &QPushButton::clicked, this, &JosekiStudyDialog::onDrillModeClicked);
-
-    m_replyModeCombo = new QComboBox(bar);
-    m_replyModeCombo->setObjectName(QStringLiteral("josekiStudyReplyModeCombo"));
-    m_replyModeCombo->setAccessibleName(tr("相手の応手"));
-    m_replyModeCombo->addItems({tr("応手: 本筋"), tr("応手: ランダム"), tr("応手: 未習得優先")});
-    connect(m_replyModeCombo, &QComboBox::currentIndexChanged, this, &JosekiStudyDialog::onReplyModeChanged);
-
-    row->addWidget(m_courseLabel);
-    row->addWidget(m_lessonCombo, 1);
-    row->addWidget(m_guidedBtn);
-    row->addWidget(m_drillBtn);
-    row->addWidget(m_replyModeCombo);
-    return bar;
-}
-
-QWidget* JosekiStudyDialog::buildSidePanel()
-{
-    m_sidePanel = new QWidget(this);
-    m_sidePanel->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
-    auto* layout = new QVBoxLayout(m_sidePanel);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(10);
-
-    m_goalLabel = DialogUtils::wrappedLabel(QString(), m_sidePanel);
-    m_goalLabel->setObjectName(QStringLiteral("josekiStudyGoalLabel"));
-    layout->addWidget(m_goalLabel);
-
-    m_bannerFrame = new QFrame(m_sidePanel);
-    m_bannerFrame->setObjectName(QStringLiteral("josekiStudyBanner"));
-    m_bannerFrame->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
-    AppTheme::setRole(m_bannerFrame, AppTheme::Role::InfoBanner);
-    auto* bannerLayout = new QVBoxLayout(m_bannerFrame);
-    bannerLayout->setContentsMargins(10, 6, 10, 6);
-    m_bannerLabel = DialogUtils::wrappedLabel(QString(), m_bannerFrame);
-    m_bannerLabel->setAlignment(Qt::AlignVCenter | Qt::AlignLeft);
-    bannerLayout->addWidget(m_bannerLabel);
-    layout->addWidget(m_bannerFrame);
-
-    // 操作ボタンは解説文・反撃手順・変化リストより上に固定配置し、局面送り中に位置が動かないようにする
-    buildGuidedControls(layout);
-    buildDrillControls(layout);
-
-    auto* noteBox = new QFrame(m_sidePanel);
-    noteBox->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
-    AppTheme::setRole(noteBox, AppTheme::Role::PlainBox);
-    auto* noteLayout = new QVBoxLayout(noteBox);
-    noteLayout->setContentsMargins(10, 8, 10, 8);
-    m_noteLabel = DialogUtils::wrappedLabel(QString(), noteBox);
-    m_noteLabel->setObjectName(QStringLiteral("josekiStudyNoteLabel"));
-    m_noteLabel->setMinimumHeight(64);
-    m_noteLabel->setAlignment(Qt::AlignTop | Qt::AlignLeft);
-    noteLayout->addWidget(m_noteLabel);
-    layout->addWidget(noteBox);
-
-    buildRefutationBar(layout);
-    buildDetourControls(layout);
-    layout->addStretch(1);
-    return m_sidePanel;
-}
-
-void JosekiStudyDialog::fitSidePanelMetrics()
-{
-    const QFontMetrics metrics(font());
-    if (m_bannerLabel) m_bannerLabel->setMinimumHeight(metrics.lineSpacing() * 2);
-    if (m_noteLabel) m_noteLabel->setMinimumHeight(qMax(64, metrics.lineSpacing() * 3));
-    if (m_moveStrip) m_moveStrip->setFixedHeight(m_moveStrip->heightForRows(3));
-    updateSidePanelWidth();
-}
-
-void JosekiStudyDialog::updateSidePanelWidth()
-{
-    if (!m_sidePanel) return;
-    const int guidedBtnsW = m_firstBtn->sizeHint().width() + m_prevBtn->sizeHint().width()
-        + m_nextBtn->sizeHint().width() + m_lastBtn->sizeHint().width() + 3 * 6;
-    const int drillBtnsW = m_hintBtn->sizeHint().width() + m_undoBtn->sizeHint().width()
-        + m_restartBtn->sizeHint().width() + 2 * 6;
-    const int refutationBtnsW = m_refutationPrevBtn->sizeHint().width()
-        + m_refutationNextBtn->sizeHint().width() + m_refutationExitBtn->sizeHint().width() + 2 * 6 + 16;
-    const int minW = qMax(320, qMax(guidedBtnsW, qMax(drillBtnsW, refutationBtnsW)));
-    m_sidePanel->setMinimumWidth(minW);
-    m_sidePanel->setMaximumWidth(qMax(380, minW));
-}
-
-void JosekiStudyDialog::buildGuidedControls(QVBoxLayout* layout)
-{
-    m_guidedBox = new QWidget(this);
-    m_guidedBox->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
-    auto* boxLayout = new QVBoxLayout(m_guidedBox);
-    boxLayout->setContentsMargins(0, 0, 0, 0);
-    boxLayout->setSpacing(8);
-
-    m_moveStrip = new PvMoveStripArea(m_guidedBox);
-    m_moveStrip->setObjectName(QStringLiteral("josekiStudyMoveStrip"));
-    m_moveStrip->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    connect(m_moveStrip->strip(), &PvMoveStrip::positionRequested, this, &JosekiStudyDialog::onMoveStripRequested);
-    boxLayout->addWidget(m_moveStrip);
-
-    auto* navRow = new QHBoxLayout();
-    m_firstBtn = new QPushButton(tr("最初"), m_guidedBox);
-    m_prevBtn = new QPushButton(tr("前へ"), m_guidedBox);
-    m_nextBtn = new QPushButton(tr("次へ"), m_guidedBox);
-    m_lastBtn = new QPushButton(tr("最後"), m_guidedBox);
-    m_firstBtn->setObjectName(QStringLiteral("josekiStudyFirstBtn"));
-    m_prevBtn->setObjectName(QStringLiteral("josekiStudyPrevBtn"));
-    m_nextBtn->setObjectName(QStringLiteral("josekiStudyNextBtn"));
-    m_lastBtn->setObjectName(QStringLiteral("josekiStudyLastBtn"));
-    for (auto* b : {m_firstBtn, m_prevBtn, m_nextBtn, m_lastBtn}) {
-        AppTheme::setRole(b, AppTheme::Role::SecondaryAction);
-        navRow->addWidget(b);
-    }
-    connect(m_firstBtn, &QPushButton::clicked, this, &JosekiStudyDialog::onGoFirst);
-    connect(m_prevBtn, &QPushButton::clicked, this, &JosekiStudyDialog::onGoPrevious);
-    connect(m_nextBtn, &QPushButton::clicked, this, &JosekiStudyDialog::onGoNext);
-    connect(m_lastBtn, &QPushButton::clicked, this, &JosekiStudyDialog::onGoLast);
-    boxLayout->addLayout(navRow);
-
-    layout->addWidget(m_guidedBox);
-}
-
-void JosekiStudyDialog::buildDetourControls(QVBoxLayout* layout)
-{
-    m_detourBox = new QWidget(this);
-    m_detourBox->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
-    auto* boxLayout = new QVBoxLayout(m_detourBox);
-    boxLayout->setContentsMargins(0, 0, 0, 0);
-    boxLayout->setSpacing(6);
-
-    m_detourHeader = new QLabel(tr("この局面の変化・よくあるワナ"), m_detourBox);
-    m_detourHeader->setTextFormat(Qt::PlainText);
-    boxLayout->addWidget(m_detourHeader);
-
-    m_detourList = new QListWidget(m_detourBox);
-    m_detourList->setObjectName(QStringLiteral("josekiStudyDetourList"));
-    m_detourList->setMaximumHeight(110);
-    m_detourList->setWordWrap(true);
-    m_detourList->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    connect(m_detourList, &QListWidget::itemClicked, this, &JosekiStudyDialog::onDetourItemActivated);
-    boxLayout->addWidget(m_detourList);
-
-    m_leaveDetourBtn = new QPushButton(tr("本筋へ戻る"), m_detourBox);
-    m_leaveDetourBtn->setObjectName(QStringLiteral("josekiStudyLeaveDetourBtn"));
-    AppTheme::setRole(m_leaveDetourBtn, AppTheme::Role::SecondaryAction);
-    connect(m_leaveDetourBtn, &QPushButton::clicked, this, &JosekiStudyDialog::onLeaveDetourClicked);
-    boxLayout->addWidget(m_leaveDetourBtn);
-
-    m_detourBox->hide();
-    layout->addWidget(m_detourBox);
-}
-
-void JosekiStudyDialog::buildDrillControls(QVBoxLayout* layout)
-{
-    m_drillBox = new QWidget(this);
-    m_drillBox->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
-    auto* boxLayout = new QVBoxLayout(m_drillBox);
-    boxLayout->setContentsMargins(0, 0, 0, 0);
-    boxLayout->setSpacing(8);
-
-    m_drillStatsLabel = new QLabel(m_drillBox);
-    m_drillStatsLabel->setObjectName(QStringLiteral("josekiStudyDrillStats"));
-    m_drillStatsLabel->setTextFormat(Qt::PlainText);
-    boxLayout->addWidget(m_drillStatsLabel);
-
-    auto* actionRow = new QHBoxLayout();
-    m_hintBtn = new QPushButton(tr("ヒント"), m_drillBox);
-    m_hintBtn->setObjectName(QStringLiteral("josekiStudyHintBtn"));
-    AppTheme::setRole(m_hintBtn, AppTheme::Role::SecondaryAction);
-    connect(m_hintBtn, &QPushButton::clicked, this, &JosekiStudyDialog::onHintClicked);
-
-    m_undoBtn = new QPushButton(tr("一手戻す"), m_drillBox);
-    m_undoBtn->setObjectName(QStringLiteral("josekiStudyUndoBtn"));
-    AppTheme::setRole(m_undoBtn, AppTheme::Role::SecondaryAction);
-    connect(m_undoBtn, &QPushButton::clicked, this, &JosekiStudyDialog::onUndoClicked);
-
-    m_restartBtn = new QPushButton(tr("最初から"), m_drillBox);
-    m_restartBtn->setObjectName(QStringLiteral("josekiStudyRestartBtn"));
-    AppTheme::setRole(m_restartBtn, AppTheme::Role::DangerAction);
-    connect(m_restartBtn, &QPushButton::clicked, this, &JosekiStudyDialog::onRestartClicked);
-
-    actionRow->addWidget(m_hintBtn);
-    actionRow->addWidget(m_undoBtn);
-    actionRow->addWidget(m_restartBtn);
-    boxLayout->addLayout(actionRow);
-
-    layout->addWidget(m_drillBox);
-}
-
-void JosekiStudyDialog::buildRefutationBar(QVBoxLayout* layout)
-{
-    m_refutationBox = new QFrame(this);
-    m_refutationBox->setObjectName(QStringLiteral("josekiStudyRefutationBox"));
-    m_refutationBox->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
-    AppTheme::setRole(m_refutationBox, AppTheme::Role::WarningBanner);
-    auto* boxLayout = new QVBoxLayout(m_refutationBox);
-    boxLayout->setContentsMargins(8, 6, 8, 6);
-    boxLayout->setSpacing(6);
-
-    m_refutationLabel = new QLabel(m_refutationBox);
-    m_refutationLabel->setTextFormat(Qt::PlainText);
-    m_refutationLabel->setWordWrap(true);
-    boxLayout->addWidget(m_refutationLabel);
-
-    auto* row = new QHBoxLayout();
-    m_refutationPlayBtn = new QPushButton(tr("反撃手順を盤で見る"), m_refutationBox);
-    m_refutationPrevBtn = new QPushButton(tr("◀ 戻す"), m_refutationBox);
-    m_refutationNextBtn = new QPushButton(tr("次へ ▶"), m_refutationBox);
-    m_refutationExitBtn = new QPushButton(tr("元の局面へ"), m_refutationBox);
-    for (auto* b : {m_refutationPlayBtn, m_refutationPrevBtn, m_refutationNextBtn, m_refutationExitBtn}) {
-        AppTheme::setRole(b, AppTheme::Role::SecondaryAction);
-        row->addWidget(b);
-    }
-    connect(m_refutationPlayBtn, &QPushButton::clicked, this, &JosekiStudyDialog::onPlayRefutationClicked);
-    connect(m_refutationPrevBtn, &QPushButton::clicked, this, &JosekiStudyDialog::onRefutationPrevClicked);
-    connect(m_refutationNextBtn, &QPushButton::clicked, this, &JosekiStudyDialog::onRefutationNextClicked);
-    connect(m_refutationExitBtn, &QPushButton::clicked, this, &JosekiStudyDialog::onExitRefutationClicked);
-    boxLayout->addLayout(row);
-
-    m_refutationBox->hide();
-    layout->addWidget(m_refutationBox);
+    if (!m_deviationAnalyzer) return;
+    m_deviationAnalyzer->setEnginePathOverride(enginePath);
+    m_deviationAnalyzer->setThinkMs(thinkMs);
+    updateControlStates();
 }
 
 void JosekiStudyDialog::setCourse(const JosekiCourse& course, const QString& lessonId,
                                   JosekiStudyProgressRepository* progressRepo, const QString& localeCode)
 {
     m_replyTimer.stop();
+    clearOffBookState();
     exitRefutationInternal(false);
+    m_usingCustomSource = false;
     m_course = course;
     m_progressRepo = progressRepo;
     m_localeCode = localeCode;
@@ -444,6 +166,7 @@ void JosekiStudyDialog::setCourse(const JosekiCourse& course, const QString& les
     {
         const QSignalBlocker blocker(m_lessonCombo);
         m_lessonCombo->clear();
+        m_lessonCombo->setEnabled(true);
         int initialIndex = 0;
         for (int i = 0; i < m_course.lessons.size(); ++i) {
             const JosekiLesson& lesson = m_course.lessons.at(i);
@@ -455,9 +178,48 @@ void JosekiStudyDialog::setCourse(const JosekiCourse& course, const QString& les
     loadSelectedLesson();
 }
 
+void JosekiStudyDialog::setCustomSource(std::unique_ptr<JosekiStudySource> source,
+                                        JosekiStudyProgressRepository* progressRepo,
+                                        JosekiStudySession::Mode initialMode, int replyMode)
+{
+    if (!source) return;
+    m_replyTimer.stop();
+    clearOffBookState();
+    exitRefutationInternal(false);
+    m_usingCustomSource = true;
+    m_progressRepo = progressRepo;
+
+    const QString title = source->courseTitle();
+    setWindowTitle(tr("定跡学習 - %1").arg(title));
+    m_courseLabel->setText(title);
+    {
+        const QSignalBlocker blocker(m_lessonCombo);
+        m_lessonCombo->clear();
+        m_lessonCombo->addItem(source->lessonTitle(), source->lessonId());
+        m_lessonCombo->setCurrentIndex(0);
+        m_lessonCombo->setEnabled(false);
+    }
+
+    if (replyMode >= 0 && replyMode < m_replyModeCombo->count()) {
+        const QSignalBlocker blocker(m_replyModeCombo);
+        m_replyModeCombo->setCurrentIndex(replyMode);
+        m_session->setReplySelectionMode(static_cast<JosekiStudySession::ReplySelectionMode>(replyMode));
+    }
+
+    m_viewer->setFlipped(source->learnerSide() == Turn::White);
+    m_goalLabel->setText(tr("目標: %1").arg(source->goalText()));
+    m_session->setMode(initialMode);
+    m_session->setSource(std::move(source), m_progressRepo);
+    rebuildMainLineStrip();
+    updateControlStates();
+    if (isVisible()) m_viewer->fitToBoardLater();
+}
+
 void JosekiStudyDialog::loadSelectedLesson()
 {
+    if (m_usingCustomSource) return;
     m_replyTimer.stop();
+    clearOffBookState();
     exitRefutationInternal(false);
     const QString lessonId = m_lessonCombo->currentData().toString();
     if (lessonId.isEmpty()) return;
@@ -507,10 +269,30 @@ void JosekiStudyDialog::submit(const BoardLocation& from, const BoardLocation& t
         m_interaction->onMoveApplied(from, to, false);
         return;
     }
+    const QString beforeSfen = m_session->currentSfen();
+    clearOffBookState();
     const auto fb = m_session->submitMove(*move);
     const bool accepted = (fb.outcome == JosekiStudySession::MoveOutcome::Correct
                            || fb.outcome == JosekiStudySession::MoveOutcome::CorrectAlternative);
     m_interaction->onMoveApplied(from, to, accepted);
+
+    if (fb.outcome == JosekiStudySession::MoveOutcome::OffBook) {
+        m_lastOffBookBeforeSfen = beforeSfen;
+        m_lastOffBookMoveUsi = move->toString();
+        updateControlStates();
+        if (m_autoAnalyzeCheck && m_autoAnalyzeCheck->isChecked() && m_deviationAnalyzer->isAvailable()) {
+            onAnalyzeOffBookClicked();
+        }
+    }
+}
+
+void JosekiStudyDialog::clearOffBookState()
+{
+    m_lastOffBookBeforeSfen.clear();
+    m_lastOffBookMoveUsi.clear();
+    if (m_deviationAnalyzer && m_deviationAnalyzer->isRunning()) {
+        m_deviationAnalyzer->cancel();
+    }
 }
 
 void JosekiStudyDialog::onLessonComboChanged(int) { loadSelectedLesson(); }
@@ -518,6 +300,7 @@ void JosekiStudyDialog::onLessonComboChanged(int) { loadSelectedLesson(); }
 void JosekiStudyDialog::onGuidedModeClicked()
 {
     m_replyTimer.stop();
+    clearOffBookState();
     exitRefutationInternal(false);
     m_session->setMode(JosekiStudySession::Mode::Guided);
     updateControlStates();
@@ -527,6 +310,7 @@ void JosekiStudyDialog::onGuidedModeClicked()
 void JosekiStudyDialog::onDrillModeClicked()
 {
     m_replyTimer.stop();
+    clearOffBookState();
     exitRefutationInternal(false);
     m_session->setMode(JosekiStudySession::Mode::Drill);
     updateControlStates();
@@ -549,6 +333,24 @@ void JosekiStudyDialog::onBoardUpdated(const QString& sfen, const QString& lastM
     if (playSound) emit movePlayed();
 }
 
+void JosekiStudyDialog::setRefutationSequence(const QString& startSfen, const QStringList& pv,
+                                              const QString& labelText)
+{
+    m_refutationMoves = pv;
+    m_refutationSfens.clear();
+    m_refutationSfens.append(startSfen);
+    Position sim = Position::hirate();
+    if (const auto p = Position::fromSfen(startSfen)) sim = *p;
+    for (const QString& mv : pv) {
+        const auto parsed = UsiMove::parse(mv);
+        if (!parsed || !EngineMoveValidator::applyIfLegal(sim, *parsed)) break;
+        m_refutationSfens.append(sim.toSfen());
+    }
+    m_refutationIndex = 0;
+    m_refutationLabel->setText(labelText);
+    m_refutationBox->show();
+}
+
 void JosekiStudyDialog::onFeedbackChanged(const JosekiStudySession::Feedback& feedback)
 {
     updateStatusBanner(feedback);
@@ -561,19 +363,9 @@ void JosekiStudyDialog::onFeedbackChanged(const JosekiStudySession::Feedback& fe
     m_noteLabel->setText(note);
 
     if (!feedback.refutationPv.isEmpty() && !feedback.refutationStartSfen.isEmpty()) {
-        m_refutationMoves = feedback.refutationPv;
-        m_refutationSfens.clear();
-        m_refutationSfens.append(feedback.refutationStartSfen);
-        Position sim = Position::hirate();
-        if (const auto p = Position::fromSfen(feedback.refutationStartSfen)) sim = *p;
-        for (const QString& mv : feedback.refutationPv) {
-            const auto parsed = UsiMove::parse(mv);
-            if (!parsed || !EngineMoveValidator::applyIfLegal(sim, *parsed)) break;
-            m_refutationSfens.append(sim.toSfen());
-        }
-        m_refutationIndex = 0;
-        m_refutationLabel->setText(tr("この悪手に対する反撃手順（%1手）を確認できます。").arg(m_refutationMoves.size()));
-        m_refutationBox->show();
+        setRefutationSequence(
+            feedback.refutationStartSfen, feedback.refutationPv,
+            tr("この悪手に対する反撃手順（%1手）を確認できます。").arg(feedback.refutationPv.size()));
     } else if (!m_inRefutation) {
         m_refutationBox->hide();
     }
@@ -711,7 +503,18 @@ void JosekiStudyDialog::updateControlStates()
         m_hintBtn->setEnabled(!m_inRefutation && m_session->acceptsLearnerMove() && m_session->hintLevel() < 2);
         m_undoBtn->setEnabled(!m_inRefutation && m_session->canUndoDrill());
         m_restartBtn->setEnabled(m_session->hasSource());
+
+        const bool engineAvailable = m_deviationAnalyzer && m_deviationAnalyzer->isAvailable();
+        const bool canAnalyze = engineAvailable && !m_inRefutation
+            && !m_lastOffBookBeforeSfen.isEmpty() && !m_lastOffBookMoveUsi.isEmpty()
+            && !m_deviationAnalyzer->isRunning();
+        m_analyzeOffBookBtn->setVisible(engineAvailable);
+        m_autoAnalyzeCheck->setVisible(engineAvailable);
+        m_analyzeOffBookBtn->setEnabled(canAnalyze);
     }
+
+    if (m_playFromHereBtn) m_playFromHereBtn->setEnabled(m_session->hasSource());
+    if (m_considerFromHereBtn) m_considerFromHereBtn->setEnabled(m_session->hasSource());
 
     m_refutationPlayBtn->setVisible(!m_inRefutation);
     m_refutationPrevBtn->setVisible(m_inRefutation);
@@ -741,11 +544,13 @@ void JosekiStudyDialog::onLessonCompleted(int)
 
 void JosekiStudyDialog::onBoardTransformed() { m_interaction->cancelInput(); }
 void JosekiStudyDialog::onBoardSizeChanged() { savePreferences(); }
+
 void JosekiStudyDialog::onFontSizeChanged()
 {
     fitSidePanelMetrics();
     m_viewer->fitToBoardLater();
 }
+
 void JosekiStudyDialog::onMoveStripRequested(int index) { exitRefutationInternal(false); m_session->seekPly(index); }
 
 void JosekiStudyDialog::onDetourItemActivated(QListWidgetItem* item)
@@ -765,6 +570,7 @@ void JosekiStudyDialog::onHintClicked() { m_session->requestHint(); }
 void JosekiStudyDialog::onUndoClicked()
 {
     m_replyTimer.stop();
+    clearOffBookState();
     exitRefutationInternal(false);
     m_session->undoDrillMove();
 }
@@ -772,8 +578,76 @@ void JosekiStudyDialog::onUndoClicked()
 void JosekiStudyDialog::onRestartClicked()
 {
     m_replyTimer.stop();
+    clearOffBookState();
     exitRefutationInternal(false);
     m_session->restart();
+}
+
+void JosekiStudyDialog::onAnalyzeOffBookClicked()
+{
+    if (m_lastOffBookBeforeSfen.isEmpty() || m_lastOffBookMoveUsi.isEmpty()) return;
+    m_deviationAnalyzer->start(m_lastOffBookBeforeSfen, m_lastOffBookMoveUsi);
+}
+
+void JosekiStudyDialog::onAutoAnalyzeToggled(bool checked)
+{
+    JosekiSettings::josekiStudyAutoAnalyzeDeviation.set(checked);
+}
+
+void JosekiStudyDialog::onDeviationAnalysisStarted()
+{
+    m_noteLabel->setText(tr("Shidare で定跡外の手を調べています…"));
+    updateControlStates();
+}
+
+void JosekiStudyDialog::onDeviationAnalysisReady(const JosekiDeviationAnalyzer::Result& result)
+{
+    const QString playedText = formatMoveLabel(result.beforeSfen, result.playedMoveUsi);
+    QStringList lines;
+    lines.append(tr("[%1 簡易解析] %2").arg(result.engineDisplayName, playedText));
+    if (result.scoreDiffCp.has_value()) {
+        const int diff = *result.scoreDiffCp;
+        QString verdict;
+        if (diff <= -200) verdict = tr("（大きく悪化）");
+        else if (diff <= -80) verdict = tr("（やや疑問）");
+        else verdict = tr("（有力・一局）");
+        lines.append(tr("評価値差: %1 cp %2").arg(formatSignedCp(diff), verdict));
+    }
+    if (!result.bestMoveUsi.isEmpty()) {
+        lines.append(tr("推奨手: %1").arg(formatMoveLabel(result.beforeSfen, result.bestMoveUsi)));
+    }
+    if (!result.refutationPv.isEmpty()) {
+        lines.append(tr("相手の最善応手: %1").arg(formatMoveLabel(result.afterSfen, result.refutationPv.first())));
+        setRefutationSequence(
+            result.afterSfen, result.refutationPv,
+            tr("Shidare の反撃読み筋（%1手）を盤上で確認できます。").arg(result.refutationPv.size()));
+    }
+    m_noteLabel->setText(lines.join(QLatin1Char('\n')));
+    updateControlStates();
+}
+
+void JosekiStudyDialog::onDeviationAnalysisFailed(const QString& reason)
+{
+    m_noteLabel->setText(tr("Shidare 解析を実行できませんでした: %1").arg(reason));
+    updateControlStates();
+}
+
+void JosekiStudyDialog::onPlayFromHereClicked()
+{
+    if (!m_session->hasSource() || !m_handoff.playFromPosition) return;
+    if (m_handoff.playFromPosition(m_session->currentSfen(), m_session->source()->learnerSide())) {
+        emit mainWindowHandoffCompleted();
+        accept();
+    }
+}
+
+void JosekiStudyDialog::onConsiderFromHereClicked()
+{
+    if (!m_session->hasSource() || !m_handoff.considerPosition) return;
+    if (m_handoff.considerPosition(m_session->currentSfen())) {
+        emit mainWindowHandoffCompleted();
+        accept();
+    }
 }
 
 void JosekiStudyDialog::onPlayRefutationClicked()

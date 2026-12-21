@@ -6,12 +6,14 @@
 
 #include "appdialog.h"
 #include "josekicoursecatalog.h"
+#include "josekistudydialog.h"
 
 #include <QList>
 #include <QPointer>
 #include <QString>
+#include <functional>
 
-class JosekiStudyDialog;
+class JosekiBookSession;
 class JosekiStudyProgressRepository;
 class QComboBox;
 class QLabel;
@@ -36,6 +38,14 @@ public:
     /// コース一覧と進捗を再読み込みする
     void reloadCatalog();
 
+    /// 定跡ファイル暗記ドリルの参照先（開いている定跡セッションと現在局面取得）を設定する
+    void setBookDrillContext(const JosekiBookSession* bookSession, std::function<QString()> currentSfenProvider = {});
+    /// 学習画面からのメイン画面連携（対局開始・検討）を設定する
+    void setMainWindowHandoff(JosekiStudyDialog::MainWindowHandoff handoff);
+
+    /// 開いている定跡から暗記練習条件ダイアログを開き、確定したら学習画面を起動する
+    bool openBookDrill(const QString& overrideStartSfen = {});
+
 signals:
     /// 学習画面で盤上の指し手が進んだ（駒音を鳴らすため）
     void movePlayed();
@@ -49,6 +59,9 @@ private slots:
     void onLessonSelectionChanged();
     void onLessonDoubleClicked(QListWidgetItem* item);
     void onStartStudyClicked();
+    void onBookDrillClicked();
+    void onStudyHandoffCompleted();
+    void onBookSessionChanged();
     void onResetCourseProgressClicked();
     void onResetAllProgressClicked();
     void onProgressUpdated();
@@ -57,6 +70,8 @@ private:
     void buildUi();
     QWidget* buildFilterBar();
     QWidget* buildDetailPane();
+    void ensureStudyDialog();
+    void updateBookDrillButton();
     void loadSavedFilters();
     void savePreferences();
     void rebuildCourseList();
@@ -70,6 +85,9 @@ private:
 
     JosekiCourseCatalog m_catalog;
     JosekiStudyProgressRepository* m_progressRepo = nullptr;
+    const JosekiBookSession* m_bookSession = nullptr;
+    std::function<QString()> m_currentSfenProvider;
+    JosekiStudyDialog::MainWindowHandoff m_handoff;
     QList<int> m_filteredCourseIndices;
     QPointer<JosekiStudyDialog> m_studyDialog;
     bool m_prefsSaved = false;
@@ -77,6 +95,7 @@ private:
     QComboBox* m_categoryCombo = nullptr;
     QComboBox* m_difficultyCombo = nullptr;
     QComboBox* m_statusCombo = nullptr;
+    QPushButton* m_bookDrillBtn = nullptr;
     QPushButton* m_reloadBtn = nullptr;
     QLabel* m_summaryLabel = nullptr;
 

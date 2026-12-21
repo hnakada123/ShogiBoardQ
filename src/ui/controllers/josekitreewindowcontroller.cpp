@@ -4,6 +4,7 @@
 #include "josekitreewindowcontroller.h"
 
 #include "appactivitystate.h"
+#include "appcapabilities.h"
 #include "josekibooksession.h"
 #include "josekimoveeditservice.h"
 #include "josekisettings.h"
@@ -11,6 +12,7 @@
 #include "josekitreetextformatter.h"
 #include "josekitreeview.h"
 #include "kifunavigationstate.h"
+#include "operationpolicy.h"
 #include "scaledboardpreviewwidget.h"
 
 #include <QAction>
@@ -298,6 +300,9 @@ void JosekiTreeWindowController::onNodeContextMenuAboutToShow(int nodeId, QMenu 
     }
     addItem(tr("この局面のSFENをコピー"), ContextAction::CopySfen);
     if (node->id > 0) addItem(tr("起点からの手順をコピー"), ContextAction::CopyMoves);
+    const bool canStudy = (!m_deps.operationPolicy || m_deps.operationPolicy->capabilities().canOpenJosekiStudy)
+        && m_deps.book && !m_deps.book->isEmpty();
+    addItem(tr("この局面から定跡暗記練習…"), ContextAction::StudyFromPosition, canStudy);
 
     menu->addSeparator();
     const bool editable = m_deps.book->canEdit();
@@ -320,7 +325,7 @@ void JosekiTreeWindowController::onContextActionTriggered(QAction *action)
     bool ok = false;
     const int code = action->data().toInt(&ok);
     if (!ok || code < static_cast<int>(ContextAction::Activate)
-        || code > static_cast<int>(ContextAction::SortByValue)) {
+        || code > static_cast<int>(ContextAction::StudyFromPosition)) {
         return;
     }
     const JosekiTree::Snapshot &snapshot = m_builder->snapshot();
@@ -382,6 +387,9 @@ void JosekiTreeWindowController::onContextActionTriggered(QAction *action)
         break;
     case ContextAction::SortByValue:
         if (node->id > 0) m_deps.book->sortMoves(node->beforeSfen, JosekiBook::SortKey::Value);
+        break;
+    case ContextAction::StudyFromPosition:
+        emit studyFromPositionRequested(node->afterSfen);
         break;
     }
 }
