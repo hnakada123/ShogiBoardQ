@@ -412,6 +412,11 @@ add_shogi_test(tst_piece_image_face tst_piece_image_face.cpp ${CMAKE_SOURCE_DIR}
 add_executable(generate_two_char_pieces generate_two_char_pieces.cpp ${CMAKE_SOURCE_DIR}/resources/shogiboardq.qrc)
 target_link_libraries(generate_two_char_pieces PRIVATE sbq_style)
 
+# 同梱の簡体字の駒（resources/images/pieces/simplified_*）を、駒の制作と同じ生成器で書き出す道具（ctest 対象外。
+# 書体 Noto Serif CJK SC と LXGW WenKai Medium が要る。resources/images/pieces/README.md）
+add_executable(generate_simplified_pieces generate_simplified_pieces.cpp ${CMAKE_SOURCE_DIR}/resources/shogiboardq.qrc)
+target_link_libraries(generate_simplified_pieces PRIVATE sbq_style)
+
 # 同梱の絵の駒（resources/images/pieces/picture_*）を、画像の駒と同じ描き方で書き出す道具（ctest 対象外。
 # 絵と駒セットの指定は scripts/generate_picture_pieces.py が作って渡す）
 add_executable(generate_picture_pieces generate_picture_pieces.cpp ${CMAKE_SOURCE_DIR}/resources/shogiboardq.qrc)

@@ -8,10 +8,11 @@
 文字はパス化されているため、利用者の環境に日本語フォントは不要です。
 表示倍率と影は共通の描画処理で付け、盤上・持駒・ドラッグ中・プレビューで統一します。
 
-「表示」→「対局画面の外観…」の「駒」タブで、標準の駒と62種類のバリエーションを選べます。
+「表示」→「対局画面の外観…」の「駒」タブで、標準の駒と102種類のバリエーションを選べます。
 初期設定は `standard` です。「糸柾」（`wood_straight`）や廃止済み旧セットの保存済み選択も `standard` に移行します。
 木目・色調の20種類は標準セットの外形・字形・大きさ・向きを保ちます。
 「2文字駒」の20種類は、同じ外形・大きさ・向きと木肌で、表の駒を2文字（歩兵・香車…）、成駒を1文字にした楷書の駒です。
+「簡体字」の40種類は、同じ外形・大きさ・向きと木肌で、字を中国語の簡体字（步・飞・银・马・龙・车）にした1文字駒（宋体）と2文字駒（楷书）です。
 「戦国文字」は同じ外形・大きさ・向きで、文字と兜を組み合わせた独自の字形を使います。
 「すし将棋」「宇宙将棋」「動き方ガイド駒」は同じ外形・大きさ・向きで、駒ごとの絵に小さな文字を重ねた絵の駒です。
 
@@ -59,6 +60,46 @@
 | 2文字駒 | 深緑（2文字） | `twochar_deep_green/` |
 | 2文字駒 | 葡萄（2文字） | `twochar_deep_grape/` |
 | 2文字駒 | 墨金（2文字） | `twochar_deep_gold/` |
+| 簡体字 | 淡虎斑（簡体字） | `simplified_torafu_light/` |
+| 簡体字 | 絹虎斑（簡体字） | `simplified_torafu_silk/` |
+| 簡体字 | 飴虎斑（簡体字） | `simplified_torafu_amber/` |
+| 簡体字 | 紅虎斑（簡体字） | `simplified_torafu_red/` |
+| 簡体字 | 山吹虎斑（簡体字） | `simplified_torafu_gold/` |
+| 簡体字 | 糸柾（簡体字） | `simplified_wood_straight/` |
+| 簡体字 | 白木（簡体字） | `simplified_wood_pale/` |
+| 簡体字 | 飴柾（簡体字） | `simplified_wood_amber/` |
+| 簡体字 | 笹杢（簡体字） | `simplified_wood_bamboo/` |
+| 簡体字 | 胡桃（簡体字） | `simplified_wood_walnut/` |
+| 簡体字 | 生成り（簡体字） | `simplified_tint_linen/` |
+| 簡体字 | 薄桜（簡体字） | `simplified_tint_sakura/` |
+| 簡体字 | 青磁（簡体字） | `simplified_tint_celadon/` |
+| 簡体字 | 月白（簡体字） | `simplified_tint_moon/` |
+| 簡体字 | 藤鼠（簡体字） | `simplified_tint_wisteria/` |
+| 簡体字 | 黒檀（簡体字） | `simplified_deep_ebony/` |
+| 簡体字 | 鉄紺（簡体字） | `simplified_deep_navy/` |
+| 簡体字 | 深緑（簡体字） | `simplified_deep_green/` |
+| 簡体字 | 葡萄（簡体字） | `simplified_deep_grape/` |
+| 簡体字 | 墨金（簡体字） | `simplified_deep_gold/` |
+| 簡体字 | 淡虎斑（簡体字・2文字） | `simplified_twochar_torafu_light/` |
+| 簡体字 | 絹虎斑（簡体字・2文字） | `simplified_twochar_torafu_silk/` |
+| 簡体字 | 飴虎斑（簡体字・2文字） | `simplified_twochar_torafu_amber/` |
+| 簡体字 | 紅虎斑（簡体字・2文字） | `simplified_twochar_torafu_red/` |
+| 簡体字 | 山吹虎斑（簡体字・2文字） | `simplified_twochar_torafu_gold/` |
+| 簡体字 | 糸柾（簡体字・2文字） | `simplified_twochar_wood_straight/` |
+| 簡体字 | 白木（簡体字・2文字） | `simplified_twochar_wood_pale/` |
+| 簡体字 | 飴柾（簡体字・2文字） | `simplified_twochar_wood_amber/` |
+| 簡体字 | 笹杢（簡体字・2文字） | `simplified_twochar_wood_bamboo/` |
+| 簡体字 | 胡桃（簡体字・2文字） | `simplified_twochar_wood_walnut/` |
+| 簡体字 | 生成り（簡体字・2文字） | `simplified_twochar_tint_linen/` |
+| 簡体字 | 薄桜（簡体字・2文字） | `simplified_twochar_tint_sakura/` |
+| 簡体字 | 青磁（簡体字・2文字） | `simplified_twochar_tint_celadon/` |
+| 簡体字 | 月白（簡体字・2文字） | `simplified_twochar_tint_moon/` |
+| 簡体字 | 藤鼠（簡体字・2文字） | `simplified_twochar_tint_wisteria/` |
+| 簡体字 | 黒檀（簡体字・2文字） | `simplified_twochar_deep_ebony/` |
+| 簡体字 | 鉄紺（簡体字・2文字） | `simplified_twochar_deep_navy/` |
+| 簡体字 | 深緑（簡体字・2文字） | `simplified_twochar_deep_green/` |
+| 簡体字 | 葡萄（簡体字・2文字） | `simplified_twochar_deep_grape/` |
+| 簡体字 | 墨金（簡体字・2文字） | `simplified_twochar_deep_gold/` |
 | 意匠 | 戦国文字 | `sengoku/` |
 | 意匠 | すし将棋 | `picture_sushi/` |
 | 意匠 | 宇宙将棋 | `picture_space/` |
@@ -83,7 +124,7 @@
 | アルファベット | 墨（墨） | `alphabet_sumi_slate/` |
 
 `variants.json` に配色と木目の生成パラメーターを保存しています（2文字駒の木肌は、制作ウィンドウの木肌のプリセットです）。
-標準と合わせて63セット、各30枚（先手・後手各15種類）、計1890枚です（絵の駒の3セットは PNG、ほかは SVG）。
+標準と合わせて103セット、各30枚（先手・後手各15種類）、計3090枚です（絵の駒の3セットは PNG、ほかは SVG）。
 
 ## 2文字駒
 
@@ -108,6 +149,40 @@ build/tests/generate_two_char_pieces resources/images/pieces /tmp/shogiboardq-tw
 ```
 
 生成先の20フォルダを確認後、このディレクトリの同名フォルダへ反映します。
+
+## 簡体字の駒
+
+`simplified_*` は、駒の字を中国語の簡体字にした駒です。日本語の駒と違う字は「步」「飞」「银」「马」「龙」「车」で、
+アプリの简体中文の画面の指し手の表記（`KifuPresentation`）と同じ字にしています。将・香・桂・金・角・王・玉と、
+成駒の「と」「杏」「圭」「全」は日本語と同じ字です（と金は指し手の表記と同じく「と」のまま）。
+
+| 種類 | フォルダ | 字 | 書体 |
+| --- | --- | --- | --- |
+| 1文字駒 | `simplified_<木肌>/` | 步 香 桂 银 金 角 飞 王 玉、成駒は と 杏 圭 全 马 龙 | 宋体。Noto Serif CJK SC の Black（`OFL.txt`） |
+| 2文字駒 | `simplified_twochar_<木肌>/` | 步兵 香车 桂马 银将 金将 角行 飞车 王将 玉将、成駒は1文字（と 杏 圭 全 马 龙） | 楷书。[LXGW WenKai（霞鹜文楷）](https://github.com/lxgw/LxgwWenKai) Medium 1.520（Copyright 2021-2025 LXGW、SIL Open Font License 1.1）、肉付け 4 |
+
+木肌は「2文字駒」と同じ20種類で、名前は「淡虎斑（簡体字）」「淡虎斑（簡体字・2文字）」のように付けています。
+五角形・種類別の縮尺・先後の向きは標準SVGと同じです。「駒」タブの「簡体字」から選択できます。
+同梱の楷書体（Yuji Syuku）には「飞」「银」「马」「龙」「车」が無いので、2文字駒は別の楷書体で作っています。
+
+文字は書体の字形をパス化しているので、表示にフォントは要りません。書体はリポジトリにもアプリにも置いていません。
+アプリの生成器（`PieceSetGenerator`）で書き出します。レシピは `tests/bundled_simplified_pieces.h` です。
+文字の組み方（`src/style/piecelettering.cpp`）や木肌のプリセット（`PieceSetRecipe::surfacePresets()`）を変えたら
+書き出し直してください（`tst_piece_images` の `bundledSimplifiedPiecesMatchGenerator` が、同梱の画像と生成器の出力の
+ずれを検出します。1文字駒は OS に Noto Serif CJK SC があるとき、2文字駒は環境変数 `SHOGIBOARDQ_LXGW_WENKAI_MEDIUM` に
+`LXGWWenKai-Medium.ttf` の場所を渡したときだけ比べます）。
+
+書き出しには、OS の書体の Noto Serif CJK SC（Black）と、LXGW WenKai の
+[リリース 1.520](https://github.com/lxgw/LxgwWenKai/releases/tag/v1.520) の `LXGWWenKai-Medium.ttf`（SHA-256 は
+`d7a98ff8898087f019e5617d026c3f83158926ec9e657184920dc4bc7d7d97c8`。違うファイルは道具が断ります）を使います。
+`-DBUILD_TESTING=ON` で構成したビルドで、リポジトリのルートから実行します。
+
+```sh
+ninja -C build generate_simplified_pieces
+build/tests/generate_simplified_pieces resources/images/pieces /path/to/LXGWWenKai-Medium.ttf /tmp/shogiboardq-simplified-pieces
+```
+
+生成先の40フォルダを確認後、このディレクトリの同名フォルダへ反映します。
 
 ## 戦国文字
 

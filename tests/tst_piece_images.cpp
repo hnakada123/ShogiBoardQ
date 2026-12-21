@@ -1,7 +1,9 @@
 #include <QtTest>
 #include <QDir>
+#include <QCryptographicHash>
 #include <QDirIterator>
 #include <QFile>
+#include <QFontDatabase>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -14,6 +16,7 @@
 
 #include "piecestylecatalog.h"
 #include "appearancesettings.h"
+#include "bundled_simplified_pieces.h"
 #include "bundled_two_char_pieces.h"
 #include "boardappearance.h"
 #include "custompiecepack.h"
@@ -87,6 +90,36 @@ double meanDifference(const QImage& a, const QImage& b)
         }
     }
     return static_cast<double>(total) / (4.0 * a.width() * a.height());
+}
+
+/// 同梱の駒の画像と、生成器が recipe で書き出す画像の違い（合っていれば空）。generatedPath に書き出して比べる
+QString generatorMismatch(const PieceSetRecipe& recipe, const QString& style, int piece, bool gote,
+                          const QString& generatedPath)
+{
+    QString error;
+    const QByteArray generated = PieceSetGenerator::generateSvg(recipe, piece, gote, &error);
+    if (generated.isEmpty()) return style + QLatin1Char(' ') + error;
+    QFile file(generatedPath);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate) || file.write(generated) != generated.size())
+        return QStringLiteral("cannot write ") + generatedPath;
+    file.close();
+    const QString bundled = PieceStyleCatalog::resolvePiece(style, PieceSetRecipe::pieceId(piece), gote).filePath;
+    if (bundled.startsWith(QLatin1String(":/"))) return QStringLiteral("%1 is not bundled").arg(style);
+    // 字形の取り出しは OS の書体エンジンで端数が変わるので、画像の差で比べる
+    const double difference = meanDifference(renderPiece(bundled, 180), renderPiece(generatedPath, 180));
+    if (difference < 1.0) return {};
+    return QStringLiteral("%1 differs from the generator by %2").arg(bundled).arg(difference);
+}
+
+/// 簡体字の2文字駒の書体のファイル（環境変数で渡し、SHA-256 が合うときだけ。無ければ空）
+QString simplifiedTwoCharFont()
+{
+    const QString path = qEnvironmentVariable(BundledSimplifiedPieces::twoCharFontEnvironmentVariable());
+    QFile file(path);
+    if (path.isEmpty() || !file.open(QIODevice::ReadOnly)) return {};
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    if (!hash.addData(&file) || hash.result().toHex() != BundledSimplifiedPieces::twoCharFontSha256()) return {};
+    return path;
 }
 }
 
@@ -181,7 +214,7 @@ private slots:
     void standardAndVariantsAreAvailable()
     {
         QCOMPARE(AppearanceSettings::pieceStyle(), QStringLiteral("standard"));
-        QCOMPARE(PieceStyleCatalog::ids().size(), 63);
+        QCOMPARE(PieceStyleCatalog::ids().size(), 103);
         QVERIFY(PieceStyleCatalog::ids().contains(QStringLiteral("sengoku")));
         QCOMPARE(PieceStyleCatalog::ids().first(), QStringLiteral("standard"));
         for (const auto& removed : {"clear", "wood", "ivory", "dark"})
@@ -290,23 +323,57 @@ private slots:
             for (int piece = 0; piece < PieceSetRecipe::kPieceCount; ++piece) {
                 if (!allPieces && piece != 0 && piece != PieceSetRecipe::kPieceCount - 1) continue;
                 for (const bool gote : {false, true}) {
-                    QString error;
-                    const QByteArray generated = PieceSetGenerator::generateSvg(recipe, piece, gote, &error);
-                    QVERIFY2(!generated.isEmpty(), qPrintable(style + QLatin1Char(' ') + error));
-                    QFile file(generatedPath);
-                    QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
-                    QCOMPARE(file.write(generated), generated.size());
-                    file.close();
-                    const QString bundled =
-                        PieceStyleCatalog::resolvePiece(style, PieceSetRecipe::pieceId(piece), gote).filePath;
-                    QVERIFY2(!bundled.startsWith(QLatin1String(":/")), qPrintable(bundled));
-                    // 字形の取り出しは OS の書体エンジンで端数が変わるので、画像の差で比べる
-                    const double difference = meanDifference(renderPiece(bundled, 180), renderPiece(generatedPath, 180));
-                    QVERIFY2(difference < 1.0,
-                             qPrintable(QStringLiteral("%1 differs from the generator by %2").arg(bundled).arg(difference)));
+                    const QString problem = generatorMismatch(recipe, style, piece, gote, generatedPath);
+                    QVERIFY2(problem.isEmpty(), qPrintable(problem));
                 }
             }
             allPieces = false;
+        }
+    }
+
+    /// 同梱の簡体字の駒（simplified_*）は、駒の制作の生成器が今のレシピで書き出す画像と合っている。
+    /// 書体は同梱していないので、1文字駒は OS に Noto Serif CJK SC があるとき、2文字駒は
+    /// 環境変数 SHOGIBOARDQ_LXGW_WENKAI_MEDIUM に LXGWWenKai-Medium.ttf を渡したときだけ比べる。
+    /// 文字の組み方（PieceLettering）や木肌のプリセットを変えたら、tests/generate_simplified_pieces で書き出し直す
+    void bundledSimplifiedPiecesMatchGenerator()
+    {
+        QTemporaryDir scratch;
+        QVERIFY(scratch.isValid());
+        const QString generatedPath = scratch.filePath(QStringLiteral("generated.svg"));
+        const auto surfaces = BundledSimplifiedPieces::surfaces();
+        QCOMPARE(surfaces.size(), 20);
+        for (const auto& surface : surfaces) {
+            for (const QString& style : {BundledSimplifiedPieces::oneCharStyleId(surface),
+                                         BundledSimplifiedPieces::twoCharStyleId(surface)}) {
+                QVERIFY2(PieceStyleCatalog::contains(style), qPrintable(style));
+                QCOMPARE(PieceStyleCatalog::family(style), PieceStyleCatalog::Family::Simplified);
+            }
+        }
+        const bool hasOneCharFont = QFontDatabase::families().contains(BundledSimplifiedPieces::oneCharFontFamily());
+        const QString twoCharFont = simplifiedTwoCharFont();
+        if (!hasOneCharFont && twoCharFont.isEmpty())
+            QSKIP("Noto Serif CJK SC and LXGW WenKai Medium are not available");
+        for (const bool twoChar : {false, true}) {
+            if (twoChar ? twoCharFont.isEmpty() : !hasOneCharFont) {
+                qInfo("skipped %s simplified pieces: font not available", twoChar ? "two-char" : "one-char");
+                continue;
+            }
+            bool allPieces = true;
+            for (const auto& surface : surfaces) {
+                const QString style = twoChar ? BundledSimplifiedPieces::twoCharStyleId(surface)
+                                              : BundledSimplifiedPieces::oneCharStyleId(surface);
+                const PieceSetRecipe recipe = twoChar ? BundledSimplifiedPieces::twoCharRecipe(surface, twoCharFont)
+                                                      : BundledSimplifiedPieces::oneCharRecipe(surface);
+                // 2文字駒と同じく、全部の駒を比べるのは1つ目のセットだけにし、残りは歩と龍で木肌を比べる
+                for (int piece = 0; piece < PieceSetRecipe::kPieceCount; ++piece) {
+                    if (!allPieces && piece != 0 && piece != PieceSetRecipe::kPieceCount - 1) continue;
+                    for (const bool gote : {false, true}) {
+                        const QString problem = generatorMismatch(recipe, style, piece, gote, generatedPath);
+                        QVERIFY2(problem.isEmpty(), qPrintable(problem));
+                    }
+                }
+                allPieces = false;
+            }
         }
     }
 
@@ -462,7 +529,7 @@ private slots:
 
         // 元のフォルダを戻すとキャッシュが自動無効化され、外部の駒が再び描画される
         PieceStyleCatalog::setBundledPiecesDirectoryOverride(originalDir);
-        QCOMPARE(PieceStyleCatalog::ids().size(), 63);
+        QCOMPARE(PieceStyleCatalog::ids().size(), 103);
         QCOMPARE(provider.iconForStyle(Piece::BlackPawn, QStringLiteral("deep_ebony")).pixmap(90).toImage(),
                  ebonyPawn);
     }
