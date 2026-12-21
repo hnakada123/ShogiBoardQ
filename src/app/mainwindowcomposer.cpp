@@ -99,6 +99,7 @@ void MainWindowComposer::wireModules()
     m_board->wireMenuActions(m_ui);
     m_analysis->wireMenuActions(m_ui);
     m_match->wireMenuActions(m_ui);
+    m_joseki->wireMenuActions(m_ui);
     m_shell->wireMenuActions(m_ui);
 
     wireUiPolicyProjections();

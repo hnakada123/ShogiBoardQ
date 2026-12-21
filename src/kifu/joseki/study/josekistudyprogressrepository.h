@@ -1,0 +1,84 @@
+#ifndef JOSEKISTUDYPROGRESSREPOSITORY_H
+#define JOSEKISTUDYPROGRESSREPOSITORY_H
+
+/// @file josekistudyprogressrepository.h
+/// @brief 定跡学習の進捗・簡易 SRS 履歴リポジトリ（joseki_study.sqlite 専用）
+
+#include <QHash>
+#include <QObject>
+#include <QSqlDatabase>
+#include <QString>
+
+/**
+ * @brief 定跡学習のレッスン進捗・局面習得度（簡易 SRS）を SQLite（joseki_study.sqlite）へ永続化するリポジトリ
+ *
+ * - PrivateSqliteDb により WAL・busy_timeout=5000ms・PRAGMA user_version・所有者専用権限（0700/0600）を適用
+ * - 明示的カラム指定 SQL＋プレースホルダバインドのみ使用
+ */
+class JosekiStudyProgressRepository : public QObject
+{
+    Q_OBJECT
+
+public:
+    /// 1 レッスンの学習状況
+    struct LessonProgress {
+        int guidedViews = 0;
+        int drillAttempts = 0;
+        int drillClears = 0;
+        int bestAccuracy = 0; ///< 0..100 (%)
+        QString lastStudied;  ///< ISO-8601 UTC
+    };
+
+    /// 1 局面（正規化 SFEN）の習得度・復習予定
+    struct PositionMastery {
+        int attempts = 0;
+        int firstTryCorrect = 0;
+        int streak = 0;
+        QString nextReviewAt; ///< ISO-8601 UTC
+        QString lastAttempt;  ///< ISO-8601 UTC
+    };
+
+    /// 1 コース全体の集計
+    struct CourseSummary {
+        int clearedLessons = 0;
+        int attemptedLessons = 0;
+        int duePositions = 0;
+        QString lastStudied;
+    };
+
+    explicit JosekiStudyProgressRepository(const QString& dataDirectory = {}, QObject* parent = nullptr);
+    ~JosekiStudyProgressRepository() override;
+
+    bool open();
+    bool isOpen() const { return m_db.isOpen(); }
+    QString error() const { return m_error; }
+
+    LessonProgress lessonProgress(const QString& courseId, const QString& lessonId);
+    QHash<QString, LessonProgress> courseLessonProgress(const QString& courseId);
+    PositionMastery positionMastery(const QString& courseId, const QString& positionKey);
+    CourseSummary courseSummary(const QString& courseId);
+
+    bool recordGuidedView(const QString& courseId, const QString& lessonId);
+    bool recordDrillResult(const QString& courseId, const QString& lessonId, bool cleared, int accuracyPercent);
+    /// 局面の試行を記録し、連続正答数に応じて簡易 SRS の次回推奨復習日時を更新する
+    bool recordPositionAttempt(const QString& courseId, const QString& positionKey, bool firstTryClean);
+
+    bool resetCourseProgress(const QString& courseId);
+    bool resetAllProgress();
+
+    /// 連続正答数（streak >= 1）から次回推奨復習までの日数を返す
+    static int srsIntervalDays(int streak);
+
+signals:
+    void progressChanged(const QString& courseId);
+    void progressReset();
+
+private:
+    bool createTables();
+
+    QSqlDatabase m_db;
+    QString m_dataDirectory;
+    QString m_error;
+};
+
+#endif // JOSEKISTUDYPROGRESSREPOSITORY_H

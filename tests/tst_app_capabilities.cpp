@@ -43,11 +43,17 @@ private slots:
         QVERIFY(idle.canStartLocalGame);
         QVERIFY(idle.canOpenTsumePlay);
         QVERIFY(idle.canOpenTsumeshogiGenerator);
+        QVERIFY(idle.canOpenJosekiStudy);
         QVERIFY(!edit.canOpenTsumePlay);
+        QVERIFY(!edit.canOpenJosekiStudy);
         QVERIFY(!AppCapabilities::compute(A::DuringGame).canOpenTsumePlay);
+        QVERIFY(!AppCapabilities::compute(A::DuringGame).canOpenJosekiStudy);
         QVERIFY(!AppCapabilities::compute(A::DuringCsaGame).canOpenTsumePlay);
+        QVERIFY(!AppCapabilities::compute(A::DuringCsaGame).canOpenJosekiStudy);
         QVERIFY(!AppCapabilities::compute(A::DuringP2pGame).canOpenTsumePlay);
+        QVERIFY(!AppCapabilities::compute(A::DuringP2pGame).canOpenJosekiStudy);
         QVERIFY(!AppCapabilities::compute(A::DuringAnalysis).canOpenTsumePlay);
+        QVERIFY(!AppCapabilities::compute(A::DuringAnalysis).canOpenJosekiStudy);
         QVERIFY(edit.isPositionEditing);
     }
 

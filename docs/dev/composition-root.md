@@ -7,7 +7,7 @@
 各モジュールは単一コンストラクタで自身の非ウィジェット部品を `std::unique_ptr` で所有し（C++ の逆順破棄 LIFO により安全な破棄順を保証）、モジュール内部の配線とメニュー項目の接続を自己完結させる。
 部品どうしで共有する動作状態は `AppActivityState`（`src/common/appactivitystate.h`）に1つだけ置く。`MainWindow` は `.ui` と閉じるときの確認・終了処理だけを持つ。
 
-2026-10-15 に従来のレジストリ構成（`MainWindowServiceRegistry`・`MainWindowFoundationRegistry`・`KifuSubRegistry` と約50個の `ensure*`）を合成ルートへ置き換え、2026-12-10 に単一の `MainWindowComponents` 構造体・`mainwindowcomposer_create.cpp`・`mainwindowcomposer_wire.cpp`・`MenuActionsWiring` を現行の 6 モジュール構成へ分割した。また `MainWindowActions`・`DebugScreenshotShortcut`・`BoardSyncController`・`UsiCommandController`・`TsumeSearchUiController`・`LocalGameUiController`・`MatchRecordSession`・`MatchCommandController`・`SessionResetCoordinator` は `src/ui/controllers/` へ整理し、`app` ↔ `app/modules` の循環とモジュール内の実行時 UI 制御を無くしている。`MainWindowActionPolicy`（`src/ui/policy/mainwindowactionpolicy.{h,cpp}`）は `Ui::MainWindow` の全 74 `QAction` の自動化 API 許可/拒否ポリシーを起動時に一括適用する。
+2026-10-15 に従来のレジストリ構成（`MainWindowServiceRegistry`・`MainWindowFoundationRegistry`・`KifuSubRegistry` と約50個の `ensure*`）を合成ルートへ置き換え、2026-12-10 に単一の `MainWindowComponents` 構造体・`mainwindowcomposer_create.cpp`・`mainwindowcomposer_wire.cpp`・`MenuActionsWiring` を現行の 6 モジュール構成へ分割した。また `MainWindowActions`・`DebugScreenshotShortcut`・`BoardSyncController`・`UsiCommandController`・`TsumeSearchUiController`・`LocalGameUiController`・`MatchRecordSession`・`MatchCommandController`・`SessionResetCoordinator` は `src/ui/controllers/` へ整理し、`app` ↔ `app/modules` の循環とモジュール内の実行時 UI 制御を無くしている。`MainWindowActionPolicy`（`src/ui/policy/mainwindowactionpolicy.{h,cpp}`）は `Ui::MainWindow` の全 75 `QAction` の自動化 API 許可/拒否ポリシーを起動時に一括適用する。
 
 ## 置き換えた理由
 

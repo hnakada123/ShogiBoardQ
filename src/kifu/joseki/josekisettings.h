@@ -206,6 +206,34 @@ inline const StructSetting<JosekiPlayOptions> &playOptions(int side)
     return side == 2 ? playOptions2 : playOptions1;
 }
 
+// --- 定跡学習 ---
+
+/// 定跡学習コース一覧ダイアログの大きさ
+inline constexpr SettingKey<QSize> josekiStudyCourseDialogSize{"JosekiStudy/courseDialogSize", QSize(940, 660)};
+
+/// 定跡学習コース一覧の文字サイズ（デフォルト: 10、範囲 8〜24）
+inline constexpr BoundedSettingKey<int> josekiStudyCourseFontSize{"JosekiStudy/courseFontSize", 10, 8, 24};
+
+/// 定跡学習コース一覧の最後のカテゴリ絞り込み（""=すべて, "castle", "ibisha", "furibisha", "other"）
+inline constexpr SettingKey<QString> josekiStudyCategoryFilter{"JosekiStudy/categoryFilter"};
+
+/// 定跡学習コース一覧の最後の難易度絞り込み（0=すべて, 1=入門, 2=初級, 3=中級）
+inline constexpr BoundedSettingKey<int> josekiStudyDifficultyFilter{"JosekiStudy/difficultyFilter", 0, 0, 3};
+
+/// 定跡学習コース一覧の最後に選んだコース ID
+inline constexpr SettingKey<QString> josekiStudyLastCourseId{"JosekiStudy/lastCourseId"};
+
+/// 定跡学習ダイアログの文字サイズ（デフォルト: 10、範囲 8〜24。
+/// ウィンドウの大きさは開くたびに盤のサイズに合わせて自動調整するため保存しない）
+inline constexpr BoundedSettingKey<int> josekiStudyFontSize{"JosekiStudy/studyFontSize", 10, 8, 24};
+
+/// 定跡学習ダイアログの盤のマスサイズ
+inline constexpr BoundedSettingKey<int> josekiStudyBoardSquareSize{"JosekiStudy/boardSquareSize", 48,
+                                                                   BoardSquareSize::kMin, BoardSquareSize::kMax};
+
+/// 定跡学習ドリルの相手応手選択モード（0=本筋、1=ランダム、2=未習得優先）
+inline constexpr BoundedSettingKey<int> josekiStudyReplyMode{"JosekiStudy/replyMode", 0, 0, 2};
+
 } // namespace JosekiSettings
 
 #endif // JOSEKISETTINGS_H

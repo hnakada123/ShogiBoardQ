@@ -99,6 +99,7 @@ signals:
 
     void expandRequested();
     void treeRequested();
+    void studyRequested();
     void deviationPlyRequested(int ply);
 
 protected:
@@ -184,6 +185,7 @@ private:
     QCheckBox    *m_recordBoardMovesCheckBox = nullptr;
     QPushButton  *m_expandButton = nullptr;
     QPushButton  *m_treeButton = nullptr;
+    QPushButton  *m_studyButton = nullptr;
     QPushButton  *m_deviationButton = nullptr;
     int           m_deviationPly = -1;
     bool          m_deviationEnabled = true;

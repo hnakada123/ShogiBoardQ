@@ -497,6 +497,15 @@ foreach ($fontFile in @("fonts/YujiSyuku-Regular.ttf", "fonts/YujiSyuku-OFL.txt"
 }
 Copy-Item -Recurse -Force $piecesSrcDir (Join-Path $DEPLOY_DIR "pieces")
 
+# 同梱の定跡学習コースパック（アプリ・CLI が実行ファイルと同じフォルダの courses/ から読み込む）
+$coursesSrcDir = Join-Path $exeDir "courses"
+foreach ($courseFile in @("castle_mino/course.json", "castle_mino/i18n/ja.json")) {
+    if (-not (Test-Path (Join-Path $coursesSrcDir $courseFile))) {
+        Stop-WithError "同梱の定跡学習コースが見つかりません: $coursesSrcDir/$courseFile"
+    }
+}
+Copy-Item -Recurse -Force $coursesSrcDir (Join-Path $DEPLOY_DIR "courses")
+
 # ──────────────────────────────────────────────
 # Step 8: windeployqt
 # ──────────────────────────────────────────────

@@ -941,3 +941,26 @@ if(TARGET shidare_eval)
     add_dependencies(tst_builtin_engine_stage shidare_eval)
 endif()
 set_tests_properties(tst_builtin_engine PROPERTIES TIMEOUT 60)
+
+# ============================================================
+# Unit: 定跡学習（コースパックパーサー・セッション・SQLite 進捗・同梱教材検証）
+# ============================================================
+add_shogi_test(tst_joseki_course_parser tst_joseki_course_parser.cpp)
+target_link_libraries(tst_joseki_course_parser PRIVATE sbq_joseki_study)
+
+add_shogi_test(tst_joseki_study_session tst_joseki_study_session.cpp)
+target_link_libraries(tst_joseki_study_session PRIVATE sbq_joseki_study)
+
+add_shogi_test(tst_joseki_study_progress tst_joseki_study_progress.cpp)
+target_link_libraries(tst_joseki_study_progress PRIVATE sbq_joseki_study)
+
+add_shogi_test(tst_joseki_courses tst_joseki_courses.cpp)
+target_link_libraries(tst_joseki_courses PRIVATE sbq_joseki_study)
+target_compile_definitions(tst_joseki_courses PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+add_dependencies(tst_joseki_courses bundled_courses)
+
+add_shogi_test(tst_joseki_study_dialog tst_joseki_study_dialog.cpp ${CMAKE_SOURCE_DIR}/resources/shogiboardq.qrc)
+set_target_properties(tst_joseki_study_dialog PROPERTIES AUTORCC ON)
+target_link_libraries(tst_joseki_study_dialog PRIVATE sbq_gui)
+target_compile_definitions(tst_joseki_study_dialog PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+add_dependencies(tst_joseki_study_dialog bundled_courses)

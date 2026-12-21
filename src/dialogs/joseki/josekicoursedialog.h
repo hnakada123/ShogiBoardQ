@@ -1,0 +1,98 @@
+#ifndef JOSEKICOURSEDIALOG_H
+#define JOSEKICOURSEDIALOG_H
+
+/// @file josekicoursedialog.h
+/// @brief 定跡学習のコース一覧・進捗表示・レッスン開始ダイアログ
+
+#include "appdialog.h"
+#include "josekicoursecatalog.h"
+
+#include <QList>
+#include <QPointer>
+#include <QString>
+
+class JosekiStudyDialog;
+class JosekiStudyProgressRepository;
+class QComboBox;
+class QLabel;
+class QListWidget;
+class QListWidgetItem;
+class QProgressBar;
+class QPushButton;
+class QStackedWidget;
+class ScaledBoardPreviewWidget;
+
+/**
+ * @brief 同梱・ユーザー追加の定跡コースを一覧・絞り込みし、選択レッスンから学習画面を開くダイアログ
+ */
+class JosekiCourseDialog : public AppDialog
+{
+    Q_OBJECT
+
+public:
+    explicit JosekiCourseDialog(QWidget* parent = nullptr);
+    ~JosekiCourseDialog() override;
+
+    /// コース一覧と進捗を再読み込みする
+    void reloadCatalog();
+
+signals:
+    /// 学習画面で盤上の指し手が進んだ（駒音を鳴らすため）
+    void movePlayed();
+
+protected:
+    void done(int result) override;
+
+private slots:
+    void onFilterChanged();
+    void onCourseSelected(int row);
+    void onLessonSelectionChanged();
+    void onLessonDoubleClicked(QListWidgetItem* item);
+    void onStartStudyClicked();
+    void onResetCourseProgressClicked();
+    void onResetAllProgressClicked();
+    void onProgressUpdated();
+
+private:
+    void buildUi();
+    QWidget* buildFilterBar();
+    QWidget* buildDetailPane();
+    void loadSavedFilters();
+    void savePreferences();
+    void rebuildCourseList();
+    void updateDetailPane();
+    void updatePreviewForLesson(const JosekiCourse& course, const JosekiLesson& lesson);
+    const JosekiCourse* selectedCourse() const;
+    QString currentLocaleCode() const;
+    static QString categoryLabel(JosekiCourseCategory category);
+    static QString difficultyStars(int difficulty);
+    static QString categoryFilterValue(JosekiCourseCategory category);
+
+    JosekiCourseCatalog m_catalog;
+    JosekiStudyProgressRepository* m_progressRepo = nullptr;
+    QList<int> m_filteredCourseIndices;
+    QPointer<JosekiStudyDialog> m_studyDialog;
+    bool m_prefsSaved = false;
+
+    QComboBox* m_categoryCombo = nullptr;
+    QComboBox* m_difficultyCombo = nullptr;
+    QComboBox* m_statusCombo = nullptr;
+    QPushButton* m_reloadBtn = nullptr;
+    QLabel* m_summaryLabel = nullptr;
+
+    QStackedWidget* m_contentStack = nullptr;
+    QLabel* m_emptyLabel = nullptr;
+    QListWidget* m_courseList = nullptr;
+
+    QLabel* m_detailTitle = nullptr;
+    QLabel* m_detailMeta = nullptr;
+    QLabel* m_detailSummary = nullptr;
+    QProgressBar* m_progressBar = nullptr;
+    ScaledBoardPreviewWidget* m_preview = nullptr;
+    QListWidget* m_lessonList = nullptr;
+    QPushButton* m_startBtn = nullptr;
+    QPushButton* m_resetCourseBtn = nullptr;
+    QPushButton* m_resetAllBtn = nullptr;
+};
+
+#endif // JOSEKICOURSEDIALOG_H

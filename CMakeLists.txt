@@ -292,6 +292,8 @@ set(SRC_COMMON
     src/common/executabledirectory.h
     src/common/logcategories.cpp
     src/common/logcategories.h
+    src/common/packpathguard.cpp
+    src/common/packpathguard.h
     src/common/privatefileio.cpp
     src/common/privatefileio_atomic.cpp
     src/common/privatefileio.h
@@ -389,6 +391,24 @@ set(SRC_SERVICES
     src/services/settingsnotifier.h
     src/services/settingsstore.cpp
     src/services/settingsstore.h
+)
+
+set(SRC_SERVICES_SQL
+    src/services/sql/privatesqlitedb.cpp
+    src/services/sql/privatesqlitedb.h
+)
+
+set(SRC_JOSEKI_STUDY
+    src/kifu/joseki/study/josekicoursecatalog.cpp
+    src/kifu/joseki/study/josekicoursecatalog.h
+    src/kifu/joseki/study/josekicourseparser.cpp
+    src/kifu/joseki/study/josekicourseparser.h
+    src/kifu/joseki/study/josekicoursetypes.h
+    src/kifu/joseki/study/josekistudyprogressrepository.cpp
+    src/kifu/joseki/study/josekistudyprogressrepository.h
+    src/kifu/joseki/study/josekistudysession.cpp
+    src/kifu/joseki/study/josekistudysession.h
+    src/kifu/joseki/study/josekistudysource.h
 )
 
 set(SRC_KIFU
@@ -1128,6 +1148,8 @@ set(SRC_DIALOGS
     src/dialogs/joseki/josekianalysisregisterdialog.h
     src/dialogs/joseki/josekibookmergedialog.cpp
     src/dialogs/joseki/josekibookmergedialog.h
+    src/dialogs/joseki/josekicoursedialog.cpp
+    src/dialogs/joseki/josekicoursedialog.h
     src/dialogs/joseki/josekiexpanddialog.cpp
     src/dialogs/joseki/josekiexpanddialog.h
     src/dialogs/joseki/josekiimportdialog.cpp
@@ -1142,6 +1164,8 @@ set(SRC_DIALOGS
     src/dialogs/joseki/josekimoveinputwidget.h
     src/dialogs/joseki/josekiplayoptionsdialog.cpp
     src/dialogs/joseki/josekiplayoptionsdialog.h
+    src/dialogs/joseki/josekistudydialog.cpp
+    src/dialogs/joseki/josekistudydialog.h
     src/dialogs/kifu/kifuanalysisdialog.cpp
     src/dialogs/kifu/kifuanalysisdialog.h
     src/dialogs/kifu/kifuanalysishelpdialog.cpp
@@ -1270,6 +1294,8 @@ set(SRC_UI
     src/ui/controllers/josekimoveeditservice.h
     src/ui/controllers/josekiregistrationcontroller.cpp
     src/ui/controllers/josekiregistrationcontroller.h
+    src/ui/controllers/josekistudyuicontroller.cpp
+    src/ui/controllers/josekistudyuicontroller.h
     src/ui/controllers/josekitreebrowsestate.cpp
     src/ui/controllers/josekitreebrowsestate.h
     src/ui/controllers/josekitreebuildcoordinator.cpp
@@ -1762,10 +1788,20 @@ target_include_directories(sbq_tsume_solver PUBLIC
 )
 target_link_libraries(sbq_tsume_solver PUBLIC sbq_core shidare_tsume Qt6::Concurrent)
 
+# 3b. 所有者限定 SQLite 接続ヘルパ（sbq_core の Qt6::Sql 非依存を維持）
+qt_add_library(sbq_sqlite STATIC ${SRC_SERVICES_SQL})
+target_include_directories(sbq_sqlite PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/services/sql)
+target_link_libraries(sbq_sqlite PUBLIC sbq_core Qt6::Sql)
+
+# 3c. 定跡学習（コースパック・ドリルセッション・SQLite 進捗）
+qt_add_library(sbq_joseki_study STATIC ${SRC_JOSEKI_STUDY})
+target_include_directories(sbq_joseki_study PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/kifu/joseki/study)
+target_link_libraries(sbq_joseki_study PUBLIC sbq_core sbq_sqlite)
+
 # 4. 詰将棋対局・問題集・進捗（SQLite + 問題集リソース。gen 非依存）
 qt_add_library(sbq_tsume_play STATIC ${SRC_TSUME_PLAY})
 target_include_directories(sbq_tsume_play PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/tsume/play)
-target_link_libraries(sbq_tsume_play PUBLIC sbq_core sbq_tsume_solver Qt6::Sql)
+target_link_libraries(sbq_tsume_play PUBLIC sbq_core sbq_tsume_solver sbq_sqlite Qt6::Sql)
 
 # 5. 詰将棋生成・逆算ビーム・エクソン接合（play 非依存）
 qt_add_library(sbq_tsume_gen STATIC ${SRC_TSUME_GEN})
@@ -1883,6 +1919,7 @@ target_include_directories(sbq_gui PUBLIC
 target_link_libraries(sbq_gui PUBLIC
     sbq_core
     sbq_analysis
+    sbq_joseki_study
     sbq_tsume_solver
     sbq_tsume_play
     sbq_tsume_gen
@@ -2062,6 +2099,46 @@ elseif(CMAKE_CONFIGURATION_TYPES)
     )
 endif()
 
+# ==== 同梱の定跡学習コースパック（外部 courses/ フォルダへ配置） ====
+file(GLOB_RECURSE _bundled_course_inputs CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/data/courses/*/course.json"
+    "${CMAKE_CURRENT_SOURCE_DIR}/data/courses/*/i18n/*.json"
+)
+set(_bundled_courses_stamp "${CMAKE_CURRENT_BINARY_DIR}/.bundled_courses.stamp")
+add_custom_command(
+    OUTPUT "${_bundled_courses_stamp}"
+    COMMAND ${CMAKE_COMMAND}
+        -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/data/courses
+        -DDEST_DIR=${CMAKE_CURRENT_BINARY_DIR}/courses
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/copy_bundled_courses.cmake
+    COMMAND ${CMAKE_COMMAND} -E touch "${_bundled_courses_stamp}"
+    DEPENDS
+        ${_bundled_course_inputs}
+        "${CMAKE_CURRENT_SOURCE_DIR}/cmake/copy_bundled_courses.cmake"
+    COMMENT "Syncing bundled joseki study courses"
+    VERBATIM
+)
+add_custom_target(bundled_courses ALL DEPENDS "${_bundled_courses_stamp}")
+add_dependencies(ShogiBoardQ bundled_courses)
+add_dependencies(shogiboardq-cli bundled_courses)
+if(APPLE)
+    add_custom_command(TARGET ShogiBoardQ POST_BUILD
+        COMMAND ${CMAKE_COMMAND}
+            -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/data/courses
+            -DDEST_DIR=$<TARGET_FILE_DIR:ShogiBoardQ>/../Resources/courses
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/copy_bundled_courses.cmake
+        VERBATIM
+    )
+elseif(CMAKE_CONFIGURATION_TYPES)
+    add_custom_command(TARGET ShogiBoardQ POST_BUILD
+        COMMAND ${CMAKE_COMMAND}
+            -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/data/courses
+            -DDEST_DIR=$<TARGET_FILE_DIR:ShogiBoardQ>/courses
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/copy_bundled_courses.cmake
+        VERBATIM
+    )
+endif()
+
 # ==== P2P対局の通信プロセス（Rust。ENABLE_P2P_PLAY のときだけ） ====
 # Cargo.lock で版を固定した依存だけを使い（--locked）、実行ファイルはアプリと同じフォルダに置く（実装仕様 10.4節）。
 if(ENABLE_P2P_PLAY)
@@ -2231,7 +2308,7 @@ install(FILES ${QM_FILES}
     DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 
-# 同梱の追加駒セット（macOS ではバンドルの Contents/Resources/pieces へ POST_BUILD で同梱済み）
+# 同梱の追加駒セット・定跡学習コース（macOS ではバンドルの Contents/Resources/ へ POST_BUILD で同梱済み）
 if(WIN32)
     install(DIRECTORY resources/images/pieces/
         DESTINATION ${CMAKE_INSTALL_BINDIR}/pieces
@@ -2241,6 +2318,10 @@ if(WIN32)
         PATTERN "fonts/*-OFL.txt"
         PATTERN "wood_straight" EXCLUDE
     )
+    install(DIRECTORY data/courses/
+        DESTINATION ${CMAKE_INSTALL_BINDIR}/courses
+        FILES_MATCHING PATTERN "*.json"
+    )
 elseif(NOT APPLE)
     install(DIRECTORY resources/images/pieces/
         DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/shogiboardq/pieces
@@ -2249,6 +2330,10 @@ elseif(NOT APPLE)
         PATTERN "fonts/*.ttf"
         PATTERN "fonts/*-OFL.txt"
         PATTERN "wood_straight" EXCLUDE
+    )
+    install(DIRECTORY data/courses/
+        DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/shogiboardq/courses
+        FILES_MATCHING PATTERN "*.json"
     )
 endif()
 

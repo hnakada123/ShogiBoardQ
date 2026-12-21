@@ -139,6 +139,7 @@ CSA通信対局のリースは、ローカル対局の `MatchCoordinator` と同
 | 詰み探索中止 | `canStopTsumeSearch` | D | D | D | D | E | D | D | D | D | D |
 | 詰将棋対局 | `canOpenTsumePlay` | E | D | D | D | D | D | D | D | D | D |
 | 詰将棋局面生成 | `canOpenTsumeshogiGenerator` | E | D | D | D | D | D | D | D | D | D |
+| 定跡学習 | `canOpenJosekiStudy` | E | D | D | D | D | D | D | D | D | D |
 | 持将棋点数 | `canShowJishogiScore` | E | E | E | E | E | E | E | E | E | E |
 | 入玉宣言 | `canDeclareNyugyoku` | D | H | D | E | D | D | D | D | D | D |
 

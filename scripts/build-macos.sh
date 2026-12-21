@@ -496,6 +496,9 @@ info "PlugIns:    $(find "$APP_BUNDLE/Contents/PlugIns" -type f 2>/dev/null | wc
 [[ -f "$APP_BUNDLE/Contents/Resources/pieces/fonts/YujiSyuku-Regular.ttf" \
     && -f "$APP_BUNDLE/Contents/Resources/pieces/fonts/YujiSyuku-OFL.txt" ]] \
     || die "駒の制作に使う同梱の楷書体（とライセンスの本文）がバンドルにありません。"
+[[ -f "$APP_BUNDLE/Contents/Resources/courses/castle_mino/course.json" \
+    && -f "$APP_BUNDLE/Contents/Resources/courses/castle_mino/i18n/ja.json" ]] \
+    || die "同梱の定跡学習コースがバンドルにありません。"
 if [[ "$OPT_SKIP_QT_LICENSES" = true ]]; then
     # Contents/MacOS/ に非コードのサブディレクトリがあると codesign が失敗するため、
     # 簡易文書を Contents/Resources/licenses へ移す。

@@ -471,6 +471,10 @@ fi
 mkdir -p "${APPDIR}/usr/share/shogiboardq"
 cp -R "${BUILD_DIR}/pieces" "${APPDIR}/usr/share/shogiboardq/pieces"
 
+# 同梱の定跡学習コースパック（アプリが ../share/shogiboardq/courses/ から読み込む）
+[[ -d "${BUILD_DIR}/courses" ]] || die "同梱の定跡学習コースフォルダが見つかりません: ${BUILD_DIR}/courses"
+cp -R "${BUILD_DIR}/courses" "${APPDIR}/usr/share/shogiboardq/courses"
+
 # Step 8d: システムの strip で AppDir 内のバイナリをストリップ
 info "AppDir 内のバイナリをストリップ中..."
 find "$APPDIR" -type f \( -name '*.so*' -o -executable \) -print0 | \
@@ -529,6 +533,9 @@ compgen -G "${APPDIR}/usr/lib/libsodium.so*" >/dev/null || die "libsodium が配
 [[ -f "${APPDIR}/usr/share/shogiboardq/pieces/fonts/YujiSyuku-Regular.ttf" \
     && -f "${APPDIR}/usr/share/shogiboardq/pieces/fonts/YujiSyuku-OFL.txt" ]] \
     || die "駒の制作に使う同梱の楷書体（とライセンスの本文）が配布物にありません。"
+[[ -f "${APPDIR}/usr/share/shogiboardq/courses/castle_mino/course.json" \
+    && -f "${APPDIR}/usr/share/shogiboardq/courses/castle_mino/i18n/ja.json" ]] \
+    || die "同梱の定跡学習コースが配布物にありません。"
 # Qt の文書は同梱するモジュールの分だけ入れる（WebEngine など使わないモジュールの分は入れない）。
 # qtwayland: Qt 6.9 以前は日本語入力（fcitx5）が使う Qt Wayland Client がこのモジュールにある。
 # qttranslations: 標準ダイアログの訳（qtbase_*.qm）を実行ファイルに内蔵している。

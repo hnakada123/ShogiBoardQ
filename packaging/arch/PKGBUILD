@@ -115,4 +115,6 @@ package() {
   [[ -f "${pkgdir}/usr/share/${pkgname}/pieces/picture_sushi/sente_fu.png" ]]
   [[ -f "${pkgdir}/usr/share/${pkgname}/pieces/fonts/YujiSyuku-Regular.ttf" ]]
   [[ -f "${pkgdir}/usr/share/${pkgname}/pieces/fonts/YujiSyuku-OFL.txt" ]]
+  [[ -f "${pkgdir}/usr/share/${pkgname}/courses/castle_mino/course.json" ]]
+  [[ -f "${pkgdir}/usr/share/${pkgname}/courses/castle_mino/i18n/ja.json" ]]
 }

@@ -1,0 +1,190 @@
+#ifndef JOSEKISTUDYSESSION_H
+#define JOSEKISTUDYSESSION_H
+
+/// @file josekistudysession.h
+/// @brief 定跡学習（解説モード・ドリルモード）の状態機械
+
+#include <QList>
+#include <QObject>
+#include <QSet>
+#include <QString>
+#include <QStringList>
+#include <memory>
+#include <optional>
+#include <random>
+
+#include "boardlocation.h"
+#include "josekicoursetypes.h"
+#include "josekistudysource.h"
+#include "shogiposition.h"
+#include "usimove.h"
+
+class JosekiStudyProgressRepository;
+
+/**
+ * @brief 定跡学習の 1 レッスン分の状態機械（GUI・エンジン非依存）
+ *
+ * - Guided（解説モード）: mainLine の進退・分岐やワナの一時閲覧・解説と盤上注釈の提供
+ * - Drill（ドリルモード）: 盤上着手の判定（正解・別解・手順前後合流・よくある悪手・定跡外）、
+ *   2 段階ヒント、Undo、相手応手の自動選択（本筋/重み付きランダム/未習得優先）、進捗記録
+ */
+class JosekiStudySession : public QObject
+{
+    Q_OBJECT
+
+public:
+    enum class Mode {
+        Guided, ///< 解説モード
+        Drill,  ///< ドリルモード
+    };
+    Q_ENUM(Mode)
+
+    enum class ReplySelectionMode {
+        MainLineOnly = 0,   ///< 本筋を優先
+        WeightedRandom = 1, ///< 重み付きランダム
+        ReviewPriority = 2, ///< 未習得・復習期限切れの分岐を優先
+    };
+    Q_ENUM(ReplySelectionMode)
+
+    enum class MoveOutcome {
+        NotAcceptingInput,
+        Illegal,
+        Correct,
+        CorrectAlternative,
+        CommonMistake,
+        OffBook,
+    };
+    Q_ENUM(MoveOutcome)
+
+    /// 着手判定・表示更新のフィードバック情報
+    struct Feedback {
+        MoveOutcome outcome = MoveOutcome::NotAcceptingInput;
+        QString message;                       ///< 解説または誤答理由（PlainText）
+        QString playedMoveUsi;                 ///< 指された手（USI）
+        QStringList refutationPv;              ///< 誤答時の反撃手順（USI 列）
+        QString refutationStartSfen;           ///< 反撃手順の開始局面（誤答着手後の SFEN）
+        QList<JosekiArrowAnnotation> arrows;   ///< 盤上矢印
+        QList<BoardSquare> highlights;         ///< 強調マス
+    };
+
+    /// 解説モードで現在局面から参照できる分岐・ワナの選択肢
+    struct DetourOption {
+        QString usiMove;
+        bool isMistake = false;
+        bool isPrimary = false;
+        QString note;
+    };
+
+    explicit JosekiStudySession(QObject* parent = nullptr);
+
+    /// 教材ソースと任意の進捗リポジトリを設定し、初期局面へリセットする
+    void setSource(std::unique_ptr<JosekiStudySource> source,
+                   JosekiStudyProgressRepository* progressRepo = nullptr);
+    const JosekiStudySource* source() const { return m_source.get(); }
+
+    void setMode(Mode mode);
+    Mode mode() const { return m_mode; }
+
+    void setReplySelectionMode(ReplySelectionMode replyMode);
+    ReplySelectionMode replySelectionMode() const { return m_replyMode; }
+
+    /// テスト用: 相手応手のランダム選択シードを固定する
+    void setRandomSeed(std::uint32_t seed);
+
+    /// 現在のモードを開始局面からやり直す
+    void restart();
+
+    // --- 状態照会 ---
+    bool hasSource() const { return m_source != nullptr; }
+    const Position& currentPosition() const { return m_currentPosition; }
+    QString currentSfen() const { return m_currentPosition.toSfen(); }
+    QString currentPositionKey() const { return m_currentPosition.positionKey(); }
+    QString lastMoveUsi() const;
+    int currentPly() const;
+    int mainLineLength() const;
+    bool isCompleted() const { return m_completed; }
+    bool isInDetour() const { return m_inDetour; }
+    bool acceptsLearnerMove() const;
+    bool needsOpponentReply() const;
+    bool canUndoDrill() const;
+    int drillAccuracyPercent() const;
+
+    /// 現在の解説テキスト・盤上矢印・強調マス・ヒント状態
+    const Feedback& currentFeedback() const { return m_feedback; }
+    int hintLevel() const { return m_hintLevel; }
+    QList<BoardLocation> hintLocations() const { return m_hintLocations; }
+    QList<JosekiArrowAnnotation> hintArrows() const { return m_hintArrows; }
+
+    /// 解説モードで現在局面から選べる別変化・ワナの一覧
+    QList<DetourOption> detourOptions() const;
+
+    // --- 解説モード操作 ---
+    void goFirst();
+    void goPrevious();
+    void goNext();
+    void goLast();
+    void seekPly(int ply);
+    bool enterDetour(const QString& usiMove);
+    void leaveDetour();
+
+    // --- ドリルモード操作 ---
+    Feedback submitMove(const UsiMove& move);
+    /// 相手手番のときに応手を 1 手適用する（適用できたら true）
+    bool applyOpponentReply();
+    /// ヒントを 1 段階進める（0 → 1: 駒ハイライト、1 → 2: 正解矢印）
+    void requestHint();
+    void clearHint();
+    /// 直前の学習者着手前へ戻す
+    bool undoDrillMove();
+
+signals:
+    void stateChanged();
+    void boardUpdated(const QString& sfen, const QString& lastMoveUsi, bool playSound);
+    void feedbackChanged(const JosekiStudySession::Feedback& feedback);
+    void opponentReplyPending();
+    void lessonCompleted(int accuracyPercent);
+
+private:
+    struct HistoryStep {
+        Position position;
+        QString lastMoveUsi;
+        bool byLearner = false;
+    };
+
+    void rebuildMainLinePositions();
+    void refreshGuidedPresentation(bool playSound);
+    void clearHintInternal();
+    void checkGoalAndAdvance(bool playSound);
+    std::optional<JosekiOpponentReply> pickOpponentReply(const JosekiPositionNode& node);
+    void updateFeedbackForMove(const QString& noteKey, const QList<JosekiArrowAnnotation>& arrows,
+                               const QList<BoardSquare>& highlights, MoveOutcome outcome,
+                               const QString& moveUsi);
+    QString expectedMainLineMoveAtCurrentPosition() const;
+
+    std::unique_ptr<JosekiStudySource> m_source;
+    JosekiStudyProgressRepository* m_progressRepo = nullptr;
+    Mode m_mode = Mode::Guided;
+    ReplySelectionMode m_replyMode = ReplySelectionMode::MainLineOnly;
+
+    Position m_startPosition;
+    Position m_currentPosition;
+    QList<Position> m_mainLinePositions; ///< ply 0..N の局面列
+    int m_guidedPly = 0;
+    bool m_inDetour = false;
+    QString m_detourMoveUsi;
+
+    QList<HistoryStep> m_drillHistory;
+    QSet<QString> m_failedOrHintedInRun;
+    int m_drillLearnerSteps = 0;
+    int m_drillFirstTryCorrect = 0;
+    bool m_completed = false;
+    bool m_guidedRecordedForRun = false;
+
+    int m_hintLevel = 0;
+    QList<BoardLocation> m_hintLocations;
+    QList<JosekiArrowAnnotation> m_hintArrows;
+    Feedback m_feedback;
+    std::mt19937 m_rng;
+};
+
+#endif // JOSEKISTUDYSESSION_H

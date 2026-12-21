@@ -1,0 +1,376 @@
+/// @file tst_joseki_study_dialog.cpp
+/// @brief 定跡学習ダイアログ（JosekiStudyDialog / JosekiCourseDialog）のレイアウト・盤面収容回帰テスト
+
+#include <QtTest>
+
+#include "applicationfonts.h"
+#include "boardsquaresize.h"
+#include "boardviewerwidget.h"
+#include "josekicoursecatalog.h"
+#include "josekicoursedialog.h"
+#include "josekicourseparser.h"
+#include "josekisettings.h"
+#include "josekistudydialog.h"
+#include "josekistudyprogressrepository.h"
+#include "scaledboardpreviewwidget.h"
+#include "settingscommon.h"
+#include "shogiview.h"
+#include "shogiviewhighlighting.h"
+
+#include <QApplication>
+#include <QDir>
+#include <QLabel>
+#include <QListWidget>
+#include <QPushButton>
+#include <QScopeGuard>
+#include <QScreen>
+#include <QScrollArea>
+#include <QScrollBar>
+#include <QSettings>
+#include <QTemporaryDir>
+
+namespace {
+
+JosekiCourse loadCourse(const QString& folderName)
+{
+    const QString courseDir = QStringLiteral(SOURCE_DIR "/data/courses/") + folderName;
+    const auto loaded = JosekiCourseParser::parseDirectory(courseDir);
+    return loaded.course;
+}
+
+JosekiCourse loadMinoCourse()
+{
+    return loadCourse(QStringLiteral("castle_mino"));
+}
+
+void saveSnapshotIfRequested(QWidget* widget, const QString& fileStem)
+{
+    const QString outDir = qEnvironmentVariable("SHOGIBOARDQ_STUDY_SCREENSHOT_DIR");
+    if (outDir.isEmpty()) return;
+    QDir().mkpath(outDir);
+    widget->repaint();
+    QCoreApplication::processEvents();
+    QVERIFY(widget->grab().save(outDir + QLatin1Char('/') + fileStem + QStringLiteral(".png")));
+}
+
+} // namespace
+
+class TestJosekiStudyDialog : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void init()
+    {
+        QVERIFY(SettingsCommon::resetAllSettings());
+        ApplicationFonts::initialize();
+    }
+
+    /// 解説・ドリル初期表示で目標テキストがノート欄に重複しないこと
+    void initialNoteDoesNotDuplicateGoalText()
+    {
+        const JosekiCourse mino = loadMinoCourse();
+        QVERIFY(!mino.lessons.isEmpty());
+
+        QTemporaryDir dbDir;
+        QVERIFY(dbDir.isValid());
+        JosekiStudyProgressRepository repo(dbDir.filePath(QStringLiteral("study.sqlite")));
+        QVERIFY(repo.open());
+
+        JosekiStudyDialog dialog;
+        dialog.setCourse(mino, QStringLiteral("mino_katamino"), &repo, QStringLiteral("ja"));
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        QTest::qWait(80);
+
+        auto* goalLabel = dialog.findChild<QLabel*>(QStringLiteral("josekiStudyGoalLabel"));
+        auto* noteLabel = dialog.findChild<QLabel*>(QStringLiteral("josekiStudyNoteLabel"));
+        auto* drillBtn = dialog.findChild<QPushButton*>(QStringLiteral("josekiStudyDrillBtn"));
+        QVERIFY(goalLabel && noteLabel && drillBtn);
+
+        const QString goalBody = mino.translate(mino.lessons.first().goalKey, QStringLiteral("ja"));
+        QVERIFY(goalLabel->text().contains(goalBody));
+        QVERIFY2(!noteLabel->text().contains(goalBody),
+                 qPrintable(QStringLiteral("Guided note duplicated goal: %1").arg(noteLabel->text())));
+        saveSnapshotIfRequested(&dialog, QStringLiteral("study_guided_default"));
+
+        drillBtn->click();
+        QTest::qWait(80);
+        QVERIFY2(!noteLabel->text().contains(goalBody),
+                 qPrintable(QStringLiteral("Drill note duplicated goal: %1").arg(noteLabel->text())));
+        saveSnapshotIfRequested(&dialog, QStringLiteral("study_drill_default"));
+
+        dialog.reject();
+    }
+
+    /// 盤全体がスクロール領域に収まり、旧設定（小さい studyDialogSize・54px マス）が残っていても見切れないこと
+    void boardFitsWithoutClippingEvenWithLegacySmallSizeSetting()
+    {
+        const JosekiCourse mino = loadMinoCourse();
+        QVERIFY(!mino.lessons.isEmpty());
+
+        // 旧バージョンが書き込んだ小さいウィンドウサイズと大きめマスサイズを再現
+        QSettings& settings = SettingsCommon::openSettings();
+        settings.setValue(QStringLiteral("JosekiStudy/studyDialogSize"), QSize(980, 720));
+        settings.sync();
+
+        const QSize screenAvail = QApplication::primaryScreen()->availableGeometry().size();
+        const bool spaciousScreen = (screenAvail.width() >= 1280 && screenAvail.height() >= 820);
+        const int testSquareSize = spaciousScreen ? 54 : BoardSquareSize::kMin;
+        JosekiSettings::josekiStudyBoardSquareSize.set(testSquareSize);
+
+        QTemporaryDir dbDir;
+        QVERIFY(dbDir.isValid());
+        JosekiStudyProgressRepository repo(dbDir.filePath(QStringLiteral("study.sqlite")));
+        QVERIFY(repo.open());
+
+        JosekiStudyDialog dialog;
+        dialog.setCourse(mino, QStringLiteral("mino_katamino"), &repo, QStringLiteral("ja"));
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+
+        auto* scroll = dialog.findChild<QScrollArea*>(QStringLiteral("boardScrollArea"));
+        auto* view = dialog.findChild<ShogiView*>(QStringLiteral("josekiStudyBoardView"));
+        auto* drillBtn = dialog.findChild<QPushButton*>(QStringLiteral("josekiStudyDrillBtn"));
+        QVERIFY(scroll && view && drillBtn);
+
+        // fitToBoardLater() と DialogFontScale の非同期レイアウト完了を待つ
+        QTRY_VERIFY_WITH_TIMEOUT(scroll->maximumViewportSize().width() >= view->sizeHint().width(), 1500);
+        QTRY_VERIFY_WITH_TIMEOUT(scroll->maximumViewportSize().height() >= view->sizeHint().height(), 1500);
+        QTRY_VERIFY(!scroll->horizontalScrollBar()->isVisible());
+        QTRY_VERIFY(!scroll->verticalScrollBar()->isVisible());
+        QCOMPARE(view->size(), view->sizeHint());
+
+        drillBtn->click();
+        QTest::qWait(80);
+        QTRY_VERIFY(!scroll->horizontalScrollBar()->isVisible());
+        QTRY_VERIFY(!scroll->verticalScrollBar()->isVisible());
+        saveSnapshotIfRequested(&dialog, QStringLiteral("study_drill_54_legacy_size"));
+
+        // 閉じて手動で小さくリサイズされた後に再利用されても、再表示時に盤全体が収まること
+        dialog.reject();
+        dialog.resize(640, 480);
+        dialog.setCourse(mino, QStringLiteral("mino_honmino"), &repo, QStringLiteral("ja"));
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        QTRY_VERIFY_WITH_TIMEOUT(scroll->maximumViewportSize().width() >= view->sizeHint().width(), 1500);
+        QTRY_VERIFY_WITH_TIMEOUT(scroll->maximumViewportSize().height() >= view->sizeHint().height(), 1500);
+        QTRY_VERIFY(!scroll->horizontalScrollBar()->isVisible());
+        QTRY_VERIFY(!scroll->verticalScrollBar()->isVisible());
+
+        dialog.reject();
+    }
+
+    /// ズーム（縮小・拡大）に追従してウィンドウが広がり、盤がスクロール領域で見切れないこと
+    void boardZoomResizesWindowWithoutClipping()
+    {
+        const JosekiCourse mino = loadMinoCourse();
+        QVERIFY(!mino.lessons.isEmpty());
+
+        QTemporaryDir dbDir;
+        QVERIFY(dbDir.isValid());
+        JosekiStudyProgressRepository repo(dbDir.filePath(QStringLiteral("study.sqlite")));
+        QVERIFY(repo.open());
+
+        JosekiStudyDialog dialog;
+        dialog.setCourse(mino, QStringLiteral("mino_katamino"), &repo, QStringLiteral("ja"));
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        QTest::qWait(60);
+
+        auto* scroll = dialog.findChild<QScrollArea*>(QStringLiteral("boardScrollArea"));
+        auto* view = dialog.findChild<ShogiView*>(QStringLiteral("josekiStudyBoardView"));
+        QVERIFY(scroll && view);
+
+        QAbstractButton* reduce = nullptr;
+        QAbstractButton* enlarge = nullptr;
+        for (auto* button : dialog.findChildren<QAbstractButton*>()) {
+            if (button->toolTip() == QStringLiteral("将棋盤を縮小する")) reduce = button;
+            if (button->toolTip() == QStringLiteral("将棋盤を拡大する")) enlarge = button;
+        }
+        QVERIFY(reduce && enlarge);
+
+        // 最小サイズまで縮めてから拡大しても画面内に収まる範囲でウィンドウが追従し、スクロールバーが出ないこと
+        for (int i = 0; i < 40; ++i) reduce->click();
+        QTest::qWait(60);
+        const QSize reduced = dialog.size();
+        for (int i = 0; i < 6; ++i) enlarge->click();
+        QTRY_COMPARE(view->size(), view->sizeHint());
+        QVERIFY(dialog.width() > reduced.width());
+        QTRY_VERIFY(!scroll->horizontalScrollBar()->isVisible());
+        QTRY_VERIFY(!scroll->verticalScrollBar()->isVisible());
+        dialog.reject();
+    }
+
+    /// 解説モードで手を進めたり変化へ入ってもナビボタンの位置が動かず、モード切替ボタンに十分な左右余白があること
+    void guidedNavigationButtonsStayStationaryAndModeButtonsHavePadding()
+    {
+        const JosekiCourse shiken = loadCourse(QStringLiteral("furibisha_shiken"));
+        QVERIFY(!shiken.lessons.isEmpty());
+
+        QTemporaryDir dbDir;
+        QVERIFY(dbDir.isValid());
+        JosekiStudyProgressRepository repo(dbDir.filePath(QStringLiteral("study.sqlite")));
+        QVERIFY(repo.open());
+
+        JosekiStudyDialog dialog;
+        dialog.setCourse(shiken, QStringLiteral("shiken_basic"), &repo, QStringLiteral("ja"));
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        QTest::qWait(80);
+
+        auto* guidedBtn = dialog.findChild<QPushButton*>(QStringLiteral("josekiStudyGuidedBtn"));
+        auto* drillBtn = dialog.findChild<QPushButton*>(QStringLiteral("josekiStudyDrillBtn"));
+        auto* firstBtn = dialog.findChild<QPushButton*>(QStringLiteral("josekiStudyFirstBtn"));
+        auto* prevBtn = dialog.findChild<QPushButton*>(QStringLiteral("josekiStudyPrevBtn"));
+        auto* nextBtn = dialog.findChild<QPushButton*>(QStringLiteral("josekiStudyNextBtn"));
+        auto* lastBtn = dialog.findChild<QPushButton*>(QStringLiteral("josekiStudyLastBtn"));
+        auto* detourList = dialog.findChild<QListWidget*>(QStringLiteral("josekiStudyDetourList"));
+        auto* leaveDetourBtn = dialog.findChild<QPushButton*>(QStringLiteral("josekiStudyLeaveDetourBtn"));
+        QVERIFY(guidedBtn && drillBtn && firstBtn && prevBtn && nextBtn && lastBtn && detourList && leaveDetourBtn);
+
+        // 「解説モード」「ドリルモード」ボタンに左右パディングが確保されていること
+        for (QPushButton* modeBtn : {guidedBtn, drillBtn}) {
+            const int textW = modeBtn->fontMetrics().horizontalAdvance(modeBtn->text());
+            QVERIFY2(modeBtn->width() >= textW + 16,
+                     qPrintable(QStringLiteral("Mode button %1 too tight: width=%2 textW=%3")
+                                    .arg(modeBtn->text()).arg(modeBtn->width()).arg(textW)));
+        }
+
+        const QPoint baseFirst = firstBtn->mapTo(&dialog, QPoint());
+        const QPoint basePrev = prevBtn->mapTo(&dialog, QPoint());
+        const QPoint baseNext = nextBtn->mapTo(&dialog, QPoint());
+        const QPoint baseLast = lastBtn->mapTo(&dialog, QPoint());
+        saveSnapshotIfRequested(&dialog, QStringLiteral("shiken_ply0"));
+
+        // 変化欄が出現する 1 手目以降も含め、最後まで「次へ」を押してもボタン位置が 1px も動かないこと
+        for (int step = 1; step <= 13; ++step) {
+            nextBtn->click();
+            QTest::qWait(20);
+            QCOMPARE(firstBtn->mapTo(&dialog, QPoint()), baseFirst);
+            QCOMPARE(prevBtn->mapTo(&dialog, QPoint()), basePrev);
+            QCOMPARE(nextBtn->mapTo(&dialog, QPoint()), baseNext);
+            QCOMPARE(lastBtn->mapTo(&dialog, QPoint()), baseLast);
+            if (step == 1) {
+                QVERIFY(detourList->isVisible() && detourList->count() > 0);
+                saveSnapshotIfRequested(&dialog, QStringLiteral("shiken_ply1_detour"));
+            }
+        }
+
+        // 1 手目に戻って変化へ入り、本筋へ戻ってもナビボタン位置が不変であること
+        firstBtn->click();
+        nextBtn->click();
+        QTest::qWait(20);
+        QVERIFY(detourList->count() > 0);
+        emit detourList->itemClicked(detourList->item(0));
+        QTest::qWait(20);
+        QCOMPARE(nextBtn->mapTo(&dialog, QPoint()), baseNext);
+        QVERIFY(leaveDetourBtn->isVisible());
+        leaveDetourBtn->click();
+        QTest::qWait(20);
+        QCOMPARE(nextBtn->mapTo(&dialog, QPoint()), baseNext);
+
+        dialog.reject();
+    }
+
+    /// 解説矢印に候補手順位バッジ（priority >= 1）が付かず、▲５八金(69)で紛らわしい4九→5八矢印が出ないこと
+    void studyArrowsHaveNoPriorityBadgeAndMinoFinalHasOnlyMoveArrow()
+    {
+        const JosekiCourse mino = loadMinoCourse();
+        QVERIFY(!mino.lessons.isEmpty());
+
+        QTemporaryDir dbDir;
+        QVERIFY(dbDir.isValid());
+        JosekiStudyProgressRepository repo(dbDir.filePath(QStringLiteral("study.sqlite")));
+        QVERIFY(repo.open());
+
+        JosekiStudyDialog dialog;
+        dialog.setCourse(mino, QStringLiteral("hon_mino"), &repo, QStringLiteral("ja"));
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        QTest::qWait(60);
+
+        auto* lastBtn = dialog.findChild<QPushButton*>(QStringLiteral("josekiStudyLastBtn"));
+        auto* view = dialog.findChild<ShogiView*>(QStringLiteral("josekiStudyBoardView"));
+        QVERIFY(lastBtn && view && view->highlighting());
+
+        lastBtn->click();
+        QTest::qWait(40);
+
+        const QList<BoardArrow> arrows = view->highlighting()->arrows();
+        QCOMPARE(arrows.size(), 1);
+        QCOMPARE(arrows.first().fromFile, 6);
+        QCOMPARE(arrows.first().fromRank, 9);
+        QCOMPARE(arrows.first().toFile, 5);
+        QCOMPARE(arrows.first().toRank, 8);
+        QCOMPARE(arrows.first().priority, 0);
+        saveSnapshotIfRequested(&dialog, QStringLiteral("mino_ply9_clean"));
+
+        // 2本矢印のある原始棒銀（▲１五銀）でもすべての矢印が priority == 0 であること
+        const JosekiCourse bogin = loadCourse(QStringLiteral("ibisha_bogin"));
+        dialog.setCourse(bogin, QStringLiteral("bogin_breakthrough"), &repo, QStringLiteral("ja"));
+        auto* nextBtn = dialog.findChild<QPushButton*>(QStringLiteral("josekiStudyNextBtn"));
+        QVERIFY(nextBtn);
+        for (int i = 0; i < 7; ++i) nextBtn->click();
+        QTest::qWait(40);
+        const QList<BoardArrow> boginArrows = view->highlighting()->arrows();
+        QCOMPARE(boginArrows.size(), 2);
+        for (const BoardArrow& a : boginArrows) QCOMPARE(a.priority, 0);
+        saveSnapshotIfRequested(&dialog, QStringLiteral("bogin_ply7_two_arrows"));
+
+        dialog.reject();
+    }
+
+    /// コース一覧ダイアログで同梱3コース・プレビュー盤面が大きく余白過多にならず表示されること
+    void courseDialogDisplaysCleanly()
+    {
+        JosekiCourseCatalog::setBundledCoursesDirectoryOverride(QStringLiteral(SOURCE_DIR "/data/courses"));
+        const auto resetOverride = qScopeGuard([] { JosekiCourseCatalog::setBundledCoursesDirectoryOverride({}); });
+
+        JosekiCourseDialog dialog;
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        QTest::qWait(80);
+
+        auto* list = dialog.findChild<QListWidget*>(QStringLiteral("josekiCourseList"));
+        auto* preview = dialog.findChild<ScaledBoardPreviewWidget*>(QStringLiteral("josekiCoursePreview"));
+        QVERIFY(list && preview);
+        QCOMPARE(list->count(), 3);
+        saveSnapshotIfRequested(&dialog, QStringLiteral("course_dialog_default"));
+
+        // ウィンドウを大きく広げてもプレビュー盤面が幅固定で小さくならず、上下の過大な余白が出ないこと
+        dialog.resize(1400, 920);
+        QTest::qWait(80);
+        const QImage& img = preview->image();
+        QVERIFY(!img.isNull());
+        const QSize fitted = img.size().scaled(preview->size() - QSize(8, 8), Qt::KeepAspectRatio);
+        QVERIFY2(fitted.width() >= 500 && fitted.height() >= 400,
+                 qPrintable(QStringLiteral("Preview board too small: %1x%2 in %3x%4")
+                                .arg(fitted.width()).arg(fitted.height())
+                                .arg(preview->width()).arg(preview->height())));
+        // 上下に大きな畳余白ができていないこと（描画高さがプレビュー領域高さの85%以上を占める）
+        QVERIFY2(fitted.height() * 100 >= preview->height() * 85,
+                 qPrintable(QStringLiteral("Excess vertical margin: fitted=%1, widget=%2")
+                                .arg(fitted.height()).arg(preview->height())));
+        saveSnapshotIfRequested(&dialog, QStringLiteral("course_dialog_large"));
+        dialog.reject();
+    }
+};
+
+int main(int argc, char** argv)
+{
+    QTemporaryDir data;
+    qputenv("XDG_CONFIG_HOME", data.path().toUtf8());
+    qputenv("SHOGIBOARDQ_CONFIG_HOME", data.path().toUtf8());
+    qputenv("XDG_DATA_HOME", data.path().toUtf8());
+    qputenv("SHOGIBOARDQ_DATA_HOME", data.path().toUtf8());
+    qputenv("XDG_CACHE_HOME", data.path().toUtf8());
+    qputenv("SHOGIBOARDQ_CACHE_HOME", data.path().toUtf8());
+    QApplication app(argc, argv);
+    app.setApplicationName(QStringLiteral("JosekiStudyDialogTest"));
+    ApplicationFonts::initialize();
+    TestJosekiStudyDialog test;
+    return QTest::qExec(&test, argc, argv);
+}
+
+#include "tst_joseki_study_dialog.moc"

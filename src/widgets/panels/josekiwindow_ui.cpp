@@ -112,6 +112,8 @@ QWidget *JosekiWindow::buildOperationGroup()
     m_expandButton->setObjectName(QStringLiteral("josekiExpand"));
     m_treeButton = makeToolButton(tr("定跡ツリー"), tr("定跡ツリードックを表示する"), this);
     m_treeButton->setObjectName(QStringLiteral("josekiTree"));
+    m_studyButton = makeToolButton(tr("定跡学習…"), tr("有名な定跡や囲いを解説とドリルで学ぶ"), this);
+    m_studyButton->setObjectName(QStringLiteral("josekiStudy"));
     m_recordBoardMovesCheckBox = new QCheckBox(tr("盤の手を登録"), this);
     m_recordBoardMovesCheckBox->setObjectName(QStringLiteral("josekiRecordBoardMoves"));
     m_recordBoardMovesCheckBox->setToolTip(tr("盤で指した手と対局で指された手（人間・エンジンとも）を、指す前の局面の定跡手として"
@@ -124,6 +126,7 @@ QWidget *JosekiWindow::buildOperationGroup()
     operationGroupLayout->addWidget(m_mergeButton);
     operationGroupLayout->addWidget(m_expandButton);
     operationGroupLayout->addWidget(m_treeButton);
+    operationGroupLayout->addWidget(m_studyButton);
     operationGroupLayout->addWidget(m_recordBoardMovesCheckBox);
     operationGroupLayout->addWidget(m_stopButton);
     connect(m_addMoveButton, &QPushButton::clicked, this, &JosekiWindow::onAddMoveButtonClicked);
@@ -131,6 +134,7 @@ QWidget *JosekiWindow::buildOperationGroup()
     connect(m_undoShortcutAction, &QAction::triggered, this, &JosekiWindow::undoRequested);
     connect(m_expandButton, &QPushButton::clicked, this, &JosekiWindow::onExpandButtonClicked);
     connect(m_treeButton, &QPushButton::clicked, this, &JosekiWindow::treeRequested);
+    connect(m_studyButton, &QPushButton::clicked, this, &JosekiWindow::studyRequested);
     ActionBinding::bindCheckable(m_recordBoardMovesCheckBox, m_actions.recordBoardMoves);
     connect(m_actions.recordBoardMoves, &QAction::toggled, this, &JosekiWindow::onSessionStateChanged);
     connect(m_stopButton, &QPushButton::clicked, this, &JosekiWindow::onStopButtonClicked);

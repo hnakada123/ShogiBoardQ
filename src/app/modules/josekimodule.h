@@ -12,12 +12,17 @@ class AppCoreServices;
 class BoardModule;
 class JosekiBookSession;
 class JosekiRegistrationController;
+class JosekiStudyUiController;
 class JosekiTreeWindowController;
 class JosekiWindowController;
 class QDockWidget;
 class QMainWindow;
 class QStatusBar;
 class RecordModule;
+
+QT_BEGIN_NAMESPACE
+namespace Ui { class MainWindow; }
+QT_END_NAMESPACE
 
 /**
  * @brief 定跡ウィンドウ・定跡ツリー・定跡登録を束ねる自己完結モジュール（Layer 2 / 順位 5）
@@ -39,6 +44,9 @@ public:
     /// モジュール内部のシグナル接続
     void wireInternal();
 
+    /// 定跡学習などのメニュー項目を接続する
+    void wireMenuActions(Ui::MainWindow& ui);
+
     /// 未保存の定跡について閉じてよいか確認する
     [[nodiscard]] bool confirmClose();
     /// アプリを終えるときに呼ぶ（終了の確認の後で、定跡のドックが閉じられても確かめ直さない）
@@ -48,6 +56,7 @@ public:
     JosekiWindowController* windowController() const { return m_windowController.get(); }
     JosekiTreeWindowController* treeController() const { return m_treeController.get(); }
     JosekiRegistrationController* registration() const { return m_registration.get(); }
+    JosekiStudyUiController* studyController() const { return m_studyController.get(); }
 
 private:
     AppCoreServices& m_core;
@@ -56,6 +65,7 @@ private:
     std::unique_ptr<JosekiWindowController> m_windowController;
     std::unique_ptr<JosekiTreeWindowController> m_treeController;
     std::unique_ptr<JosekiRegistrationController> m_registration;
+    std::unique_ptr<JosekiStudyUiController> m_studyController;
 };
 
 #endif // JOSEKIMODULE_H

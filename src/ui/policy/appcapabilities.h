@@ -61,6 +61,7 @@ struct AppCapabilities {
     bool canStopTsumeSearch = false;
     bool canOpenTsumePlay = false;
     bool canOpenTsumeshogiGenerator = false;
+    bool canOpenJosekiStudy = false;
     bool canShowJishogiScore = false;
     bool canDeclareNyugyoku = false;
 
@@ -131,6 +132,7 @@ struct AppCapabilities {
         c.canStopTsumeSearch = (activity == Activity::DuringTsumeSearch);
         c.canOpenTsumePlay = idle;
         c.canOpenTsumeshogiGenerator = idle;
+        c.canOpenJosekiStudy = idle;
         c.canShowJishogiScore = true;
         c.canDeclareNyugyoku = (playingLocal && ctx.activeChannelHasHuman) || playingCsa;
 

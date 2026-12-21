@@ -105,6 +105,8 @@ test -f "$pkgdir/usr/share/$pkgname/pieces/deep_ebony/Sente_fu45.svg"
 test -f "$pkgdir/usr/share/$pkgname/pieces/picture_sushi/sente_fu.png"
 test -f "$pkgdir/usr/share/$pkgname/pieces/fonts/YujiSyuku-Regular.ttf"
 test -f "$pkgdir/usr/share/$pkgname/pieces/fonts/YujiSyuku-OFL.txt"
+test -f "$pkgdir/usr/share/$pkgname/courses/castle_mino/course.json"
+test -f "$pkgdir/usr/share/$pkgname/courses/castle_mino/i18n/ja.json"
 
 libdir="$pkgdir/usr/lib/$pkgname"
 install -d "$pkgdir/usr/bin"

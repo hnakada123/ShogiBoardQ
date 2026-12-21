@@ -47,6 +47,7 @@ constexpr QAction* Ui::MainWindow::* kAllowedActions[] = {
     &Ui::MainWindow::actionStopTsumeSearch,
     &Ui::MainWindow::actionTsumeshogiGenerator,
     &Ui::MainWindow::actionTsumePlay,
+    &Ui::MainWindow::actionJosekiStudy,
     // 局面編集
     &Ui::MainWindow::actionStartEditPosition,
     &Ui::MainWindow::actionEndEditPosition,

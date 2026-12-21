@@ -6,12 +6,14 @@
 #include "appcoreservices.h"
 #include "boardmodule.h"
 #include "recordmodule.h"
+#include "ui_mainwindow.h"
 
 #include <QMainWindow>
 
 #include "boardarrowactions.h"
 #include "josekibooksession.h"
 #include "josekiregistrationcontroller.h"
+#include "josekistudyuicontroller.h"
 #include "josekitreewindowcontroller.h"
 #include "josekiwindow.h"
 #include "josekiwindowcontroller.h"
@@ -55,6 +57,12 @@ JosekiModule::JosekiModule(QMainWindow& window, QStatusBar* statusBar, AppCoreSe
     rd.parentWidget = &window;
     rd.statusBar = statusBar;
     m_registration = std::make_unique<JosekiRegistrationController>(rd);
+
+    JosekiStudyUiController::Deps sd;
+    sd.parentWidget = &window;
+    sd.pieceSoundPlayer = board.pieceSoundPlayer();
+    sd.operationPolicy = m_core.operationPolicy();
+    m_studyController = std::make_unique<JosekiStudyUiController>(sd);
 }
 
 JosekiModule::~JosekiModule() = default;
@@ -69,6 +77,14 @@ void JosekiModule::wireInternal()
 {
     connect(m_windowController->josekiWindow(), &JosekiWindow::treeRequested,
             m_treeController.get(), &JosekiTreeWindowController::showAndRaiseDock);
+    connect(m_windowController->josekiWindow(), &JosekiWindow::studyRequested,
+            m_studyController.get(), &JosekiStudyUiController::openCourseDialog);
+}
+
+void JosekiModule::wireMenuActions(Ui::MainWindow& ui)
+{
+    connect(ui.actionJosekiStudy, &QAction::triggered,
+            m_studyController.get(), &JosekiStudyUiController::openCourseDialog);
 }
 
 bool JosekiModule::confirmClose()

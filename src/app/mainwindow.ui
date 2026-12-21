@@ -123,6 +123,7 @@
     <addaction name="actionStopTsumeSearch"/>
     <addaction name="actionTsumeshogiGenerator"/>
     <addaction name="actionTsumePlay"/>
+    <addaction name="actionJosekiStudy"/>
     <addaction name="separator"/>
     <addaction name="actionJishogiScore"/>
     <addaction name="actionNyugyokuDeclaration"/>
@@ -899,6 +900,18 @@
    </property>
    <property name="text">
     <string>詰将棋対局…</string>
+   </property>
+  </action>
+  <action name="actionJosekiStudy">
+   <property name="icon">
+    <iconset>
+     <normaloff>:/images/actions/actionShowJosekiArrows.svg</normaloff>:/images/actions/actionShowJosekiArrows.svg</iconset>
+   </property>
+   <property name="text">
+    <string>定跡学習…</string>
+   </property>
+   <property name="toolTip">
+    <string>有名な定跡や囲いを解説とドリルで学ぶ</string>
    </property>
   </action>
   <action name="actionTsumeshogiGenerator">

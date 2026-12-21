@@ -48,6 +48,7 @@
 - [kifu-io-features.md](kifu-io-features.md): 棋譜の読み込み・出力・クリップボード
 - [kif-branch-plus-marker.md](kif-branch-plus-marker.md): KIF の分岐の `+` の仕様
 - [kifu-analysis-judgment.md](kifu-analysis-judgment.md): 棋譜解析の形勢判断の基準
+- [joseki-study.md](joseki-study.md): 定跡学習（有名定跡コースパック仕様・ドリル・定跡ファイル暗記・進捗管理）の設計
 
 ## 詰将棋
 

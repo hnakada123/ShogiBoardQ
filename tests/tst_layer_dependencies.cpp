@@ -76,6 +76,9 @@ private:
              dirs({"kifu/joseki"}), {}, dirs({"kifu"})},
             {QStringLiteral("src/kifu/joseki"),
              dirs({"kifu/formats"})},
+            // 定跡学習（kifu/joseki/study）は kifu/formats・engine・analysis・tsume・style・gui 非依存
+            {QStringLiteral("src/kifu/joseki/study"),
+             gui + dirs({"kifu/formats", "engine", "game", "analysis", "tsume", "network", "models"})},
             {QStringLiteral("src/engine"),
              gui + dirs({"game", "analysis", "tsume", "network", "models"}), {}, {},
              {QStringLiteral("kifupresentation.h")}},
