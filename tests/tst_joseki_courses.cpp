@@ -288,6 +288,76 @@ private slots:
         QCOMPARE(mirrorRes.opening->storageId, QStringLiteral("furibisha_shiken"));
         QVERIFY(mirrorRes.opening->mirrored);
     }
+
+    // 手順がコースを外れたら、外れる前に一致した局面で判定し続けないこと
+    void openingDetectorDropsCourseAfterLeavingIt()
+    {
+        const QString coursesRoot = QDir(QStringLiteral(SOURCE_DIR)).filePath(QStringLiteral("data/courses"));
+        JosekiCourseCatalog::setBundledCoursesDirectoryOverride(coursesRoot);
+        JosekiCourseCatalog::setCustomCoursesDirectoryOverride(QString());
+        const auto cleanup = qScopeGuard([] {
+            JosekiCourseCatalog::setBundledCoursesDirectoryOverride(QString());
+            JosekiCourseCatalog::setCustomCoursesDirectoryOverride(QString());
+        });
+        JosekiCourseCatalog catalog;
+        catalog.reload();
+        JosekiOpeningDetector detector;
+        detector.buildFromCatalog(catalog);
+
+        const auto play = [](const QString& moves) {
+            const QStringList usi = moves.split(QLatin1Char(' '));
+            const QStringList sfens = replaySfens(SfenUtils::hirateSfen(), usi);
+            return sfens.size() == usi.size() + 1 ? sfens : QStringList();
+        };
+        const QString ja = QStringLiteral("ja");
+
+        // 1. 横歩取りの手順から 7 手目に先手が角を換えた角換わりは、外れた後に横歩取りと判定しない
+        const QStringList kakugawari = play(QStringLiteral(
+            "7g7f 3c3d 2g2f 8c8d 2f2e 8d8e 8h2b+ 3a2b 7i8h 9c9d 8h7g 4a4b 9g9f 4b3b 1g1f 1c1d 6i7h 2b3c"));
+        QVERIFY(!kakugawari.isEmpty());
+        const auto onCourse = detector.detect(kakugawari.mid(0, 7), ja);
+        QVERIFY(onCourse.opening.has_value());
+        QCOMPARE(onCourse.opening->storageId, QStringLiteral("ibisha_yokofudori"));
+        QVERIFY(detector.detect(kakugawari.mid(0, 8), ja).isEmpty());
+        QVERIFY(detector.detect(kakugawari, ja).isEmpty());
+
+        // 2. 後手が角を換えて外れたときも、横歩取りの形（横歩を取る）になる前なら判定しない
+        const QStringList goteKakugawari = play(QStringLiteral(
+            "7g7f 3c3d 2g2f 8c8d 2f2e 8d8e 6i7h 2b8h+ 7i8h 3a2b 3i3h 7a7b"));
+        QVERIFY(!goteKakugawari.isEmpty());
+        QVERIFY(detector.detect(goteKakugawari.mid(0, 8), ja).opening.has_value());
+        QVERIFY(detector.detect(goteKakugawari, ja).isEmpty());
+
+        // 3. 横歩を取った（ゴールに着いた）後は、コースにない手が続いても横歩取りのまま
+        const QStringList yokofudori = play(QStringLiteral(
+            "7g7f 3c3d 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 2e2d 2c2d 2h2d 8e8f 8g8f 8b8f 2d3d 9c9d 9g9f"));
+        QVERIFY(!yokofudori.isEmpty());
+        const auto afterGoal = detector.detect(yokofudori, ja);
+        QVERIFY(afterGoal.opening.has_value());
+        QCOMPARE(afterGoal.opening->storageId, QStringLiteral("ibisha_yokofudori"));
+        QVERIFY(afterGoal.opening->isGoal);
+
+        // 4. 飛車を振った後は先手がコースと違う手を指しても四間飛車のまま。玉を動かす前に外れた美濃囲いは出さない
+        const QStringList shiken = play(QStringLiteral(
+            "7g7f 3c3d 6g6f 8c8d 2h6h 7a6b 7i7h 5a4b 5i4h 4b3b 4h3h 6a5b 3h2h 5c5d"));
+        QVERIFY(!shiken.isEmpty());
+        const auto shikenRes = detector.detect(shiken, ja);
+        QVERIFY(shikenRes.opening.has_value());
+        QCOMPARE(shikenRes.opening->storageId, QStringLiteral("furibisha_shiken"));
+        QVERIFY(!shikenRes.castle.has_value());
+
+        // 5. 雁木囲いのコースの開始局面から飛車を振った四間飛車に、雁木囲いを出さない
+        const QStringList shikenNotGangi = play(QStringLiteral("7g7f 3c3d 6g6f 8c8d 2h6h 5a4b 5i4h"));
+        QVERIFY(!shikenNotGangi.isEmpty());
+        const auto notGangiRes = detector.detect(shikenNotGangi, ja);
+        QVERIFY(notGangiRes.opening.has_value());
+        QCOMPARE(notGangiRes.opening->storageId, QStringLiteral("furibisha_shiken"));
+        QVERIFY(!notGangiRes.castle.has_value());
+
+        // 6. コースの分岐の局面も実際の手数で扱う（2・3 手目の「７六歩 ８四歩（６六歩）」を四間飛車と判定しない）
+        QVERIFY(detector.detect(play(QStringLiteral("7g7f 8c8d")), ja).isEmpty());
+        QVERIFY(detector.detect(play(QStringLiteral("7g7f 8c8d 6g6f")), ja).isEmpty());
+    }
 };
 
 QTEST_MAIN(TestJosekiCourses)
