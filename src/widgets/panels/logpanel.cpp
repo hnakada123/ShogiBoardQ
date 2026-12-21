@@ -403,10 +403,15 @@ bool LogPanel::followsLatest() const
 
 void LogPanel::scrollToLatest()
 {
+    // 表示のカーソルは追記に付いて文書の末尾（最後の行の右端）にあるので、setTextCursor が横にもスクロールする。
+    // 末尾へ移るのは縦だけにして、横の位置（普段は行の先頭）は変えない
+    auto* horizontal = m_logView->horizontalScrollBar();
+    const int oldHorizontal = horizontal->value();
     QTextCursor cursor = m_logView->textCursor();
     cursor.clearSelection();
     m_logView->setTextCursor(cursor);
     m_logView->verticalScrollBar()->setValue(m_logView->verticalScrollBar()->maximum());
+    horizontal->setValue(oldHorizontal);
 }
 
 void LogPanel::copyAll()

@@ -252,6 +252,37 @@ private slots:
         }
     }
 
+    // 初めて表示領域より長い行が届いて横スクロールバーが出るときも、行の先頭（左端）を表示したままにする。
+    // 末尾に付いていく処理が、表示のカーソル（文書の末尾＝長い行の右端）へ横にもスクロールしていた
+    void firstLongLineKeepsLineStartsVisible()
+    {
+        AnalysisSettings::usiLogWrapLines.set(false);
+        UsiLogPanel panel;
+        QWidget* page = &panel;
+        page->resize(700, 300);
+        page->show();
+        QVERIFY(QTest::qWaitForWindowExposed(page));
+        auto* view = page->findChild<QPlainTextEdit*>("usiLogView");
+        QVERIFY(view);
+        panel.appendColoredLog(QStringLiteral("▶ E1: usi"), QColor(Qt::blue));
+        panel.appendColoredLog(QStringLiteral("◀ E1: usiok"), QColor(Qt::blue));
+        for (int i = 0; i < 5; ++i) QCoreApplication::processEvents();
+        QCOMPARE(view->horizontalScrollBar()->maximum(), 0);
+
+        panel.appendColoredLog(QStringLiteral("▶ E1: position startpos moves ") + QStringLiteral("7g7f 3c3d ").repeated(40),
+                               QColor(Qt::blue));
+        for (int i = 0; i < 5; ++i) QCoreApplication::processEvents();
+        QScrollBar* hbar = view->horizontalScrollBar();
+        QVERIFY(hbar->maximum() > 0);
+        QCOMPARE(hbar->value(), 0);
+        QCOMPARE(view->verticalScrollBar()->value(), view->verticalScrollBar()->maximum());
+
+        panel.appendColoredLog(QStringLiteral("◀ E1: info depth 20 pv ") + QStringLiteral("7g7f 3c3d ").repeated(40),
+                               QColor(Qt::blue));
+        for (int i = 0; i < 5; ++i) QCoreApplication::processEvents();
+        QCOMPARE(hbar->value(), 0);
+    }
+
     // 折り返しの切り替えで標準 QPlainTextEdit の横スクロールバーが表示・非表示に切り替わる
     void wrapToggleUpdatesHorizontalScrollBar()
     {
