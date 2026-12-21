@@ -793,4 +793,103 @@ ParseResult parseDirectory(const QString& packDirPath, const ParseOptions& optio
     return result;
 }
 
+BatchValidationResult validateDirectoryOrCollection(const QString& dirPath, bool requireAllFourLanguages)
+{
+    BatchValidationResult batch;
+    batch.directory = dirPath;
+    if (!PackPathGuard::isRegularDirNoSymlink(dirPath)) {
+        addIssue(batch.errors, "unsafe_path", QStringLiteral("Directory does not exist or is a symlink"));
+        return batch;
+    }
+    const QString canonicalDir = QFileInfo(PackPathGuard::stripTrailingSlashes(dirPath)).canonicalFilePath();
+    batch.directory = canonicalDir;
+
+    auto makeEntry = [](const QString& targetDir, const ParseResult& parsed) {
+        CourseValidationEntry entry;
+        entry.id = parsed.course.id;
+        entry.directory = parsed.course.directoryPath.isEmpty() ? targetDir : parsed.course.directoryPath;
+        entry.valid = parsed.ok();
+        entry.lessonCount = static_cast<int>(parsed.course.lessons.size());
+        entry.positionCount = static_cast<int>(parsed.course.positions.size());
+        entry.languages = parsed.course.translations.keys();
+        entry.languages.sort();
+        entry.issues = parsed.issues;
+        return entry;
+    };
+
+    const QString directCourseJson = QDir(canonicalDir).filePath(QStringLiteral("course.json"));
+    if (QFileInfo::exists(directCourseJson)) {
+        ParseOptions opts;
+        opts.requireAllFourLanguages = requireAllFourLanguages;
+        opts.sourceKind = JosekiCourseSourceKind::Custom;
+        const ParseResult parsed = parseDirectory(canonicalDir, opts);
+        batch.courses.append(makeEntry(canonicalDir, parsed));
+        batch.valid = parsed.ok();
+        return batch;
+    }
+
+    const QDir parentDir(canonicalDir);
+    const QFileInfoList subdirs = parentDir.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+    if (subdirs.isEmpty()) {
+        addIssue(batch.errors, "no_courses", QStringLiteral("No course directories found in %1").arg(canonicalDir));
+        return batch;
+    }
+
+    bool allValid = true;
+    for (const QFileInfo& sub : subdirs) {
+        ParseOptions opts;
+        opts.canonicalBaseDir = canonicalDir;
+        opts.requireAllFourLanguages = requireAllFourLanguages;
+        opts.sourceKind = requireAllFourLanguages ? JosekiCourseSourceKind::Bundled : JosekiCourseSourceKind::Custom;
+        if (requireAllFourLanguages) opts.expectedFolderId = sub.fileName();
+        const ParseResult parsed = parseDirectory(sub.filePath(), opts);
+        if (!parsed.ok()) allValid = false;
+        batch.courses.append(makeEntry(sub.filePath(), parsed));
+    }
+    batch.valid = allValid && batch.errors.isEmpty();
+    return batch;
+}
+
+QJsonObject validationToJson(const BatchValidationResult& result)
+{
+    auto issuesToJson = [](const QList<JosekiCourseIssue>& list) {
+        QJsonArray arr;
+        for (const JosekiCourseIssue& issue : list) {
+            QJsonObject io;
+            io[QStringLiteral("code")] = issue.code;
+            io[QStringLiteral("message")] = issue.message;
+            arr.append(io);
+        }
+        return arr;
+    };
+
+    int validCount = 0;
+    int invalidCount = 0;
+    QJsonArray coursesArr;
+    for (const CourseValidationEntry& c : result.courses) {
+        if (c.valid) ++validCount;
+        else ++invalidCount;
+        QJsonObject co;
+        co[QStringLiteral("id")] = c.id;
+        co[QStringLiteral("directory")] = c.directory;
+        co[QStringLiteral("valid")] = c.valid;
+        co[QStringLiteral("lesson_count")] = c.lessonCount;
+        co[QStringLiteral("position_count")] = c.positionCount;
+        co[QStringLiteral("languages")] = QJsonArray::fromStringList(c.languages);
+        co[QStringLiteral("issues")] = issuesToJson(c.issues);
+        coursesArr.append(co);
+    }
+
+    QJsonObject obj;
+    obj[QStringLiteral("ok")] = true;
+    obj[QStringLiteral("valid")] = result.valid;
+    obj[QStringLiteral("directory")] = result.directory;
+    obj[QStringLiteral("course_count")] = static_cast<int>(result.courses.size());
+    obj[QStringLiteral("valid_count")] = validCount;
+    obj[QStringLiteral("invalid_count")] = invalidCount;
+    obj[QStringLiteral("courses")] = coursesArr;
+    obj[QStringLiteral("errors")] = issuesToJson(result.errors);
+    return obj;
+}
+
 } // namespace JosekiCourseParser

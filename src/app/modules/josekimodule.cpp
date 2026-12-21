@@ -62,9 +62,11 @@ JosekiModule::JosekiModule(QMainWindow& window, QStatusBar* statusBar, AppCoreSe
     sd.parentWidget = &window;
     sd.pieceSoundPlayer = board.pieceSoundPlayer();
     sd.operationPolicy = m_core.operationPolicy();
+    sd.activity = &m_core.activity();
     sd.josekiBook = bookSession;
     sd.navState = m_core.navState();
     sd.kifuFileController = record.kifuFileController();
+    sd.statusBar = statusBar;
     m_studyController = std::make_unique<JosekiStudyUiController>(sd);
 }
 

@@ -956,8 +956,8 @@ target_link_libraries(tst_joseki_study_progress PRIVATE sbq_joseki_study)
 
 add_shogi_test(tst_joseki_courses tst_joseki_courses.cpp)
 target_link_libraries(tst_joseki_courses PRIVATE sbq_joseki_study)
-target_compile_definitions(tst_joseki_courses PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}")
-add_dependencies(tst_joseki_courses bundled_courses)
+target_compile_definitions(tst_joseki_courses PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}" SHOGIBOARDQ_CLI_PATH="$<TARGET_FILE:shogiboardq-cli>")
+add_dependencies(tst_joseki_courses bundled_courses shogiboardq-cli)
 
 add_shogi_test(tst_joseki_study_dialog tst_joseki_study_dialog.cpp ${CMAKE_SOURCE_DIR}/resources/shogiboardq.qrc)
 set_target_properties(tst_joseki_study_dialog PROPERTIES AUTORCC ON)

@@ -31,6 +31,7 @@ enum class CliCommandId {
     VerifyTsume,
     VerifyMatch,
     ValidatePieces,
+    ValidateCourses,
     Count
 };
 

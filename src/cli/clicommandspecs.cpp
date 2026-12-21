@@ -62,6 +62,21 @@ QJsonObject validatePiecesOutputSchema()
         {QStringLiteral("valid"), QStringLiteral("directory"), QStringLiteral("errors"), QStringLiteral("warnings")});
 }
 
+QJsonObject validateCoursesOutputSchema()
+{
+    return outObject(
+        {{QStringLiteral("valid"), outField(QStringLiteral("boolean"))},
+         {QStringLiteral("directory"), outField(QStringLiteral("string"))},
+         {QStringLiteral("course_count"), outField(QStringLiteral("integer"))},
+         {QStringLiteral("valid_count"), outField(QStringLiteral("integer"))},
+         {QStringLiteral("invalid_count"), outField(QStringLiteral("integer"))},
+         {QStringLiteral("courses"), outArray(QStringLiteral("object"))},
+         {QStringLiteral("errors"), outArray(QStringLiteral("object"))}},
+        {QStringLiteral("valid"), QStringLiteral("directory"), QStringLiteral("course_count"),
+         QStringLiteral("valid_count"), QStringLiteral("invalid_count"), QStringLiteral("courses"),
+         QStringLiteral("errors")});
+}
+
 ParamSpec engine()
 {
     return string(QStringLiteral("engine"),
@@ -338,6 +353,15 @@ QList<OperationSpec> buildEngineAndTsumeSpecs()
          QStringLiteral("Validate a custom piece pack directory against ShogiBoardQ piece pack specification (v1)"),
          {path(QStringLiteral("directory"), QStringLiteral("Custom piece pack directory path.")).require()},
          validatePiecesOutputSchema(), OperationMeta{true, std::nullopt, std::nullopt}},
+        {QStringLiteral("validate-courses"),
+         QStringLiteral("Validate a joseki course pack directory (or a parent directory of courses) against ShogiBoardQ "
+                        "joseki course pack specification (v1)"),
+         {path(QStringLiteral("directory"), QStringLiteral("Joseki course directory or parent courses directory path."))
+              .require(),
+          boolean(QStringLiteral("require_all_languages"),
+                  QStringLiteral("Require all four bundled languages (ja, en, zh-CN, zh-TW) and folder/id match."),
+                  false)},
+         validateCoursesOutputSchema(), OperationMeta{true, std::nullopt, std::nullopt}},
     };
 }
 
@@ -358,6 +382,7 @@ constexpr std::array<CliCommandMeta, CliCommandSpecs::kCommandCount> kCommandMet
     {CliCommandId::VerifyTsume, "verify-tsume", CliOutputMode::Json, false},
     {CliCommandId::VerifyMatch, "verify-match", CliOutputMode::Json, false},
     {CliCommandId::ValidatePieces, "validate-pieces", CliOutputMode::Json, true},
+    {CliCommandId::ValidateCourses, "validate-courses", CliOutputMode::Json, false},
 }};
 
 constexpr bool commandMetaOrderIsValid()

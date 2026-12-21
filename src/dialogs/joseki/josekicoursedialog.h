@@ -15,10 +15,12 @@
 
 class JosekiBookSession;
 class JosekiStudyProgressRepository;
+class QAction;
 class QComboBox;
 class QLabel;
 class QListWidget;
 class QListWidgetItem;
+class QMenu;
 class QProgressBar;
 class QPushButton;
 class QStackedWidget;
@@ -38,6 +40,9 @@ public:
     /// コース一覧と進捗を再読み込みする
     void reloadCatalog();
 
+    /// 指定 storageId のコースを選択する（フィルタに合わなければ絞り込みを解除して選択）
+    bool selectCourseByStorageId(const QString& storageId);
+
     /// 定跡ファイル暗記ドリルの参照先（開いている定跡セッションと現在局面取得）を設定する
     void setBookDrillContext(const JosekiBookSession* bookSession, std::function<QString()> currentSfenProvider = {});
     /// 学習画面からのメイン画面連携（対局開始・検討）を設定する
@@ -49,6 +54,8 @@ public:
 signals:
     /// 学習画面で盤上の指し手が進んだ（駒音を鳴らすため）
     void movePlayed();
+    /// カスタムコースの取り込み・削除・再読み込みによりカタログが更新された
+    void catalogChanged();
 
 protected:
     void done(int result) override;
@@ -65,13 +72,19 @@ private slots:
     void onResetCourseProgressClicked();
     void onResetAllProgressClicked();
     void onProgressUpdated();
+    void onImportCourseTriggered();
+    void onExportCourseTriggered();
+    void onDeleteCourseTriggered();
+    void onOpenCoursesFolderTriggered();
 
 private:
     void buildUi();
     QWidget* buildFilterBar();
+    QMenu* buildManageMenu(QWidget* parent);
     QWidget* buildDetailPane();
     void ensureStudyDialog();
     void updateBookDrillButton();
+    void updateManageActions();
     void loadSavedFilters();
     void savePreferences();
     void rebuildCourseList();
@@ -96,7 +109,12 @@ private:
     QComboBox* m_difficultyCombo = nullptr;
     QComboBox* m_statusCombo = nullptr;
     QPushButton* m_bookDrillBtn = nullptr;
+    QPushButton* m_manageBtn = nullptr;
     QPushButton* m_reloadBtn = nullptr;
+    QAction* m_importAction = nullptr;
+    QAction* m_exportAction = nullptr;
+    QAction* m_deleteAction = nullptr;
+    QAction* m_openFolderAction = nullptr;
     QLabel* m_summaryLabel = nullptr;
 
     QStackedWidget* m_contentStack = nullptr;

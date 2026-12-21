@@ -403,9 +403,13 @@ set(SRC_JOSEKI_STUDY
     src/kifu/joseki/study/josekibookstudysource.h
     src/kifu/joseki/study/josekicoursecatalog.cpp
     src/kifu/joseki/study/josekicoursecatalog.h
+    src/kifu/joseki/study/josekicoursepackstorage.cpp
+    src/kifu/joseki/study/josekicoursepackstorage.h
     src/kifu/joseki/study/josekicourseparser.cpp
     src/kifu/joseki/study/josekicourseparser.h
     src/kifu/joseki/study/josekicoursetypes.h
+    src/kifu/joseki/study/josekiopeningdetector.cpp
+    src/kifu/joseki/study/josekiopeningdetector.h
     src/kifu/joseki/study/josekistudyprogressrepository.cpp
     src/kifu/joseki/study/josekistudyprogressrepository.h
     src/kifu/joseki/study/josekistudysession.cpp
@@ -2040,6 +2044,7 @@ qt_add_executable(shogiboardq-cli
 target_include_directories(shogiboardq-cli PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/cli)
 target_link_libraries(shogiboardq-cli PRIVATE
     sbq_core
+    sbq_joseki_study
     sbq_analysis
     sbq_tsume_solver
     sbq_tsume_gen

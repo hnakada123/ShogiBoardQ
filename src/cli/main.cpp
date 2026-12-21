@@ -53,6 +53,7 @@ constexpr std::array<HandlerEntry, CliCommandSpecs::kCommandCount> kHandlers = {
     {CliCommandId::VerifyTsume, &CliCommands::verifyTsume},
     {CliCommandId::VerifyMatch, &CliCommands::verifyMatch},
     {CliCommandId::ValidatePieces, &CliCommands::validatePieces},
+    {CliCommandId::ValidateCourses, &CliCommands::validateCourses},
 }};
 
 constexpr bool handlersMatchCommandIds()

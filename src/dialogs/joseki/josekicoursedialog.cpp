@@ -3,6 +3,7 @@
 
 #include "josekicoursedialog.h"
 
+#include "appnotice.h"
 #include "appsettings.h"
 #include "apptheme.h"
 #include "dialogutils.h"
@@ -10,6 +11,7 @@
 #include "josekibookdrillsetupdialog.h"
 #include "josekibooksession.h"
 #include "josekibookstudysource.h"
+#include "josekicoursepackstorage.h"
 #include "josekisettings.h"
 #include "josekistudydialog.h"
 #include "josekistudyprogressrepository.h"
@@ -18,19 +20,24 @@
 #include "shogiposition.h"
 #include "usimove.h"
 
+#include <QAction>
 #include <QComboBox>
+#include <QDesktopServices>
 #include <QDialogButtonBox>
+#include <QFileDialog>
 #include <QFileInfo>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QListWidget>
 #include <QLocale>
+#include <QMenu>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QSplitter>
 #include <QStackedWidget>
+#include <QUrl>
 #include <QVBoxLayout>
 
 JosekiCourseDialog::JosekiCourseDialog(QWidget* parent)
@@ -181,6 +188,7 @@ QWidget* JosekiCourseDialog::buildFilterBar()
     m_categoryCombo->addItem(tr("居飛車"), QStringLiteral("ibisha"));
     m_categoryCombo->addItem(tr("振り飛車"), QStringLiteral("furibisha"));
     m_categoryCombo->addItem(tr("その他"), QStringLiteral("other"));
+    m_categoryCombo->addItem(tr("カスタム"), QStringLiteral("custom"));
     connect(m_categoryCombo, &QComboBox::currentIndexChanged, this, &JosekiCourseDialog::onFilterChanged);
 
     m_difficultyCombo = new QComboBox(bar);
@@ -201,6 +209,11 @@ QWidget* JosekiCourseDialog::buildFilterBar()
     AppTheme::setRole(m_bookDrillBtn, AppTheme::Role::SecondaryAction);
     connect(m_bookDrillBtn, &QPushButton::clicked, this, &JosekiCourseDialog::onBookDrillClicked);
 
+    m_manageBtn = new QPushButton(tr("コース管理"), bar);
+    m_manageBtn->setObjectName(QStringLiteral("josekiCourseManageBtn"));
+    AppTheme::setRole(m_manageBtn, AppTheme::Role::SecondaryAction);
+    m_manageBtn->setMenu(buildManageMenu(m_manageBtn));
+
     m_reloadBtn = new QPushButton(tr("再読み込み"), bar);
     m_reloadBtn->setObjectName(QStringLiteral("josekiCourseReloadBtn"));
     AppTheme::setRole(m_reloadBtn, AppTheme::Role::SecondaryAction);
@@ -211,9 +224,35 @@ QWidget* JosekiCourseDialog::buildFilterBar()
     row->addWidget(m_statusCombo);
     row->addStretch();
     row->addWidget(m_bookDrillBtn);
+    row->addWidget(m_manageBtn);
     row->addWidget(m_reloadBtn);
     updateBookDrillButton();
     return bar;
+}
+
+QMenu* JosekiCourseDialog::buildManageMenu(QWidget* parent)
+{
+    auto* menu = new QMenu(parent);
+    menu->setObjectName(QStringLiteral("josekiCourseManageMenu"));
+
+    m_importAction = menu->addAction(tr("コースフォルダを取り込む…"));
+    m_importAction->setObjectName(QStringLiteral("josekiCourseImportAction"));
+    connect(m_importAction, &QAction::triggered, this, &JosekiCourseDialog::onImportCourseTriggered);
+
+    m_exportAction = menu->addAction(tr("選択コースを書き出す…"));
+    m_exportAction->setObjectName(QStringLiteral("josekiCourseExportAction"));
+    connect(m_exportAction, &QAction::triggered, this, &JosekiCourseDialog::onExportCourseTriggered);
+
+    m_deleteAction = menu->addAction(tr("選択カスタムコースを削除…"));
+    m_deleteAction->setObjectName(QStringLiteral("josekiCourseDeleteAction"));
+    connect(m_deleteAction, &QAction::triggered, this, &JosekiCourseDialog::onDeleteCourseTriggered);
+
+    menu->addSeparator();
+
+    m_openFolderAction = menu->addAction(tr("カスタムコースフォルダを開く"));
+    m_openFolderAction->setObjectName(QStringLiteral("josekiCourseOpenFolderAction"));
+    connect(m_openFolderAction, &QAction::triggered, this, &JosekiCourseDialog::onOpenCoursesFolderTriggered);
+    return menu;
 }
 
 QWidget* JosekiCourseDialog::buildDetailPane()
@@ -314,6 +353,37 @@ void JosekiCourseDialog::reloadCatalog()
 {
     m_catalog.reload();
     rebuildCourseList();
+    emit catalogChanged();
+}
+
+bool JosekiCourseDialog::selectCourseByStorageId(const QString& storageId)
+{
+    if (storageId.isEmpty() || !m_catalog.findByStorageId(storageId)) return false;
+
+    auto selectInCurrentList = [this, &storageId]() -> bool {
+        for (int r = 0; r < m_courseList->count(); ++r) {
+            if (m_courseList->item(r)->data(Qt::UserRole).toString() == storageId) {
+                m_courseList->setCurrentRow(r);
+                updateDetailPane();
+                return true;
+            }
+        }
+        return false;
+    };
+
+    if (selectInCurrentList()) return true;
+
+    // 現在の絞り込み条件で隠れている場合はフィルタをリセットして確実に選択する
+    {
+        const QSignalBlocker b1(m_categoryCombo);
+        const QSignalBlocker b2(m_difficultyCombo);
+        const QSignalBlocker b3(m_statusCombo);
+        m_categoryCombo->setCurrentIndex(0);
+        m_difficultyCombo->setCurrentIndex(0);
+        m_statusCombo->setCurrentIndex(0);
+    }
+    rebuildCourseList();
+    return selectInCurrentList();
 }
 
 void JosekiCourseDialog::rebuildCourseList()
@@ -334,7 +404,11 @@ void JosekiCourseDialog::rebuildCourseList()
         const auto& allCourses = m_catalog.courses();
         for (int i = 0; i < allCourses.size(); ++i) {
             const JosekiCourse& course = allCourses.at(i);
-            if (!catFilter.isEmpty() && categoryFilterValue(course.category) != catFilter) continue;
+            if (catFilter == QLatin1String("custom")) {
+                if (course.sourceKind != JosekiCourseSourceKind::Custom) continue;
+            } else if (!catFilter.isEmpty() && categoryFilterValue(course.category) != catFilter) {
+                continue;
+            }
             if (diffFilter > 0 && course.difficulty != diffFilter) continue;
 
             const auto summary = m_progressRepo->courseSummary(course.storageId);
@@ -346,9 +420,12 @@ void JosekiCourseDialog::rebuildCourseList()
             if (statusFilter == 3 && !cleared) continue;
 
             m_filteredCourseIndices.append(i);
+            const QString catBadge = (course.sourceKind == JosekiCourseSourceKind::Custom)
+                ? tr("カスタム・%1").arg(categoryLabel(course.category))
+                : categoryLabel(course.category);
             const QString label = QStringLiteral("%1  [%2 / %3]  (%4/%5)")
                                       .arg(course.translate(course.titleKey, locale),
-                                           categoryLabel(course.category),
+                                           catBadge,
                                            difficultyStars(course.difficulty))
                                       .arg(summary.clearedLessons)
                                       .arg(totalLessons);
@@ -359,12 +436,17 @@ void JosekiCourseDialog::rebuildCourseList()
 
     const int totalCount = static_cast<int>(m_catalog.courses().size());
     const int shownCount = static_cast<int>(m_filteredCourseIndices.size());
-    m_summaryLabel->setText(tr("表示中: %1 / 全 %2 コース").arg(shownCount).arg(totalCount));
+    QString summaryText = tr("表示中: %1 / 全 %2 コース").arg(shownCount).arg(totalCount);
+    if (!m_catalog.warnings().isEmpty()) {
+        summaryText += QStringLiteral("  ") + tr("（読み込みスキップ: %1 件）").arg(m_catalog.warnings().size());
+    }
+    m_summaryLabel->setText(summaryText);
 
     if (m_filteredCourseIndices.isEmpty()) {
         m_contentStack->setCurrentIndex(0);
         m_startBtn->setEnabled(false);
         m_resetCourseBtn->setEnabled(false);
+        updateManageActions();
         return;
     }
 
@@ -393,15 +475,22 @@ void JosekiCourseDialog::updateDetailPane()
     if (!course) {
         m_startBtn->setEnabled(false);
         m_resetCourseBtn->setEnabled(false);
+        updateManageActions();
         return;
     }
 
     const QString locale = currentLocaleCode();
     m_detailTitle->setText(course->translate(course->titleKey, locale));
-    m_detailMeta->setText(QStringLiteral("%1  ／  %2  ／  %3")
-                              .arg(categoryLabel(course->category),
-                                   difficultyStars(course->difficulty),
-                                   tr("全 %1 レッスン").arg(course->lessons.size())));
+    QStringList metaParts = {
+        categoryLabel(course->category),
+        difficultyStars(course->difficulty),
+        tr("全 %1 レッスン").arg(course->lessons.size()),
+    };
+    if (course->sourceKind == JosekiCourseSourceKind::Custom) {
+        metaParts.prepend(tr("カスタム"));
+        if (!course->author.isEmpty()) metaParts.append(tr("制作: %1").arg(course->author));
+    }
+    m_detailMeta->setText(metaParts.join(QStringLiteral("  ／  ")));
     m_detailSummary->setText(course->translate(course->summaryKey, locale));
 
     const auto lessonMap = m_progressRepo->courseLessonProgress(course->storageId);
@@ -429,6 +518,7 @@ void JosekiCourseDialog::updateDetailPane()
     m_progressBar->setValue((clearedCount * 100) / total);
     m_startBtn->setEnabled(!course->lessons.isEmpty());
     m_resetCourseBtn->setEnabled(true);
+    updateManageActions();
     onLessonSelectionChanged();
 }
 
@@ -579,4 +669,93 @@ void JosekiCourseDialog::onResetAllProgressClicked()
 void JosekiCourseDialog::onProgressUpdated()
 {
     rebuildCourseList();
+}
+
+void JosekiCourseDialog::updateManageActions()
+{
+    const JosekiCourse* course = selectedCourse();
+    if (m_exportAction) m_exportAction->setEnabled(course != nullptr);
+    if (m_deleteAction) {
+        m_deleteAction->setEnabled(course != nullptr && course->sourceKind == JosekiCourseSourceKind::Custom);
+    }
+}
+
+void JosekiCourseDialog::onImportCourseTriggered()
+{
+    const QString dir = QFileDialog::getExistingDirectory(this, tr("取り込む定跡コースフォルダを選択"));
+    if (dir.isEmpty()) return;
+
+    QString error;
+    QStringList issues;
+    const QString importedId = JosekiCoursePackStorage::importFromDirectory(dir, &error, &issues);
+    if (importedId.isEmpty()) {
+        QString detail = error;
+        if (issues.size() > 1) {
+            detail = issues.mid(0, qMin<qsizetype>(5, issues.size())).join(QLatin1Char('\n'));
+        }
+        AppNotice::show(this, AppNotice::Kind::Warning, tr("定跡コースの取り込み"),
+                        tr("コースフォルダを取り込めませんでした。\n%1").arg(detail));
+        return;
+    }
+
+    reloadCatalog();
+    selectCourseByStorageId(importedId);
+    const JosekiCourse* imported = m_catalog.findByStorageId(importedId);
+    const QString title = imported ? imported->translate(imported->titleKey, currentLocaleCode()) : importedId;
+    AppNotice::show(this, AppNotice::Kind::Information, tr("定跡コースの取り込み"),
+                    tr("カスタム定跡コース「%1」を取り込みました。").arg(title));
+}
+
+void JosekiCourseDialog::onExportCourseTriggered()
+{
+    const JosekiCourse* course = selectedCourse();
+    if (!course) return;
+
+    const QString destParent = QFileDialog::getExistingDirectory(this, tr("コースの書き出し先フォルダを選択"));
+    if (destParent.isEmpty()) return;
+
+    QString exportedDir;
+    QString error;
+    if (!JosekiCoursePackStorage::exportCourse(*course, destParent, &exportedDir, &error)) {
+        AppNotice::show(this, AppNotice::Kind::Warning, tr("定跡コースの書き出し"), error);
+        return;
+    }
+    AppNotice::show(this, AppNotice::Kind::Information, tr("定跡コースの書き出し"),
+                    tr("定跡コースを書き出しました。\n%1").arg(exportedDir));
+}
+
+void JosekiCourseDialog::onDeleteCourseTriggered()
+{
+    const JosekiCourse* course = selectedCourse();
+    if (!course || course->sourceKind != JosekiCourseSourceKind::Custom) return;
+
+    const QString storageId = course->storageId;
+    const QString title = course->translate(course->titleKey, currentLocaleCode());
+    if (!DialogUtils::confirmAction(
+            this,
+            tr("カスタムコースの削除"),
+            tr("カスタムコース「%1」を削除しますか？\nコースフォルダと学習履歴が削除され、元に戻せません。").arg(title),
+            tr("削除する"),
+            QMessageBox::Warning)) {
+        return;
+    }
+
+    QString error;
+    if (!JosekiCoursePackStorage::removeCustomCourse(storageId, &error)) {
+        AppNotice::show(this, AppNotice::Kind::Warning, tr("カスタムコースの削除"), error);
+        return;
+    }
+    m_progressRepo->resetCourseProgress(storageId);
+    reloadCatalog();
+}
+
+void JosekiCourseDialog::onOpenCoursesFolderTriggered()
+{
+    QString error;
+    const QString canonicalRoot = JosekiCoursePackStorage::ensureCustomCoursesDirectory(&error);
+    if (canonicalRoot.isEmpty()) {
+        AppNotice::show(this, AppNotice::Kind::Warning, tr("カスタムコースフォルダを開く"), error);
+        return;
+    }
+    QDesktopServices::openUrl(QUrl::fromLocalFile(canonicalRoot));
 }

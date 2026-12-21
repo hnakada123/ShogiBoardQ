@@ -16,6 +16,7 @@
 #include "custompiecepack.h"
 #include "enginecatalog.h"
 #include "handicaps.h"
+#include "josekicourseparser.h"
 #include "kifuconversionservice.h"
 #include "kifusavefile.h"
 #include "outputpath.h"
@@ -116,6 +117,16 @@ int CliCommands::validatePieces(const QJsonObject& params)
     const QString directory = params.value(QStringLiteral("directory")).toString();
     const CustomPiecePack::ValidationResult result = CustomPiecePack::validateDirectory(directory, true);
     CliOutput::printJson(CustomPiecePack::validationToJson(result));
+    return 0;
+}
+
+int CliCommands::validateCourses(const QJsonObject& params)
+{
+    const QString directory = params.value(QStringLiteral("directory")).toString();
+    const bool requireAllLanguages = params.value(QStringLiteral("require_all_languages")).toBool(false);
+    const JosekiCourseParser::BatchValidationResult result =
+        JosekiCourseParser::validateDirectoryOrCollection(directory, requireAllLanguages);
+    CliOutput::printJson(JosekiCourseParser::validationToJson(result));
     return 0;
 }
 

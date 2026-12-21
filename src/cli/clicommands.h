@@ -24,6 +24,7 @@ int environment(const QJsonObject& params);
 int listEngines(const QJsonObject& params);
 int validateSfen(const QJsonObject& params);
 int validatePieces(const QJsonObject& params);
+int validateCourses(const QJsonObject& params);
 int convertKifu(const QJsonObject& params);
 int renderBoard(const QJsonObject& params);
 int analyze(const QJsonObject& params);

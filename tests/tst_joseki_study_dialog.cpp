@@ -3,30 +3,44 @@
 
 #include <QtTest>
 
+#include "appactivitystate.h"
 #include "applicationfonts.h"
 #include "boardsquaresize.h"
 #include "boardviewerwidget.h"
+#include "enginemovevalidator.h"
 #include "josekibookdrillsetupdialog.h"
 #include "josekibooksession.h"
 #include "josekibookstudysource.h"
 #include "josekicoursecatalog.h"
 #include "josekicoursedialog.h"
+#include "josekicoursepackstorage.h"
 #include "josekicourseparser.h"
 #include "josekisettings.h"
 #include "josekistudydialog.h"
 #include "josekistudyprogressrepository.h"
+#include "josekistudyuicontroller.h"
+#include "kifubranchnode.h"
+#include "kifubranchtree.h"
+#include "kifunavigationstate.h"
+#include "operationpolicy.h"
 #include "scaledboardpreviewwidget.h"
 #include "settingscommon.h"
 #include "sfenutils.h"
+#include "shogiposition.h"
 #include "shogiview.h"
 #include "shogiviewhighlighting.h"
+#include "usimove.h"
 
+#include <QAction>
 #include <QApplication>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QLabel>
 #include <QListWidget>
+#include <QMainWindow>
+#include <QMenu>
 #include <QPushButton>
 #include <QScopeGuard>
 #include <QScreen>
@@ -35,7 +49,9 @@
 #include <QSettings>
 #include <QSignalSpy>
 #include <QSpinBox>
+#include <QStatusBar>
 #include <QTemporaryDir>
+#include <QToolButton>
 
 namespace {
 
@@ -452,6 +468,126 @@ private slots:
         QCOMPARE(handedOffSfen, s0);
         QCOMPARE(handedOffSide, Turn::Black);
         QCOMPARE(study.result(), static_cast<int>(QDialog::Accepted));
+    }
+
+    /// コース管理メニューの活性状態・カスタム絞り込み・selectCourseByStorageId、
+    /// およびメイン画面ステータスバー戦型自動判定インジケータの動作検証
+    void customCourseUiAndOpeningStatusIndicator()
+    {
+        QTemporaryDir customRoot;
+        QVERIFY(customRoot.isValid());
+        const QString coursesRoot = QDir(QStringLiteral(SOURCE_DIR)).filePath(QStringLiteral("data/courses"));
+        JosekiCourseCatalog::setBundledCoursesDirectoryOverride(coursesRoot);
+        JosekiCourseCatalog::setCustomCoursesDirectoryOverride(customRoot.path());
+        const auto resetOverrides = qScopeGuard([] {
+            JosekiCourseCatalog::setBundledCoursesDirectoryOverride({});
+            JosekiCourseCatalog::setCustomCoursesDirectoryOverride({});
+        });
+
+        // カスタムコースを 1 本取り込んだ状態でダイアログを確認
+        const QString customId = JosekiCoursePackStorage::importFromDirectory(
+            QDir(coursesRoot).filePath(QStringLiteral("castle_mino")));
+        QCOMPARE(customId, QStringLiteral("custom:castle_mino"));
+
+        JosekiCourseDialog dialog;
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        QTest::qWait(60);
+
+        auto* list = dialog.findChild<QListWidget*>(QStringLiteral("josekiCourseList"));
+        auto* catCombo = dialog.findChild<QComboBox*>(QStringLiteral("josekiCourseCategoryCombo"));
+        auto* manageBtn = dialog.findChild<QPushButton*>(QStringLiteral("josekiCourseManageBtn"));
+        auto* exportAct = dialog.findChild<QAction*>(QStringLiteral("josekiCourseExportAction"));
+        auto* deleteAct = dialog.findChild<QAction*>(QStringLiteral("josekiCourseDeleteAction"));
+        QVERIFY(list && catCombo && manageBtn && exportAct && deleteAct);
+        QCOMPARE(list->count(), 13);
+
+        // 同梱コース選択中は「削除」が無効、「書き出し」が有効
+        QVERIFY(dialog.selectCourseByStorageId(QStringLiteral("castle_mino")));
+        QVERIFY(exportAct->isEnabled());
+        QVERIFY(!deleteAct->isEnabled());
+
+        // カスタムフィルタへ絞り込むと 1 件のみ表示され、「削除」が有効になる
+        const int customIdx = catCombo->findData(QStringLiteral("custom"));
+        QVERIFY(customIdx >= 0);
+        catCombo->setCurrentIndex(customIdx);
+        QCOMPARE(list->count(), 1);
+        QVERIFY(deleteAct->isEnabled());
+        saveSnapshotIfRequested(&dialog, QStringLiteral("course_dialog_phase3_custom"));
+
+        // フィルタ中に対象外の同梱コースを selectCourseByStorageId すると絞り込みを解除して選択すること
+        QVERIFY(dialog.selectCourseByStorageId(QStringLiteral("furibisha_shiken")));
+        QCOMPARE(list->count(), 13);
+        QCOMPARE(list->currentItem()->data(Qt::UserRole).toString(), QStringLiteral("furibisha_shiken"));
+        dialog.reject();
+
+        // ステータスバーの戦型・囲いインジケータ動作を検証
+        QMainWindow mainWin;
+        KifuBranchTree tree;
+        KifuNavigationState navState(&tree);
+        AppActivityState activity;
+        OperationPolicy policy(OperationPolicy::Deps{&activity, nullptr, nullptr, nullptr});
+
+        JosekiStudyUiController::Deps deps;
+        deps.parentWidget = &mainWin;
+        deps.operationPolicy = &policy;
+        deps.activity = &activity;
+        deps.navState = &navState;
+        deps.statusBar = mainWin.statusBar();
+        JosekiStudyUiController controller(deps);
+        mainWin.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&mainWin));
+
+        QToolButton* indicator = controller.openingIndicatorButton();
+        QVERIFY(indicator != nullptr);
+
+        // 平手初期局面では非表示
+        tree.setRootSfen(SfenUtils::hirateSfen());
+        navState.goToRoot();
+        QVERIFY(!indicator->isVisible());
+
+        // 四間飛車の手順を分岐ツリーへ追加し最終手へ移動すると戦型が表示されること
+        Position pos = Position::hirate();
+        KifuBranchNode* cur = tree.root();
+        const QStringList moves = {
+            QStringLiteral("7g7f"), QStringLiteral("3c3d"), QStringLiteral("6g6f"),
+            QStringLiteral("8c8d"), QStringLiteral("2h6h"), QStringLiteral("7a6b")
+        };
+        int ply = 0;
+        for (const QString& mvStr : moves) {
+            const auto mv = UsiMove::parse(mvStr);
+            QVERIFY(mv.has_value());
+            const Piece moving = pos.pieceAt(mv->from);
+            const Piece captured = pos.pieceAt(mv->to);
+            QVERIFY(EngineMoveValidator::applyIfLegal(pos, *mv));
+            ++ply;
+            const ShogiMove sm(*mv, moving, captured);
+            const RecordEntry entry = RecordEntry::played(sm, mvStr, pos.toSfen(pos.sideToMove(), ply + 1));
+            cur = tree.addRecord(cur, entry);
+            QVERIFY(cur != nullptr);
+        }
+        navState.setCurrentNode(cur);
+        QVERIFY(indicator->isVisible());
+        QVERIFY(indicator->isEnabled());
+        QVERIFY2(indicator->text().contains(QStringLiteral("四間飛車"))
+                     || indicator->text().contains(QStringLiteral("Fourth File Rook")),
+                 qPrintable(indicator->text()));
+
+        // ローカル対局中は戦型名は表示しつつクリック（定跡学習起動）は無効化される
+        {
+            const auto gameLease = activity.begin(AppActivityState::Activity::DuringGame, &mainWin);
+            QVERIFY(indicator->isVisible());
+            QVERIFY(!indicator->isEnabled());
+        }
+        QVERIFY(indicator->isVisible());
+        QVERIFY(indicator->isEnabled());
+
+        // P2P 対局（助言禁止モード）では完全に非表示になること
+        {
+            const auto p2pLease = activity.begin(AppActivityState::Activity::DuringP2pGame, &mainWin);
+            QVERIFY(!indicator->isVisible());
+        }
+        QVERIFY(indicator->isVisible());
     }
 };
 
