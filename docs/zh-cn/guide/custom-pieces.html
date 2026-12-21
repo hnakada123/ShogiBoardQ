@@ -97,7 +97,7 @@
                 </div>
                 <p class="guide-step-text">在“字体与文字”标签页中，可填写棋子套装的名称、作者、许可证和说明，并设置字体与文字。</p>
                 <p class="guide-step-text">字体可从“使用系统字体”（指定字体名称和字重）、“指定字体文件”和“内置楷书字体（Yuji Syuku）”三项中选择。“指定字体文件”可直接读取 <code>.ttf</code> / <code>.otf</code> / <code>.ttc</code> 字体文件（上限 32 MB），无需安装到系统。“内置楷书字体”是随应用附带的毛笔字体（SIL Open Font License 1.1），适合二字棋子。“笔画加粗”滑块会加粗文字的轮廓，让无法选择字重的字体也显得有力。若所选字体缺少某个棋子的字形，对话框会标红提示缺失字符。</p>
-                <p class="guide-step-text">“文字预设”支持一键切换“单字棋子（标准）”“单字棋子（竜）”“二字棋子（新字体）”“二字棋子（新字体・成驹单字）”“二字棋子（旧字体）”。选择二字棋子的预设时，字体会切换为内置楷书字体，“笔画加粗”会设为适合该字体的值，两个字会按棋子的形状排得较大（指定了字体文件时只替换文字）。此外还可单独编辑全部 15 种棋子的文字，并用滑块微调“文字大小”“宽高比”“二字间距”和“垂直位置”。</p>
+                <p class="guide-step-text">“文字预设”支持一键切换“单字棋子（标准）”“单字棋子（竜）”“二字棋子（新字体）”“二字棋子（新字体・成驹单字）”“二字棋子（旧字体）”，以及简体字・繁体字的“单字棋子（简体字）”“二字棋子（简体字）”“二字棋子（繁体字）”。选择二字棋子的预设时，字体会切换为内置楷书字体，“笔画加粗”会设为适合该字体的值，两个字会按棋子的形状排得较大（指定了字体文件时只替换文字；简体字・繁体字预设的字体请参阅下一步）。此外还可单独编辑全部 15 种棋子的文字，并用滑块微调“文字大小”“宽高比”“二字间距”和“垂直位置”。</p>
                 <div class="screenshot-item">
                     <a href="../../images/zh-cn/custom-pieces/creator-font-twochar.png"><img src="../../images/zh-cn/custom-pieces/creator-font-twochar.png" alt="“制作原创棋子”对话框的“字体与文字”标签页，已选择“二字棋子（新字体・成驹单字）”预设并在右侧显示实时棋盘预览" width="1120" height="760" loading="lazy"></a>
                     <p class="screenshot-caption">“字体与文字”标签页：选择字体、文字预设与单个棋子文字，并实时预览布局效果</p>
@@ -109,7 +109,7 @@
                     <span class="guide-step-number">3</span>
                     <span class="guide-step-title">制作简体字・繁体字棋子</span>
                 </div>
-                <p class="guide-step-text">“文字预设”中没有中文字的预设，但只要改写 15 种棋子的文字，就能制作简体字・繁体字棋子。内置的简体字・繁体字棋子（<a href="piece-style.html#chinese">棋子样式</a>）也是用同样的方式、以下列文字制作的。</p>
+                <p class="guide-step-text">在“文字预设”中选择“单字棋子（简体字）”“二字棋子（简体字）”或“二字棋子（繁体字）”，15 种棋子的文字就会换成下列文字，与内置的简体字・繁体字棋子（<a href="piece-style.html#chinese">棋子样式</a>）相同。</p>
                 <table class="info-table">
                     <thead><tr><th scope="col">文字</th><th scope="col">成驹以外的棋子</th><th scope="col">成驹</th></tr></thead>
                     <tbody>
@@ -118,10 +118,11 @@
                         <tr><td>繁体字（二字）</td><td>步兵・香車・桂馬・銀將・金將・角行・飛車・王將・玉將</td><td>と・杏・圭・全・馬・龍</td></tr>
                     </tbody>
                 </table>
-                <p class="guide-step-text">字体请选择包含这些字的中文字体。“内置楷书字体（Yuji Syuku）”是日文字体，不含“飞”“银”“马”“龙”“车”（这些棋子会标红提示），并且会把“步”画成与“歩”相同的字形。使用“使用系统字体”时，请选择符合地区的字体，例如简体字用“Noto Serif CJK SC”，繁体字用“Noto Serif CJK TC”。楷书的二字棋子请用“指定字体文件”选择楷书字体文件（内置棋子中，简体字使用 LXGW WenKai，繁体字使用 LXGW WenKai TC）。选择二字棋子的预设时，字体会切换为内置楷书字体，因此请先选择预设，再选择字体，最后改写文字。</p>
+                <p class="guide-step-text">“内置楷书字体（Yuji Syuku）”是日文字体，不含“飞”“银”“马”“龙”“车”，并且会把“步”画成与“歩”相同的字形。因此，简体字・繁体字的预设不使用内置楷书字体，而是改用含有这些字的系统字体：单字棋子查找“Noto Serif CJK SC”等宋体；二字棋子先查找楷书字体（简体字为 LXGW WenKai，繁体字为 LXGW WenKai TC 等，与内置棋子相同的字体），没有时改用“Noto Serif CJK SC”“Noto Serif CJK TC”等宋体・明体。二字棋子的预设还会把“笔画加粗”设为 3。</p>
+                <p class="guide-step-text">找不到中文字体时会保留当前字体，缺字的棋子会标红提示；此时请用“使用系统字体”或“指定字体文件”选择中文字体。指定了字体文件时只替换文字。再选择日文的预设时，由简体字・繁体字预设选择的字体会恢复为日文的默认字体。</p>
                 <div class="screenshot-item">
-                    <a href="../../images/zh-cn/custom-pieces/creator-font-simplified.png"><img src="../../images/zh-cn/custom-pieces/creator-font-simplified.png" alt="在“制作原创棋子”对话框的“字体与文字”标签页中选择系统字体 Noto Serif CJK SC，将 15 种棋子的文字改写为简体字，并在右侧的棋盘预览中确认的画面" width="1120" height="760" loading="lazy"></a>
-                    <p class="screenshot-caption">“字体与文字”标签页：以系统字体“Noto Serif CJK SC”的“特粗体”，将 15 种棋子的文字改写为简体字</p>
+                    <a href="../../images/zh-cn/custom-pieces/creator-font-simplified.png"><img src="../../images/zh-cn/custom-pieces/creator-font-simplified.png" alt="在“制作原创棋子”对话框的“字体与文字”标签页中，于文字预设选择“单字棋子（简体字）”，字体换成系统字体 Noto Serif CJK SC，右侧的棋盘预览显示简体字棋子的画面" width="1120" height="760" loading="lazy"></a>
+                    <p class="screenshot-caption">“字体与文字”标签页：在“文字预设”中选择“单字棋子（简体字）”（字体换成系统字体“Noto Serif CJK SC”），并把“字重”设为“特粗体”</p>
                 </div>
             </div>
 

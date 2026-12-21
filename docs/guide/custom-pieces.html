@@ -96,7 +96,7 @@
                 </div>
                 <p class="guide-step-text">「書体・文字」タブでは、駒セットの名前・作者・ライセンス・説明と、使用する書体・文字表記を設定します。</p>
                 <p class="guide-step-text">書体は「OS の書体を使う」（書体名と太さ指定）、「フォントファイルを指定」、「同梱の楷書体（Yuji Syuku）」の3つから選べます。「フォントファイルを指定」は、インストール不要で <code>.ttf</code> / <code>.otf</code> / <code>.ttc</code> ファイル（上限 32 MB）を直接選べます。「同梱の楷書体」はアプリに付属する筆書きの書体（SIL Open Font License 1.1）で、2文字駒に向いています。「肉付け」のスライダーは文字の輪郭を太らせるので、太さを選べない書体も力強く見せられます。選択した書体に含まれない文字（未収録グリフ）がある場合は該当駒を赤字で警告します。</p>
-                <p class="guide-step-text">「表記プリセット」から「1文字駒（標準）」「1文字駒（竜）」「2文字駒（新字体）」「2文字駒（新字体・成駒1文字）」「2文字駒（旧字体）」をワンクリックで切り替えられます。2文字駒のプリセットを選ぶと、書体が同梱の楷書体に、「肉付け」が楷書体に合う値に替わり、2文字を駒の形に合わせて大きく収めます（フォントファイルを指定しているときは文字だけが替わります）。15 駒すべての文字を個別に編集でき、「文字の大きさ」「縦横比」「2文字の間隔」「上下位置」もスライダーで微調整できます。</p>
+                <p class="guide-step-text">「表記プリセット」から「1文字駒（標準）」「1文字駒（竜）」「2文字駒（新字体）」「2文字駒（新字体・成駒1文字）」「2文字駒（旧字体）」と、簡体字・繁体字の「1文字駒（簡体字）」「2文字駒（簡体字）」「2文字駒（繁体字）」をワンクリックで切り替えられます。2文字駒のプリセットを選ぶと、書体が同梱の楷書体に、「肉付け」が楷書体に合う値に替わり、2文字を駒の形に合わせて大きく収めます（フォントファイルを指定しているときは文字だけが替わります。簡体字・繁体字のプリセットの書体は次の手順をご覧ください）。15 駒すべての文字を個別に編集でき、「文字の大きさ」「縦横比」「2文字の間隔」「上下位置」もスライダーで微調整できます。</p>
                 <div class="screenshot-item">
                     <a href="../images/custom-pieces/creator-font-twochar.png"><img src="../images/custom-pieces/creator-font-twochar.png" alt="「オリジナル駒を制作」ダイアログの「書体・文字」タブで2文字駒（新字体・成駒1文字）を設定し、右側の盤面プレビューを確認している画面" width="1120" height="760" loading="lazy"></a>
                     <p class="screenshot-caption">「書体・文字」タブ：書体・表記プリセット・各駒の文字と配置を調整しながらリアルタイム確認</p>
@@ -108,7 +108,7 @@
                     <span class="guide-step-number">3</span>
                     <span class="guide-step-title">簡体字・繁体字の駒を作る</span>
                 </div>
-                <p class="guide-step-text">「表記プリセット」に中国語の字のものはありませんが、15 駒の文字を書き換えれば、簡体字・繁体字の駒を作れます。同梱の簡体字・繁体字の駒（<a href="piece-style.html#chinese">駒の種類</a>）も、同じ仕組みで次の字を使って作っています。</p>
+                <p class="guide-step-text">「表記プリセット」で「1文字駒（簡体字）」「2文字駒（簡体字）」「2文字駒（繁体字）」を選ぶと、15 駒の文字が次の字に替わります。同梱の簡体字・繁体字の駒（<a href="piece-style.html#chinese">駒の種類</a>）と同じ字です。</p>
                 <table class="info-table">
                     <thead><tr><th scope="col">表記</th><th scope="col">表の駒</th><th scope="col">成駒</th></tr></thead>
                     <tbody>
@@ -117,10 +117,11 @@
                         <tr><td>繁体字（2文字）</td><td>步兵・香車・桂馬・銀將・金將・角行・飛車・王將・玉將</td><td>と・杏・圭・全・馬・龍</td></tr>
                     </tbody>
                 </table>
-                <p class="guide-step-text">書体は、その字を含む中国語の書体を選びます。同梱の楷書体（Yuji Syuku）は日本語の書体なので、「飞」「银」「马」「龙」「车」を含まず（その駒は赤字で警告されます）、「步」を「歩」と同じ形で描きます。「OS の書体を使う」なら、簡体字は「Noto Serif CJK SC」、繁体字は「Noto Serif CJK TC」のように、地域に合った書体を選びます。楷書の2文字駒は、楷書の書体のファイルを「フォントファイルを指定」で選びます（同梱の駒は、簡体字は LXGW WenKai、繁体字は LXGW WenKai TC で作っています）。2文字駒のプリセットを選ぶと書体が同梱の楷書体に替わるので、プリセットを選んでから書体を選び、最後に文字を書き換えます。</p>
+                <p class="guide-step-text">同梱の楷書体（Yuji Syuku）は日本語の書体なので、「飞」「银」「马」「龙」「车」を含まず、「步」を「歩」と同じ形で描きます。そのため、簡体字・繁体字のプリセットは同梱の楷書体を使わず、その字を持つ OS の書体に替えます。1文字駒は「Noto Serif CJK SC」などの宋体を探します。2文字駒は楷書体（簡体字は LXGW WenKai、繁体字は LXGW WenKai TC など。同梱の駒と同じ書体）を探し、無ければ「Noto Serif CJK SC」「Noto Serif CJK TC」などの宋体・明体にします。2文字駒のプリセットは「肉付け」も 3 にします。</p>
+                <p class="guide-step-text">中国語の書体が見つからないときは今の書体のままなので、字を持たない駒は赤字で警告されます。その場合は、「OS の書体を使う」か「フォントファイルを指定」で中国語の書体を選んでください。フォントファイルを指定しているときは、文字だけが替わります。日本語のプリセットに戻すと、簡体字・繁体字のプリセットが選んだ書体は日本語の既定の書体に戻ります。</p>
                 <div class="screenshot-item">
-                    <a href="../images/custom-pieces/creator-font-simplified.png"><img src="../images/custom-pieces/creator-font-simplified.png" alt="「オリジナル駒を制作」ダイアログの「書体・文字」タブで、OS の書体 Noto Serif CJK SC を選び、15 駒の文字を簡体字に書き換えて、右側の盤面プレビューを確認している画面" width="1120" height="760" loading="lazy"></a>
-                    <p class="screenshot-caption">「書体・文字」タブ：OS の書体「Noto Serif CJK SC」の「極太」で、15 駒の文字を簡体字に書き換えたところ</p>
+                    <a href="../images/custom-pieces/creator-font-simplified.png"><img src="../images/custom-pieces/creator-font-simplified.png" alt="「オリジナル駒を制作」ダイアログの「書体・文字」タブで、表記プリセットの「1文字駒（簡体字）」を選び、書体が OS の Noto Serif CJK SC に替わって、右側の盤面プレビューが簡体字の駒になっている画面" width="1120" height="760" loading="lazy"></a>
+                    <p class="screenshot-caption">「書体・文字」タブ：「表記プリセット」で「1文字駒（簡体字）」を選び（書体は OS の「Noto Serif CJK SC」に替わる）、「太さ」を「極太」にしたところ</p>
                 </div>
             </div>
 
