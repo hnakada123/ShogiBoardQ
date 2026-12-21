@@ -34,6 +34,19 @@ QWidget* makePage(QWidget* parent, const QString& name, QWidget* content)
     }
     return page;
 }
+
+/**
+ * @brief 人間の名前の既定値（"You" の訳）を、どの表示言語で保存したものでも見分ける
+ *
+ * 既定の名前は今の表示言語の訳で出す。日本語の画面で保存した「あなた」を、ほかの言語の画面で出さない。
+ * 一覧は翻訳ファイルの PlayerSetupWidget の "You" の訳（英語 You・日本語 あなた・中国語 您）と同じにする
+ * （tst_i18n_workflows が翻訳ファイルと照らす）。
+ */
+bool isDefaultHumanName(const QString& name, const QString& translated)
+{
+    return name == translated || name == QLatin1String("You") || name == QStringLiteral("あなた")
+        || name == QStringLiteral("您");
+}
 } // namespace
 
 PlayerSetupWidget::PlayerSetupWidget(int side, const GameSettings::StartGame::Player& saved, QWidget* parent)
@@ -171,7 +184,9 @@ void PlayerSetupWidget::setChoice(const PlayerChoice& choice)
 
 void PlayerSetupWidget::load()
 {
-    m_humanName->setText(m_saved.humanName.valueOr(tr("You")));
+    const QString defaultName = tr("You");
+    const QString name = m_saved.humanName.valueOr(defaultName);
+    m_humanName->setText(isDefaultHumanName(name, defaultName) ? defaultName : name);
     const RegisteredEngines& engines = m_selector->engines();
     // 保存したエンジンが削除されていれば人間に戻す
     const int index = m_saved.isHuman() ? -1
@@ -188,7 +203,9 @@ void PlayerSetupWidget::save() const
     const bool human = !isEngine();
     m_saved.isHuman.set(human);
     m_saved.isEngine.set(!human);
-    m_saved.humanName.set(m_humanName->text());
+    // 既定の名前は保存しない（表示言語を替えたら、その言語の既定の名前にする）
+    if (isDefaultHumanName(m_humanName->text(), tr("You"))) m_saved.humanName.remove();
+    else m_saved.humanName.set(m_humanName->text());
     if (!human) m_selector->saveSelection();
     JosekiSettings::playOptions(m_side).set(josekiOptions());
 }

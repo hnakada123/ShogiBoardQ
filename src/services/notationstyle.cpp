@@ -28,10 +28,13 @@ QString resolveLanguage(const QString& setting, const QString& systemLocale)
 
 void configure(const QString& language, const QString& notation, bool alwaysOrigin)
 {
-    current.notation = notation == QStringLiteral("western")
-            || (notation != QStringLiteral("japanese") && language == QStringLiteral("en"))
-        ? Notation::Western
-        : Notation::Japanese;
+    const bool followsLanguage = notation != QStringLiteral("japanese") && notation != QStringLiteral("western");
+    if (notation == QStringLiteral("western") || (followsLanguage && language == QStringLiteral("en")))
+        current.notation = Notation::Western;
+    else if (followsLanguage && language == QStringLiteral("zh_CN"))
+        current.notation = Notation::SimplifiedChinese;
+    else
+        current.notation = Notation::Japanese;
     current.alwaysOrigin = alwaysOrigin;
     ++currentRevision;
 }

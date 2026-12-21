@@ -3,6 +3,7 @@
 
 #include "recordhighlightdelegate.h"
 #include "kifubranchlistmodel.h"
+#include "kifupresentation.h"
 #include "kifurecordlistmodel.h"
 #include "movefont.h"
 #include "tablestyles.h"
@@ -38,9 +39,9 @@ QSize RecordHighlightDelegate::sizeHint(const QStyleOptionViewItem& option, cons
         if (index.column() == KifuRecordListModel::MoveColumn) {
             opt.font = MoveFont::font(opt.font);
             opt.fontMetrics = QFontMetrics(opt.font);
-            opt.text = MoveFont::usesJapaneseFont()
-                ? QStringLiteral("9999 △９九銀不成(99)+")
-                : QStringLiteral("9999 △+B9ix9h= [+]");
+            opt.text = KifuPresentation::options().notation == KifuPresentation::Notation::Western
+                ? QStringLiteral("9999 △+B9ix9h= [+]")
+                : KifuPresentation::kanji(QStringLiteral("9999 △９九銀不成(99)+"));
         } else if (index.column() == KifuRecordListModel::TimeColumn) {
             opt.text = QStringLiteral("99:99/99:99:99");
         } else {

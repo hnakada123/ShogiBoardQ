@@ -43,6 +43,8 @@
 #include "kifuanalysislistmodel.h"
 #include "kifuanalysisrow.h"
 #include "kifuanalysisdialog.h"
+#include "gamesettings.h"
+#include "playersetupwidget.h"
 #include "test_replay.h"
 
 class TestI18nWorkflows : public QObject
@@ -64,6 +66,43 @@ private slots:
         AppSettings::notationOrigin.set(false);
         NotationStyle::configure("ja_JP", "auto", false);
         ApplicationFonts::initialize();
+    }
+
+    /// 対局者の名前の既定値（"You" の訳）は、どの表示言語で保存したものでも今の表示言語の訳で出し、保存しない
+    /// （日本語の画面で始めた対局の「あなた」を、簡体字中国語の画面の名前の欄に出さない）
+    void defaultHumanNameFollowsLanguage()
+    {
+        const QStringList languages{"ja_JP", "en", "zh_CN", "zh_TW"};
+        QStringList defaults;
+        for (const QString& language : languages) {
+            QTranslator translator;
+            QVERIFY(translator.load(QStringLiteral(TRANSLATIONS_DIR "/ShogiBoardQ_") + language + ".qm"));
+            const QString name = translator.translate("PlayerSetupWidget", "You");
+            QVERIFY2(!name.isEmpty(), qPrintable(language));
+            defaults.append(name);
+        }
+        const GameSettings::StartGame::Player& saved = GameSettings::StartGame::player1;
+        for (const QString& language : languages) {
+            QTranslator translator;
+            QVERIFY(translator.load(QStringLiteral(TRANSLATIONS_DIR "/ShogiBoardQ_") + language + ".qm"));
+            qApp->installTranslator(&translator);
+            const QString expected = QCoreApplication::translate("PlayerSetupWidget", "You");
+            for (const QString& name : std::as_const(defaults)) {
+                saved.humanName.set(name);
+                PlayerSetupWidget widget(1, saved);
+                QCOMPARE(widget.choice().humanName, expected);
+                widget.save();
+                QVERIFY2(!saved.humanName.isSaved(), qPrintable(language + QLatin1Char(' ') + name));
+            }
+            // 利用者が付けた名前はそのまま出し、保存する
+            saved.humanName.set(QStringLiteral("佐藤 一郎"));
+            PlayerSetupWidget named(1, saved);
+            QCOMPARE(named.choice().humanName, QStringLiteral("佐藤 一郎"));
+            named.save();
+            QCOMPARE(saved.humanName(), QStringLiteral("佐藤 一郎"));
+            qApp->removeTranslator(&translator);
+        }
+        saved.humanName.remove();
     }
 
     void startupTranslationsLiveForScope_data()
@@ -316,12 +355,16 @@ private slots:
         qApp->installTranslator(&translator);
         NotationStyle::configure(language, notation, false);
         const bool western = KifuPresentation::options().notation == KifuPresentation::Notation::Western;
+        // 中国語（簡体字）表記（簡体字中国語の画面の「言語に合わせる」）は、日本語表記の駒名を簡体字にする
+        const bool simplified = KifuPresentation::options().notation == KifuPresentation::Notation::SimplifiedChinese;
+        QCOMPARE(simplified, language == QStringLiteral("zh_CN") && notation == QStringLiteral("auto"));
+        const auto shown = [simplified](QString text) { return simplified ? text.replace(u'歩', u'步') : text; };
         ApplicationFonts::initialize({}, language);
 
         KifuRecordListModel rows(&tree);
         rows.setPath(tree.mainLine());
         QVERIFY(rows.data(rows.index(1, 0), Qt::DisplayRole).toString().contains(
-            western ? QStringLiteral("▲P-7f") : QStringLiteral("７六歩")));
+            western ? QStringLiteral("▲P-7f") : shown(QStringLiteral("７六歩"))));
         QVERIFY(rows.data(rows.index(3, 0), Qt::DisplayRole).toString().contains(
             western ? QStringLiteral("Bx2b+") : QStringLiteral("角成")));
         QVERIFY(rows.nodeAt(1)->displayText().contains(QStringLiteral("７六歩")));
@@ -339,12 +382,13 @@ private slots:
         row.nodes = 100;
         row.score = UsiScore::cp(25);
         const QString japanesePv = QStringLiteral("▲７六歩(77)△３四歩(33)");
+        const QString kanjiPv = shown(japanesePv);
         row.pv = PvText::play(imported.startSfen(), QStringLiteral("7g7f 3c3d"));
         thinking.enqueuePrependRow(row, 10);
         thinking.flushPending();
         const ShogiInfoRecord* info = thinking.recordAt(0);
         const QString pv = thinking.data(thinking.index(0, ShogiEngineThinkingModel::PvColumn), Qt::DisplayRole).toString();
-        QCOMPARE(pv, western ? QStringLiteral("▲P-7f △P-3d") : japanesePv);
+        QCOMPARE(pv, western ? QStringLiteral("▲P-7f △P-3d") : kanjiPv);
         // 表示用の読み筋は覚えておくが、表記の設定を変えたら作り直す
         NotationStyle::configure(language, western ? QStringLiteral("japanese") : QStringLiteral("western"), true);
         QCOMPARE(info->displayPv(), western ? japanesePv : QStringLiteral("▲P7g-7f △P3c-3d"));
@@ -370,30 +414,30 @@ private slots:
         results.appendRow(result);
         const auto cell = [&results](int resultRow, int column) { return results.index(resultRow, column).data().toString(); };
         // 手数は表が付ける（棋譜欄と同じ書式）
-        QCOMPARE(cell(0, KifuAnalysisListModel::MoveColumn), western ? QStringLiteral("   1 ▲P-7f") : QStringLiteral("   1 ▲７六歩(77)"));
+        QCOMPARE(cell(0, KifuAnalysisListModel::MoveColumn), western ? QStringLiteral("   1 ▲P-7f") : shown(QStringLiteral("   1 ▲７六歩(77)")));
         // 読み筋の列に出すのは、その手を指す前の局面（直前の行）の読み筋。先頭の行には出さない
         QCOMPARE(results.pvText(0), pv);
         QCOMPARE(cell(0, KifuAnalysisListModel::PvColumn), QString());
         // 行ごとに、その行の値から表記を作る
         result.lastUsiMove = QStringLiteral("2g2f");
         results.appendRow(result);
-        QCOMPARE(cell(1, KifuAnalysisListModel::MoveColumn), western ? QStringLiteral("   1 ▲P-2f") : QStringLiteral("   1 ▲７六歩(77)"));
+        QCOMPARE(cell(1, KifuAnalysisListModel::MoveColumn), western ? QStringLiteral("   1 ▲P-2f") : shown(QStringLiteral("   1 ▲７六歩(77)")));
         QCOMPARE(cell(1, KifuAnalysisListModel::PvColumn), pv);
         result.beforeSfen.clear();
         result.branch = true;
         results.appendRow(result);
         QCOMPARE(cell(2, KifuAnalysisListModel::MoveColumn),
-                 western ? QStringLiteral("   1 2g2f [+]") : QStringLiteral("   1 ▲７六歩(77)+"));
+                 western ? QStringLiteral("   1 2g2f [+]") : shown(QStringLiteral("   1 ▲７六歩(77)+")));
         result.pv = PvText::play(imported.startSfen(), QStringLiteral("7g7f"));
         results.appendRow(result);
         result.beforeSfen = imported.startSfen();
         results.appendRow(result);
-        QCOMPARE(cell(4, KifuAnalysisListModel::PvColumn), western ? QStringLiteral("▲P-7f") : QStringLiteral("▲７六歩(77)"));
-        // UIの書体と棋譜の書体を分け、ビュー個別の文字サイズを維持する。
+        QCOMPARE(cell(4, KifuAnalysisListModel::PvColumn), western ? QStringLiteral("▲P-7f") : shown(QStringLiteral("▲７六歩(77)")));
+        // UIの書体と棋譜の書体を分け、ビュー個別の文字サイズを維持する。簡体字の駒名は UI の書体（中国語の書体）で書く
         QFont viewFont = QApplication::font();
         viewFont.setPointSize(19);
         viewFont.setBold(true);
-        const QFont expectedFont = western ? viewFont : ApplicationFonts::japaneseFont(viewFont);
+        const QFont expectedFont = western || simplified ? viewFont : ApplicationFonts::japaneseFont(viewFont);
         for (const auto& index : {rows.index(1, 0), branches.index(0, 0), thinking.index(0, ShogiEngineThinkingModel::PvColumn)}) {
             const QVariant role = index.data(Qt::FontRole);
             const QFont painted = role.isValid() ? qvariant_cast<QFont>(role).resolve(viewFont) : viewFont;

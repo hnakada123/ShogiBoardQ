@@ -36,13 +36,13 @@ struct QueueFrame {
 QString formatMoveLabel(const Position &before, const UsiMove &move, BoardSquare prevTo,
                         const KifuPresentation::Options &style, bool fullOrigin)
 {
-    if (style.notation == KifuPresentation::Notation::Japanese) {
+    if (style.notation != KifuPresentation::Notation::Western) {
         const Turn mover = before.sideToMove();
         const Piece moving = move.isDrop() ? move.dropPieceFor(mover) : before.pieceAt(move.from);
         if (moving == Piece::None) return move.toString();
         QString text;
         KifMoveText::append(text, mover, moving, move, prevTo, KifMoveText::SameSquare::Compact);
-        return text;
+        return KifuPresentation::kanji(std::move(text), style);
     }
     KifuPresentation::Options opt = style;
     opt.alwaysOrigin = fullOrigin || opt.alwaysOrigin;

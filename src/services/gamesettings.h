@@ -68,7 +68,7 @@ namespace StartGame {
 struct Player {
     Setting<bool> isHuman;
     Setting<bool> isEngine;          ///< isHuman の反対。旧版との互換のため保存だけする
-    Setting<QString> humanName;      ///< 未保存なら読む側で翻訳した「You」を補う
+    Setting<QString> humanName;      ///< 未保存なら読む側で翻訳した「You」を補う（既定の名前は保存しない）
     Setting<int> engineNumber;       ///< 以前の版の登録一覧の番号（名前が無いときだけ読む）
     Setting<QString> engineName;     ///< エンジンの名前（id name）
     Setting<QString> enginePath;     ///< 以前の版の実行ファイルのパス（名前が無いときだけ読む）

@@ -16,6 +16,8 @@
 
 #include <QCoreApplication>
 
+#include <utility>
+
 namespace KifuPresentation {
 namespace {
 QString translated(const char* source)
@@ -27,6 +29,26 @@ QString translated(const char* source)
 QString translated(const QString& source)
 {
     return translated(source.toUtf8().constData());
+}
+
+/// KIF の表記に使う駒名の字（KifMoveText・ShogiNotation::movePieceName）の簡体字（同じ字なら 0）
+char16_t simplifiedChar(char16_t ch)
+{
+    switch (ch) {
+    case u'歩': return u'步';
+    case u'飛': return u'飞';
+    case u'銀': return u'银';
+    case u'馬': return u'马';
+    case u'龍':
+    case u'竜': return u'龙';
+    default:    return 0;
+    }
+}
+
+/// 漢字の表記（日本語・中国語）か
+bool usesKanji(Options style)
+{
+    return style.notation != Notation::Western;
 }
 
 /// 英語表記の1手（board は指す前の局面、moving は動かす駒）
@@ -74,14 +96,23 @@ QString rankLabel(int rank)
     return NotationStyle::rankLabel(rank);
 }
 
+QString kanji(QString kifText, Options style)
+{
+    if (style.notation != Notation::SimplifiedChinese) return kifText;
+    for (qsizetype i = 0; i < kifText.size(); ++i) {
+        if (const char16_t simplified = simplifiedChar(kifText.at(i).unicode())) kifText[i] = QChar(simplified);
+    }
+    return kifText;
+}
+
 QString move(const Position& before, const UsiMove& move, Options style, bool includeSide)
 {
     const Turn mover = before.sideToMove();
     const Piece moving = move.isDrop() ? move.dropPieceFor(mover) : before.pieceAt(move.from);
     if (moving == Piece::None) return move.toString(); // Incomplete input: never invent a piece.
 
-    if (style.notation == Notation::Japanese) {
-        const QString text = KifMoveText::format(mover, moving, move);
+    if (usesKanji(style)) {
+        const QString text = kanji(KifMoveText::format(mover, moving, move), style);
         return includeSide ? text : text.mid(1);
     }
     return western(before, move, moving, style, includeSide);
@@ -116,16 +147,17 @@ QString pv(const PvText& line, bool fullOrigin)
     if (steps.isEmpty()) return ending;
 
     const Options style = pvStyle(fullOrigin);
-    const bool japanese = style.notation == Notation::Japanese;
+    const bool kanjiStyle = usesKanji(style);
     QString text;
-    if (japanese) {
-        // 日本語表記は棋譜と同じ KIF の表記を続けて書き、同じマスへの手は「同」と書く
+    if (kanjiStyle) {
+        // 日本語・中国語の表記は棋譜と同じ KIF の表記を続けて書き、同じマスへの手は「同」と書く
         text.reserve(steps.size() * 10);
         BoardSquare previousTo = line.previousTo();
         for (const PvText::Step& step : steps) {
             KifMoveText::append(text, step.mover, step.moving, step.move, previousTo, KifMoveText::SameSquare::Compact);
             previousTo = step.move.to;
         }
+        text = kanji(std::move(text), style);
     } else {
         Position board;
         board.assignSfen(line.baseSfen());
@@ -138,8 +170,8 @@ QString pv(const PvText& line, bool fullOrigin)
         text = moves.join(QLatin1Char(' '));
     }
     if (!ending.isEmpty()) {
-        // 日本語表記の終局の宣言だけは手に続けて書き、ほかは空白で区切る
-        if (!japanese || line.declaration() == TerminalType::None) text += QLatin1Char(' ');
+        // 日本語・中国語の表記の終局の宣言だけは手に続けて書き、ほかは空白で区切る
+        if (!kanjiStyle || line.declaration() == TerminalType::None) text += QLatin1Char(' ');
         text += ending;
     }
     return text;
@@ -151,11 +183,11 @@ QString pvMove(const PvText& line, int ply)
     if (ply < 1 || ply > steps.size()) return {};
     const PvText::Step& step = steps.at(ply - 1);
     const Options style = options();
-    if (style.notation == Notation::Japanese) {
+    if (usesKanji(style)) {
         const BoardSquare previousTo = ply == 1 ? line.previousTo() : steps.at(ply - 2).move.to;
         QString text;
         KifMoveText::append(text, step.mover, step.moving, step.move, previousTo, KifMoveText::SameSquare::Compact);
-        return text;
+        return kanji(std::move(text), style);
     }
     Position board;
     board.assignSfen(line.baseSfen());
@@ -165,9 +197,9 @@ QString pvMove(const PvText& line, int ply)
 
 QString moveLabel(const QString& kifText, const QString& beforeSfen, const QString& usi, bool fullOrigin)
 {
-    if (options().notation == Notation::Japanese || usi.isEmpty()) return kifText;
-    Options style = options();
-    style.alwaysOrigin = fullOrigin || style.alwaysOrigin;
+    const Options style = pvStyle(fullOrigin);
+    if (usesKanji(style)) return kanji(kifText, style);
+    if (usi.isEmpty()) return kifText;
     return move(beforeSfen, usi, style);
 }
 
@@ -177,9 +209,9 @@ QString entryLabel(const RecordEntry& entry, const QString& beforeSfen, bool ful
         return QChar(entry.mover == Turn::Black ? u'▲' : u'△') + entry.terminalLabel(true);
     if (entry.move.movingPiece == Piece::None) return entry.displayText;
     const QString usi = entry.move.move.toString();
-    // 日本語表記は棋譜の表記（無ければ指し手から作る）
-    if (entry.displayText.isEmpty() && options().notation == Notation::Japanese)
-        return KifMoveText::format(entry.mover, entry.move.movingPiece, entry.move.move);
+    // 日本語・中国語の表記は棋譜の表記（無ければ指し手から作る）
+    if (entry.displayText.isEmpty() && usesKanji(options()))
+        return kanji(KifMoveText::format(entry.mover, entry.move.movingPiece, entry.move.move));
     return moveLabel(entry.displayText, beforeSfen, usi, fullOrigin);
 }
 
@@ -190,17 +222,13 @@ QString nodeLabel(const KifuBranchNode& node, bool fullOrigin)
     }
     const ShogiMove mv = node.move();
     if (mv.movingPiece == Piece::None) return node.displayText();
-    if (options().notation == Notation::Japanese) {
-        if (!node.displayText().isEmpty()) return node.displayText();
-        return KifMoveText::format(node.mover(), mv.movingPiece, mv.move);
+    if (usesKanji(options())) {
+        if (!node.displayText().isEmpty()) return kanji(node.displayText());
+        return kanji(KifMoveText::format(node.mover(), mv.movingPiece, mv.move));
     }
     const KifuBranchNode* parent = node.parent();
     if (parent) {
-        if (const std::optional<Position> before = parent->position()) {
-            Options style = options();
-            style.alwaysOrigin = fullOrigin || style.alwaysOrigin;
-            return move(*before, mv.move, style);
-        }
+        if (const std::optional<Position> before = parent->position()) return move(*before, mv.move, pvStyle(fullOrigin));
     }
     return moveLabel(node.displayText(), parent ? parent->sfen() : QString(), mv.move.toString(), fullOrigin);
 }
@@ -220,22 +248,22 @@ QString piece(Piece piece, BoardSquare square)
 {
     if (piece == Piece::None || !square.isValid()) return {};
     const QChar side(isBlackPiece(piece) ? u'▲' : u'△');
-    if (options().notation == Notation::Western)
+    if (!usesKanji(options()))
         return side + pieceSfen(toBlack(piece)) + QString::number(square.file) + rankLabel(square.rank);
-    return side + ShogiNotation::fileZenkaku(square.file) + ShogiNotation::rankKanji(square.rank)
-        + ShogiNotation::movePieceName(piece);
+    return kanji(side + ShogiNotation::fileZenkaku(square.file) + ShogiNotation::rankKanji(square.rank)
+        + ShogiNotation::movePieceName(piece));
 }
 
 QString hand(const Position& position, Turn side)
 {
-    const bool western = options().notation == Notation::Western;
+    const bool western = !usesKanji(options());
     QStringList pieces;
     for (const PieceKind kind : PieceRules::kHandOrder) {
         const int count = position.handCount(makePiece(side, kind));
         if (count <= 0) continue;
         const Piece piece = makePiece(Turn::Black, kind);
         if (western) pieces.append(count > 1 ? QStringLiteral("%1×%2").arg(pieceSfen(piece)).arg(count) : pieceSfen(piece));
-        else pieces.append(ShogiNotation::movePieceName(piece) + (count > 1 ? ShogiNotation::kanjiNumber(count) : QString()));
+        else pieces.append(kanji(ShogiNotation::movePieceName(piece)) + (count > 1 ? ShogiNotation::kanjiNumber(count) : QString()));
     }
     if (pieces.isEmpty()) return translated(QT_TRANSLATE_NOOP("KifuPresentation", "なし"));
     return pieces.join(western ? QStringLiteral(", ") : QStringLiteral(" "));

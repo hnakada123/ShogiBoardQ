@@ -1069,6 +1069,7 @@ Analyzed moves: %1</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="133"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="133"/>
         <location filename="../../src/style/boardcolors.h" line="92"/>
         <source>将棋盤</source>
         <translation>Board</translation>
@@ -1087,6 +1088,7 @@ Analyzed moves: %1</translation>
         <translation>Background</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="137"/>
         <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="137"/>
         <location filename="../../src/style/boardcolors.h" line="94"/>
         <source>駒台</source>
@@ -5488,12 +5490,12 @@ Discard changes and move?</translation>
         <translation>Nodes</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/engineinfowidget.cpp" line="315"/>
+        <location filename="../../src/widgets/panels/engineinfowidget.cpp" line="316"/>
         <source>先手</source>
         <translation>Black</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/engineinfowidget.cpp" line="315"/>
+        <location filename="../../src/widgets/panels/engineinfowidget.cpp" line="316"/>
         <source>後手</source>
         <translation>White</translation>
     </message>
@@ -9019,7 +9021,7 @@ File: %1</translation>
     <message>
         <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="706"/>
         <source>カスタム定跡コース「%1」を取り込みました。</source>
-        <translation>Imported custom joseki course "%1".</translation>
+        <translation>Imported custom joseki course &quot;%1&quot;.</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="714"/>
@@ -9049,7 +9051,7 @@ File: %1</translation>
         <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="737"/>
         <source>カスタムコース「%1」を削除しますか？
 コースフォルダと学習履歴が削除され、元に戻せません。</source>
-        <translation>Delete custom course "%1"?
+        <translation>Delete custom course &quot;%1&quot;?
 The course folder and study progress will be permanently removed.</translation>
     </message>
     <message>
@@ -10728,38 +10730,38 @@ File: %1</translation>
 <context>
     <name>JosekiStudyUiController</name>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="142"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="147"/>
         <source>戦型: %1・%2</source>
         <translation>Opening: %1 / %2</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="144"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="149"/>
         <source>戦型: %1</source>
         <translation>Opening: %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="146"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="151"/>
         <source>囲い: %1</source>
         <translation>Castle: %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="154"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="159"/>
         <source>クリックすると定跡学習で該当コースを開きます。</source>
         <translation>Click to open the matching course in Joseki Study.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="155"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="160"/>
         <source>現在の動作モードでは定跡学習を開けません。</source>
         <translation>Joseki Study cannot be opened in the current mode.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="165"/>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="169"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="170"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="174"/>
         <source>「%1」を学ぶ…</source>
-        <translation>Study "%1"…</translation>
+        <translation>Study &quot;%1&quot;…</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="270"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="275"/>
         <source>開いている定跡</source>
         <translation>Open Joseki Book</translation>
     </message>
@@ -14415,22 +14417,22 @@ Positions: SFEN / BOD (board diagram)</translation>
         <translation type="vanished">Error</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="240"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="268"/>
         <source>なし</source>
         <translation>none</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="246"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="274"/>
         <source>（定跡）</source>
         <translation>(Book)</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="251"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="279"/>
         <source>%1（定跡）</source>
         <translation>%1 (book)</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="252"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="280"/>
         <source>%1（定跡 %2%）</source>
         <translation>%1 (book %2%)</translation>
     </message>
@@ -14565,7 +14567,7 @@ Positions: SFEN / BOD (board diagram)</translation>
         <translation>Left Five-Piece Handicap</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="271"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="299"/>
         <source>局面指定</source>
         <translation>Custom position</translation>
     </message>
@@ -14605,7 +14607,7 @@ Positions: SFEN / BOD (board diagram)</translation>
         <translation>Unlimited</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="282"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="310"/>
         <source>%1+%2秒加算</source>
         <translation>%1 + %2 s increment</translation>
     </message>
@@ -14862,9 +14864,33 @@ Restart the application to apply them.</translation>
 移動元は区別が必要な場合に表示し、ツールチップでは常に確認できます。[+] は分岐を表します。
 
 日本語表記：同は直前と同じマス、成は成り、不成は成らない手、打は持ち駒を打つ手です。
-中国語の画面でも棋譜の駒名・記号は日本語表記を保持します。
+簡体字中国語の画面では、駒名を簡体字（步・飞・银・马・龙）で表示します。
+日本語の字形で表示するには、日本語表記を選んでください。
 盤の反転でマスの座標は変わりません。駒画像は外観設定で選択できます。</source>
         <translation>Notation settings affect display only. Saved game formats stay unchanged.
+
+Western notation: K=king, R=rook, B=bishop, G=gold, S=silver, N=knight, L=lance, P=pawn.
+A leading + marks a promoted piece; a trailing + means promotion, = declines promotion, x captures, and * drops a piece.
+Examples: ▲P-7f, △Bx8h+, ▲P*5e. Files are 1–9; ranks are a–i.
+Origins appear when needed to distinguish moves, and always in tooltips. [+] marks a branch.
+
+Japanese notation: 同 means the preceding destination, 成 means promotion, 不成 declines promotion, and 打 drops a piece from hand.
+The Simplified Chinese interface shows piece names in simplified characters (步, 飞, 银, 马, 龙).
+To show the Japanese forms, choose Japanese notation.
+Flipping the board does not change square coordinates. Choose piece images in Game Appearance.</translation>
+    </message>
+    <message>
+        <source>表記設定は表示だけに適用されます。棋譜の保存形式は変わりません。
+
+英語表記：K=玉、R=飛、B=角、G=金、S=銀、N=桂、L=香、P=歩。
+駒名の前の + は成駒、手の末尾の + は成り、= は不成、x は駒取り、* は駒打ちです。
+例：▲P-7f、△Bx8h+、▲P*5e。筋は1〜9、段はa〜iです。
+移動元は区別が必要な場合に表示し、ツールチップでは常に確認できます。[+] は分岐を表します。
+
+日本語表記：同は直前と同じマス、成は成り、不成は成らない手、打は持ち駒を打つ手です。
+中国語の画面でも棋譜の駒名・記号は日本語表記を保持します。
+盤の反転でマスの座標は変わりません。駒画像は外観設定で選択できます。</source>
+        <translation type="vanished">Notation settings affect display only. Saved game formats stay unchanged.
 
 Western notation: K=king, R=rook, B=bishop, G=gold, S=silver, N=knight, L=lance, P=pawn.
 A leading + marks a promoted piece; a trailing + means promotion, = declines promotion, x captures, and * drops a piece.
@@ -21778,17 +21804,17 @@ Are you sure you want to declare?</translation>
 <context>
     <name>PlayerSetupWidget</name>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="51"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="64"/>
         <source>対局者</source>
         <translation>Player</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="60"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="73"/>
         <source>名前</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="65"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="78"/>
         <source>エンジン設定</source>
         <translation>Engine Settings</translation>
     </message>
@@ -21797,39 +21823,40 @@ Are you sure you want to declare?</translation>
         <translation type="vanished">Book</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="72"/>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="154"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="85"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="167"/>
         <source>定跡を使う</source>
         <translation>Use book</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="74"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="87"/>
         <source>条件…</source>
         <translation>Conditions…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="108"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="121"/>
         <source>人間</source>
         <translation>Human</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="154"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="167"/>
         <source>定跡を使う（%1）</source>
         <translation>Use book (%1)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="156"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="169"/>
         <source>定跡ウィンドウで開いている定跡の手を、エンジンに探索させずに指します</source>
         <translation>Plays moves from the book open in the Joseki window without letting the engine search</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="157"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="170"/>
         <source>定跡ウィンドウで定跡ファイルを開くと使えます</source>
         <translation>Available after opening a book file in the Joseki window</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="174"/>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="198"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="187"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="207"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="215"/>
         <source>You</source>
         <translation>You</translation>
     </message>

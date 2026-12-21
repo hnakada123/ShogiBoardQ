@@ -1033,6 +1033,7 @@
     </message>
     <message>
         <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="133"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="133"/>
         <location filename="../../src/style/boardcolors.h" line="92"/>
         <source>将棋盤</source>
         <translation>棋盘</translation>
@@ -1051,6 +1052,7 @@
         <translation>背景</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="137"/>
         <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="137"/>
         <location filename="../../src/style/boardcolors.h" line="94"/>
         <source>駒台</source>
@@ -5016,12 +5018,12 @@
         <translation>哈希使用率</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/engineinfowidget.cpp" line="315"/>
+        <location filename="../../src/widgets/panels/engineinfowidget.cpp" line="316"/>
         <source>先手</source>
         <translation>先手</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/engineinfowidget.cpp" line="315"/>
+        <location filename="../../src/widgets/panels/engineinfowidget.cpp" line="316"/>
         <source>後手</source>
         <translation>后手</translation>
     </message>
@@ -9858,38 +9860,38 @@ YaneuraOu 定跡格式的着法行至少需要 5 个字段
 <context>
     <name>JosekiStudyUiController</name>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="142"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="147"/>
         <source>戦型: %1・%2</source>
         <translation>战型：%1 / %2</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="144"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="149"/>
         <source>戦型: %1</source>
         <translation>战型：%1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="146"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="151"/>
         <source>囲い: %1</source>
         <translation>围玉：%1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="154"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="159"/>
         <source>クリックすると定跡学習で該当コースを開きます。</source>
         <translation>点击在定式学习中打开对应课程。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="155"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="160"/>
         <source>現在の動作モードでは定跡学習を開けません。</source>
         <translation>当前模式下无法打开定式学习。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="165"/>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="169"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="170"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="174"/>
         <source>「%1」を学ぶ…</source>
         <translation>学习“%1”…</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="270"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="275"/>
         <source>開いている定跡</source>
         <translation>当前打开的定式</translation>
     </message>
@@ -13370,22 +13372,22 @@ OKを選択すると保存先が指定できます。</source>
         <translation type="vanished">错误</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="240"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="268"/>
         <source>なし</source>
         <translation>无</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="246"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="274"/>
         <source>（定跡）</source>
         <translation>（定跡）</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="251"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="279"/>
         <source>%1（定跡）</source>
         <translation>%1（定跡）</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="252"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="280"/>
         <source>%1（定跡 %2%）</source>
         <translation>%1（定跡 %2%）</translation>
     </message>
@@ -13520,7 +13522,7 @@ OKを選択すると保存先が指定できます。</source>
         <translation>去左五枚</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="271"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="299"/>
         <source>局面指定</source>
         <translation>指定局面</translation>
     </message>
@@ -13560,7 +13562,7 @@ OKを選択すると保存先が指定できます。</source>
         <translation>不限时</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="282"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="310"/>
         <source>%1+%2秒加算</source>
         <translation>%1+每步加%2秒</translation>
     </message>
@@ -13817,9 +13819,33 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 移動元は区別が必要な場合に表示し、ツールチップでは常に確認できます。[+] は分岐を表します。
 
 日本語表記：同は直前と同じマス、成は成り、不成は成らない手、打は持ち駒を打つ手です。
-中国語の画面でも棋譜の駒名・記号は日本語表記を保持します。
+簡体字中国語の画面では、駒名を簡体字（步・飞・银・马・龙）で表示します。
+日本語の字形で表示するには、日本語表記を選んでください。
 盤の反転でマスの座標は変わりません。駒画像は外観設定で選択できます。</source>
         <translation>记法设置仅影响显示，棋谱保存格式保持不变。
+
+西文记法：K=玉将、R=飞车、B=角行、G=金将、S=银将、N=桂马、L=香车、P=步兵。
+棋子名称前的 + 表示成驹；着法末尾的 + 表示升变，= 表示不成，x 表示吃子，* 表示打入持驹。
+例如：▲P-7f、△Bx8h+、▲P*5e。筋为 1 至 9，段为 a 至 i。
+需要区分着法时会显示起点；工具提示中始终显示起点。[+] 表示变化分支。
+
+日文记法：同表示与上一手相同的终点，成表示升变，不成表示不升变，打表示打入持驹。
+简体中文界面以简体字显示棋子名称（步、飞、银、马、龙）。
+如需显示日文字形，请选择日文记法。
+翻转棋盘不会改变格子的坐标。棋子图像可在对局外观中选择。</translation>
+    </message>
+    <message>
+        <source>表記設定は表示だけに適用されます。棋譜の保存形式は変わりません。
+
+英語表記：K=玉、R=飛、B=角、G=金、S=銀、N=桂、L=香、P=歩。
+駒名の前の + は成駒、手の末尾の + は成り、= は不成、x は駒取り、* は駒打ちです。
+例：▲P-7f、△Bx8h+、▲P*5e。筋は1〜9、段はa〜iです。
+移動元は区別が必要な場合に表示し、ツールチップでは常に確認できます。[+] は分岐を表します。
+
+日本語表記：同は直前と同じマス、成は成り、不成は成らない手、打は持ち駒を打つ手です。
+中国語の画面でも棋譜の駒名・記号は日本語表記を保持します。
+盤の反転でマスの座標は変わりません。駒画像は外観設定で選択できます。</source>
+        <translation type="vanished">记法设置仅影响显示，棋谱保存格式保持不变。
 
 西文记法：K=玉将、R=飞车、B=角行、G=金将、S=银将、N=桂马、L=香车、P=步兵。
 棋子名称前的 + 表示成驹；着法末尾的 + 表示升变，= 表示不成，x 表示吃子，* 表示打入持驹。
@@ -19885,17 +19911,17 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>PlayerSetupWidget</name>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="51"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="64"/>
         <source>対局者</source>
         <translation>对局者</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="60"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="73"/>
         <source>名前</source>
         <translation>姓名</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="65"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="78"/>
         <source>エンジン設定</source>
         <translation>引擎设置</translation>
     </message>
@@ -19904,39 +19930,40 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">定跡</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="72"/>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="154"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="85"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="167"/>
         <source>定跡を使う</source>
         <translation>使用定跡</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="74"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="87"/>
         <source>条件…</source>
         <translation>条件…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="108"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="121"/>
         <source>人間</source>
         <translation>人类</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="154"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="167"/>
         <source>定跡を使う（%1）</source>
         <translation>使用定跡（%1）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="156"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="169"/>
         <source>定跡ウィンドウで開いている定跡の手を、エンジンに探索させずに指します</source>
         <translation>不让引擎搜索，直接走定跡窗口中打开的定跡里的着法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="157"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="170"/>
         <source>定跡ウィンドウで定跡ファイルを開くと使えます</source>
         <translation>在定跡窗口中打开定跡文件后可用</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="174"/>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="198"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="187"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="207"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="215"/>
         <source>You</source>
         <translation>您</translation>
     </message>

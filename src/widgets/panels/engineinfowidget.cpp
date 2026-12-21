@@ -135,7 +135,8 @@ void EngineInfoWidget::applyFonts()
     // 一部（書体名など）をアプリの設定から受けることがあるので、実際に描く書体で測る
     const QFontMetrics moveMetrics = fieldCell(FieldSearched).value->fontMetrics();
     const QFontMetrics numberMetrics = fieldCell(FieldNodes).value->fontMetrics();
-    const QString moveSample = MoveFont::usesJapaneseFont() ? QStringLiteral("▲９九銀不成(99)") : QStringLiteral("▲B8hx2b+");
+    const QString moveSample = KifuPresentation::options().notation == KifuPresentation::Notation::Western
+        ? QStringLiteral("▲B8hx2b+") : KifuPresentation::kanji(QStringLiteral("▲９九銀不成(99)"));
     const QString samples[FieldCount] = {moveSample, moveSample,
                                          numberSample(QStringLiteral("999/999"), numberMetrics),
                                          numberSample(QStringLiteral("999,999,999,999"), numberMetrics),
