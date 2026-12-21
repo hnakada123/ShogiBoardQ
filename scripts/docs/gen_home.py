@@ -114,6 +114,16 @@ T["ja"] = {
     "pieces": ["標準の駒", "淡虎斑", "胡桃", "薄桜", "黒檀", "鉄紺", "戦国文字", "Facet（木肌）", "Atelier（白）",
                "Ribbon（墨）", "端正（木肌）", "凛（墨）"],
     "more": "詳しく見る",
+    # 解説記事の節（ホームと目次。記事のある言語だけに置く）。記事は (アイコン, ガイドのページ, 見出し, ホームの説明, 目次の説明)
+    "columns": {
+        "title": "コラム",
+        "desc": "詰将棋の読み解きや解析の実例など、ShogiBoardQにまつわる解説記事をまとめています。",
+        "articles": [
+            ("piece", "tsume-61ply-q135-83narikyo", "詰将棋61手詰 第135問「▲８三成香」の働き解説",
+             "「この駒の働き」に無関係に見える32手目 △１二玉・△１三玉 が載る理由と、▲８三成香が配置として必須であることを、局面図と手順再生動画で詳しく解説します。",
+             "「この駒の働き」に無関係に見える32手目 △１二玉・△１三玉 が記載される理由と、▲８三成香が配置として必須であることを、局面図・手順再生動画・判定ロジックで解説します。"),
+        ],
+    },
     "ft_title": "機能一覧",
     "ft_desc": "利用ガイドで、すべての機能の使い方を目的別に解説しています。",
     "engine_note": "対局・検討・解析には、内蔵の将棋エンジンShidareを登録なしで使えます。USIプロトコルに対応したほかの<a href=\"{engine}\">将棋エンジンを登録</a>して使うこともできます。参考にさせていただいた将棋対局ソフトと将棋エンジンの開発者の方々に感謝いたします。",
@@ -658,6 +668,11 @@ def page(code):
     guide = "guide/" if os.path.exists(os.path.join(DOCS, m["dir"], "guide", "index.html")) else "../en/guide/"
     url = SITE + m["dir"]
     css_v = "20261024"
+    columns = t.get("columns")
+    columns_nav = f'            <li><a href="#columns">{columns["title"]}</a></li>\n' if columns else ""
+    columns_foot = f'                <li><a href="#columns">{columns["title"]}</a></li>\n' if columns else ""
+    # 「機能」（地の色あり）の後は、コラム → ダウンロード → ライセンスで地の色を交互にする
+    download_cls, license_cls = ("section section--alt", "section") if columns else ("section", "section section--alt")
 
     def gl(slug):
         # 翻訳済みのガイドがあればその言語のページへ、なければ英語版へ（# 以降はページ内の節）
@@ -741,7 +756,7 @@ def page(code):
         <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) {{ this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }}">
             <li><a href="#highlights">{t['nav'][0]}</a></li>
             <li><a href="#features">{t['nav'][1]}</a></li>
-            <li><a href="#download">{t['nav'][2]}</a></li>
+{columns_nav}            <li><a href="#download">{t['nav'][2]}</a></li>
             <li><a href="{guide}index.html">{t['nav'][3]}</a></li>
             <li><a href="{REPO}">GitHub</a></li>
             <li>
@@ -877,11 +892,31 @@ def page(code):
                 </a></li>
 """)
         w("            </ul>\n        </div>\n")
-    w(f"""    </div>
+    w("""    </div>
 </section>
-
+""")
+    if columns:
+        w(f"""
+<!-- Columns -->
+<section id="columns" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">{columns['title']}</h2>
+        <p class="section-desc">{columns['desc']}</p>
+        <ul class="mini-grid">
+""")
+        for icon, slug, title, desc, _ in columns["articles"]:
+            w(f"""            <li><a href="{gl(slug)}" class="mini-card">
+                <span class="mini-card__icon"><img src="{img}icons/{icon}.svg" alt=""></span>
+                <div class="mini-card__text"><h4>{title}</h4><p>{desc}</p></div>
+            </a></li>
+""")
+        w("""        </ul>
+    </div>
+</section>
+""")
+    w(f"""
 <!-- Download -->
-<section id="download" class="section">
+<section id="download" class="{download_cls}">
     <div class="section-inner">
         <h2 class="section-title">{t['dl_title']}</h2>
         <p class="section-desc">{t['dl_desc']}</p>
@@ -917,7 +952,7 @@ def page(code):
 </section>
 
 <!-- License -->
-<section id="license" class="section section--alt">
+<section id="license" class="{license_cls}">
     <div class="section-inner">
         <h2 class="section-title">{t['license_title']}</h2>
         <div class="license-content">
@@ -946,7 +981,7 @@ def page(code):
             <ul>
                 <li><a href="#highlights">{t['nav'][0]}</a></li>
                 <li><a href="#features">{t['nav'][1]}</a></li>
-                <li><a href="#download">{t['nav'][2]}</a></li>
+{columns_foot}                <li><a href="#download">{t['nav'][2]}</a></li>
                 <li><a href="{guide}index.html">{t['nav'][3]}</a></li>
             </ul>
         </nav>

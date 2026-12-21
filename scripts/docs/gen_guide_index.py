@@ -2,6 +2,7 @@
 """Generate docs/guide/index.html and its en / zh-cn / zh-tw translations (the user guide contents).
 
 各機能のカードの見出しと説明は、ホーム（gen_home.py）の機能一覧と同じ文言を使う。
+最後の「コラム」（解説記事）も、ホームの columns と同じ記事を載せる（記事のある言語だけ）。
 翻訳版が無いページは英語版へリンクし、見出しに（英文）と添える。
 """
 import os
@@ -109,6 +110,11 @@ def page(code):
                 for g in GROUP_ORDER]
     sections.append(("build", t["build_title"],
                      [card(slug, title, desc) for slug, (title, desc) in zip(BUILD_PAGES, t["build"])]))
+    # 解説記事の節（ホームの「コラム」と同じ記事。記事のある言語だけ）
+    if "columns" in home:
+        columns = home["columns"]
+        sections.append(("columns", columns["title"],
+                         [card(slug, title, desc) for _, slug, title, _, desc in columns["articles"]]))
 
     nav = "".join(f'            <li><a href="#{key}">{title}</a></li>\n' for key, title, _ in sections)
     body = ""
