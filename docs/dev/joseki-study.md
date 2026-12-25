@@ -392,14 +392,18 @@ app/modules (JosekiModule)
 - **`josekistudysource.h`**: 抽象ソースインタフェース（`startSfen`, `learnerSide`, `lookupPosition(sfenKey)`, `isGoal(sfenKey)`, `translate(key)` 等）。実装として `CoursePackStudySource` と `JosekiBookStudySource` を提供。
 - **`josekistudysession.{h,cpp}`**: 解説モード／ドリルモードの状態機械。盤面状態（`Position`）・手順履歴・着手判定・相手応手選択・ヒント段階・1 回のセッション成績を保持し、シグナルで UI へ通知。
 - **`josekireview.{h,cpp}`**: 復習の対象の局面の収集・習得と期限の集計・1 局面 1 問の教材・出題の順番。
+- **`josekirefutationreplay.{h,cpp}`**: 反撃手順と、盤で再生している位置（値クラス）。
 - **`josekistudyprogressrepository.{h,cpp}`**: `joseki_study.sqlite` への永続化・簡易 SRS スケジューリング・統計集計。
 
 #### 解析連携層（`src/analysis/` — Phase 2）
 - **`josekideviationanalyzer.{h,cpp}`**: ドリルで定跡外の手を指した際、内蔵 Shidare（または選択エンジン）を `EngineSlots` 経由で短時間探索し、直前局面の最善手との評価値差・相手の厳しい反撃読み筋を非同期返却する。`kifu/joseki/study` にエンジン依存を持ち込まないため `analysis` 層へ分離する。
+- **`josekistudycoordinator.{h,cpp}`**: 学習の進行（教材の出どころ `Origin`・復習の出題・相手の応手の間・反撃の再生・定跡外の手の解析）と、操作できるもの `controlStates()`。教材・モード・問題を替える前の後始末は `resetTransientState()` の1か所。`JosekiStudySession`（1 レッスン・1 問の状態機械）を子に持つ。
 
 #### ダイアログ層（`src/dialogs/joseki/`）
 - **`josekicoursedialog.{h,cpp}`**（＋必要に応じ `_ui.cpp` で 1000 行未満を維持）: コース一覧・フィルタ・カード・管理操作。
-- **`josekistudydialog.{h,cpp}`**（＋必要に応じ `_ui.cpp`）: 学習対局ウィンドウ（`AppDialog` + `BoardInputRoute`）。`ShogiView`・`BoardInteractionController`・`PvMoveStrip`・`StepButtons` を再利用。
+- **`josekistudydialog.{h,cpp}`**: 学習対局ウィンドウ（`AppDialog` + `BoardInputRoute`）。盤と部品の表示だけを受け持ち、進行は `JosekiStudyCoordinator` に渡す。
+- **`josekistudypanels.{h,cpp}`**: 学習画面の右側の部品（解説の手順・ドリル・次の操作・反撃手順・変化の一覧）。表示するだけで、押された操作はシグナルで知らせる。
+- **`josekistudystatuspresenter.{h,cpp}`**: 学習画面の文（目標・状況の帯・解説・成績・解析の結果）を進行の状態から作る。状態は持たない。
 - **`josekibookdrillsetupdialog.{h,cpp}`**（Phase 2）: 定跡ファイルからのドリル条件ダイアログ。
 
 #### コントローラ・合成ルート層
@@ -509,11 +513,12 @@ CREATE INDEX IF NOT EXISTS idx_position_mastery_review
    - `JosekiBookStudySource` での定跡データ出題（Phase 2）
 3. **`tst_joseki_study_progress`**:
    - SQLite WAL 永続化・`PRAGMA user_version`・SRS 次回日時計算・コース単位／全件リセット・破損 DB エラーハンドリング
-4. **`tst_joseki_study_variations`（同梱の教材での変化）**:
+4. **`tst_joseki_study_coordinator`**: 反撃手順の再生、モードの選び直し、間違えた手の解き直しとレッスンへの復帰、復習の進行。
+5. **`tst_joseki_study_variations`（同梱の教材での変化）**:
    - 手順前後の正解と完成形への合流、途中の局面が復習の対象にならないこと、全レッスンの相手の別の応手から完成形まで進めること、後手番コースの盤の向きと初手
-5. **`tst_joseki_courses`（同梱コース検証）**:
+6. **`tst_joseki_courses`（同梱コース検証）**:
    - 同梱する全公式コースに対し、スキーマ・全手順合法性・合流整合性・4 言語翻訳キー完全一致を自動検証する。
-6. **既存回帰テストの通過確認**:
+7. **既存回帰テストの通過確認**:
    - `tst_layer_dependencies`、`tst_structural_kpi`、`tst_app_capabilities`、`tst_settings_service`
 
 ### 9.2 評価値による検証（教材作成・改訂時に実行・ctest 対象外）

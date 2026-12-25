@@ -412,6 +412,8 @@ set(SRC_JOSEKI_STUDY
     src/kifu/joseki/study/josekicoursetypes.h
     src/kifu/joseki/study/josekiopeningdetector.cpp
     src/kifu/joseki/study/josekiopeningdetector.h
+    src/kifu/joseki/study/josekirefutationreplay.cpp
+    src/kifu/joseki/study/josekirefutationreplay.h
     src/kifu/joseki/study/josekireview.cpp
     src/kifu/joseki/study/josekireview.h
     src/kifu/joseki/study/josekistudyprogressrepository.cpp
@@ -660,6 +662,8 @@ set(SRC_ANALYSIS
     src/analysis/engineanalysisrunner.h
     src/analysis/josekideviationanalyzer.cpp
     src/analysis/josekideviationanalyzer.h
+    src/analysis/josekistudycoordinator.cpp
+    src/analysis/josekistudycoordinator.h
     src/analysis/kifuanalysissession.cpp
     src/analysis/kifuanalysissession.h
     src/analysis/matesearchposition.h
@@ -1185,7 +1189,10 @@ set(SRC_DIALOGS
     src/dialogs/joseki/josekiplayoptionsdialog.h
     src/dialogs/joseki/josekistudydialog.cpp
     src/dialogs/joseki/josekistudydialog.h
-    src/dialogs/joseki/josekistudydialog_ui.cpp
+    src/dialogs/joseki/josekistudypanels.cpp
+    src/dialogs/joseki/josekistudypanels.h
+    src/dialogs/joseki/josekistudystatuspresenter.cpp
+    src/dialogs/joseki/josekistudystatuspresenter.h
     src/dialogs/kifu/kifuanalysisdialog.cpp
     src/dialogs/kifu/kifuanalysisdialog.h
     src/dialogs/kifu/kifuanalysishelpdialog.cpp
@@ -1798,7 +1805,7 @@ target_compile_definitions(sbq_core PUBLIC ${SBQ_COMPILE_DEFINITIONS})
 # 2. 通常解析（検討・棋譜解析・詰み探索 — Shidare / 詰将棋ドメイン非依存）
 qt_add_library(sbq_analysis STATIC ${SRC_ANALYSIS})
 target_include_directories(sbq_analysis PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/analysis)
-target_link_libraries(sbq_analysis PUBLIC sbq_core)
+target_link_libraries(sbq_analysis PUBLIC sbq_core sbq_joseki_study)
 
 # 3. 詰将棋ソルバ（Shidare 詰み探索・検証器・外部クライアント）
 qt_add_library(sbq_tsume_solver STATIC ${SRC_TSUME_SOLVER})

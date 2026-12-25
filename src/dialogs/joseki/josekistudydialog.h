@@ -2,45 +2,38 @@
 #define JOSEKISTUDYDIALOG_H
 
 /// @file josekistudydialog.h
-/// @brief 定跡学習（解説モード・ドリルモード・定跡ファイル暗記・Shidare 簡易解析）の対局ダイアログ
+/// @brief 定跡学習（解説モード・ドリルモード・復習・定跡ファイル暗記）の画面
 
 #include "appdialog.h"
 #include "boardinputroute.h"
-#include "josekicoursetypes.h"
-#include "josekideviationanalyzer.h"
-#include "josekireview.h"
-#include "josekistudysession.h"
+#include "josekistudycoordinator.h"
 
 #include <QList>
 #include <QString>
-#include <QStringList>
-#include <QTimer>
 #include <functional>
 #include <memory>
-#include <optional>
 
 class BoardInteractionController;
 class BoardViewerWidget;
-class JosekiDrillStrip;
+class JosekiStudyDrillPanel;
+class JosekiStudyGuidedPanel;
+class JosekiStudyNextStepPanel;
 class JosekiStudyProgressRepository;
-class PvMoveStripArea;
-class QCheckBox;
+class JosekiStudyRefutationBar;
+class JosekiStudyVariationPanel;
 class QComboBox;
 class QFrame;
-class QHBoxLayout;
 class QLabel;
-class QListWidget;
-class QListWidgetItem;
 class QPushButton;
 class QShortcut;
 class QShowEvent;
-class QVBoxLayout;
 
 /**
- * @brief 定跡コースや手持ち定跡ファイルを解説・ドリルで学ぶ対局ダイアログ
+ * @brief 定跡コースや手持ち定跡ファイルを解説・ドリルで学ぶ画面
  *
- * 独立した ShogiBoard / ShogiView / BoardInteractionController を持ち、メイン画面の棋譜を変更しない。
- * 誤答時の反撃手順や、登録外手の Shidare 解析結果（反撃読み筋）は盤上で 1 手ずつ再生確認できる。
+ * 盤と部品の表示だけを受け持つ。学習の進行（教材・復習・反撃の再生・解析）と操作できるものは
+ * JosekiStudyCoordinator、文は JosekiStudyStatusPresenter、右側の部品は josekistudypanels が持つ。
+ * 盤はメイン画面と別で、メイン画面の棋譜を変えない。
  */
 class JosekiStudyDialog : public AppDialog, private BoardInputRoute
 {
@@ -92,93 +85,52 @@ private:
     void submit(const BoardLocation& from, const BoardLocation& to) override;
 
 private slots:
-    void onLessonComboChanged(int index);
+    // 進行の知らせ
+    void onSourceChanged();
+    void onBoardChanged(const QString& sfen, const QString& lastMoveUsi, bool playSound);
+    void onFeedbackChanged(const JosekiStudySession::Feedback& feedback);
+    void onStateChanged();
+    void onLessonCompleted();
+    void onAnalysisStarted();
+    void onAnalysisReady(const JosekiDeviationAnalyzer::Result& result);
+    void onAnalysisFailed(const QString& reason);
+    void rebuildMoveStrip();
+
+    // 操作
     void onGuidedModeClicked();
     void onDrillModeClicked();
     void onReplyModeChanged(int index);
-    void onBoardUpdated(const QString& sfen, const QString& lastMoveUsi, bool playSound);
-    void onFeedbackChanged(const JosekiStudySession::Feedback& feedback);
-    void onSessionStateChanged();
-    void onOpponentReplyPending();
-    void onOpponentReplyTimer();
-    void onLessonCompleted(int accuracyPercent);
-    void onNextLessonClicked();
-    void onRetryMissedClicked();
-    void onNextQuestionClicked();
-    void onLeaveReviewClicked();
-    void onPreviousKey();
-    void onNextKey();
+    void onNextLessonRequested();
+    void onAutoAnalyzeToggled(bool enabled);
+    void onRevealBestClicked();
+    void onPlayFromHereClicked();
+    void onConsiderFromHereClicked();
     void onBoardTransformed();
     void onBoardSizeChanged();
     void onFontSizeChanged();
-    void onMoveStripRequested(int index);
-    void onDetourItemActivated(QListWidgetItem* item);
-    void onLeaveDetourClicked();
-    void onGoFirst();
-    void onGoPrevious();
-    void onGoNext();
-    void onGoLast();
-    void onHintClicked();
-    void onRestartClicked();
-    void onAnalyzeOffBookClicked();
-    void onRevealBestClicked();
-    void onAutoAnalyzeToggled(bool checked);
-    void onDeviationAnalysisStarted();
-    void onDeviationAnalysisReady(const JosekiDeviationAnalyzer::Result& result);
-    void onDeviationAnalysisFailed(const QString& reason);
-    void onPlayFromHereClicked();
-    void onConsiderFromHereClicked();
-    void onPlayRefutationClicked();
-    void onRefutationPrevClicked();
-    void onRefutationNextClicked();
-    void onExitRefutationClicked();
 
 private:
-    // UI 構築（josekistudydialog_ui.cpp）
     void buildUi();
     QWidget* buildTopBar();
+    QWidget* buildBoard();
     QWidget* buildSidePanel();
-    void buildGuidedControls(QVBoxLayout* layout);
-    void buildDetourControls(QVBoxLayout* layout);
-    void buildDrillControls(QVBoxLayout* layout);
-    void buildRefutationBar(QVBoxLayout* layout);
+    void buildFooter(QVBoxLayout* root);
     void buildShortcuts();
+    void connectStudy();
+    void connectPanels();
     void fitSidePanelMetrics();
-    void updateSidePanelWidth();
 
-    // セッション・盤・反撃・解析制御（josekistudydialog.cpp）
-    void loadSelectedLesson();
-    void showReviewQuestion();
-    void updateLessonEndButtons();
-    /// 復習で、答え終えて次の問題へ進める状態か
-    bool canGoToNextQuestion() const;
-    void rebuildMoveStrip();
-    void refreshDetourList();
+    void switchMode(JosekiStudySession::Mode mode);
+    void showCourseTitle(const QString& title);
+    void updateBanner();
+    void updateControls();
     void applyBoardAnnotations();
-    QString feedbackNote(const JosekiStudySession::Feedback& feedback) const;
-    bool hasNextLesson() const;
-    void updateStatusBanner(const JosekiStudySession::Feedback& feedback);
-    void updateControlStates();
-    void setRefutationSequence(const QString& startSfen, const QStringList& pv, const QString& labelText);
-    void clearOffBookState();
-    void showRefutationStep(int index, bool playSound);
-    void exitRefutationInternal(bool restoreBoard);
     void savePreferences();
-    QString formatMoveLabel(const QString& beforeSfen, const QString& usiMove) const;
 
-    JosekiStudySession* m_session = nullptr;
-    JosekiDeviationAnalyzer* m_deviationAnalyzer = nullptr;
-    JosekiStudyProgressRepository* m_progressRepo = nullptr;
-    JosekiCourse m_course;
-    QString m_localeCode;
-    bool m_usingCustomSource = false;
-    std::optional<JosekiReview::Queue> m_review;              ///< 復習の出題（復習していなければ空）
-    std::shared_ptr<const JosekiStudySource> m_reviewedLesson; ///< 「間違えた手をもう一度」で戻るレッスン（今日の復習では空）
+    JosekiStudyCoordinator* m_study = nullptr;
     MainWindowHandoff m_handoff;
-    QTimer m_replyTimer;
     bool m_prefsSaved = false;
 
-    // 盤面
     BoardViewerWidget* m_viewer = nullptr;
     BoardInteractionController* m_interaction = nullptr;
 
@@ -189,40 +141,18 @@ private:
     QPushButton* m_drillBtn = nullptr;
     QComboBox* m_replyModeCombo = nullptr;
 
-    // 右ペイン（案内・解説・分岐・操作）
+    // 右ペイン
     QWidget* m_sidePanel = nullptr;
     QLabel* m_goalLabel = nullptr;
     QFrame* m_bannerFrame = nullptr;
     QLabel* m_bannerLabel = nullptr;
+    JosekiStudyGuidedPanel* m_guidedPanel = nullptr;
+    JosekiStudyDrillPanel* m_drillPanel = nullptr;
+    JosekiStudyNextStepPanel* m_nextStepPanel = nullptr;
     QLabel* m_noteLabel = nullptr;
-
-    // 解説用コントロール
-    QWidget* m_guidedBox = nullptr;
-    PvMoveStripArea* m_moveStrip = nullptr;
-    QPushButton* m_firstBtn = nullptr;
-    QPushButton* m_prevBtn = nullptr;
-    QPushButton* m_nextBtn = nullptr;
-    QPushButton* m_lastBtn = nullptr;
-    QWidget* m_detourBox = nullptr;
-    QLabel* m_detourHeader = nullptr;
-    QListWidget* m_detourList = nullptr;
-    QPushButton* m_leaveDetourBtn = nullptr;
-
-    // ドリル用コントロール
-    QWidget* m_drillBox = nullptr;
-    QLabel* m_drillStatsLabel = nullptr;
-    JosekiDrillStrip* m_drillStrip = nullptr;
-    QPushButton* m_hintBtn = nullptr;
-    QPushButton* m_restartBtn = nullptr;
-    QPushButton* m_analyzeOffBookBtn = nullptr;
-    QCheckBox* m_autoAnalyzeCheck = nullptr;
-
-    // レッスン・復習の問題を終えたときの案内
-    QPushButton* m_retryMissedBtn = nullptr;
-    QPushButton* m_nextQuestionBtn = nullptr;
-    QPushButton* m_leaveReviewBtn = nullptr;
-    QPushButton* m_startDrillBtn = nullptr;
-    QPushButton* m_nextLessonBtn = nullptr;
+    QPushButton* m_revealBestBtn = nullptr;
+    JosekiStudyRefutationBar* m_refutationBar = nullptr;
+    JosekiStudyVariationPanel* m_variationPanel = nullptr;
 
     // 手順を送るキー（解説モードの手順と、反撃手順の再生）
     QShortcut* m_firstKey = nullptr;
@@ -233,25 +163,6 @@ private:
     // フッター連携ボタン
     QPushButton* m_playFromHereBtn = nullptr;
     QPushButton* m_considerFromHereBtn = nullptr;
-
-    // 登録外手の Shidare 解析対象
-    QString m_lastOffBookBeforeSfen;
-    QString m_lastOffBookMoveUsi;
-    /// Shidare のおすすめの手の文（「おすすめの手を見る」を押すまで出さない）
-    QString m_bestMoveText;
-    QPushButton* m_revealBestBtn = nullptr;
-
-    // 反撃手順の盤上再生バー（誤答時・Shidare 解析時に表示）
-    QWidget* m_refutationBox = nullptr;
-    QLabel* m_refutationLabel = nullptr;
-    QPushButton* m_refutationPlayBtn = nullptr;
-    QPushButton* m_refutationPrevBtn = nullptr;
-    QPushButton* m_refutationNextBtn = nullptr;
-    QPushButton* m_refutationExitBtn = nullptr;
-    bool m_inRefutation = false;
-    QStringList m_refutationSfens;
-    QStringList m_refutationMoves;
-    int m_refutationIndex = 0;
 };
 
 #endif // JOSEKISTUDYDIALOG_H
