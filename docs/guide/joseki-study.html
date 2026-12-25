@@ -4,20 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>定跡学習（有名定跡コース・定跡暗記・カスタムパック） - ShogiBoardQ</title>
-    <meta name="description" content="ShogiBoardQの定跡学習機能の使い方。基本の囲い・居飛車・振り飛車の同梱17コースを解説モードとドリルモードで学び、手持ち定跡ファイルからの暗記練習、内蔵Shidareによる定跡外手の簡易解説、戦型自動判定、カスタムコースパック作成とCLI検証まで解説します。">
+    <meta name="description" content="ShogiBoardQの定跡学習機能の使い方。基本の囲い・居飛車・振り飛車の同梱21コースを解説モードとドリルモードで学び、手持ち定跡ファイルからの暗記練習、内蔵Shidareによる定跡外手の簡易解説、戦型自動判定、カスタムコースパック作成とCLI検証まで解説します。">
     <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/guide/joseki-study.html">
     <!-- Open Graph -->
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/guide/joseki-study.html">
     <meta property="og:title" content="定跡学習（有名定跡コース・定跡暗記・カスタムパック） - ShogiBoardQ">
-    <meta property="og:description" content="同梱17コースの解説・ドリル、手持ち定跡ファイルの暗記練習、内蔵Shidare簡易解析、戦型自動判定とカスタムコース仕様（v1）のガイド。">
+    <meta property="og:description" content="同梱21コースの解説・ドリル、手持ち定跡ファイルの暗記練習、内蔵Shidare簡易解析、戦型自動判定とカスタムコース仕様（v1）のガイド。">
     <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/joseki-study/course-dialog.png">
     <meta property="og:locale" content="ja_JP">
     <meta property="og:site_name" content="ShogiBoardQ">
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="定跡学習（有名定跡コース・定跡暗記・カスタムパック） - ShogiBoardQ">
-    <meta name="twitter:description" content="同梱17コースの解説・ドリル、手持ち定跡ファイルの暗記練習、内蔵Shidare簡易解析、戦型自動判定とカスタムコース仕様（v1）のガイド。">
+    <meta name="twitter:description" content="同梱21コースの解説・ドリル、手持ち定跡ファイルの暗記練習、内蔵Shidare簡易解析、戦型自動判定とカスタムコース仕様（v1）のガイド。">
     <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/joseki-study/course-dialog.png">
     <link rel="stylesheet" href="../css/style.css">
     <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/joseki-study.html">
@@ -63,7 +63,7 @@
         <h1>定跡学習</h1>
         <p class="hero-subtitle">有名な囲い・戦法を盤上で学び、ドリル・手持ち定跡暗記・内蔵 Shidare で実戦力を磨く</p>
         <div class="hero-badges">
-            <span class="badge">同梱 17 コース（34 レッスン）</span>
+            <span class="badge">同梱 21 コース（42 レッスン）</span>
             <span class="badge">解説＆ドリルモード</span>
             <span class="badge">手持ち定跡から暗記練習</span>
             <span class="badge">Shidare 簡易解説</span>
@@ -77,7 +77,7 @@
 <section id="courses" class="section section--alt">
     <div class="section-inner">
         <h2 class="section-title">コース一覧と進捗管理</h2>
-        <p class="section-desc">基本の囲い・居飛車・振り飛車の定番 17 コースを同梱し、難易度や習得状況で絞り込みながら計画的に学習できます</p>
+        <p class="section-desc">基本の囲い・居飛車・振り飛車の定番 21 コースを同梱し、難易度や習得状況で絞り込みながら計画的に学習できます</p>
 
         <div class="screenshot-gallery">
 
@@ -89,15 +89,15 @@
                 <p class="guide-step-text">メニューバーの「対局」→「定跡学習…」、メニューウィンドウの「定跡」グループ、または<a href="joseki.html">定跡ウィンドウ</a>のツールバーボタンから「定跡学習」を開きます（対局中や解析中などの待機外では自動で無効化されます）。</p>
                 <p class="guide-step-text">上部のフィルタで「カテゴリ（基本の囲い／居飛車／振り飛車／その他／カスタム）」「難易度（入門〜中級）」「学習状況（未挑戦／学習中／完了／習得済み／復習あり）」を絞り込めます。コースとレッスンを選ぶと、右下にそのレッスンの完成形プレビュー盤面が表示されます。</p>
                 <div class="screenshot-item">
-                    <a href="../images/joseki-study/course-dialog.png"><img src="../images/joseki-study/course-dialog.png" alt="定跡学習コース一覧ダイアログ：17コースの一覧とフィルタ、四間飛車のレッスン一覧と完成形プレビュー盤面" width="1040" height="700" loading="lazy"></a>
-                    <p class="screenshot-caption">コース一覧画面：17コースをカテゴリ・難易度・習得状況で絞り込み、レッスンの目標と完成形を確認</p>
+                    <a href="../images/joseki-study/course-dialog.png"><img src="../images/joseki-study/course-dialog.png" alt="定跡学習コース一覧ダイアログ：21コースの一覧とフィルタ、四間飛車のレッスン一覧と完成形プレビュー盤面" width="1040" height="700" loading="lazy"></a>
+                    <p class="screenshot-caption">コース一覧画面：21コースをカテゴリ・難易度・習得状況で絞り込み、レッスンの目標と完成形を確認</p>
                 </div>
             </div>
 
             <div class="guide-step">
                 <div class="guide-step-header">
                     <span class="guide-step-number">2</span>
-                    <span class="guide-step-title">同梱 17 コース（全 34 レッスン）</span>
+                    <span class="guide-step-title">同梱 21 コース（全 42 レッスン）</span>
                 </div>
                 <p class="guide-step-text">同梱コースはすべて 4 言語（日本語・英語・簡体字・繁体字）の解説付きで、全手順の合法性と将棋エンジンによる評価値チェックを通過しています。</p>
                 <table class="info-table">
@@ -112,6 +112,9 @@
                         <tr><td><strong>居飛車</strong></td><td>角換わり（腰掛け銀）／横歩取り（基本形）</td><td>★★★ 中級</td><td>角交換と腰掛け銀の基本構え、飛車先交換から▲３四飛〜中住まい</td></tr>
                         <tr><td><strong>振り飛車</strong></td><td>四間飛車</td><td>★ 入門</td><td>ノーマル四間飛車の基本形、対棒銀のカウンター手順</td></tr>
                         <tr><td><strong>振り飛車</strong></td><td>ゴキゲン中飛車／三間飛車・早石田／向かい飛車</td><td>★★ 初級</td><td>角道を開けた５筋の位取り、▲７五歩〜▲７六飛の早石田、飛車先逆襲の向かい飛車</td></tr>
+                        <tr><td><strong>後手番</strong></td><td>四間飛車／棒銀の受け方</td><td>★ 入門</td><td>初手から△３三角・△４二飛と組む四間飛車と急戦への受け、▲２六銀と攻めてくる棒銀の止め方</td></tr>
+                        <tr><td><strong>後手番</strong></td><td>ゴキゲン中飛車</td><td>★★ 初級</td><td>初手から△５二飛・△５五歩、▲４六銀の速攻への備え</td></tr>
+                        <tr><td><strong>後手番</strong></td><td>横歩取り△３三角</td><td>★★★ 中級</td><td>初手から横歩取りへ進む手順と、飛車を取られないための注意点</td></tr>
                     </tbody>
                 </table>
                 <p class="guide-step-text">各レッスンの閲覧回数・ドリル達成回数・初回正答率・簡易復習スケジュール（SRS）はユーザーデータフォルダ内の SQLite データベースに自動保存されます。コース単位または全体のリセットも可能です。</p>
@@ -135,7 +138,7 @@
                     <span class="guide-step-title">解説モード：盤上矢印と変化・ワナで理解する</span>
                 </div>
                 <p class="guide-step-text">「学習を開始…」を押すと、最初に<strong>解説モード</strong>で開きます。「最初」「前へ」「次へ」「最後」ボタンや手順バーのクリックで 1 手ずつ進退しながら、各手の狙い解説と盤上の矢印・マス強調を確認できます。キーボードの <kbd>←</kbd><kbd>→</kbd><kbd>Home</kbd><kbd>End</kbd> でも手順を送れます。</p>
-                <p class="guide-step-text">分岐や「よくあるワナ」が登録されている局面では、右パネルの下に一覧が表示され、別変化や悪手に対する反撃手順を一時的に辿ってから「本筋へ戻る」ことができます。</p>
+                <p class="guide-step-text">相手が別の手を指す変化や「よくあるワナ」がある局面では、右パネルの下に一覧が表示されます。変化を選ぶと手順バーがその変化に替わり、完成形まで「次へ」で進められます。ワナを選ぶと、悪手とその反撃手順を確認できます。どちらも「本筋へ戻る」で元の手順に戻れます。</p>
                 <div class="screenshot-item">
                     <a href="../images/joseki-study/study-guided.png"><img src="../images/joseki-study/study-guided.png" alt="定跡学習の解説モード：原始棒銀の基本突破で▲１五銀から２四の急所へ2本の矢印が表示されている画面" width="1112" height="743" loading="lazy"></a>
                     <p class="screenshot-caption">解説モード：手順バー・解説文・盤上矢印で、各手の狙いを視覚的に理解</p>
@@ -147,7 +150,8 @@
                     <span class="guide-step-number">2</span>
                     <span class="guide-step-title">ドリルモード：実際に指して記憶を定着させる</span>
                 </div>
-                <p class="guide-step-text">右上の「ドリルモード」へ切り替えると、自分の手番を盤上で直接指して練習できます。手順前後による合流や別解も正しく正解として判定されます。相手の応手パターンは「応手: 本筋」「出現比率ランダム」「未習得・復習優先」から選べます。</p>
+                <p class="guide-step-text">右上の「ドリルモード」へ切り替えると、自分の手番を盤上で直接指して練習できます。駒組みの順番を入れ替えた手（手順前後）は、同じ形に戻れることを将棋エンジンで確かめたものを正解とし、コースで先に指す手も示します。別解も正解になります。相手の応手は「応手: 本筋」「応手: ランダム」「応手: 未習得優先」から選べます。初期設定は「未習得優先」で、まだ覚えていない応手を選んで指してくるので、繰り返すうちに相手の別の指し方にも対応できるようになります。</p>
+                    <p class="guide-step-text">後手番のコースでは、盤が後手側から見た向きになり、先手の初手はアプリが指します。</p>
                 <p class="guide-step-text">迷ったときは「ヒント」ボタンを 1 回押すと動かすべき駒が強調され、2 回押すと移動先の矢印が表示されます。よくある悪手を指した場合は理由と反撃手順が表示され、「反撃手順を盤で見る」で 1 手ずつ確認できます。</p>
                 <p class="guide-step-text">ドリル中は、相手が応じた後も、自分が指した手と相手の手の解説を並べて表示します。レッスンを終えると「次のレッスンへ ▶」が出て、コースの次のレッスンを解説モードで開けます。間違えた手やヒントを使った手があるときは、「間違えた手をもう一度」でその局面だけを解き直せます。</p>
                 <div class="screenshot-item">
@@ -208,7 +212,7 @@
                     <span class="guide-step-number">2</span>
                     <span class="guide-step-title">ステータスバーの戦型・囲い自動判定</span>
                 </div>
-                <p class="guide-step-text">通常の棋譜閲覧や研究中に、同梱コース・カスタムコースの局面と一致する戦法や囲いへ進むと、メインウィンドウ右下のステータスバーに<strong>「戦型: ▲四間飛車・美濃囲い」</strong>のように自動表示されます。先手が組んだ戦法・囲いには「▲」、後手が組んだものには「△」を付けます。同梱コースは先手の手順ですが、後手が同じ戦法・囲いを組んだときも判定します。両者とも組んでいれば<strong>「戦型: ▲舟囲い　△四間飛車」</strong>のように両方を表示し、相掛かりの対称な局面のように両者が同じなら、印を付けずに1つだけ表示します。手順がコースから外れると、その戦法・囲いの表示は消えます。ただし、飛車を振った後、玉を囲いへ動かした後、コースの完成形に着いた後に外れたときは表示したままです（囲いは、相手の手でコースから外れたときも表示したままです）。</p>
+                <p class="guide-step-text">通常の棋譜閲覧や研究中に、同梱コース・カスタムコースの局面と一致する戦法や囲いへ進むと、メインウィンドウ右下のステータスバーに<strong>「戦型: ▲四間飛車・美濃囲い」</strong>のように自動表示されます。先手が組んだ戦法・囲いには「▲」、後手が組んだものには「△」を付けます。判定には先手のコースを使いますが、後手が同じ戦法・囲いを組んだときも判定します。両者とも組んでいれば<strong>「戦型: ▲舟囲い　△四間飛車」</strong>のように両方を表示し、相掛かりの対称な局面のように両者が同じなら、印を付けずに1つだけ表示します。手順がコースから外れると、その戦法・囲いの表示は消えます。ただし、飛車を振った後、玉を囲いへ動かした後、コースの完成形に着いた後に外れたときは表示したままです（囲いは、相手の手でコースから外れたときも表示したままです）。</p>
                 <p class="guide-step-text">表示をクリックすると、該当コースを選択した状態で定跡学習ダイアログを直接開けます（戦法と囲いの両方が一致している場合はメニューから選択できます）。なお、CSA 対局や P2P 対局など助言が禁止されている対局中は自動で非表示になります。</p>
             </div>
 
