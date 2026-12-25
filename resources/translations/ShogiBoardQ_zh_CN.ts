@@ -9793,66 +9793,64 @@ YaneuraOu 会以此着法进行后台思考。</translation>
         <translation>▸ 双击此处继续展开</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="196"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="100"/>
         <source>定跡ファイルを開くと、ここに定跡ツリーが表示されます。</source>
         <translation>打开定跡文件后，定跡树将显示在此处。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="213"/>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="284"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="84"/>
         <source>開始局面</source>
         <translation>初始局面</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="314"/>
+        <location filename="../../src/widgets/panels/josekitreediagram.cpp" line="202"/>
         <source>…他 %1 手</source>
         <translation>…其余 %1 手</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="315"/>
+        <location filename="../../src/widgets/panels/josekitreediagram.cpp" line="203"/>
         <source>絞り込みで省略された定跡手が %1 手あります。
 クリックするとすべて表示します。</source>
         <translation>有 %1 手定跡因筛选条件被省略。
 点击此处显示全部。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="360"/>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="383"/>
+        <location filename="../../src/widgets/panels/josekitreediagram.cpp" line="40"/>
         <source>%1手目</source>
         <translation>第%1手</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="831"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="402"/>
         <source>この変化を展開する</source>
         <translation>展开此变化</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="831"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="402"/>
         <source>この変化を折りたたむ</source>
         <translation>折叠此变化</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="834"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="405"/>
         <source>折りたたんだ変化をすべて展開</source>
         <translation>展开所有已折叠的变化</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="836"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="407"/>
         <source>深さを横幅に合わせる</source>
         <translation>深度适应宽度</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="840"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="411"/>
         <source>変化を詰めて表示する</source>
         <translation>紧凑显示变化</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="844"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="415"/>
         <source>出現比率を枝の太さに反映</source>
         <translation>按出现比例调整连线粗细</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="848"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="419"/>
         <source>評価値の色バーを表示</source>
         <translation>显示评价值色条</translation>
     </message>

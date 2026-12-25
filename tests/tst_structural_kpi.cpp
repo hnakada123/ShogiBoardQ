@@ -86,7 +86,6 @@ private:
             {QStringLiteral("src/dialogs/p2p/p2pinvitepanel.h:P2pInvitePanel"), 31},
             {QStringLiteral("src/network/p2p/peer/peerconfinement_win.cpp:WindowsConfinement"), 26},
             {QStringLiteral("src/widgets/panels/analysisresultspanel.h:AnalysisResultsPanel"), 30},
-            {QStringLiteral("src/widgets/panels/josekitreeview.h:JosekiTreeView"), 30},
             {QStringLiteral("src/widgets/panels/menubuttonwidget.h:MenuButtonWidget"), 31},
         };
     }

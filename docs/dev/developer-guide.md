@@ -238,6 +238,7 @@
 | 2026-12-25 | 2026-12-10 以後の作り替えに残っていた古い記述を今のコードに合わせて、第1章〜第18章を更新。合成ルートは共有の土台 `AppCoreServices` と6つのドメインモジュールの `wireInternal()`・`wireMenuActions()` と `wireCrossModule()` で説明する（§4.2〜§4.4・§10.1・§10.4・§14.2〜§14.7。`MenuActionsWiring`・`MainWindowComponents` は無い）。クラスの改名（`BoardSyncController`・`TsumeSearchUiController`・`MatchCommandController`・`NetworkEnginePlayer`・`AsyncMateQueryDriver`）、USI の停止待ちの状態の型（§7）、主画面の大きさを固定しないドックの配置（§10.5）、終局の3段階（§6・§12・§15）を直し、定跡学習の部品を §1.5・§10.3・§18 に足した |
 | 2026-12-25 | 定跡ウィンドウ `JosekiWindow` から、操作列 `JosekiToolBar`・局面の行 `JosekiPositionBar`・状態表示 `JosekiStatusBar` を分けたのに合わせて §1.3・§11.3・第18章を更新（画面は変えていない。`josekiwindow_ui.cpp` は無くした） |
 | 2026-12-25 | 定跡ツリーのパネル `JosekiTreeWindow` から、操作列 `JosekiTreeToolBar`・局面送り `JosekiTreeNavigationBar`・パンくず `JosekiTreeBreadcrumbBar`・ミニ盤面の枠 `JosekiTreePreviewPane` を分けたのに合わせて第1章・第11章・第18章を更新（画面は変えていない） |
+| 2026-12-25 | 定跡ツリーの図 `JosekiTreeView` から、行の並びと折りたたみ `JosekiTreeRows`・図形の寸法と描画 `JosekiTreeDiagram`・検索 `JosekiTreeSearch` を分けたのに合わせて第11章・第18章を更新（画面は変えていない） |
 
 <!-- chapter-0-end -->
 
@@ -6680,6 +6681,7 @@ Urgency::Warn5  → 強い警告色（残5秒・秒読み）
 | KifuPasteDialog | QDialog | なし | クリップボードからの棋譜テキスト取り込み（形式自動判定） |
 | JosekiWindow | QWidget | なし | 定跡ドックの中身（widgets）。表示中の局面の定跡手の表と、ファイル・定跡手・マージ・展開の操作。上の操作列は `JosekiToolBar`、局面の行は `JosekiPositionBar`、下端の状態表示は `JosekiStatusBar` に分け、`JosekiWindow` は表と、いつ合わせるか（`syncUiState()`）を受け持つ。操作は意図のシグナルで知らせ、ダイアログは ui の `JosekiBookController`・`JosekiWindowController` が出す。定跡の表示・盤の手の登録・盤の矢印の切り替えは `JosekiWindowController` が渡す `QAction`（`Actions`。必須）を正本にし、チェックは `ActionBinding::bindCheckable()` で結ぶ |
 | JosekiTreeWindow | QWidget | なし | 定跡ツリーのドックの中身（widgets）。操作列 `JosekiTreeToolBar`（絞り込みの条件と保存）・局面送りの列 `JosekiTreeNavigationBar`・起点までの手順 `JosekiTreeBreadcrumbBar`・図 `JosekiTreeView`・ミニ盤面の枠 `JosekiTreePreviewPane` を並べ、ui の `JosekiTreeWindowController`・`JosekiTreeBuildCoordinator` と受け渡しをする |
+| JosekiTreeView | ShogiTreeGraphicsView | なし | 定跡ツリーの図（widgets）。手の選択・表示の設定・キーとマウスの操作を受け持つ。行の並びと折りたたみは値型 `JosekiTreeRows`（段の割り当ては分岐ツリーと同じ `BranchTreeLayout`）、図形の寸法と描画・合流の強調は `JosekiTreeDiagram`、検索は `JosekiTreeSearch` |
 | JosekiMoveDialog | QDialog | なし | 定跡手の追加・編集（やねうら王形式）。指し手は盤で指すか（`JosekiMoveBoard`。盤で指した手は一覧に入れ、盤の局面は一覧の手から `updateBoard()` が決める）、局面の合法手を画面の表記（`KifuPresentation::move`。定跡ウィンドウの表と同じく表記の設定に従う）で並べた一覧から選び（`JosekiMoveInputWidget`。一覧は `moveInputCombo`）、予想応手は着手後の局面の手を同じく盤で指すか、合法手と先頭の「なし」から選ぶ（`nextMoveInputCombo`）。「指し直す」は `moveInputRetry`・`nextMoveInputRetry`。値は `setEntry(const JosekiMove&)`・`entry()` で受け渡し、編集モードでは渡した指し手を変えない |
 | JosekiMergeDialog | QDialog | なし | 表示中の手順・棋譜ファイルの本譜（`RecordLine`）の手を、開いている定跡に1手ずつか全部登録する（`JosekiBookSession::importMoves`。保存はしない）。「登録済」は定跡に手があるか（`hasMove`）で決め、定跡が変わると表を作り直す |
 | MenuWindow | QWidget | なし | メニュー項目のボタン一覧表示（お気に入り・カテゴリ別タブ） |
@@ -9744,6 +9746,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | JosekiStatusBar | C | widgets | 定跡ウィンドウの下端の状態表示（ファイルの場所・件数・未保存の札） | 第11章 |
 | JosekiToolBar | C | widgets | 定跡ウィンドウの操作列（ボタン・メニュー・表示のチェック） | 第11章 |
 | JosekiTreeWindow | C | widgets | 定跡ツリーのパネル（操作列 `JosekiTreeToolBar`・局面送り `JosekiTreeNavigationBar`・パンくず `JosekiTreeBreadcrumbBar`・ミニ盤面の枠 `JosekiTreePreviewPane` を並べる） | 第11章 |
+| JosekiTreeView | C | widgets | 定跡ツリーの図（行の並びと折りたたみ `JosekiTreeRows`・図形 `JosekiTreeDiagram`・検索 `JosekiTreeSearch` を使う） | 第11章 |
 | JosekiWindow | C | widgets | 定跡ドックの中身（定跡手の表と操作。操作は意図のシグナルで知らせる） | 第11章 |
 | JosekiWindowController | C | ui/controllers | 定跡ウィンドウの表示・更新と、選んだ定跡手の着手の要求 | 第10章 |
 | Ki2Exporter | C | kifu/formats | KI2形式の書き出し | 第8章 |
@@ -10222,6 +10225,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | josekiwindow | 第11章 | 定跡ドックの中身 |
 | josekitoolbar, josekipositionbar, josekistatusbar | 第11章 | 定跡ウィンドウの操作列・局面の行・状態表示 |
 | josekitreewindow, josekitreetoolbar, josekitreenavigationbar, josekitreebreadcrumbbar, josekitreepreviewpane | 第11章 | 定跡ツリーのパネルと、その操作列・局面送り・パンくず・ミニ盤面の枠 |
+| josekitreeview, josekitreerows, josekitreediagram, josekitreesearch, josekitreenodeitem | 第11章 | 定跡ツリーの図と、その行の並びと折りたたみ・図形の描画・検索・1手の図形 |
 | josekitableview | 第11章 | 定跡手の表 |
 | branchtreeview | 第11章, 第13章 | 分岐ツリーの図（`BranchTreeView`。ドックの中身の `QGraphicsView`） |
 | branchnodeitem | 第11章 | 分岐ツリーの図の1手の図形（`BranchNodeItem`） |

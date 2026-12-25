@@ -2,26 +2,24 @@
 #define JOSEKITREEVIEW_H
 
 /// @file josekitreeview.h
-/// @brief 定跡ツリーの図（ShogiTreeGraphicsView ベースの描画・強調・検索・キー／マウス操作）
+/// @brief 定跡ツリーの図（選択・表示の設定・キー／マウス操作）
 
-#include <QHash>
-#include <QList>
-#include <QSet>
 #include <QString>
 
-#include "branchtreelayout.h"
 #include "josekitree.h"
-#include "josekitreenodeitem.h"
+#include "josekitreediagram.h"
+#include "josekitreerows.h"
+#include "josekitreesearch.h"
 #include "shogitreegraphicsview.h"
 
-class QFontMetrics;
 class QMenu;
 
 /**
  * @brief 定跡ツリーの図
  *
- * JosekiTree::Snapshot を BranchTreeLayout で左→右に配置・描画する。
- * シーン・固定ヘッダ帯・ズーム・スクロール・FontChange・ヒットテストは ShogiTreeGraphicsView を共用。
+ * JosekiTree::Snapshot を左→右に描き、手の選択・表示の設定・キーとマウスの操作を受け持つ。
+ * 行の並びと折りたたみは JosekiTreeRows、図形の配置と描画は JosekiTreeDiagram、検索は JosekiTreeSearch、
+ * シーン・固定ヘッダ帯・ズーム・スクロール・FontChange・ヒットテストは ShogiTreeGraphicsView が持つ。
  */
 class JosekiTreeView : public ShogiTreeGraphicsView
 {
@@ -45,7 +43,7 @@ public:
 
     // --- 表示設定 ---
     void setSubLabelMode(SubLabelMode mode);
-    SubLabelMode subLabelMode() const { return m_subLabelMode; }
+    SubLabelMode subLabelMode() const { return m_style.subLabelMode; }
     void setCompactLayout(bool compact);
     void setEdgeWeightEnabled(bool enabled);
     void setEvalAccentEnabled(bool enabled);
@@ -58,20 +56,20 @@ public:
     void setZoomPercent(int percent) override;
 
     void setSearchFilter(const QString &query);
-    int searchMatchCount() const { return static_cast<int>(m_searchMatches.size()); }
+    int searchMatchCount() const { return m_search.matchCount(); }
     void jumpToNextSearchMatch();
 
     // --- 折りたたみ ---
     void setCollapsed(int nodeId, bool collapsed);
-    bool isCollapsed(int nodeId) const;
-    bool isCollapsible(int nodeId) const;
+    bool isCollapsed(int nodeId) const { return m_rows.isCollapsed(nodeId); }
+    bool isCollapsible(int nodeId) const { return m_rows.isCollapsible(nodeId); }
     void expandAllCollapsed();
     void clearCollapsedState();
 
     // --- テスト・検証用 ---
-    int drawnNodeCount() const { return static_cast<int>(m_items.size()); }
-    int drawnOmittedChipCount() const { return static_cast<int>(m_omittedChips.size()); }
-    bool isNodeDrawn(int nodeId) const { return m_items.contains(nodeId); }
+    int drawnNodeCount() const { return static_cast<int>(m_diagram.items().size()); }
+    int drawnOmittedChipCount() const { return m_diagram.omittedChipCount(); }
+    bool isNodeDrawn(int nodeId) const { return m_diagram.itemFor(nodeId) != nullptr; }
 
 signals:
     void nodeSelected(int nodeId);
@@ -97,70 +95,27 @@ protected:
     void drawStickyHeaderLabels(QPainter *painter, const QRectF &visibleRect, qreal headerTop) override;
 
 private:
-    struct VisualRow {
-        QList<int> nodeIds;
-        int parentRow = -1;
-        int startDepth = 0;
-        int omittedParentId = -1;
-        int omittedCount = 0;
-    };
-
     void rebuild();
-    void buildVisualRows();
-    void collectLinesDfs(int nodeId, int rowIdx, int startDepth);
-    void syncLayoutFromVisualRows();
-    void drawSceneContents(const QList<int> &hiddenCounts);
-    JosekiTreeNodeItem *addTreeNode(int row, const JosekiTree::Node &node, int collapsedHiddenCount);
-    JosekiTreeNodeItem *addOmittedChip(int row, int parentNodeId, int depth, int omittedCount);
-    void addEdge(const JosekiTreeNodeItem *from, const JosekiTreeNodeItem *to,
-                 const JosekiTree::Node *toNode, bool omitted);
-    void updateSceneRect();
-    qreal columnX(int depth) const;
-    qreal laneY(int lane) const;
-    qreal rowStepY() const;
-
+    void showEmptyMessage();
     void applySelection(bool center);
-    void updateTranspositionHover(int hoveredNodeId);
-    void clearTranspositionHover();
-    void applySearchHighlights();
-
-    const JosekiTreeNodeItem *keyTarget(int key) const;
     void showContextMenu(const QPoint &viewportPos, const QPoint &globalPos);
     void notifyFittingMaxDepthIfChanged();
-    int rowOf(int nodeId) const { return m_rowOf.value(nodeId, -1); }
 
     JosekiTree::Snapshot m_snapshot;
     QString m_rootLabel;
     QString m_emptyMessage;
 
-    QList<VisualRow> m_visualRows;
-    BranchTreeLayout m_layout;
-    QSet<QString> m_collapsedPathKeys;
-    QHash<int, int> m_rowOf;
-    QHash<int, JosekiTreeNodeItem *> m_items;
-    QList<JosekiTreeNodeItem *> m_omittedChips;
-    QHash<int, QList<int>> m_transpositionSources;
-    QList<int> m_highlightedTranspositions;
-    int m_maxDepthDrawn = 0;
+    JosekiTreeRows m_rows;
+    JosekiTreeDiagram m_diagram;
+    JosekiTreeSearch m_search;
+
+    int m_selectedNodeId = -1;
+    QString m_selectedPathKey;                     ///< 選んでいる手の手順（ツリーを作り直しても選び直す）
+    JosekiTreeNodeItem *m_selectedItem = nullptr;  ///< 選んでいる手の図形（隠れていれば nullptr）
     int m_hoveredNodeId = -1;
 
-    QString m_searchQuery;
-    QList<int> m_searchMatches;
-    int m_searchCursor = -1;
-
-    qreal m_rootCenterX = 86.0;
-    qreal m_columnSpacing = 118.0;
-    qreal m_headerHeight = 22.0;
-    qreal m_baseY = 48.0;
-    qreal m_rowStepY = 64.0;
-    int m_selectedNodeId = -1;
-    QString m_selectedPathKey;
-    JosekiTreeNodeItem *m_selectedItem = nullptr;
-
-    SubLabelMode m_subLabelMode = SubLabelMode::RatioAndValue;
+    JosekiTreeDiagram::Style m_style;
     bool m_compactLayout = true;
-    bool m_edgeWeightEnabled = true;
-    bool m_evalAccentEnabled = true;
     bool m_autoDepthEnabled = true;
     int m_lastNotifiedFittingDepth = -1;
 };

@@ -19,6 +19,7 @@
 #include "josekisettings.h"
 #include "josekitree.h"
 #include "josekitreenodeitem.h"
+#include "josekitreerows.h"
 #include "josekitreeview.h"
 #include "josekitreewindow.h"
 #include "josekitreewindowcontroller.h"
@@ -460,6 +461,49 @@ private slots:
         QVERIFY(!view.isNodeDrawn(snap.findByPathKey(QStringLiteral("2g2f 3c3d"))));
         view.expandAllCollapsed();
         QVERIFY(view.isNodeDrawn(snap.findByPathKey(QStringLiteral("2g2f 3c3d"))));
+    }
+
+    /// 折りたたみは手順で覚え、ツリーを作り直しても保ち、隠れた手を選べば解ける
+    void rows_collapseSurvivesRebuild()
+    {
+        const auto build = [](int maxMoves) {
+            JosekiTree::Options opt;
+            opt.rootSfen = hirate();
+            opt.maxDepth = 4;
+            opt.maxMovesPerPosition = maxMoves;
+            return JosekiTree::build(sampleBook(), opt);
+        };
+        const JosekiTree::Snapshot full = build(4);
+        const QString headKey = QStringLiteral("2g2f");
+        const int head = full.findByPathKey(headKey);
+        const int hidden = full.findByPathKey(QStringLiteral("2g2f 3c3d"));
+        QVERIFY(head > 0 && hidden > 0);
+
+        JosekiTreeRows rows;
+        rows.rebuild(full, true);
+        QCOMPARE(rows.setCollapsed(0, true), -1); // 本譜は折りたためない
+        QCOMPARE(rows.setCollapsed(hidden, true), head);
+        QCOMPARE(rows.setCollapsed(head, true), -1); // もう折りたたんである
+        QVERIFY(rows.isCollapsed(head));
+
+        // 分岐の数を変えて作り直しても、同じ手順の変化は折りたたまれたまま
+        const JosekiTree::Snapshot narrower = build(2);
+        rows.rebuild(narrower, false);
+        QVERIFY(rows.isCollapsed(narrower.findByPathKey(headKey)));
+
+        // 隠れた手を見せると解け、作り直しても戻らない
+        const int hiddenNow = narrower.findByPathKey(QStringLiteral("2g2f 3c3d"));
+        QVERIFY(rows.reveal(hiddenNow, narrower.nodes.at(hiddenNow).depth));
+        QVERIFY(!rows.hasCollapsed());
+        rows.rebuild(full, true);
+        QVERIFY(!rows.hasCollapsed());
+        QVERIFY(!rows.expandAll());
+
+        // 変化がツリーから消えたら、折りたたみも忘れる
+        QCOMPARE(rows.setCollapsed(head, true), head);
+        rows.rebuild(build(1), true);
+        rows.rebuild(full, true);
+        QVERIFY(!rows.hasCollapsed());
     }
 
     /// コントローラの非同期構築・ドック可視性制御・棋譜反映移動・助言禁止ガード
