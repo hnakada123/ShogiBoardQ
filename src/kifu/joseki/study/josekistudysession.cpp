@@ -6,7 +6,6 @@
 #include "enginemovevalidator.h"
 #include "josekistudyprogressrepository.h"
 
-#include <QDateTime>
 #include <algorithm>
 #include <limits>
 
@@ -18,7 +17,7 @@ JosekiStudySession::JosekiStudySession(QObject* parent)
 {
 }
 
-void JosekiStudySession::setSource(std::unique_ptr<JosekiStudySource> source,
+void JosekiStudySession::setSource(std::shared_ptr<const JosekiStudySource> source,
                                    JosekiStudyProgressRepository* progressRepo)
 {
     m_source = std::move(source);
@@ -89,11 +88,11 @@ void JosekiStudySession::restart()
         return;
     }
 
-    m_drillHistory.append(HistoryStep{m_startPosition, {}, false});
+    m_drillHistory.append(HistoryStep{m_startPosition, m_source->precedingMoveUsi(), false});
     if (const auto node = m_source->positionNode(m_currentPosition.positionKey())) {
         m_feedback.message = m_source->translate(node->positionNoteKey);
     }
-    emit boardUpdated(m_currentPosition.toSfen(), {}, false);
+    emit boardUpdated(m_currentPosition.toSfen(), lastMoveUsi(), false);
     emit feedbackChanged(m_feedback);
     emit stateChanged();
     if (needsOpponentReply()) {
@@ -149,6 +148,21 @@ int JosekiStudySession::drillAccuracyPercent() const
 {
     if (m_drillLearnerSteps <= 0) return 100;
     return qBound(0, (m_drillFirstTryCorrect * 100 + m_drillLearnerSteps / 2) / m_drillLearnerSteps, 100);
+}
+
+QList<JosekiStudySession::MissedPosition> JosekiStudySession::missedPositions() const
+{
+    QList<MissedPosition> missed;
+    QSet<QString> known;
+    for (qsizetype i = 1; i < m_drillHistory.size(); ++i) {
+        if (!m_drillHistory.at(i).byLearner) continue;
+        const HistoryStep& asked = m_drillHistory.at(i - 1);
+        const QString key = asked.position.positionKey();
+        if (!m_failedOrHintedInRun.contains(key) || known.contains(key)) continue;
+        known.insert(key);
+        missed.append({asked.position, asked.lastMoveUsi});
+    }
+    return missed;
 }
 
 QList<JosekiStudySession::DetourOption> JosekiStudySession::detourOptions() const
@@ -438,7 +452,6 @@ std::optional<JosekiOpponentReply> JosekiStudySession::pickOpponentReply(const J
     }
 
     if (m_replyMode == ReplySelectionMode::ReviewPriority && m_progressRepo) {
-        const QString now = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
         int bestIndex = 0;
         int bestScore = std::numeric_limits<int>::min();
         for (qsizetype i = 0; i < node.opponentReplies.size(); ++i) {
@@ -448,7 +461,7 @@ std::optional<JosekiOpponentReply> JosekiStudySession::pickOpponentReply(const J
             const auto mastery = m_progressRepo->positionMastery(m_source->courseId(), sim.positionKey());
             int priority = 0;
             if (mastery.attempts == 0) priority = 1000;
-            else if (!mastery.nextReviewAt.isEmpty() && mastery.nextReviewAt <= now) priority = 500 - mastery.streak * 10;
+            else if (m_progressRepo->isDue(mastery)) priority = 500 - mastery.streak * 10;
             else priority = 100 - mastery.streak * 10;
             if (priority > bestScore) {
                 bestScore = priority;

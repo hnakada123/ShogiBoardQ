@@ -28,6 +28,8 @@ public:
     virtual QString goalText() const = 0;
     virtual Turn learnerSide() const = 0;
     virtual QString startSfen() const = 0;
+    /// 開始局面に至った手（USI。盤に直前の手として示す。なければ空）
+    virtual QString precedingMoveUsi() const { return {}; }
     virtual QStringList mainLine() const = 0;
     virtual int maxPlies() const = 0;
 

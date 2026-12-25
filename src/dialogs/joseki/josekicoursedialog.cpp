@@ -34,11 +34,13 @@
 #include <QMenu>
 #include <QProgressBar>
 #include <QPushButton>
+#include <QRandomGenerator>
 #include <QSignalBlocker>
 #include <QSplitter>
 #include <QStackedWidget>
 #include <QUrl>
 #include <QVBoxLayout>
+#include <algorithm>
 
 JosekiCourseDialog::JosekiCourseDialog(QWidget* parent)
     : AppDialog(parent)
@@ -117,10 +119,18 @@ void JosekiCourseDialog::buildUi()
     QVBoxLayout* root = contentLayout();
     root->addWidget(buildFilterBar());
 
+    auto* summaryRow = new QHBoxLayout();
     m_summaryLabel = new QLabel(this);
     m_summaryLabel->setObjectName(QStringLiteral("josekiCourseSummary"));
     m_summaryLabel->setTextFormat(Qt::PlainText);
-    root->addWidget(m_summaryLabel);
+    m_reviewBtn = new QPushButton(this);
+    m_reviewBtn->setObjectName(QStringLiteral("josekiCourseReviewBtn"));
+    AppTheme::setRole(m_reviewBtn, AppTheme::Role::PrimaryAction);
+    connect(m_reviewBtn, &QPushButton::clicked, this, &JosekiCourseDialog::onReviewClicked);
+    summaryRow->addWidget(m_summaryLabel);
+    summaryRow->addStretch();
+    summaryRow->addWidget(m_reviewBtn);
+    root->addLayout(summaryRow);
 
     m_contentStack = new QStackedWidget(this);
     m_emptyLabel = new QLabel(tr("条件に合う定跡コースが見つかりませんでした。"), m_contentStack);
@@ -201,7 +211,7 @@ QWidget* JosekiCourseDialog::buildFilterBar()
 
     m_statusCombo = new QComboBox(bar);
     m_statusCombo->setObjectName(QStringLiteral("josekiCourseStatusCombo"));
-    m_statusCombo->addItems({tr("習得状況: すべて"), tr("未挑戦"), tr("学習中"), tr("完了")});
+    m_statusCombo->addItems({tr("学習状況: すべて"), tr("未挑戦"), tr("学習中"), tr("完了"), tr("習得済み"), tr("復習あり")});
     connect(m_statusCombo, &QComboBox::currentIndexChanged, this, &JosekiCourseDialog::onFilterChanged);
 
     m_bookDrillBtn = new QPushButton(tr("開いている定跡から練習…"), bar);
@@ -281,7 +291,7 @@ QWidget* JosekiCourseDialog::buildDetailPane()
     m_progressBar = new QProgressBar(pane);
     m_progressBar->setObjectName(QStringLiteral("josekiCourseProgressBar"));
     m_progressBar->setRange(0, 100);
-    m_progressBar->setFormat(tr("習得率 %p%"));
+    m_progressBar->setToolTip(tr("ヒントなしで一度で正解し、日をあけた復習でも一度で正解した局面を「習得」と数えます。"));
     layout->addWidget(m_progressBar);
 
     auto* midSplitter = new QSplitter(Qt::Vertical, pane);
@@ -352,6 +362,7 @@ void JosekiCourseDialog::savePreferences()
 void JosekiCourseDialog::reloadCatalog()
 {
     m_catalog.reload();
+    m_coursePositions.clear();
     rebuildCourseList();
     emit catalogChanged();
 }
@@ -386,8 +397,48 @@ bool JosekiCourseDialog::selectCourseByStorageId(const QString& storageId)
     return selectInCurrentList();
 }
 
+QString JosekiCourseDialog::dueLabel(int due)
+{
+    // 狭い一覧で、語と数の間で折り返さないようにする
+    return tr("復習 %1").arg(due).replace(QLatin1Char(' '), QChar(QChar::Nbsp));
+}
+
+void JosekiCourseDialog::refreshReviewStatus()
+{
+    m_reviewStatus.clear();
+    int due = 0;
+    QDateTime nextReview;
+    for (const JosekiCourse& course : m_catalog.courses()) {
+        auto positions = m_coursePositions.constFind(course.storageId);
+        if (positions == m_coursePositions.constEnd()) {
+            positions = m_coursePositions.insert(course.storageId, JosekiReview::CoursePositions::of(course));
+        }
+        const auto status = JosekiReview::CourseStatus::of(course, *positions, *m_progressRepo);
+        due += status.total.due;
+        if (status.nextReview.isValid() && (!nextReview.isValid() || status.nextReview < nextReview)) {
+            nextReview = status.nextReview;
+        }
+        m_reviewStatus.insert(course.storageId, status);
+    }
+
+    m_reviewBtn->setEnabled(due > 0);
+    m_reviewBtn->setText(due > 0 ? tr("今日の復習（%1 局面）").arg(due) : tr("今日の復習はありません"));
+    QStringList tips{tr("復習の時期が来た局面を、全コースからまとめて出題します。")};
+    if (nextReview.isValid()) {
+        tips.append(tr("次の復習の予定: %1")
+                        .arg(QLocale().toString(nextReview.toLocalTime().date(), QLocale::ShortFormat)));
+    }
+    m_reviewBtn->setToolTip(tips.join(QLatin1Char('\n')));
+}
+
+JosekiReview::CourseStatus JosekiCourseDialog::reviewStatus(const JosekiCourse& course) const
+{
+    return m_reviewStatus.value(course.storageId);
+}
+
 void JosekiCourseDialog::rebuildCourseList()
 {
+    refreshReviewStatus();
     const QString prevSelectedId = selectedCourse()
         ? selectedCourse()->storageId
         : JosekiSettings::josekiStudyLastCourseId();
@@ -418,17 +469,21 @@ void JosekiCourseDialog::rebuildCourseList()
             if (statusFilter == 1 && attempted) continue;
             if (statusFilter == 2 && (!attempted || cleared)) continue;
             if (statusFilter == 3 && !cleared) continue;
+            const JosekiReview::Tally review = reviewStatus(course).total;
+            if (statusFilter == 4 && !review.isMastered()) continue;
+            if (statusFilter == 5 && review.due == 0) continue;
 
             m_filteredCourseIndices.append(i);
             const QString catBadge = (course.sourceKind == JosekiCourseSourceKind::Custom)
                 ? tr("カスタム・%1").arg(categoryLabel(course.category))
                 : categoryLabel(course.category);
-            const QString label = QStringLiteral("%1  [%2 / %3]  (%4/%5)")
+            QString label = QStringLiteral("%1  [%2 / %3]  (%4/%5)")
                                       .arg(course.translate(course.titleKey, locale),
                                            catBadge,
                                            difficultyStars(course.difficulty))
                                       .arg(summary.clearedLessons)
                                       .arg(totalLessons);
+            if (review.due > 0) label += QStringLiteral("  ") + dueLabel(review.due);
             auto* item = new QListWidgetItem(label, m_courseList);
             item->setData(Qt::UserRole, course.storageId);
         }
@@ -494,16 +549,19 @@ void JosekiCourseDialog::updateDetailPane()
     m_detailSummary->setText(course->translate(course->summaryKey, locale));
 
     const auto lessonMap = m_progressRepo->courseLessonProgress(course->storageId);
-    int clearedCount = 0;
+    const JosekiReview::CourseStatus review = reviewStatus(*course);
     {
         const QSignalBlocker blocker(m_lessonList);
         m_lessonList->clear();
-        for (const JosekiLesson& lesson : course->lessons) {
+        for (qsizetype i = 0; i < course->lessons.size(); ++i) {
+            const JosekiLesson& lesson = course->lessons.at(i);
             const auto lp = lessonMap.value(lesson.id);
-            if (lp.drillClears > 0) ++clearedCount;
-            const QString status = lp.drillClears > 0
-                ? tr("完了（最高 %1%）").arg(lp.bestAccuracy)
-                : (lp.guidedViews > 0 || lp.drillAttempts > 0 ? tr("学習中") : tr("未挑戦"));
+            const JosekiReview::Tally tally = review.lessons.value(i);
+            QString status = tr("未挑戦");
+            if (tally.isMastered()) status = tr("習得済み（最高 %1%）").arg(lp.bestAccuracy);
+            else if (lp.drillClears > 0) status = tr("完了（最高 %1%）").arg(lp.bestAccuracy);
+            else if (lp.guidedViews > 0 || lp.drillAttempts > 0 || tally.due > 0 || tally.mastered > 0) status = tr("学習中");
+            if (tally.due > 0) status += QStringLiteral("  ") + dueLabel(tally.due);
             const QString text = QStringLiteral("%1 — %2\n  %3")
                                      .arg(course->translate(lesson.titleKey, locale),
                                           status,
@@ -514,8 +572,9 @@ void JosekiCourseDialog::updateDetailPane()
         if (m_lessonList->count() > 0) m_lessonList->setCurrentRow(0);
     }
 
-    const int total = qMax(1, static_cast<int>(course->lessons.size()));
-    m_progressBar->setValue((clearedCount * 100) / total);
+    m_progressBar->setRange(0, qMax(1, review.total.positions));
+    m_progressBar->setValue(review.total.mastered);
+    m_progressBar->setFormat(tr("習得した局面 %1 / %2").arg(review.total.mastered).arg(review.total.positions));
     m_startBtn->setEnabled(!course->lessons.isEmpty());
     m_resetCourseBtn->setEnabled(true);
     updateManageActions();
@@ -606,6 +665,22 @@ void JosekiCourseDialog::onStartStudyClicked()
     rebuildCourseList();
 }
 
+void JosekiCourseDialog::onReviewClicked()
+{
+    QList<JosekiReview::Item> items;
+    for (const JosekiCourse& course : m_catalog.courses()) {
+        items.append(JosekiReview::items(course, reviewStatus(course).duePositions, currentLocaleCode()));
+    }
+    if (items.isEmpty()) return;
+    // 手順どおりに並べると、前の問題の答えが次の問題の局面から分かってしまう
+    std::shuffle(items.begin(), items.end(), *QRandomGenerator::global());
+
+    ensureStudyDialog();
+    m_studyDialog->setReview(items, m_progressRepo);
+    m_studyDialog->exec();
+    rebuildCourseList();
+}
+
 void JosekiCourseDialog::onBookDrillClicked()
 {
     (void)openBookDrill();
@@ -668,6 +743,8 @@ void JosekiCourseDialog::onResetAllProgressClicked()
 
 void JosekiCourseDialog::onProgressUpdated()
 {
+    // 学習画面を開いている間は 1 手ごとに記録されるので、閉じた後に 1 回だけ作り直す
+    if (m_studyDialog && m_studyDialog->isVisible()) return;
     rebuildCourseList();
 }
 

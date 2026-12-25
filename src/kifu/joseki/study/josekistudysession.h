@@ -82,9 +82,10 @@ public:
     explicit JosekiStudySession(QObject* parent = nullptr);
 
     /// 教材ソースと任意の進捗リポジトリを設定し、初期局面へリセットする
-    void setSource(std::unique_ptr<JosekiStudySource> source,
+    void setSource(std::shared_ptr<const JosekiStudySource> source,
                    JosekiStudyProgressRepository* progressRepo = nullptr);
     const JosekiStudySource* source() const { return m_source.get(); }
+    std::shared_ptr<const JosekiStudySource> sharedSource() const { return m_source; }
 
     void setMode(Mode mode);
     Mode mode() const { return m_mode; }
@@ -112,6 +113,14 @@ public:
     bool needsOpponentReply() const;
     bool canUndoDrill() const;
     int drillAccuracyPercent() const;
+
+    /// 間違えた（ヒントを使った）局面
+    struct MissedPosition {
+        Position position;
+        QString precedingMoveUsi;
+    };
+    /// 今のドリルで、間違えるかヒントを使ってから正解した局面（指した順）
+    QList<MissedPosition> missedPositions() const;
 
     /// 現在の解説テキスト・盤上矢印・強調マス・ヒント状態
     const Feedback& currentFeedback() const { return m_feedback; }
@@ -165,7 +174,7 @@ private:
                                const QString& moveUsi);
     QString expectedMainLineMoveAtCurrentPosition() const;
 
-    std::unique_ptr<JosekiStudySource> m_source;
+    std::shared_ptr<const JosekiStudySource> m_source;
     JosekiStudyProgressRepository* m_progressRepo = nullptr;
     Mode m_mode = Mode::Guided;
     ReplySelectionMode m_replyMode = ReplySelectionMode::MainLineOnly;

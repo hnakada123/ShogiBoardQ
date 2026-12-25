@@ -360,6 +360,121 @@ private slots:
         QVERIFY(!drillBtn->isChecked());
     }
 
+    /// ドリルの後に間違えた手だけを解き直し、レッスンに戻れること
+    void retryMissedMovesAndReturnToLesson()
+    {
+        const JosekiCourse shiken = loadCourse(QStringLiteral("furibisha_shiken"));
+        const JosekiLesson& lesson = shiken.lessons.first();
+        QTemporaryDir dbDir;
+        JosekiStudyProgressRepository repo(dbDir.path());
+        QVERIFY(repo.open());
+
+        JosekiStudyDialog dialog;
+        dialog.setCourse(shiken, lesson.id, &repo, QStringLiteral("ja"));
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        auto* session = dialog.findChild<JosekiStudySession*>();
+        const auto button = [&dialog](const char* name) {
+            return dialog.findChild<QPushButton*>(QLatin1String(name));
+        };
+        auto* goal = dialog.findChild<QLabel*>(QStringLiteral("josekiStudyGoalLabel"));
+        QVERIFY(session && goal);
+
+        button("josekiStudyDrillBtn")->click();
+        for (int i = 0; i < 2; ++i) session->requestHint();
+        for (int ply = 0; ply < lesson.mainLine.size() && !session->isCompleted(); ++ply) {
+            if (session->acceptsLearnerMove()) session->submitMove(*UsiMove::parse(lesson.mainLine.at(ply)));
+            else QVERIFY(session->applyOpponentReply());
+        }
+        QVERIFY(session->isCompleted());
+        QVERIFY(button("josekiStudyRetryMissedBtn")->isVisible());
+        QVERIFY(button("josekiStudyNextLessonBtn")->isVisible());
+        saveSnapshotIfRequested(&dialog, QStringLiteral("study_drill_missed"));
+
+        button("josekiStudyRetryMissedBtn")->click();
+        QVERIFY(session->acceptsLearnerMove());
+        QVERIFY(!goal->text().contains(shiken.translate(lesson.goalKey, QStringLiteral("ja"))));
+        QVERIFY(!button("josekiStudyDrillBtn")->isVisible());
+        QVERIFY(!button("josekiStudyUndoBtn")->isVisible());
+        QVERIFY(button("josekiStudyLeaveReviewBtn")->isVisible());
+        session->submitMove(*UsiMove::parse(lesson.mainLine.first()));
+        QVERIFY(session->isCompleted());
+        QVERIFY(!button("josekiStudyNextQuestionBtn")->isVisible());
+        QVERIFY(!button("josekiStudyRetryMissedBtn")->isVisible());
+        QVERIFY(button("josekiStudyNextLessonBtn")->isVisible());
+
+        button("josekiStudyLeaveReviewBtn")->click();
+        QVERIFY(button("josekiStudyDrillBtn")->isVisible());
+        QVERIFY(!button("josekiStudyLeaveReviewBtn")->isVisible());
+        QVERIFY(goal->text().contains(shiken.translate(lesson.goalKey, QStringLiteral("ja"))));
+        QCOMPARE(session->currentPly(), 0);
+        QCOMPARE(repo.lessonProgress(shiken.storageId, lesson.id).drillClears, 1);
+    }
+
+    /// 今日の復習: 期限の来た局面がボタンに数えられ、間違えた問題が最後にもう一度出ること
+    void dailyReviewRepeatsMissedQuestions()
+    {
+        JosekiCourseCatalog::setBundledCoursesDirectoryOverride(QStringLiteral(SOURCE_DIR "/data/courses"));
+        const auto resetOverride = qScopeGuard([] { JosekiCourseCatalog::setBundledCoursesDirectoryOverride({}); });
+        const JosekiCourse mino = loadMinoCourse();
+        const auto positions = JosekiReview::CoursePositions::of(mino);
+        QVERIFY(positions.all.size() >= 2);
+        JosekiStudyProgressRepository repo;
+        QVERIFY(repo.open());
+        QVERIFY(repo.resetAllProgress());
+        const auto cleanup = qScopeGuard([&repo] { repo.resetAllProgress(); });
+
+        {
+            JosekiCourseDialog courses;
+            QVERIFY(!courses.findChild<QPushButton*>(QStringLiteral("josekiCourseReviewBtn"))->isEnabled());
+            saveSnapshotIfRequested(&courses, QStringLiteral("course_dialog_no_review"));
+        }
+        for (int i = 0; i < 2; ++i) QVERIFY(repo.recordPositionAttempt(mino.storageId, positions.all.at(i).key, false));
+        JosekiCourseDialog courses;
+        auto* reviewBtn = courses.findChild<QPushButton*>(QStringLiteral("josekiCourseReviewBtn"));
+        QVERIFY(reviewBtn->isEnabled());
+        QVERIFY2(reviewBtn->text().contains(QLatin1Char('2')), qPrintable(reviewBtn->text()));
+        QVERIFY(courses.selectCourseByStorageId(mino.storageId));
+        courses.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&courses));
+        saveSnapshotIfRequested(&courses, QStringLiteral("course_dialog_review"));
+
+        JosekiStudyDialog dialog;
+        dialog.setReview(JosekiReview::items(mino, positions.all.mid(0, 2), QStringLiteral("ja")), &repo);
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowActive(&dialog));
+        auto* session = dialog.findChild<JosekiStudySession*>();
+        auto* next = dialog.findChild<QPushButton*>(QStringLiteral("josekiStudyNextQuestionBtn"));
+        QVERIFY(session && next);
+        saveSnapshotIfRequested(&dialog, QStringLiteral("study_review_question"));
+        const auto answer = [&]() {
+            const auto node = mino.positions.value(session->currentPositionKey());
+            session->submitMove(*UsiMove::parse(node.acceptedMoves.first().move));
+        };
+        const QString firstKey = session->currentPositionKey();
+        session->requestHint();
+        answer();
+        QVERIFY(next->isVisible());
+        QCOMPARE(dialog.focusWidget(), next);
+        saveSnapshotIfRequested(&dialog, QStringLiteral("study_review_answered"));
+        QTest::keyClick(&dialog, Qt::Key_Right);
+        QCOMPARE(session->currentPositionKey(), positions.all.at(1).key);
+        QVERIFY(!next->isVisible());
+        answer();
+        next->click();
+        QCOMPARE(session->currentPositionKey(), firstKey);
+        answer();
+        QVERIFY(session->isCompleted());
+        QVERIFY(!next->isVisible());
+        saveSnapshotIfRequested(&dialog, QStringLiteral("study_review_finished"));
+        QVERIFY(!repo.isDue(repo.positionMastery(mino.storageId, firstKey)));
+
+        // 復習の後に同じ画面でレッスンを開くと、元の操作に戻る
+        dialog.setCourse(mino, mino.lessons.first().id, &repo, QStringLiteral("ja"));
+        QVERIFY(dialog.findChild<QPushButton*>(QStringLiteral("josekiStudyDrillBtn"))->isVisible());
+        QVERIFY(dialog.findChild<QComboBox*>(QStringLiteral("josekiStudyLessonCombo"))->isEnabled());
+    }
+
     /// 状態の帯（QFrame）が、案内・悪手の色で塗られること
     void statusBannerIsPainted()
     {
@@ -730,6 +845,30 @@ private slots:
             QVERIFY(w->grab().save(QDir(outDir).filePath(fileName)));
         };
 
+        // 学習中の人の画面にする: 四間飛車は 1 レッスン完了、美濃囲いと合わせて復習の時期が来た局面がある
+        QList<JosekiReview::Item> reviewItems;
+        {
+            JosekiCourseCatalog courses;
+            courses.reload();
+            JosekiStudyProgressRepository repo;
+            QVERIFY(repo.open() && repo.resetAllProgress());
+            const auto practice = [&](const QString& courseId, const QList<int>& daysAgo) {
+                const JosekiCourse* course = courses.findByStorageId(courseId);
+                const auto positions = JosekiReview::CoursePositions::of(*course);
+                for (const int days : daysAgo) {
+                    repo.setClockForTesting([days]() { return QDateTime::currentDateTimeUtc().addDays(-days); });
+                    for (qsizetype i = days == 2 ? 2 : 0; i < positions.mainLineKeys.first().size(); ++i) {
+                        repo.recordPositionAttempt(courseId, positions.mainLineKeys.first().at(i), true);
+                    }
+                    repo.recordDrillResult(courseId, course->lessons.first().id, true, 100);
+                }
+                const auto status = JosekiReview::CourseStatus::of(*course, positions, repo);
+                reviewItems.append(JosekiReview::items(*course, status.duePositions, localeCode));
+            };
+            practice(QStringLiteral("castle_mino"), {1});
+            practice(QStringLiteral("furibisha_shiken"), {3, 2});
+        }
+
         // 1. コース一覧ダイアログ（17 コース＋開いている定跡あり）
         JosekiBookSession bookSession;
         QVERIFY(bookSession.addMove(SfenUtils::hirateSfen(),
@@ -793,6 +932,24 @@ private slots:
             hintBtn->click();
             hintBtn->click();
             grabTo(&studyDlg, QStringLiteral("study-drill.png"));
+            studyDlg.reject();
+        }
+
+        // 復習（1 問に答えた直後）
+        {
+            QVERIFY(!reviewItems.isEmpty());
+            JosekiStudyDialog studyDlg;
+            studyDlg.setMainWindowHandoff(handoff);
+            studyDlg.setDeviationEngineOverrideForTesting(QStringLiteral(SHIDARE_EXECUTABLE), 300);
+            std::reverse(reviewItems.begin(), reviewItems.end());
+            studyDlg.setReview(reviewItems, nullptr);
+            studyDlg.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&studyDlg));
+            auto* session = studyDlg.findChild<JosekiStudySession*>();
+            const auto node = session->source()->positionNode(session->currentPositionKey());
+            QVERIFY(node.has_value());
+            session->submitMove(*UsiMove::parse(node->acceptedMoves.first().move));
+            grabTo(&studyDlg, QStringLiteral("study-review.png"));
             studyDlg.reject();
         }
 

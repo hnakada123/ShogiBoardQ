@@ -4,10 +4,12 @@
 /// @file josekistudyprogressrepository.h
 /// @brief 定跡学習の進捗・簡易 SRS 履歴リポジトリ（joseki_study.sqlite 専用）
 
+#include <QDateTime>
 #include <QHash>
 #include <QObject>
 #include <QSqlDatabase>
 #include <QString>
+#include <functional>
 
 /**
  * @brief 定跡学習のレッスン進捗・局面習得度（簡易 SRS）を SQLite（joseki_study.sqlite）へ永続化するリポジトリ
@@ -33,7 +35,7 @@ public:
     struct PositionMastery {
         int attempts = 0;
         int firstTryCorrect = 0;
-        int streak = 0;
+        int streak = 0;       ///< 復習の期限が来るたびに一度で正解した回数（間違えると 0）
         QString nextReviewAt; ///< ISO-8601 UTC
         QString lastAttempt;  ///< ISO-8601 UTC
     };
@@ -42,7 +44,6 @@ public:
     struct CourseSummary {
         int clearedLessons = 0;
         int attemptedLessons = 0;
-        int duePositions = 0;
         QString lastStudied;
     };
 
@@ -56,11 +57,18 @@ public:
     LessonProgress lessonProgress(const QString& courseId, const QString& lessonId);
     QHash<QString, LessonProgress> courseLessonProgress(const QString& courseId);
     PositionMastery positionMastery(const QString& courseId, const QString& positionKey);
+    /// コースで解いたことのある全局面の習得度（局面のキーから引く）
+    QHash<QString, PositionMastery> coursePositionMastery(const QString& courseId);
     CourseSummary courseSummary(const QString& courseId);
 
     bool recordGuidedView(const QString& courseId, const QString& lessonId);
     bool recordDrillResult(const QString& courseId, const QString& lessonId, bool cleared, int accuracyPercent);
-    /// 局面の試行を記録し、連続正答数に応じて簡易 SRS の次回推奨復習日時を更新する
+    /**
+     * @brief 局面の試行を記録し、簡易 SRS の次回推奨復習日時を更新する
+     *
+     * 一度で正解しても、復習の期限が来る前なら回数だけを数え、間隔は延ばさない
+     * （同じ日に何周しても、日をあけて思い出せたことにはならない）。間違えたらすぐ復習の対象に戻す。
+     */
     bool recordPositionAttempt(const QString& courseId, const QString& positionKey, bool firstTryClean);
 
     bool resetCourseProgress(const QString& courseId);
@@ -68,6 +76,14 @@ public:
 
     /// 連続正答数（streak >= 1）から次回推奨復習までの日数を返す
     static int srsIntervalDays(int streak);
+    /// 習得したとみなす連続正答数（初めての正解と、日をあけた復習での正解）
+    static constexpr int kMasteredStreak = 2;
+    static bool isMastered(const PositionMastery& mastery) { return mastery.streak >= kMasteredStreak; }
+    /// 復習の期限が来ているか（この PC の日付で、予定の日になっていれば期限とする）
+    bool isDue(const PositionMastery& mastery) const;
+
+    /// テスト用: 現在時刻を差し替える
+    void setClockForTesting(std::function<QDateTime()> clock) { m_clock = std::move(clock); }
 
 signals:
     void progressChanged(const QString& courseId);
@@ -75,10 +91,13 @@ signals:
 
 private:
     bool createTables();
+    QDateTime nowUtc() const;
+    QString nowIsoUtc() const;
 
     QSqlDatabase m_db;
     QString m_dataDirectory;
     QString m_error;
+    std::function<QDateTime()> m_clock;
 };
 
 #endif // JOSEKISTUDYPROGRESSREPOSITORY_H

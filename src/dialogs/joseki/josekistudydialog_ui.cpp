@@ -171,6 +171,27 @@ QWidget* JosekiStudyDialog::buildSidePanel()
     buildGuidedControls(layout);
     buildDrillControls(layout);
 
+    m_retryMissedBtn = new QPushButton(m_sidePanel);
+    m_retryMissedBtn->setObjectName(QStringLiteral("josekiStudyRetryMissedBtn"));
+    m_retryMissedBtn->setToolTip(tr("間違えた局面とヒントを使った局面だけを、もう一度出題します。"));
+    AppTheme::setRole(m_retryMissedBtn, AppTheme::Role::SecondaryAction);
+    connect(m_retryMissedBtn, &QPushButton::clicked, this, &JosekiStudyDialog::onRetryMissedClicked);
+
+    m_nextQuestionBtn = new QPushButton(tr("次の問題へ ▶"), m_sidePanel);
+    m_nextQuestionBtn->setObjectName(QStringLiteral("josekiStudyNextQuestionBtn"));
+    m_nextQuestionBtn->setToolTip(tr("次の問題へ進みます（→ キー）。"));
+    AppTheme::setRole(m_nextQuestionBtn, AppTheme::Role::PrimaryAction);
+    connect(m_nextQuestionBtn, &QPushButton::clicked, this, &JosekiStudyDialog::onNextQuestionClicked);
+
+    m_leaveReviewBtn = new QPushButton(tr("レッスンに戻る"), m_sidePanel);
+    m_leaveReviewBtn->setObjectName(QStringLiteral("josekiStudyLeaveReviewBtn"));
+    AppTheme::setRole(m_leaveReviewBtn, AppTheme::Role::SecondaryAction);
+    connect(m_leaveReviewBtn, &QPushButton::clicked, this, &JosekiStudyDialog::onLeaveReviewClicked);
+    for (auto* b : {m_nextQuestionBtn, m_retryMissedBtn, m_leaveReviewBtn}) {
+        b->hide();
+        layout->addWidget(b);
+    }
+
     m_nextLessonBtn = new QPushButton(tr("次のレッスンへ ▶"), m_sidePanel);
     m_nextLessonBtn->setObjectName(QStringLiteral("josekiStudyNextLessonBtn"));
     AppTheme::setRole(m_nextLessonBtn, AppTheme::Role::PrimaryAction);

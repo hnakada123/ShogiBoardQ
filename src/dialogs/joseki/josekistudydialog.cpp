@@ -156,6 +156,7 @@ void JosekiStudyDialog::setCourse(const JosekiCourse& course, const QString& les
     clearOffBookState();
     exitRefutationInternal(false);
     m_usingCustomSource = false;
+    m_review.reset();
     m_course = course;
     m_progressRepo = progressRepo;
     m_localeCode = localeCode;
@@ -192,6 +193,7 @@ void JosekiStudyDialog::setCustomSource(std::unique_ptr<JosekiStudySource> sourc
     clearOffBookState();
     exitRefutationInternal(false);
     m_usingCustomSource = true;
+    m_review.reset();
     m_progressRepo = progressRepo;
 
     const QString title = source->courseTitle();
@@ -220,9 +222,49 @@ void JosekiStudyDialog::setCustomSource(std::unique_ptr<JosekiStudySource> sourc
     if (isVisible()) m_viewer->fitToBoardLater();
 }
 
+void JosekiStudyDialog::setReview(const QList<JosekiReview::Item>& items, JosekiStudyProgressRepository* progressRepo)
+{
+    if (items.isEmpty()) return;
+    m_usingCustomSource = true;
+    m_reviewedLesson.reset();
+    m_progressRepo = progressRepo;
+    m_review.emplace(items);
+    setWindowTitle(tr("定跡学習 - %1").arg(tr("今日の復習")));
+    m_courseLabel->setText(tr("今日の復習"));
+    showReviewQuestion();
+}
+
+void JosekiStudyDialog::showReviewQuestion()
+{
+    if (!m_review || m_review->isFinished()) return;
+    m_replyTimer.stop();
+    clearOffBookState();
+    exitRefutationInternal(false);
+    m_review->next();
+
+    const JosekiReview::Item& item = m_review->current();
+    if (!m_reviewedLesson) {
+        // コースをまたいで出題するので、どの教材の局面かを一覧の欄に出す
+        const QSignalBlocker blocker(m_lessonCombo);
+        m_lessonCombo->clear();
+        m_lessonCombo->addItem(tr("%1 ／ %2", "コースとレッスン")
+                                   .arg(item.lesson->courseTitle(), item.lesson->lessonTitle()));
+        m_lessonCombo->setEnabled(false);
+    }
+    auto source = std::make_shared<JosekiReview::QuestionSource>(item);
+    m_viewer->setFlipped(source->learnerSide() == Turn::White);
+    // レッスンの目標には答えの手が書かれているので出さない
+    m_goalLabel->setText(tr("復習: 残り %1 問。この局面の定跡手を盤上で指してください。").arg(m_review->remaining()));
+    m_session->setMode(JosekiStudySession::Mode::Drill);
+    m_session->setSource(std::move(source), m_progressRepo);
+    updateControlStates();
+    if (isVisible()) m_viewer->fitToBoardLater();
+}
+
 void JosekiStudyDialog::loadSelectedLesson()
 {
     if (m_usingCustomSource) return;
+    m_review.reset();
     m_replyTimer.stop();
     clearOffBookState();
     exitRefutationInternal(false);
@@ -409,6 +451,20 @@ void JosekiStudyDialog::updateStatusBanner(const JosekiStudySession::Feedback& f
         return;
     }
 
+    if (m_review && m_session->isCompleted()) {
+        AppTheme::setRole(m_bannerFrame, AppTheme::Role::InfoBanner);
+        if (m_review->isFinished()) {
+            m_bannerLabel->setText(tr("復習完了！ %1 問中 %2 問を一度で正解しました。")
+                                       .arg(m_review->total())
+                                       .arg(m_review->firstTryCorrect()));
+        } else {
+            m_bannerLabel->setText(m_session->missedPositions().isEmpty()
+                                       ? tr("正解！")
+                                       : tr("正解！ この問題は最後にもう一度出します。"));
+        }
+        return;
+    }
+
     if (m_session->isCompleted()) {
         AppTheme::setRole(m_bannerFrame, AppTheme::Role::InfoBanner);
         m_bannerLabel->setText(tr("レッスン完了！ 正答率: %1%").arg(m_session->drillAccuracyPercent()));
@@ -503,7 +559,10 @@ void JosekiStudyDialog::updateControlStates()
     const bool isGuided = (m_session->mode() == JosekiStudySession::Mode::Guided);
     m_guidedBtn->setChecked(isGuided);
     m_drillBtn->setChecked(!isGuided);
-    m_replyModeCombo->setVisible(!isGuided);
+    const bool reviewing = m_review.has_value();
+    m_guidedBtn->setVisible(!reviewing);
+    m_drillBtn->setVisible(!reviewing);
+    m_replyModeCombo->setVisible(!isGuided && !reviewing);
     m_guidedBox->setVisible(isGuided);
     if (!isGuided && m_detourBox) m_detourBox->hide();
     m_drillBox->setVisible(!isGuided);
@@ -520,9 +579,16 @@ void JosekiStudyDialog::updateControlStates()
             m_moveStrip->strip()->setCurrent(ply);
         }
     } else {
-        m_drillStatsLabel->setText(tr("手数: %1 ／ 初回正答率: %2%")
-                                       .arg(m_session->currentPly())
-                                       .arg(m_session->drillAccuracyPercent()));
+        m_drillStatsLabel->setText(reviewing
+                                       ? tr("一度で正解: %1 ／ 全 %2 問")
+                                             .arg(m_review->firstTryCorrect())
+                                             .arg(m_review->total())
+                                       : tr("手数: %1 ／ 初回正答率: %2%")
+                                             .arg(m_session->currentPly())
+                                             .arg(m_session->drillAccuracyPercent()));
+        // 復習は 1 問 1 手で、間違えた問題は最後にもう一度出るので、戻す・やり直すは要らない
+        m_undoBtn->setVisible(!reviewing);
+        m_restartBtn->setVisible(!reviewing);
         m_hintBtn->setEnabled(!m_inRefutation && m_session->acceptsLearnerMove() && m_session->hintLevel() < 2);
         m_undoBtn->setEnabled(!m_inRefutation && m_session->canUndoDrill());
         m_restartBtn->setEnabled(m_session->hasSource());
@@ -536,18 +602,12 @@ void JosekiStudyDialog::updateControlStates()
         m_analyzeOffBookBtn->setEnabled(canAnalyze);
     }
 
-    const bool lessonEnded = isGuided
-        ? (!m_session->isInDetour() && m_session->mainLineLength() > 0
-           && m_session->currentPly() == m_session->mainLineLength())
-        : m_session->isCompleted();
-    const bool showNextLesson = lessonEnded && !m_inRefutation && hasNextLesson();
-    if (showNextLesson) m_nextLessonBtn->setToolTip(m_lessonCombo->itemText(m_lessonCombo->currentIndex() + 1));
-    m_nextLessonBtn->setVisible(showNextLesson);
+    updateLessonEndButtons();
 
     m_firstKey->setEnabled(isGuided && m_firstBtn->isEnabled());
     m_lastKey->setEnabled(isGuided && m_lastBtn->isEnabled());
     m_prevKey->setEnabled(isGuided || m_inRefutation);
-    m_nextKey->setEnabled(isGuided || m_inRefutation);
+    m_nextKey->setEnabled(isGuided || m_inRefutation || canGoToNextQuestion());
 
     if (m_playFromHereBtn) m_playFromHereBtn->setEnabled(m_session->hasSource());
     if (m_considerFromHereBtn) m_considerFromHereBtn->setEnabled(m_session->hasSource());
@@ -562,6 +622,31 @@ void JosekiStudyDialog::updateControlStates()
     }
 }
 
+bool JosekiStudyDialog::canGoToNextQuestion() const
+{
+    return m_review && m_review->isAnswered() && !m_review->isFinished();
+}
+
+void JosekiStudyDialog::updateLessonEndButtons()
+{
+    const bool lessonEnded = m_session->mode() == JosekiStudySession::Mode::Guided
+        ? (!m_session->isInDetour() && m_session->mainLineLength() > 0
+           && m_session->currentPly() == m_session->mainLineLength())
+        : m_session->isCompleted();
+    const bool ended = lessonEnded && !m_inRefutation && (!m_review || m_review->isFinished());
+
+    const bool showNextLesson = ended && hasNextLesson();
+    if (showNextLesson) m_nextLessonBtn->setToolTip(m_lessonCombo->itemText(m_lessonCombo->currentIndex() + 1));
+    m_nextLessonBtn->setVisible(showNextLesson);
+
+    const qsizetype missed = (ended && !m_review) ? m_session->missedPositions().size() : 0;
+    if (missed > 0) m_retryMissedBtn->setText(tr("間違えた手をもう一度（%1 問）").arg(missed));
+    m_retryMissedBtn->setVisible(missed > 0);
+
+    m_nextQuestionBtn->setVisible(!m_inRefutation && canGoToNextQuestion());
+    m_leaveReviewBtn->setVisible(m_review && m_reviewedLesson && !m_inRefutation);
+}
+
 void JosekiStudyDialog::onOpponentReplyPending()
 {
     if (!m_inRefutation) m_replyTimer.start();
@@ -574,17 +659,54 @@ void JosekiStudyDialog::onOpponentReplyTimer()
 
 void JosekiStudyDialog::onLessonCompleted(int)
 {
+    if (m_review) {
+        m_review->answer(m_session->missedPositions().isEmpty());
+        m_goalLabel->setText(m_review->isFinished() ? tr("復習: すべての問題を終えました。")
+                                                    : tr("復習: 残り %1 問。").arg(m_review->remaining()));
+    }
     updateStatusBanner(m_session->currentFeedback());
     updateControlStates();
+    if (canGoToNextQuestion()) m_nextQuestionBtn->setFocus();
 }
 
 void JosekiStudyDialog::onNextLessonClicked()
 {
     if (!hasNextLesson()) return;
+    m_review.reset();
     // 初めてのレッスンなので解説から始める
     m_session->setMode(JosekiStudySession::Mode::Guided);
     m_lessonCombo->setCurrentIndex(m_lessonCombo->currentIndex() + 1);
     m_nextBtn->setFocus();
+}
+
+void JosekiStudyDialog::onRetryMissedClicked()
+{
+    const auto lesson = m_session->sharedSource();
+    QList<JosekiReview::Item> items;
+    for (const JosekiStudySession::MissedPosition& missed : m_session->missedPositions()) {
+        items.append({lesson, missed.position, missed.precedingMoveUsi});
+    }
+    if (items.isEmpty()) return;
+    m_reviewedLesson = lesson;
+    m_review.emplace(items);
+    showReviewQuestion();
+}
+
+void JosekiStudyDialog::onNextQuestionClicked()
+{
+    if (canGoToNextQuestion()) showReviewQuestion();
+}
+
+void JosekiStudyDialog::onLeaveReviewClicked()
+{
+    if (!m_review || !m_reviewedLesson) return;
+    m_review.reset();
+    clearOffBookState();
+    exitRefutationInternal(false);
+    m_goalLabel->setText(tr("目標: %1").arg(m_reviewedLesson->goalText()));
+    m_session->setSource(std::move(m_reviewedLesson), m_progressRepo);
+    m_reviewedLesson.reset();
+    updateControlStates();
 }
 
 void JosekiStudyDialog::onPreviousKey()
@@ -596,6 +718,7 @@ void JosekiStudyDialog::onPreviousKey()
 void JosekiStudyDialog::onNextKey()
 {
     if (m_inRefutation) onRefutationNextClicked();
+    else if (m_review) onNextQuestionClicked();
     else if (m_nextBtn->isEnabled()) onGoNext();
 }
 

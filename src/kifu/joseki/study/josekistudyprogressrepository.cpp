@@ -15,11 +15,6 @@ namespace {
 
 constexpr int kSchemaVersion = 1;
 
-QString nowIsoUtc()
-{
-    return QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
-}
-
 } // namespace
 
 JosekiStudyProgressRepository::JosekiStudyProgressRepository(const QString& dataDirectory, QObject* parent)
@@ -31,6 +26,22 @@ JosekiStudyProgressRepository::JosekiStudyProgressRepository(const QString& data
 JosekiStudyProgressRepository::~JosekiStudyProgressRepository()
 {
     PrivateSqliteDb::closeAndRemove(m_db);
+}
+
+QDateTime JosekiStudyProgressRepository::nowUtc() const
+{
+    return m_clock ? m_clock().toUTC() : QDateTime::currentDateTimeUtc();
+}
+
+QString JosekiStudyProgressRepository::nowIsoUtc() const
+{
+    return nowUtc().toString(Qt::ISODate);
+}
+
+bool JosekiStudyProgressRepository::isDue(const PositionMastery& mastery) const
+{
+    const QDateTime next = QDateTime::fromString(mastery.nextReviewAt, Qt::ISODate);
+    return next.isValid() && next.toLocalTime().date() <= nowUtc().toLocalTime().date();
 }
 
 int JosekiStudyProgressRepository::srsIntervalDays(int streak)
@@ -171,6 +182,30 @@ JosekiStudyProgressRepository::positionMastery(const QString& courseId, const QS
     return out;
 }
 
+QHash<QString, JosekiStudyProgressRepository::PositionMastery>
+JosekiStudyProgressRepository::coursePositionMastery(const QString& courseId)
+{
+    QHash<QString, PositionMastery> result;
+    if (!open()) return result;
+    QSqlQuery q(m_db);
+    q.prepare(QStringLiteral(
+        "SELECT position_key, attempts, first_try_correct, streak, next_review_at, last_attempt "
+        "FROM position_mastery WHERE course_id = ?"));
+    q.addBindValue(courseId);
+    if (q.exec()) {
+        while (q.next()) {
+            PositionMastery m;
+            m.attempts = q.value(1).toInt();
+            m.firstTryCorrect = q.value(2).toInt();
+            m.streak = q.value(3).toInt();
+            m.nextReviewAt = q.value(4).toString();
+            m.lastAttempt = q.value(5).toString();
+            result.insert(q.value(0).toString(), m);
+        }
+    }
+    return result;
+}
+
 JosekiStudyProgressRepository::CourseSummary
 JosekiStudyProgressRepository::courseSummary(const QString& courseId)
 {
@@ -182,16 +217,6 @@ JosekiStudyProgressRepository::courseSummary(const QString& courseId)
         if (it->guidedViews > 0 || it->drillAttempts > 0) ++summary.attemptedLessons;
         if (it->drillClears > 0) ++summary.clearedLessons;
         if (it->lastStudied > summary.lastStudied) summary.lastStudied = it->lastStudied;
-    }
-
-    QSqlQuery q(m_db);
-    q.prepare(QStringLiteral(
-        "SELECT COUNT(position_key) FROM position_mastery "
-        "WHERE course_id = ? AND next_review_at != '' AND next_review_at <= ?"));
-    q.addBindValue(courseId);
-    q.addBindValue(nowIsoUtc());
-    if (q.exec() && q.next()) {
-        summary.duePositions = q.value(0).toInt();
     }
     return summary;
 }
@@ -253,10 +278,17 @@ bool JosekiStudyProgressRepository::recordPositionAttempt(const QString& courseI
 {
     if (courseId.isEmpty() || positionKey.isEmpty() || !open()) return false;
     const PositionMastery prev = positionMastery(courseId, positionKey);
-    const int nextStreak = firstTryClean ? (prev.streak + 1) : 0;
-    const QDateTime nowDt = QDateTime::currentDateTimeUtc();
+    const QDateTime nowDt = nowUtc();
     const QString now = nowDt.toString(Qt::ISODate);
-    const QString nextReview = nowDt.addDays(srsIntervalDays(nextStreak)).toString(Qt::ISODate);
+    int nextStreak = 0;
+    QString nextReview = now;
+    if (firstTryClean && prev.attempts > 0 && !isDue(prev)) {
+        nextStreak = prev.streak;
+        nextReview = prev.nextReviewAt;
+    } else if (firstTryClean) {
+        nextStreak = prev.streak + 1;
+        nextReview = nowDt.addDays(srsIntervalDays(nextStreak)).toString(Qt::ISODate);
+    }
 
     QSqlQuery q(m_db);
     q.prepare(QStringLiteral(

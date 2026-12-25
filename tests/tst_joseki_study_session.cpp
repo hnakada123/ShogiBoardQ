@@ -6,6 +6,7 @@
 #include "josekibook.h"
 #include "josekibookstudysource.h"
 #include "josekicourseparser.h"
+#include "josekireview.h"
 #include "josekistudyprogressrepository.h"
 #include "josekistudysession.h"
 #include "sfenutils.h"
@@ -246,6 +247,87 @@ private slots:
         QVERIFY(session.applyOpponentReply());
         // 未挑戦の 8c8d 分岐が優先して選ばれること
         QCOMPARE(session.lastMoveUsi(), QStringLiteral("8c8d"));
+    }
+
+    /// 復習の局面が本筋と分岐から集まり、期限・習得が数えられ、教材に無い局面の記録は数えないこと
+    void reviewCollectsDuePositionsAndCountsMastery()
+    {
+        QTemporaryDir tmp;
+        const JosekiCourse course = buildRichTestCourse(tmp);
+        const auto positions = JosekiReview::CoursePositions::of(course);
+        QCOMPARE(positions.mainLineKeys.size(), 1);
+        QCOMPARE(positions.mainLineKeys.first().size(), 2);
+        QCOMPARE(positions.all.size(), 4); // 本筋 2 局面 + 別解の先 + 相手の別の応手の先
+
+        JosekiStudyProgressRepository repo(tmp.path());
+        QVERIFY(repo.open());
+        QDateTime now(QDate(2026, 12, 1), QTime(12, 0));
+        repo.setClockForTesting([&now]() { return now; });
+        const QString cid = course.storageId;
+        const QStringList mainKeys = positions.mainLineKeys.first();
+        QVERIFY(repo.recordPositionAttempt(cid, mainKeys.at(0), true));
+        QVERIFY(repo.recordPositionAttempt(cid, mainKeys.at(1), false));
+        QVERIFY(repo.recordPositionAttempt(cid, positions.all.at(3).key, false));
+        QVERIFY(repo.recordPositionAttempt(cid, QStringLiteral("removed w -"), false));
+
+        auto status = JosekiReview::CourseStatus::of(course, positions, repo);
+        QCOMPARE(status.total.positions, 2);
+        QCOMPARE(status.total.due, 2);
+        QCOMPARE(status.total.mastered, 0);
+        QCOMPARE(status.lessons.first().due, 2);
+        QCOMPARE(status.nextReview.toLocalTime().date(), QDate(2026, 12, 2));
+
+        for (int day = 1; day <= 2; ++day) {
+            now = now.addDays(1);
+            for (const QString& key : mainKeys) QVERIFY(repo.recordPositionAttempt(cid, key, true));
+        }
+        status = JosekiReview::CourseStatus::of(course, positions, repo);
+        QCOMPARE(status.total.mastered, 2);
+        QVERIFY(status.total.isMastered());
+        QVERIFY(status.lessons.first().isMastered());
+        QCOMPARE(status.total.due, 1);
+    }
+
+    /// 1 局面の出題は 1 手で終わり、レッスンの達成回数には数えないこと。間違えた問題は正解するまで出ること
+    void reviewQuestionEndsAfterOneMoveAndRepeatsMissed()
+    {
+        QTemporaryDir tmp;
+        const JosekiCourse course = buildRichTestCourse(tmp);
+        JosekiStudyProgressRepository repo(tmp.path());
+        QVERIFY(repo.open());
+
+        JosekiStudySession session;
+        session.setSource(std::make_shared<CoursePackStudySource>(course, QStringLiteral("main"), QStringLiteral("ja")), &repo);
+        session.setMode(JosekiStudySession::Mode::Drill);
+        session.submitMove(*UsiMove::parse(QStringLiteral("7g7f")));
+        QVERIFY(session.applyOpponentReply());
+        session.requestHint();
+        session.submitMove(*UsiMove::parse(QStringLiteral("6g6f")));
+        QVERIFY(session.isCompleted());
+        const auto missed = session.missedPositions();
+        QCOMPARE(missed.size(), 1);
+        QCOMPARE(missed.first().precedingMoveUsi, QStringLiteral("3c3d"));
+
+        JosekiReview::Queue queue({{session.sharedSource(), missed.first().position, missed.first().precedingMoveUsi}});
+        const QString lessonId = session.source()->lessonId();
+        QCOMPARE(repo.lessonProgress(course.storageId, lessonId).drillAttempts, 1);
+        session.setSource(std::make_shared<JosekiReview::QuestionSource>(queue.current()), &repo);
+        QCOMPARE(session.lastMoveUsi(), QStringLiteral("3c3d"));
+        QVERIFY(session.acceptsLearnerMove());
+        session.submitMove(*UsiMove::parse(QStringLiteral("1g1f")));
+        QVERIFY(!session.isCompleted());
+        QCOMPARE(session.submitMove(*UsiMove::parse(QStringLiteral("6g6f"))).message, QStringLiteral("角道を止める"));
+        QVERIFY(session.isCompleted());
+        QCOMPARE(repo.lessonProgress(course.storageId, lessonId).drillAttempts, 1);
+
+        queue.answer(session.missedPositions().isEmpty());
+        QVERIFY(queue.isAnswered() && !queue.isFinished());
+        QCOMPARE(queue.remaining(), 1);
+        queue.next();
+        queue.answer(true);
+        QVERIFY(queue.isFinished());
+        QCOMPARE(queue.total(), 1);
+        QCOMPARE(queue.firstTryCorrect(), 0);
     }
 
     void josekiBookStudySourceFiltersAndDrills()

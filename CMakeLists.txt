@@ -410,6 +410,8 @@ set(SRC_JOSEKI_STUDY
     src/kifu/joseki/study/josekicoursetypes.h
     src/kifu/joseki/study/josekiopeningdetector.cpp
     src/kifu/joseki/study/josekiopeningdetector.h
+    src/kifu/joseki/study/josekireview.cpp
+    src/kifu/joseki/study/josekireview.h
     src/kifu/joseki/study/josekistudyprogressrepository.cpp
     src/kifu/joseki/study/josekistudyprogressrepository.h
     src/kifu/joseki/study/josekistudysession.cpp

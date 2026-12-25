@@ -30,7 +30,7 @@ private slots:
             QVERIFY(repo.recordDrillResult(cid, lid, true, 100));
             QVERIFY(repo.recordDrillResult(cid, lid, true, 70)); // bestAccuracy は 100 を維持
             QVERIFY(repo.recordPositionAttempt(cid, pkey, true));
-            QVERIFY(repo.recordPositionAttempt(cid, pkey, true));
+            QVERIFY(repo.recordPositionAttempt(cid, pkey, true)); // 期限の前なので間隔は延びない
         }
 
         // 別インスタンスで再オープンしても値が維持されること
@@ -46,7 +46,7 @@ private slots:
         const auto pm = repo2.positionMastery(cid, pkey);
         QCOMPARE(pm.attempts, 2);
         QCOMPARE(pm.firstTryCorrect, 2);
-        QCOMPARE(pm.streak, 2);
+        QCOMPARE(pm.streak, 1);
         QVERIFY(!pm.nextReviewAt.isEmpty());
 
         // 誤答すると streak が 0 に戻る
@@ -59,6 +59,47 @@ private slots:
         QVERIFY(repo2.resetCourseProgress(cid));
         QCOMPARE(repo2.lessonProgress(cid, lid).drillClears, 0);
         QCOMPARE(repo2.positionMastery(cid, pkey).attempts, 0);
+    }
+
+    /// 期限の来た復習で正解したときだけ間隔が延び、日をあけて 2 回正解すると習得になること
+    void intervalGrowsOnlyOnDueReviews()
+    {
+        QTemporaryDir tmp;
+        JosekiStudyProgressRepository repo(tmp.path());
+        QVERIFY(repo.open());
+        const QString cid = QStringLiteral("c1");
+        const QString key = QStringLiteral("k1");
+        QDateTime now(QDate(2026, 12, 1), QTime(20, 0));
+        repo.setClockForTesting([&now]() { return now; });
+        const auto mastery = [&]() { return repo.positionMastery(cid, key); };
+        const auto nextDate = [&]() {
+            return QDateTime::fromString(mastery().nextReviewAt, Qt::ISODate).toLocalTime().date();
+        };
+
+        for (int i = 0; i < 5; ++i) QVERIFY(repo.recordPositionAttempt(cid, key, true));
+        QCOMPARE(mastery().attempts, 5);
+        QCOMPARE(mastery().streak, 1);
+        QCOMPARE(nextDate(), QDate(2026, 12, 2));
+        QVERIFY(!repo.isDue(mastery()));
+        QVERIFY(!repo.isMastered(mastery()));
+
+        // 前の日より早い時刻でも、予定の日になれば復習できる
+        now = QDateTime(QDate(2026, 12, 2), QTime(8, 0));
+        QVERIFY(repo.isDue(mastery()));
+        QVERIFY(repo.recordPositionAttempt(cid, key, true));
+        QCOMPARE(mastery().streak, 2);
+        QCOMPARE(nextDate(), QDate(2026, 12, 5));
+        QVERIFY(repo.isMastered(mastery()));
+
+        // 期限の前でも、間違えたらすぐ復習の対象に戻り、正解すれば 1 日後からやり直す
+        now = QDateTime(QDate(2026, 12, 3), QTime(8, 0));
+        QVERIFY(repo.recordPositionAttempt(cid, key, false));
+        QVERIFY(repo.isDue(mastery()));
+        QVERIFY(!repo.isMastered(mastery()));
+        QVERIFY(repo.recordPositionAttempt(cid, key, true));
+        QCOMPARE(mastery().streak, 1);
+        QCOMPARE(nextDate(), QDate(2026, 12, 4));
+        QCOMPARE(repo.coursePositionMastery(cid).value(key).attempts, 8);
     }
 
     void srsIntervalsGrowMonotonically()

@@ -6,6 +6,7 @@
 
 #include "appdialog.h"
 #include "josekicoursecatalog.h"
+#include "josekireview.h"
 #include "josekistudydialog.h"
 
 #include <QList>
@@ -66,6 +67,7 @@ private slots:
     void onLessonSelectionChanged();
     void onLessonDoubleClicked(QListWidgetItem* item);
     void onStartStudyClicked();
+    void onReviewClicked();
     void onBookDrillClicked();
     void onStudyHandoffCompleted();
     void onBookSessionChanged();
@@ -88,12 +90,16 @@ private:
     void loadSavedFilters();
     void savePreferences();
     void rebuildCourseList();
+    /// 全コースの習得と復習の状況を数え直し、「今日の復習」のボタンに出す
+    void refreshReviewStatus();
+    JosekiReview::CourseStatus reviewStatus(const JosekiCourse& course) const;
     void updateDetailPane();
     void updatePreviewForLesson(const JosekiCourse& course, const JosekiLesson& lesson);
     const JosekiCourse* selectedCourse() const;
     QString currentLocaleCode() const;
     static QString categoryLabel(JosekiCourseCategory category);
     static QString difficultyStars(int difficulty);
+    static QString dueLabel(int due);
     static QString categoryFilterValue(JosekiCourseCategory category);
 
     JosekiCourseCatalog m_catalog;
@@ -102,6 +108,8 @@ private:
     std::function<QString()> m_currentSfenProvider;
     JosekiStudyDialog::MainWindowHandoff m_handoff;
     QList<int> m_filteredCourseIndices;
+    QHash<QString, JosekiReview::CoursePositions> m_coursePositions; ///< storageId → 手を問われる局面（教材を読み直すまで変わらない）
+    QHash<QString, JosekiReview::CourseStatus> m_reviewStatus;       ///< storageId → 習得と復習の状況
     QPointer<JosekiStudyDialog> m_studyDialog;
     bool m_prefsSaved = false;
 
@@ -116,6 +124,7 @@ private:
     QAction* m_deleteAction = nullptr;
     QAction* m_openFolderAction = nullptr;
     QLabel* m_summaryLabel = nullptr;
+    QPushButton* m_reviewBtn = nullptr;
 
     QStackedWidget* m_contentStack = nullptr;
     QLabel* m_emptyLabel = nullptr;

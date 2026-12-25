@@ -8,6 +8,7 @@
 #include "boardinputroute.h"
 #include "josekicoursetypes.h"
 #include "josekideviationanalyzer.h"
+#include "josekireview.h"
 #include "josekistudysession.h"
 
 #include <QList>
@@ -16,6 +17,7 @@
 #include <QTimer>
 #include <functional>
 #include <memory>
+#include <optional>
 
 class BoardInteractionController;
 class BoardViewerWidget;
@@ -57,6 +59,9 @@ public:
                          JosekiStudySession::Mode initialMode = JosekiStudySession::Mode::Drill,
                          int replyMode = -1);
 
+    /// 復習を始める。1 局面 1 問で出題し、間違えた問題は最後にもう一度出す
+    void setReview(const QList<JosekiReview::Item>& items, JosekiStudyProgressRepository* progressRepo);
+
     /// メイン画面連携（「この局面から対局…」「メイン画面で検討」）のハンドラ
     struct MainWindowHandoff {
         /// 現在局面をメイン画面へ移して対局開始へ進む（成立したら true を返し、学習画面を閉じる）
@@ -97,6 +102,9 @@ private slots:
     void onOpponentReplyTimer();
     void onLessonCompleted(int accuracyPercent);
     void onNextLessonClicked();
+    void onRetryMissedClicked();
+    void onNextQuestionClicked();
+    void onLeaveReviewClicked();
     void onPreviousKey();
     void onNextKey();
     void onBoardTransformed();
@@ -139,6 +147,10 @@ private:
 
     // セッション・盤・反撃・解析制御（josekistudydialog.cpp）
     void loadSelectedLesson();
+    void showReviewQuestion();
+    void updateLessonEndButtons();
+    /// 復習で、答え終えて次の問題へ進める状態か
+    bool canGoToNextQuestion() const;
     void rebuildMainLineStrip();
     void refreshDetourList();
     void applyBoardAnnotations();
@@ -159,6 +171,8 @@ private:
     JosekiCourse m_course;
     QString m_localeCode;
     bool m_usingCustomSource = false;
+    std::optional<JosekiReview::Queue> m_review;              ///< 復習の出題（復習していなければ空）
+    std::shared_ptr<const JosekiStudySource> m_reviewedLesson; ///< 「間違えた手をもう一度」で戻るレッスン（今日の復習では空）
     MainWindowHandoff m_handoff;
     QTimer m_replyTimer;
     bool m_prefsSaved = false;
@@ -202,7 +216,10 @@ private:
     QPushButton* m_analyzeOffBookBtn = nullptr;
     QCheckBox* m_autoAnalyzeCheck = nullptr;
 
-    // レッスンを終えたときの案内
+    // レッスン・復習の問題を終えたときの案内
+    QPushButton* m_retryMissedBtn = nullptr;
+    QPushButton* m_nextQuestionBtn = nullptr;
+    QPushButton* m_leaveReviewBtn = nullptr;
     QPushButton* m_nextLessonBtn = nullptr;
 
     // 手順を送るキー（解説モードの手順と、反撃手順の再生）
