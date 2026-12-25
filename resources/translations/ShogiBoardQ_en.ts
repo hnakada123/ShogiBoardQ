@@ -28,11 +28,6 @@
 <context>
     <name>AnalysisResultsPanel</name>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="129"/>
-        <source>棋譜解析結果</source>
-        <translation>Analysis Results</translation>
-    </message>
-    <message>
         <source>A-</source>
         <translation type="vanished">A-</translation>
     </message>
@@ -49,124 +44,8 @@
         <translation type="vanished">Increase font size</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="151"/>
-        <source>解析中止</source>
-        <translation>Stop analysis</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="157"/>
-        <source>判定の基準</source>
-        <translation>Criteria</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="159"/>
-        <source>評価値・形勢・損失・判定（緩手・疑問手・悪手）の基準と、一致率・平均損失の意味を表示します</source>
-        <translation>Show how scores, position, loss and quality (inaccuracy, mistake, blunder) are judged, and what match rate and average loss mean</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="167"/>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="526"/>
-        <source>解析条件を設定して、棋譜解析を開始してください。</source>
-        <translation>Choose analysis settings to start analyzing the game.</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="173"/>
-        <source>解析の進捗</source>
-        <translation>Analysis progress</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="251"/>
-        <source>表示する手</source>
-        <translation>Show</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="252"/>
-        <source>すべての手</source>
-        <translation>All moves</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="253"/>
-        <source>判定のついた手</source>
-        <translation>Flagged moves</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="254"/>
-        <source>最善手と違う手</source>
-        <translation>Not the best move</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="259"/>
-        <source>手番</source>
-        <translation>Side</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="260"/>
-        <source>両方</source>
-        <translation>Both</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="261"/>
-        <source>▲先手</source>
-        <translation>▲Black</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="262"/>
-        <source>△後手</source>
-        <translation>△White</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="266"/>
-        <source>解析したすべての手を表示します</source>
-        <translation>Show every analyzed move</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="267"/>
-        <source>緩手・疑問手・悪手の手だけを表示します</source>
-        <translation>Show only inaccuracies, mistakes and blunders</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="268"/>
-        <source>エンジンの最善手と違う手だけを表示します</source>
-        <translation>Show only moves that differ from the engine&apos;s best move</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="290"/>
-        <source>絞り込みを解除して、すべての手を表示します</source>
-        <translation>Clear the filter and show every move</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="291"/>
-        <source>絞り込みを解除</source>
-        <translation>Clear filter</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="585"/>
-        <source>%1だけを表示（%2手）</source>
-        <translation>Showing %1 only (%2)</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="586"/>
-        <source>%1の%2だけを表示（%3手）</source>
-        <translation>Showing %1&apos;s %2 only (%3)</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="588"/>
-        <source>%1手を表示</source>
-        <translation>Showing %1 moves</translation>
-    </message>
-    <message>
         <source>評価値は先手視点（＋: 先手有利／−: 後手有利）。行を選択すると局面へ移動し、「表示」で読み筋を確認できます。</source>
         <translation type="vanished">Scores are from Black’s perspective (+ favors Black / − favors White). Select a row to navigate; choose Show to view the continuation.</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="519"/>
-        <source>解析中止 · %1 / %2局面を解析済み</source>
-        <translation>Stopped · %1 / %2 positions analyzed</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="516"/>
-        <source>解析中 · %1 / %2局面を解析済み</source>
-        <translation>Analyzing · %1 / %2 positions analyzed</translation>
     </message>
     <message>
         <source>一致率 %1% (%2/%3)</source>
@@ -191,21 +70,6 @@
         <translation type="vanished">Match rate: Percentage of moves matching the engine&apos;s best move
 ACPL: Average centipawn loss per move
 Blunder (??): Loss &gt;= 500 or missed/allowed mate / Mistake (?): Loss 300-499 / Inaccuracy (?!): Loss 150-299</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="523"/>
-        <source>解析完了 · %1局面</source>
-        <translation>Analysis complete · %1 positions</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="61"/>
-        <source>先手</source>
-        <translation>Black</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="62"/>
-        <source>後手</source>
-        <translation>White</translation>
     </message>
 </context>
 <context>
@@ -11176,6 +11040,49 @@ There may be an error in the opening book data.</translation>
     </message>
 </context>
 <context>
+    <name>KifuAnalysisControlBar</name>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="25"/>
+        <source>解析中止</source>
+        <translation>Stop analysis</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="31"/>
+        <source>判定の基準</source>
+        <translation>Criteria</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="33"/>
+        <source>評価値・形勢・損失・判定（緩手・疑問手・悪手）の基準と、一致率・平均損失の意味を表示します</source>
+        <translation>Show how scores, position, loss and quality (inaccuracy, mistake, blunder) are judged, and what match rate and average loss mean</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="47"/>
+        <source>解析の進捗</source>
+        <translation>Analysis progress</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="99"/>
+        <source>解析中 · %1 / %2局面を解析済み</source>
+        <translation>Analyzing · %1 / %2 positions analyzed</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="102"/>
+        <source>解析中止 · %1 / %2局面を解析済み</source>
+        <translation>Stopped · %1 / %2 positions analyzed</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="106"/>
+        <source>解析完了 · %1局面</source>
+        <translation>Analysis complete · %1 positions</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="109"/>
+        <source>解析条件を設定して、棋譜解析を開始してください。</source>
+        <translation>Choose analysis settings to start analyzing the game.</translation>
+    </message>
+</context>
+<context>
     <name>KifuAnalysisController</name>
     <message>
         <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="70"/>
@@ -11494,6 +11401,99 @@ There may be an error in the opening book data.</translation>
         <location filename="../../src/dialogs/kifu/kifuanalysisdialog.cpp" line="177"/>
         <source>%1手目から%2手目まで</source>
         <translation>from move %1 to %2</translation>
+    </message>
+</context>
+<context>
+    <name>KifuAnalysisFilterBar</name>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="55"/>
+        <source>表示する手</source>
+        <translation>Show</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="56"/>
+        <source>すべての手</source>
+        <translation>All moves</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="57"/>
+        <source>判定のついた手</source>
+        <translation>Flagged moves</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="58"/>
+        <source>最善手と違う手</source>
+        <translation>Not the best move</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="62"/>
+        <source>解析したすべての手を表示します</source>
+        <translation>Show every analyzed move</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="63"/>
+        <source>緩手・疑問手・悪手の手だけを表示します</source>
+        <translation>Show only inaccuracies, mistakes and blunders</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="64"/>
+        <source>エンジンの最善手と違う手だけを表示します</source>
+        <translation>Show only moves that differ from the engine&apos;s best move</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="67"/>
+        <source>手番</source>
+        <translation>Side</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="68"/>
+        <source>両方</source>
+        <translation>Both</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="69"/>
+        <source>▲先手</source>
+        <translation>▲Black</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="70"/>
+        <source>△後手</source>
+        <translation>△White</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="119"/>
+        <source>絞り込みを解除して、すべての手を表示します</source>
+        <translation>Clear the filter and show every move</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="120"/>
+        <source>絞り込みを解除</source>
+        <translation>Clear filter</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="152"/>
+        <source>%1だけを表示（%2手）</source>
+        <translation>Showing %1 only (%2)</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="153"/>
+        <source>%1の%2だけを表示（%3手）</source>
+        <translation>Showing %1&apos;s %2 only (%3)</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="154"/>
+        <source>先手</source>
+        <translation>Black</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="154"/>
+        <source>後手</source>
+        <translation>White</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="156"/>
+        <source>%1手を表示</source>
+        <translation>Showing %1 moves</translation>
     </message>
 </context>
 <context>
@@ -12070,6 +12070,14 @@ after the move</translation>
         <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="407"/>
         <source>%1の%2はありません</source>
         <translation>%1 has no %2</translation>
+    </message>
+</context>
+<context>
+    <name>KifuAnalysisTableView</name>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysistableview.cpp" line="36"/>
+        <source>棋譜解析結果</source>
+        <translation>Analysis Results</translation>
     </message>
 </context>
 <context>

@@ -239,6 +239,7 @@
 | 2026-12-25 | 定跡ウィンドウ `JosekiWindow` から、操作列 `JosekiToolBar`・局面の行 `JosekiPositionBar`・状態表示 `JosekiStatusBar` を分けたのに合わせて §1.3・§11.3・第18章を更新（画面は変えていない。`josekiwindow_ui.cpp` は無くした） |
 | 2026-12-25 | 定跡ツリーのパネル `JosekiTreeWindow` から、操作列 `JosekiTreeToolBar`・局面送り `JosekiTreeNavigationBar`・パンくず `JosekiTreeBreadcrumbBar`・ミニ盤面の枠 `JosekiTreePreviewPane` を分けたのに合わせて第1章・第11章・第18章を更新（画面は変えていない） |
 | 2026-12-25 | 定跡ツリーの図 `JosekiTreeView` から、行の並びと折りたたみ `JosekiTreeRows`・図形の寸法と描画 `JosekiTreeDiagram`・検索 `JosekiTreeSearch` を分けたのに合わせて第11章・第18章を更新（画面は変えていない） |
+| 2026-12-25 | 棋譜解析の結果のパネル `AnalysisResultsPanel` から、操作列と解析の進み `KifuAnalysisControlBar`・絞り込みの帯 `KifuAnalysisFilterBar`・結果の表 `KifuAnalysisTableView`・表と説明の境目 `KifuAnalysisSplitter` を分けたのに合わせて §1.3・§9.8・§11・第18章を更新（画面は変えていない） |
 
 <!-- chapter-0-end -->
 
@@ -689,7 +690,7 @@ src/
 │   └── boardviewerwidget.cpp/.h    #   盤と縮小・拡大・回転・局面送り（読み筋・局面集・詰将棋・外観の見本で共通）
 │
 ├── widgets/                        # 汎用カスタムウィジェット部品（直下は widgets/panels/・models/ 非依存）とドック固有パネル（panels/）
-│   ├── panels/                     #   MainWindow ドック固有パネル（recordpane・thinkingpanel・pvtableview・thinkingtableview・engineinfowidget・considerationpanel・analysisresultspanel・gameinfopane・josekiwindow・josekitoolbar・josekipositionbar・josekistatusbar・josekitableview・josekitree*・branchtreeview・branchnodeitem・branchtreelayout・evaluationchartwidget・evaluationchartview・evaluationchartrange・logpanel・usilogpanel・csalogpanel・commenteditorpanel・menuwindow・menubuttonwidget・tableheaderview・incrementaltableview・recordhighlightdelegate 等）
+│   ├── panels/                     #   MainWindow ドック固有パネル（recordpane・thinkingpanel・pvtableview・thinkingtableview・engineinfowidget・considerationpanel・analysisresultspanel・kifuanalysis*・gameinfopane・josekiwindow・josekitoolbar・josekipositionbar・josekistatusbar・josekitableview・josekitree*・branchtreeview・branchnodeitem・branchtreelayout・evaluationchartwidget・evaluationchartview・evaluationchartrange・logpanel・usilogpanel・csalogpanel・commenteditorpanel・menuwindow・menubuttonwidget・tableheaderview・incrementaltableview・recordhighlightdelegate 等）
 │   ├── appdialog.cpp/.h, dialogutils.cpp/.h, dialogfontscale.cpp/.h, appnotice.cpp/.h, unsavedchangesprompt.cpp/.h # ダイアログ共通基盤
 │   ├── fontsizehelper.cpp/.h, fontsizecontrol.cpp/.h, panelbutton.cpp/.h, stepbuttons.cpp/.h, toolbarwidth.h # パネル・文字サイズ共通部品
 │   ├── editactions.cpp/.h, actionbinding.cpp/.h, columnwidthmemory.cpp/.h, recentfilesmenu.cpp/.h, settingsformbinding.cpp/.h # 操作・履歴・設定バインディング
@@ -5577,9 +5578,9 @@ startTsumeSearch()
 
 ### 9.8 AnalysisResultsPanel — 解析結果の表示
 
-**ソース**: `src/widgets/panels/analysisresultspanel.h`, `src/widgets/panels/analysisresultspanel.cpp`（まとめは `kifuanalysissummaryview`、選んだ手の説明は `kifuanalysisdetailview`、判定・損失・形勢の列の描き方は `kifuanalysisdelegates`、配色と判定の札は `kifuanalysisstyle`、判定の基準と用語は dialogs の `kifuanalysishelpdialog`）
+**ソース**: `src/widgets/panels/analysisresultspanel.h`, `src/widgets/panels/analysisresultspanel.cpp`（操作列は `kifuanalysiscontrolbar`、まとめは `kifuanalysissummaryview`、絞り込みの帯は `kifuanalysisfilterbar`、結果の表は `kifuanalysistableview`、表と説明の境目は `kifuanalysissplitter`、選んだ手の説明は `kifuanalysisdetailview`、判定・損失・形勢の列の描き方は `kifuanalysisdelegates`、配色と判定の札は `kifuanalysisstyle`、判定の基準と用語は dialogs の `kifuanalysishelpdialog`）
 
-棋譜解析結果を表示するドックの中身である。`QWidget` の派生で、部品はコンストラクタで作る。先手・後手のまとめ、表に出す手の絞り込み、結果の表、選んだ手の説明、列幅管理、自動スクロール、フォントサイズ調整を担当する。合成ルートが作った `AnalysisResultsPanel` を、`DockRegistry`（`ui/docks/dockregistry.h`）がそのままドックに入れる。結果のモデルは `setModel(KifuAnalysisListModel*)` で1度だけ結ぶ（同じモデルなら何もしない）。自分の入ったドックは知らず、表示もしない。解析を始めたときにドックを出して前に出すのは `KifuAnalysisController` である。「判定の基準」とまとめの「?」は `helpRequested` を出し、`KifuAnalysisController::showHelp()` が `KifuAnalysisHelpDialog`（モーダルでない。評価値・形勢のものさし・損失の例・判定の札・まとめの数値の説明。基準の数値は `KifuAnalysisRow`・`KifuAnalysisListModel` の定数から作る）を開く。
+棋譜解析結果を表示するドックの中身である。`QWidget` の派生で、部品はコンストラクタで作る。パネルが受け持つのは、部品を並べること、選んだ行と絞り込みを部品の間で受け渡すこと（自動スクロールも）、文字の大きさだけで、部品の中身・有効と無効・文は、操作列・まとめ・絞り込みの帯・結果の表・境目・選んだ手の説明のクラスがそれぞれ持つ。合成ルートが作った `AnalysisResultsPanel` を、`DockRegistry`（`ui/docks/dockregistry.h`）がそのままドックに入れる。結果のモデルは `setModel(KifuAnalysisListModel*)` で1度だけ結ぶ（同じモデルなら何もしない）。自分の入ったドックは知らず、表示もしない。解析を始めたときにドックを出して前に出すのは `KifuAnalysisController` である。「判定の基準」とまとめの「?」は `helpRequested` を出し、`KifuAnalysisController::showHelp()` が `KifuAnalysisHelpDialog`（モーダルでない。評価値・形勢のものさし・損失の例・判定の札・まとめの数値の説明。基準の数値は `KifuAnalysisRow`・`KifuAnalysisListModel` の定数から作る）を開く。
 
 #### UIコンポーネント構成
 
@@ -5587,7 +5588,7 @@ startTsumeSearch()
 QDockWidget
   └── AnalysisResultsPanel（QWidget）
         └── QVBoxLayout
-              ├── QHBoxLayout（1行。下段のドックの高さを食わない）
+              ├── KifuAnalysisControlBar（1行。下段のドックの高さを食わない）
               │     ├── QPushButton "解析中止"
               │     ├── ElideLabel   (エンジン名)
               │     ├── QLabel       (状態の説明。狭いときは端が切れる)
@@ -5596,9 +5597,9 @@ QDockWidget
               │     ├── QPushButton "A-"  (フォント縮小)
               │     └── QPushButton "A+"  (フォント拡大)
               ├── KifuAnalysisSummaryView（先手・後手の一致率・平均損失・判定の数の札と、損失の大きかった手2つ）
-              ├── 絞り込みの帯（表示する手: すべての手／判定のついた手／最善手と違う手、手番: 両方／先手／後手、絞り込み中の札と解除）
-              └── QSplitter（縦。境目は AnalysisSettings::kifuAnalysisSplitterState に保存）
-                    ├── PvTableView（読み筋の表）
+              ├── KifuAnalysisFilterBar（絞り込みの帯。表示する手: すべての手／判定のついた手／最善手と違う手、手番: 両方／先手／後手、絞り込み中の札と解除）
+              └── KifuAnalysisSplitter（QSplitter。縦。境目は AnalysisSettings::kifuAnalysisSplitterState に保存）
+                    ├── KifuAnalysisTableView（読み筋の表 PvTableView の派生）
                     │     ├── QualityColumn: KifuAnalysisVerdictDelegate（判定の札）
                     │     ├── LossColumn: KifuAnalysisLossDelegate（損失の棒と点数）
                     │     ├── EvaluationColumn: KifuAnalysisBalanceDelegate（中央から有利な側へ伸びる棒・形勢の言葉・評価値）
@@ -5607,11 +5608,11 @@ QDockWidget
                     └── QScrollArea → KifuAnalysisDetailView（選んだ手の説明。畳める）
 ```
 
-まとめと絞り込みの帯は横の最小の幅を持たない（`QSizePolicy::Ignored`）。狭いドックでは右端が切れ、損失の大きかった手の一覧は入らなければ隠す（主画面の幅を広げさせない）。高さも、下段のドック（既定の主画面 980 の高さ）に入るよう抑える: 表の最小の高さは見出しと2行、選んだ手の説明はスクロールする領域に入れて最小の高さを持たせない（`QSplitter` は畳んだ子の最小の高さも数えるので、縦を `QSizePolicy::Ignored` にする）。境目を保存していない間は `fitSplitter()` が、表に見出しと4行が入るときだけ説明に要る高さを渡し、入らなければ説明を畳む（境目を動かすと保存し、以後はその配分）。確かめるテストは `tst_kifu_analysis_panel` の `collapsedDetailDoesNotRaiseMinimumHeight`・`detailFollowsAvailableHeight`。
+まとめと絞り込みの帯は横の最小の幅を持たない（`QSizePolicy::Ignored`）。狭いドックでは右端が切れ、損失の大きかった手の一覧は入らなければ隠す（主画面の幅を広げさせない）。高さも、下段のドック（既定の主画面 980 の高さ）に入るよう抑える: 表の最小の高さは見出しと2行、選んだ手の説明はスクロールする領域に入れて最小の高さを持たせない（`QSplitter` は畳んだ子の最小の高さも数えるので、縦を `QSizePolicy::Ignored` にする）。境目を保存していない間は `KifuAnalysisSplitter::fit()` が、表に見出しと4行が入るときだけ説明に要る高さを渡し、入らなければ説明を畳む（境目を動かすと保存し、以後はその配分）。確かめるテストは `tst_kifu_analysis_panel` の `collapsedDetailDoesNotRaiseMinimumHeight`・`detailFollowsAvailableHeight`。
 
 #### 表に出す手の絞り込み
 
-条件は models の `KifuAnalysisFilter`（どの手か `Moves{All, Judged, NotBest, Quality}` × 手番 `Side{Both, Black, White}`）。表との間に `KifuAnalysisFilterProxyModel` を挟んで絞り込み、外とやり取りする行の番号はいつも元のモデルの行にする（`rowSelected`・`boardRequested`・`selectRow` の番号はパネルが読み替える）。まとめの判定の数の札を押すとその手番のその判定だけ（`KifuAnalysisFilter::onlyQuality`）、損失の大きかった手を押すと、隠れていれば絞り込みを解いてその行を選ぶ（選んだ行は `rowSelected` で知らせ、棋譜がその手へ移る）。行を足したときは足した行だけに条件を当てる。
+条件は models の `KifuAnalysisFilter`（どの手か `Moves{All, Judged, NotBest, Quality}` × 手番 `Side{Both, Black, White}`）。表との間に `KifuAnalysisFilterProxyModel` を挟んで絞り込み、外とやり取りする行の番号はいつも元のモデルの行にする（`rowSelected`・`boardRequested`・`selectRow` の番号は、表の `sourceRow()`・`indexOfRow()` でパネルが読み替える）。帯（`KifuAnalysisFilterBar`）は条件を替える操作を `filterRequested` で知らせるだけで、パネルが表の条件を替え、出している手の数と一緒に `setFilter()` で帯へ返す。まとめの判定の数の札を押すとその手番のその判定だけ（`KifuAnalysisFilter::onlyQuality`）、損失の大きかった手を押すと、隠れていれば絞り込みを解いてその行を選ぶ（選んだ行は `rowSelected` で知らせ、棋譜がその手へ移る）。行を足したときは足した行だけに条件を当てる。
 
 #### 選んだ手の説明
 
@@ -5624,11 +5625,11 @@ QDockWidget
 | 解析中（`RunState::Running`） | 知らせない | 最後に確定した行を選んで見せる | 確定した読み筋は開ける | 有効 |
 | 解析を終えた（`Stopped`・`Completed`）・解析前（`Idle`） | `rowSelected` で知らせる | なし | 開ける | 無効 |
 
-表の選択モードは常に `SingleSelection` である。解析中は、行が足されるたびに `onRowsInserted()` が最後に確定した行を選んでスクロールする。解析中は選択の変更（`onTableSelectionChanged()`）を `rowSelected` で知らせない（選んだ手の説明は更新する）。棋譜は解析の進み具合に合わせて `KifuAnalysisController` が移す。解析の進みは `RunState{Idle, Running, Stopped, Completed}` 1つで持ち、`beginAnalysis()` で解析中、`finishAnalysis(completed)` で中止か完了にする（進み具合の文・中止ボタンもこの値で決まる）。
+表の選択モードは常に `SingleSelection` である。解析中は、行が足されるたびに `onRowsInserted()` が最後に確定した行を選んでスクロールする。解析中は選択の変更（`onCurrentRowChanged()`）を `rowSelected` で知らせない（選んだ手の説明は更新する）。棋譜は解析の進み具合に合わせて `KifuAnalysisController` が移す。解析の進みは `RunState{Idle, Running, Stopped, Completed}` 1つで操作列（`KifuAnalysisControlBar`）が持ち、パネルの `beginAnalysis()` で解析中、`finishAnalysis(completed)` で中止か完了にする（進み具合の文・中止ボタンもこの値で決まる）。
 
 #### 列幅の自動調整
 
-`reflowNow()` は間隔0の単発タイマー（`m_reflowTimer`）で遅延実行され、モデル変更のバーストに対して効率的にリフロー処理を行う。各列に最小幅（指し手 140, 判定 70, 損失 100, 形勢 190, 最善手 120, 盤面 40）を設定し、利用者が調整した列幅は保つ。文字の大きさを変えた・結果を置き換えた・並べ替えたときは全行を測り直し、内容に合わせて縮みもする（A+ で広げた幅を下限にしない）。行を足した・変えただけなら、その行だけを測って今の幅から広げる。
+列幅は表（`KifuAnalysisTableView`）が決める。`reflowColumns()` は間隔0の単発タイマー（`m_reflowTimer`）で遅延実行され、モデル変更のバーストに対して効率的にリフロー処理を行う。各列に最小幅（指し手 140, 判定 70, 損失 100, 形勢 190, 最善手 120, 盤面 40）を設定し、利用者が調整した列幅は保つ。文字の大きさを変えた・結果を置き換えた・並べ替えたときは全行を測り直し、内容に合わせて縮みもする（A+ で広げた幅を下限にしない）。行を足した・変えただけなら、その行だけを測って今の幅から広げる。
 
 #### フォントサイズの永続化
 
@@ -6529,7 +6530,7 @@ Urgency::Warn5  → 強い警告色（残5秒・秒読み）
 | EvaluationChartWidget | QWidget | MainWindow 下部（QDockWidget） | 評価値グラフ（2エンジン対応、ゼロライン、カーソル線）。描画は `EvaluationChartView`（QPainter で描き、変わった範囲だけを描き直す）。点は `setSeries()` で渡された `EvaluationSeries`（書き手は `EvaluationGraphPresenter`）を描くだけ。表示の設定は値 `EvaluationChartSettings`（`chartSettings()`・`setChartSettings()`。変えると `AnalysisSettings::evalChart` に保存）、軸は `EvaluationChartRange::compute()` が設定・点の範囲・描く場所の大きさから決める（`axes()`）。「表示設定…」は `settingsRequested` を出すだけで、ダイアログは `DialogLauncher` が開く |
 | EngineInfoWidget | QWidget | 思考・検討のページ内（エンジンごとの情報帯。思考の表のすぐ上） | `EngineStatusModel` の値を、手番の印・エンジン名に続けて「項目名 値」で1行に並べる（予想手・探索手・深さ・ノード数・探索局面数/秒・ハッシュ使用率。予想手の項目は隠せる）。探索状況（`EngineSearchStatus`）の数値の書式（3桁区切り・百分率）はここで決める。項目の幅は項目名と見本の値を実際に描く書体で測るだけで決め、届いた値では変えない。余った幅はエンジン名、さらに余れば探索手の定跡の表記（`KifuPresentation::bookMove`）に使うので、同じ幅の帯はエンジン名や値によらず同じ位置に揃う。想定より長い値は `ElideLabel` が省略し、全文はツールチップで読める。1行に収まらなければエンジン名と指し手の行と数値の行に折り返す。高さは固定で親の最小の高さになるので、隠れている間は折り返さず、行を増やすのは画面に描いた後にする（ドックのタブの裏の帯は `isVisible()` でも見えている扱いのまま起動時の仮の幅で残り、そこで増やすとメインウィンドウを押し広げる）。部品は大きさを固定して置くので、値の更新で配置を計算しない。手番の印は `setSide()` で受ける（`EngineDisplayPresenter` が決める） |
 | GameInfoPane | QWidget | 対局情報ドック（思考などのドックとタブにまとめる） | 対局情報のツールバー（元に戻す・切り取り・行の追加など）＋ QTableView。中身・編集の履歴は `GameInfoEditModel`（`src/models/`）。`Qt::DisplayRole`・`Qt::EditRole` は書いたままの文字列（編集・コピー・棋譜に使う）で、画面に出す文字（項目名・内容の表記と、空の内容の薄い案内文）はモデルの `PresentedTextRole` の1つで作る。表の描画（デリゲート）・項目名の列幅・読み上げ・ツールチップはどれもそれを読む。編集は表に入れた時点で文書に入る（「対局情報更新」のボタンは無い）。合成ルートが作り、棋譜の文書（`KifuDocument`）の対局情報を編集する画面としてつなぐ（文書の `headerReset` で中身を入れ、表が変わると `gameInfoEdited` で文書に返す） |
-| AnalysisResultsPanel | QWidget | 棋譜解析の結果ドック | 結果の表（`PvTableView`）・停止ボタン・文字の大きさ。モデルは `setModel()` で1度だけ結ぶ。列幅は自分で保存する。ドックの表示は `KifuAnalysisController` が行う（9.8節） |
+| AnalysisResultsPanel | QWidget | 棋譜解析の結果ドック | 操作列 `KifuAnalysisControlBar`・まとめ・絞り込みの帯 `KifuAnalysisFilterBar`・結果の表 `KifuAnalysisTableView`（`PvTableView` の派生。列幅を保存する）・境目 `KifuAnalysisSplitter`・選んだ手の説明を並べ、選んだ行と絞り込みを受け渡す。モデルは `setModel()` で1度だけ結ぶ。ドックの表示は `KifuAnalysisController` が行う（9.8節） |
 | MenuWindow | QWidget | メニューのドック（棋譜ドックとタブにまとめる。`src/widgets/`） | メニュー項目をボタン形式で表示（タブ付き、お気に入り、カスタマイズモード）。作るのは `MenuWindowController` |
 | MenuButtonWidget | QWidget | MenuWindow 内 | QAction をアイコン＋テキストで表示するカスタムボタン、D&D対応 |
 
@@ -9608,7 +9609,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | 名前 | 種別 | ディレクトリ | 説明 | 解説章 |
 |------|------|-------------|------|--------|
 | AnalysisOptions | S | analysis | 検討・詰み探索の開始オプション | 第9章 |
-| AnalysisResultsPanel | C | widgets | 棋譜解析の結果ドックの中身（結果の表・停止ボタン・文字の大きさ） | 第9章, 第11章 |
+| AnalysisResultsPanel | C | widgets | 棋譜解析の結果ドックの中身（操作列 `KifuAnalysisControlBar`・絞り込みの帯 `KifuAnalysisFilterBar`・結果の表 `KifuAnalysisTableView`・境目 `KifuAnalysisSplitter` などを並べる） | 第9章, 第11章 |
 | AnalysisSession | C | analysis | 検討・詰み探索（1つのエンジンで局面を調べる）のセッション | 第9章 |
 | AnalysisSettings | NS | services | 解析・検討の設定の宣言の表 | 第9章, 第12章 |
 | ActionBinding | NS | widgets | パネルのチェックと切り替えの `QAction` の結び付け（思考ドック・検討タブ・定跡ウィンドウで共通） | 第11章 |
@@ -10254,7 +10255,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | timecontroleditor | 第11章 | 片方の対局者の持ち時間・秒読み・加算の欄 |
 | settingsformbinding | 第11章 | 入力欄と設定の宣言の対応の表 |
 | stepbuttons | 第11章 | 局面送りの6つのボタンの列 |
-| analysisresultspanel | 第9章, 第11章 | 棋譜解析の結果ドックの中身（結果の表・停止ボタン・文字の大きさ） |
+| analysisresultspanel, kifuanalysiscontrolbar, kifuanalysisfilterbar, kifuanalysistableview, kifuanalysissplitter | 第9章, 第11章 | 棋譜解析の結果ドックの中身と、その操作列（解析の進み）・絞り込みの帯・結果の表・表と説明の境目 |
 | considerationpanel | 第9章, 第11章 | 検討ドックの中身（ツールバー・エンジン情報・候補手の表。設定の正本と実行の状態） |
 | gameinfopane | 第11章 | 対局情報ドックの中身（ツールバー＋表） |
 | thinkingpanel | 第11章 | 思考ドックの中身（エンジン2つ分の情報と思考の表、対局中の矢印のチェック） |

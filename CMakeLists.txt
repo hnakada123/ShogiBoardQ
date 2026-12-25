@@ -1090,14 +1090,22 @@ set(SRC_WIDGETS
     src/widgets/panels/josekitreewindow.h
     src/widgets/panels/josekiwindow.cpp
     src/widgets/panels/josekiwindow.h
+    src/widgets/panels/kifuanalysiscontrolbar.cpp
+    src/widgets/panels/kifuanalysiscontrolbar.h
     src/widgets/panels/kifuanalysisdelegates.cpp
     src/widgets/panels/kifuanalysisdelegates.h
     src/widgets/panels/kifuanalysisdetailview.cpp
     src/widgets/panels/kifuanalysisdetailview.h
+    src/widgets/panels/kifuanalysisfilterbar.cpp
+    src/widgets/panels/kifuanalysisfilterbar.h
+    src/widgets/panels/kifuanalysissplitter.cpp
+    src/widgets/panels/kifuanalysissplitter.h
     src/widgets/panels/kifuanalysisstyle.cpp
     src/widgets/panels/kifuanalysisstyle.h
     src/widgets/panels/kifuanalysissummaryview.cpp
     src/widgets/panels/kifuanalysissummaryview.h
+    src/widgets/panels/kifuanalysistableview.cpp
+    src/widgets/panels/kifuanalysistableview.h
     src/widgets/panels/logpanel.cpp
     src/widgets/panels/logpanel.h
     src/widgets/panels/menubuttonwidget.cpp

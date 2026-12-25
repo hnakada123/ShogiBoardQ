@@ -48,7 +48,7 @@
 | Focus | — | — | `#e65100` |
 | Disabled | `#f5f5f5` | `#9e9e9e` | `#e0e0e0` |
 
-`padding: 4px 12px`。**用途**: 棋譜解析の中止（`AnalysisResultsPanel`）、通信対局の待機のキャンセル（`CsaWaitingDialog`）、詰将棋生成の停止、P2P対局の退出（`P2pGamePanel`）
+`padding: 4px 12px`。**用途**: 棋譜解析の中止（`KifuAnalysisControlBar`）、通信対局の待機のキャンセル（`CsaWaitingDialog`）、詰将棋生成の停止、P2P対局の退出（`P2pGamePanel`）
 
 ### PanelTool 系 — ドック・パネルの補助ツール（淡いグレー）
 
