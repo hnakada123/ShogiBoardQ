@@ -1067,8 +1067,17 @@ set(SRC_WIDGETS
     src/widgets/panels/josekitableview.h
     src/widgets/panels/josekitoolbar.cpp
     src/widgets/panels/josekitoolbar.h
+    src/widgets/panels/josekitreebreadcrumbbar.cpp
+    src/widgets/panels/josekitreebreadcrumbbar.h
+    src/widgets/panels/josekitreebutton.h
+    src/widgets/panels/josekitreenavigationbar.cpp
+    src/widgets/panels/josekitreenavigationbar.h
     src/widgets/panels/josekitreenodeitem.cpp
     src/widgets/panels/josekitreenodeitem.h
+    src/widgets/panels/josekitreepreviewpane.cpp
+    src/widgets/panels/josekitreepreviewpane.h
+    src/widgets/panels/josekitreetoolbar.cpp
+    src/widgets/panels/josekitreetoolbar.h
     src/widgets/panels/josekitreeview.cpp
     src/widgets/panels/josekitreeview.h
     src/widgets/panels/josekitreewindow.cpp

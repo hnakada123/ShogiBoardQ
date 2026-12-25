@@ -2,75 +2,43 @@
 #define JOSEKITREEWINDOW_H
 
 /// @file josekitreewindow.h
-/// @brief 定跡ツリードックの中身（ツールバー・パンくず・ツリー図・ミニ盤面枠・詳細フッター）
+/// @brief 定跡ツリードックの中身
 
 #include <QList>
-#include <QPair>
 #include <QString>
 #include <QWidget>
 
 #include "josekitree.h"
+#include "josekitreebreadcrumbbar.h"
+#include "josekitreenavigationbar.h"
+#include "josekitreetoolbar.h"
 #include "josekitreeview.h"
 
 class ElideLabel;
-class QHBoxLayout;
+class JosekiTreePreviewPane;
 class QAction;
-class QComboBox;
-class QDoubleSpinBox;
 class QLabel;
-class QLineEdit;
-class QPushButton;
-class QSpinBox;
 class QSplitter;
-class StepButtons;
-class QVBoxLayout;
 
 /**
  * @brief 定跡ツリードックのパネル
  *
+ * 上から、操作列（JosekiTreeToolBar）・局面送りの列（JosekiTreeNavigationBar）・起点までの手順
+ * （JosekiTreeBreadcrumbBar）・図（JosekiTreeView）とミニ盤面の枠（JosekiTreePreviewPane）・選んだ手の説明・
+ * 状態を並べる。部品と有効・無効・文はそれぞれが持ち、このクラスは並べることと、ui 層との受け渡しだけを受け持つ。
+ *
  * ツリーデータ（JosekiTree::Snapshot）の構築や棋譜・定跡セッションの操作は持たず、
  * UI の設定変更・ノード操作をシグナルでコントローラへ通知する。
- * ミニ盤面プレビュー部品（ScaledBoardPreviewWidget）はレイヤ分離（widgets → views 禁止）のため
- * setPreviewWidget() で ui 層から注入する。
  */
 class JosekiTreeWindow : public QWidget
 {
     Q_OBJECT
 
 public:
-    enum class RootMode {
-        FollowCurrent = 0,  ///< 現在の局面に追従
-        StartPosition = 1,  ///< 棋譜の開始局面（または平手初期局面）から表示
-    };
-
-    /// パンくずバーの1項目（手数と表示文字）
-    struct BreadcrumbItem {
-        int ply = 0;
-        QString label;
-    };
-
-    /// 定跡ツリー内ナビゲーションバー（矢印ボタン・手数入力）の状態
-    struct NavigationState {
-        bool enabled = false;         ///< 定跡が有効でナビゲーション欄を表示できるか
-        int minPly = 0;               ///< 基準局面の手数（これより前へは戻れない）
-        int currentPly = 0;           ///< 現在の表示起点の手数
-        int maxPly = 0;               ///< 現在の本線で到達できる手数
-        int inputMaxPly = 0;          ///< 手数入力の上限（別分岐選択時や上限到達時は広めに許可）
-        bool maxPlyTruncated = false; ///< 本線が探索上限手数で打ち切られているか
-        bool canGoBack = false;       ///< 戻る系ボタンが有効か
-        bool canGoForward = false;    ///< 進む系ボタンが有効か
-    };
-
-    /// ツールバーから取得するフィルタ設定
-    struct FilterSettings {
-        RootMode rootMode = RootMode::FollowCurrent;
-        int maxDepth = JosekiTree::Options::kDefaultMaxDepth;
-        int maxMovesPerPosition = JosekiTree::Options::kDefaultMovesPerPosition;
-        double minRatioPercent = 0.0;
-        int minFrequency = 0;
-        int maxNodes = JosekiTree::Options::kDefaultMaxNodes;
-        JosekiTree::SortOrder sortOrder = JosekiTree::SortOrder::BookOrder;
-    };
+    using RootMode = JosekiTreeToolBar::RootMode;
+    using FilterSettings = JosekiTreeToolBar::FilterSettings;
+    using BreadcrumbItem = JosekiTreeBreadcrumbBar::Item;
+    using NavigationState = JosekiTreeNavigationBar::State;
 
     explicit JosekiTreeWindow(QWidget *parent = nullptr);
     ~JosekiTreeWindow() override;
@@ -85,7 +53,6 @@ public:
 
     /// 固定（ピン留め）状態を表示へ反映する
     void setPinned(bool pinned, const QString &pinDescription = QString());
-    bool isPinned() const { return m_pinned; }
 
     /// パンくずバーを更新する（空ならバーを隠す。followsKifu が true のときは棋譜ナビゲーション可否に従う）
     void setBreadcrumbs(const QList<BreadcrumbItem> &items, bool followsKifu = true);
@@ -111,8 +78,7 @@ public:
                             bool canActivateSelected, const QString &activateButtonText);
 
     /// 深さを表示領域の横幅に合わせて自動調整するモードか
-    bool isAutoDepth() const { return m_treeView && m_treeView->isAutoDepthEnabled(); }
-    void setAutoDepth(bool enabled);
+    bool isAutoDepth() const { return m_treeView->isAutoDepthEnabled(); }
 
     /// 自動深さモード時に現在のビュー横幅から深さスピンボックスを同期する（値が変化したら true）
     bool syncAutoDepth();
@@ -148,78 +114,23 @@ signals:
     void previewVisibilityChanged(bool visible);
 
 private slots:
-    void onRootModeChanged(int index);
-    void onDepthSpinChanged();
-    void onFittingMaxDepthChanged(int maxDepth);
-    void onAutoDepthToggled(bool enabled);
-    void onResetButtonClicked();
-    void onFilterControlChanged();
-    void onSortOrderChanged(int index);
-    void onSubLabelModeChanged(int index);
-    void onPinButtonToggled(bool checked);
-    void onSearchTextChanged(const QString &text);
-    void onSearchReturnPressed();
-    void onPreviewToggled(bool checked);
-    void onSplitterMoved(int pos, int index);
-    void onBreadcrumbButtonClicked();
-    void onStepButtonClicked();
-    void onPlySpinValueChanged(int value);
+    void onPreviewToggled(bool visible);
+    void onSplitterMoved();
 
 private:
     void setupUi();
-    QWidget *buildToolbar();
-    QWidget *buildNavigationBar();
-    void addFilterControls(QWidget *toolbar, QLayout *flow);
-    void addDisplayControls(QWidget *toolbar, QLayout *flow);
-    QWidget *buildPreviewPane();
-    void loadSettings();
-    void saveFilterSettings() const;
-    void applyPreviewVisibility(bool visible);
-    void updateDepthSpinToolTip();
-    void updateBreadcrumbEnabledState();
+    void wireParts();
 
-    QComboBox *m_rootModeCombo = nullptr;
-    QPushButton *m_pinButton = nullptr;
-    QSpinBox *m_depthSpin = nullptr;
-    QSpinBox *m_movesSpin = nullptr;
-    QDoubleSpinBox *m_minRatioSpin = nullptr;
-    QSpinBox *m_minFreqSpin = nullptr;
-    QSpinBox *m_maxNodesSpin = nullptr;
-    QComboBox *m_sortCombo = nullptr;
-    QComboBox *m_subLabelCombo = nullptr;
-    QLineEdit *m_searchEdit = nullptr;
-    QLabel *m_searchCountLabel = nullptr;
-    QPushButton *m_previewButton = nullptr;
-    QPushButton *m_resetButton = nullptr;
-    QPushButton *m_undoButton = nullptr;
-    QAction *m_undoShortcutAction = nullptr;
-
-    StepButtons *m_stepButtons = nullptr;
-    QPushButton *m_prevBranchButton = nullptr;
-    QPushButton *m_nextBranchButton = nullptr;
-    QSpinBox *m_plySpin = nullptr;
-    QLabel *m_maxPlyLabel = nullptr;
-
-    QWidget *m_breadcrumbBar = nullptr;
-    QHBoxLayout *m_breadcrumbLayout = nullptr;
-
+    JosekiTreeToolBar *m_toolBar = nullptr;
+    JosekiTreeNavigationBar *m_navigationBar = nullptr;
+    JosekiTreeBreadcrumbBar *m_breadcrumbBar = nullptr;
     QSplitter *m_splitter = nullptr;
     JosekiTreeView *m_treeView = nullptr;
-    QWidget *m_previewContainer = nullptr;
-    QVBoxLayout *m_previewHostLayout = nullptr;
-    ElideLabel *m_previewHeadingLabel = nullptr;
-    QPushButton *m_flipPreviewButton = nullptr;
-    QPushButton *m_activateButton = nullptr;
-
+    JosekiTreePreviewPane *m_previewPane = nullptr;
     ElideLabel *m_detailLabel = nullptr;
     QLabel *m_statusLabel = nullptr;
     QLabel *m_buildingLabel = nullptr;
-
-    bool m_loadingSettings = false;
-    bool m_updatingNavigation = false;
-    bool m_pinned = false;
-    bool m_navigationEnabled = true;
-    bool m_breadcrumbsFollowKifu = true;
+    QAction *m_undoShortcutAction = nullptr;
 };
 
 #endif // JOSEKITREEWINDOW_H
