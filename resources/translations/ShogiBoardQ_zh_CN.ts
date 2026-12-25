@@ -7967,79 +7967,94 @@ YaneuraOu 定跡格式的着法行至少需要 5 个字段
     </message>
 </context>
 <context>
+    <name>JosekiCourseDetailPane</name>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursedetailpane.cpp" line="49"/>
+        <source>ヒントなしで一度で正解し、日をあけた復習でも一度で正解した局面を「習得」と数えます。</source>
+        <translation>不看提示一次答对，且隔日复习时再次一次答对的局面计为“已掌握”。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursedetailpane.cpp" line="54"/>
+        <source>学習を開始…</source>
+        <translation>开始学习…</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursedetailpane.cpp" line="59"/>
+        <source>このコースの進捗をリセット…</source>
+        <translation>重置本课程进度…</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursedetailpane.cpp" line="108"/>
+        <source>全 %1 レッスン</source>
+        <translation>共 %1 课</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursedetailpane.cpp" line="111"/>
+        <source>制作: %1</source>
+        <translation>作者：%1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursedetailpane.cpp" line="133"/>
+        <source>習得した局面 %1 / %2</source>
+        <translation>已掌握局面 %1 / %2</translation>
+    </message>
+</context>
+<context>
     <name>JosekiCourseDialog</name>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="47"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="43"/>
         <source>定跡学習</source>
         <translation>定式学习</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="75"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="178"/>
         <source>基本の囲い</source>
-        <translation>基本围玉</translation>
+        <translation type="vanished">基本围玉</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="76"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="179"/>
         <source>居飛車</source>
-        <translation>居飞车</translation>
+        <translation type="vanished">居飞车</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="77"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="180"/>
         <source>振り飛車</source>
-        <translation>振飞车</translation>
+        <translation type="vanished">振飞车</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="78"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="80"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="181"/>
         <source>その他</source>
-        <translation>其他</translation>
+        <translation type="vanished">其他</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="97"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="188"/>
         <source>★ 入門</source>
-        <translation>★ 入门</translation>
+        <translation type="vanished">★ 入门</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="98"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="189"/>
         <source>★★ 初級</source>
-        <translation>★★ 初级</translation>
+        <translation type="vanished">★★ 初级</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="99"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="190"/>
         <source>★★★ 中級</source>
-        <translation>★★★ 中级</translation>
+        <translation type="vanished">★★★ 中级</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="122"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="118"/>
         <source>条件に合う定跡コースが見つかりませんでした。</source>
         <translation>未找到符合条件的定式课程。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="250"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="231"/>
         <source>すべての進捗をリセット…</source>
         <translation>重置全部进度…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="177"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="155"/>
         <source>カテゴリ: すべて</source>
         <translation>分类：全部</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="182"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="460"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="562"/>
         <source>カスタム</source>
-        <translation>自定义</translation>
+        <translation type="vanished">自定义</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="187"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="164"/>
         <source>難易度: すべて</source>
         <translation>难度：全部</translation>
     </message>
@@ -8048,70 +8063,67 @@ YaneuraOu 定跡格式的着法行至少需要 5 个字段
         <translation type="vanished">学习状态：全部</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="195"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="577"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="174"/>
         <source>未挑戦</source>
         <translation>未开始</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="195"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="580"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="174"/>
         <source>学習中</source>
         <translation>学习中</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="195"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="175"/>
         <source>完了</source>
         <translation>已完成</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="195"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="174"/>
         <source>学習状況: すべて</source>
         <translation>学习状态：全部</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="195"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="175"/>
         <source>習得済み</source>
         <translation>已掌握</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="195"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="175"/>
         <source>復習あり</source>
         <translation>有待复习</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="198"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="179"/>
         <source>開いている定跡から練習…</source>
         <translation>从打开的定式练习…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="203"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="184"/>
         <source>コース管理</source>
         <translation>管理课程</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="208"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="189"/>
         <source>再読み込み</source>
         <translation>重新加载</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="229"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="210"/>
         <source>コースフォルダを取り込む…</source>
         <translation>导入课程文件夹…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="233"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="214"/>
         <source>選択コースを書き出す…</source>
         <translation>导出所选课程…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="237"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="218"/>
         <source>選択カスタムコースを削除…</source>
         <translation>删除所选自定义课程…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="243"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="836"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="224"/>
         <source>カスタムコースフォルダを開く</source>
         <translation>打开自定义课程文件夹</translation>
     </message>
@@ -8120,42 +8132,38 @@ YaneuraOu 定跡格式的着法行至少需要 5 个字段
         <translation type="vanished">掌握度 %p%</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="282"/>
         <source>ヒントなしで一度で正解し、日をあけた復習でも一度で正解した局面を「習得」と数えます。</source>
-        <translation>不看提示一次答对，且隔日复习时再次一次答对的局面计为“已掌握”。</translation>
+        <translation type="vanished">不看提示一次答对，且隔日复习时再次一次答对的局面计为“已掌握”。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="312"/>
         <source>学習を開始…</source>
-        <translation>开始学习…</translation>
+        <translation type="vanished">开始学习…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="317"/>
         <source>このコースの進捗をリセット…</source>
-        <translation>重置本课程进度…</translation>
+        <translation type="vanished">重置本课程进度…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="391"/>
         <source>復習 %1</source>
-        <translation>待复习 %1</translation>
+        <translation type="vanished">待复习 %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="413"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="299"/>
         <source>今日の復習（%1 局面）</source>
         <translation>今日复习（%1 个局面）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="413"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="299"/>
         <source>今日の復習はありません</source>
         <translation>今日没有待复习内容</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="414"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="300"/>
         <source>復習の時期が来た局面を、全コースからまとめて出題します。</source>
         <translation>汇总所有课程中到期需要复习的局面进行出题。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="416"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="302"/>
         <source>次の復習の予定: %1</source>
         <translation>下次复习：%1</translation>
     </message>
@@ -8164,52 +8172,47 @@ YaneuraOu 定跡格式的着法行至少需要 5 个字段
         <translation type="vanished">自定义·%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="480"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="348"/>
         <source>完了 %1/%2</source>
         <translation>完成 %1/%2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="511"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="379"/>
         <source>表示中: %1 / 全 %2 コース</source>
         <translation>显示 %1 / 共 %2 门课程</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="513"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="381"/>
         <source>（読み込みスキップ: %1 件）</source>
         <translation>（已跳过：%1 项）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="559"/>
         <source>全 %1 レッスン</source>
-        <translation>共 %1 课</translation>
+        <translation type="vanished">共 %1 课</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="563"/>
         <source>制作: %1</source>
-        <translation>作者：%1</translation>
+        <translation type="vanished">作者：%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="578"/>
         <source>習得済み（最高 %1%）</source>
-        <translation>已掌握（最高 %1%）</translation>
+        <translation type="vanished">已掌握（最高 %1%）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="579"/>
         <source>完了（最高 %1%）</source>
-        <translation>已完成（最高 %1%）</translation>
+        <translation type="vanished">已完成（最高 %1%）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="594"/>
         <source>習得した局面 %1 / %2</source>
-        <translation>已掌握局面 %1 / %2</translation>
+        <translation type="vanished">已掌握局面 %1 / %2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="655"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="445"/>
         <source>定跡ウィンドウで開いている定跡ファイルから暗記ドリルを行います。</source>
         <translation>使用定式窗口中当前打开的定式文件进行记忆练习。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="656"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="446"/>
         <source>定跡ウィンドウで定跡ファイルを開くと使えます。</source>
         <translation>在定式窗口打开定式文件后可用。</translation>
     </message>
@@ -8218,93 +8221,80 @@ YaneuraOu 定跡格式的着法行至少需要 5 个字段
         <translation type="vanished">当前打开的定式</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="728"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="514"/>
         <source>進捗のリセット</source>
         <translation>重置进度</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="729"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="515"/>
         <source>コース「%1」の学習履歴をリセットしますか？</source>
         <translation>确定要重置课程“%1”的学习记录吗？</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="730"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="516"/>
         <source>リセット</source>
         <translation>重置</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="738"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="524"/>
         <source>すべての進捗をリセット</source>
         <translation>重置全部进度</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="739"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="525"/>
         <source>すべての定跡コースの学習履歴をリセットしますか？</source>
         <translation>确定要重置所有定式课程的学习记录吗？</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="740"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="526"/>
         <source>すべてリセット</source>
         <translation>全部重置</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="764"/>
         <source>取り込む定跡コースフォルダを選択</source>
-        <translation>选择要导入的定式课程文件夹</translation>
+        <translation type="vanished">选择要导入的定式课程文件夹</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="775"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="784"/>
         <source>定跡コースの取り込み</source>
-        <translation>导入定式课程</translation>
+        <translation type="vanished">导入定式课程</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="776"/>
         <source>コースフォルダを取り込めませんでした。
 %1</source>
-        <translation>无法导入课程文件夹。
+        <translation type="vanished">无法导入课程文件夹。
 %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="785"/>
         <source>カスタム定跡コース「%1」を取り込みました。</source>
-        <translation>已导入自定义定式课程“%1”。</translation>
+        <translation type="vanished">已导入自定义定式课程“%1”。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="793"/>
         <source>コースの書き出し先フォルダを選択</source>
-        <translation>选择导出目标文件夹</translation>
+        <translation type="vanished">选择导出目标文件夹</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="799"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="802"/>
         <source>定跡コースの書き出し</source>
-        <translation>导出定式课程</translation>
+        <translation type="vanished">导出定式课程</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="803"/>
         <source>定跡コースを書き出しました。
 %1</source>
-        <translation>已导出定式课程。
+        <translation type="vanished">已导出定式课程。
 %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="815"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="824"/>
         <source>カスタムコースの削除</source>
-        <translation>删除自定义课程</translation>
+        <translation type="vanished">删除自定义课程</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="816"/>
         <source>カスタムコース「%1」を削除しますか？
 コースフォルダと学習履歴が削除され、元に戻せません。</source>
-        <translation>确定要删除自定义课程“%1”吗？
+        <translation type="vanished">确定要删除自定义课程“%1”吗？
 课程文件夹和学习记录将被永久删除，无法恢复。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="817"/>
         <source>削除する</source>
-        <translation>删除</translation>
+        <translation type="vanished">删除</translation>
     </message>
 </context>
 <context>
@@ -8444,6 +8434,141 @@ YaneuraOu 定跡格式的着法行至少需要 5 个字段
         <location filename="../../src/kifu/joseki/study/josekicoursepackstorage.cpp" line="299"/>
         <source>削除対象のカスタムコースフォルダが見つかりません。</source>
         <translation>找不到要删除的自定义课程文件夹。</translation>
+    </message>
+</context>
+<context>
+    <name>JosekiCoursePackController</name>
+    <message>
+        <location filename="../../src/ui/controllers/josekicoursepackcontroller.cpp" line="34"/>
+        <source>取り込む定跡コースフォルダを選択</source>
+        <translation>选择要导入的定式课程文件夹</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekicoursepackcontroller.cpp" line="45"/>
+        <location filename="../../src/ui/controllers/josekicoursepackcontroller.cpp" line="51"/>
+        <source>定跡コースの取り込み</source>
+        <translation>导入定式课程</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekicoursepackcontroller.cpp" line="46"/>
+        <source>コースフォルダを取り込めませんでした。
+%1</source>
+        <translation>无法导入课程文件夹。
+%1</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekicoursepackcontroller.cpp" line="52"/>
+        <source>カスタム定跡コース「%1」を取り込みました。</source>
+        <translation>已导入自定义定式课程“%1”。</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekicoursepackcontroller.cpp" line="57"/>
+        <source>コースの書き出し先フォルダを選択</source>
+        <translation>选择导出目标文件夹</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekicoursepackcontroller.cpp" line="68"/>
+        <location filename="../../src/ui/controllers/josekicoursepackcontroller.cpp" line="71"/>
+        <source>定跡コースの書き出し</source>
+        <translation>导出定式课程</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekicoursepackcontroller.cpp" line="72"/>
+        <source>定跡コースを書き出しました。
+%1</source>
+        <translation>已导出定式课程。
+%1</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekicoursepackcontroller.cpp" line="79"/>
+        <location filename="../../src/ui/controllers/josekicoursepackcontroller.cpp" line="91"/>
+        <source>カスタムコースの削除</source>
+        <translation>删除自定义课程</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekicoursepackcontroller.cpp" line="80"/>
+        <source>カスタムコース「%1」を削除しますか？
+コースフォルダと学習履歴が削除され、元に戻せません。</source>
+        <translation>确定要删除自定义课程“%1”吗？
+课程文件夹和学习记录将被永久删除，无法恢复。</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekicoursepackcontroller.cpp" line="82"/>
+        <source>削除する</source>
+        <translation>删除</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekicoursepackcontroller.cpp" line="103"/>
+        <source>カスタムコースフォルダを開く</source>
+        <translation>打开自定义课程文件夹</translation>
+    </message>
+</context>
+<context>
+    <name>JosekiCourseTexts</name>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursetexts.cpp" line="9"/>
+        <source>基本の囲い</source>
+        <translation>基本围玉</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursetexts.cpp" line="10"/>
+        <source>居飛車</source>
+        <translation>居飞车</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursetexts.cpp" line="11"/>
+        <source>振り飛車</source>
+        <translation>振飞车</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursetexts.cpp" line="14"/>
+        <source>その他</source>
+        <translation>其他</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursetexts.cpp" line="19"/>
+        <source>カスタム</source>
+        <translation>自定义</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursetexts.cpp" line="25"/>
+        <source>★ 入門</source>
+        <translation>★ 入门</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursetexts.cpp" line="26"/>
+        <source>★★ 初級</source>
+        <translation>★★ 初级</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursetexts.cpp" line="27"/>
+        <source>★★★ 中級</source>
+        <translation>★★★ 中级</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursetexts.cpp" line="34"/>
+        <source>復習 %1</source>
+        <translation>待复习 %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursetexts.cpp" line="42"/>
+        <source>学習中</source>
+        <translation>学习中</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursetexts.cpp" line="43"/>
+        <source>完了（最高 %1%）</source>
+        <translation>已完成（最高 %1%）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursetexts.cpp" line="44"/>
+        <source>習得済み（最高 %1%）</source>
+        <translation>已掌握（最高 %1%）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursetexts.cpp" line="46"/>
+        <source>未挑戦</source>
+        <translation>未开始</translation>
     </message>
 </context>
 <context>
@@ -10376,39 +10501,39 @@ YaneuraOu 定跡格式的着法行至少需要 5 个字段
         <translation type="vanished">战型：%1 / %2</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="167"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="168"/>
         <source>戦型: %1</source>
         <translation>战型：%1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="167"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="168"/>
         <source>囲い: %1</source>
         <translation>围玉：%1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="138"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="139"/>
         <source>クリックすると定跡学習で該当コースを開きます。</source>
         <translation>点击在定式学习中打开对应课程。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="139"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="140"/>
         <source>現在の動作モードでは定跡学習を開けません。</source>
         <translation>当前模式下无法打开定式学习。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="146"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="147"/>
         <source>%1・%2</source>
         <comment>戦法と囲い</comment>
         <translation>%1 / %2</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="164"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="165"/>
         <source>%1&#x3000;%2</source>
         <comment>先手と後手の戦型</comment>
         <translation>%1&#x3000;%2</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="195"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="196"/>
         <source>「%1」を学ぶ…</source>
         <translation>学习“%1”…</translation>
     </message>

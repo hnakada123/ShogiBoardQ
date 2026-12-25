@@ -206,21 +206,6 @@ JosekiStudyProgressRepository::coursePositionMastery(const QString& courseId)
     return result;
 }
 
-JosekiStudyProgressRepository::CourseSummary
-JosekiStudyProgressRepository::courseSummary(const QString& courseId)
-{
-    CourseSummary summary;
-    if (!open()) return summary;
-
-    const auto lessons = courseLessonProgress(courseId);
-    for (auto it = lessons.constBegin(); it != lessons.constEnd(); ++it) {
-        if (it->guidedViews > 0 || it->drillAttempts > 0) ++summary.attemptedLessons;
-        if (it->drillClears > 0) ++summary.clearedLessons;
-        if (it->lastStudied > summary.lastStudied) summary.lastStudied = it->lastStudied;
-    }
-    return summary;
-}
-
 bool JosekiStudyProgressRepository::recordGuidedView(const QString& courseId, const QString& lessonId)
 {
     if (courseId.isEmpty() || lessonId.isEmpty() || !open()) return false;

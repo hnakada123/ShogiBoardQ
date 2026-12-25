@@ -403,6 +403,8 @@ set(SRC_JOSEKI_STUDY
     src/kifu/joseki/study/josekibookstudysource.h
     src/kifu/joseki/study/josekicoursecatalog.cpp
     src/kifu/joseki/study/josekicoursecatalog.h
+    src/kifu/joseki/study/josekicourselibrary.cpp
+    src/kifu/joseki/study/josekicourselibrary.h
     src/kifu/joseki/study/josekicoursepackstorage.cpp
     src/kifu/joseki/study/josekicoursepackstorage.h
     src/kifu/joseki/study/josekicourseparser.cpp
@@ -1165,8 +1167,12 @@ set(SRC_DIALOGS
     src/dialogs/joseki/josekianalysisregisterdialog.h
     src/dialogs/joseki/josekibookmergedialog.cpp
     src/dialogs/joseki/josekibookmergedialog.h
+    src/dialogs/joseki/josekicoursedetailpane.cpp
+    src/dialogs/joseki/josekicoursedetailpane.h
     src/dialogs/joseki/josekicoursedialog.cpp
     src/dialogs/joseki/josekicoursedialog.h
+    src/dialogs/joseki/josekicoursetexts.cpp
+    src/dialogs/joseki/josekicoursetexts.h
     src/dialogs/joseki/josekicourselistdelegate.cpp
     src/dialogs/joseki/josekicourselistdelegate.h
     src/dialogs/joseki/josekidrillstrip.cpp
@@ -1321,6 +1327,8 @@ set(SRC_UI
     src/ui/controllers/josekimoveeditservice.h
     src/ui/controllers/josekiregistrationcontroller.cpp
     src/ui/controllers/josekiregistrationcontroller.h
+    src/ui/controllers/josekicoursepackcontroller.cpp
+    src/ui/controllers/josekicoursepackcontroller.h
     src/ui/controllers/josekistudyuicontroller.cpp
     src/ui/controllers/josekistudyuicontroller.h
     src/ui/controllers/josekitreebrowsestate.cpp

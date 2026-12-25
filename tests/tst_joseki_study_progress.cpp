@@ -121,8 +121,8 @@ private slots:
         QVERIFY(repo.recordDrillResult(QStringLiteral("c1"), QStringLiteral("l1"), true, 100));
         QVERIFY(repo.recordDrillResult(QStringLiteral("c2"), QStringLiteral("l1"), true, 90));
         QVERIFY(repo.resetAllProgress());
-        QCOMPARE(repo.courseSummary(QStringLiteral("c1")).clearedLessons, 0);
-        QCOMPARE(repo.courseSummary(QStringLiteral("c2")).clearedLessons, 0);
+        QCOMPARE(repo.courseLessonProgress(QStringLiteral("c1")).size(), 0);
+        QCOMPARE(repo.courseLessonProgress(QStringLiteral("c2")).size(), 0);
     }
 
 #ifndef Q_OS_WIN

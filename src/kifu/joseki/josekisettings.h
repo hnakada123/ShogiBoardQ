@@ -214,7 +214,7 @@ inline constexpr SettingKey<QSize> josekiStudyCourseDialogSize{"JosekiStudy/cour
 /// 定跡学習コース一覧の文字サイズ（デフォルト: 10、範囲 8〜24）
 inline constexpr BoundedSettingKey<int> josekiStudyCourseFontSize{"JosekiStudy/courseFontSize", 10, 8, 24};
 
-/// 定跡学習コース一覧の最後のカテゴリ絞り込み（""=すべて, "castle", "ibisha", "furibisha", "other"）
+/// 定跡学習コース一覧の最後のカテゴリ絞り込み（""=すべて, "castle", "ibisha", "furibisha", "other", "custom"）
 inline constexpr SettingKey<QString> josekiStudyCategoryFilter{"JosekiStudy/categoryFilter"};
 
 /// 定跡学習コース一覧の最後の難易度絞り込み（0=すべて, 1=入門, 2=初級, 3=中級）

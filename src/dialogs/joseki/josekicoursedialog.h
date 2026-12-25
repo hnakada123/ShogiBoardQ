@@ -2,33 +2,33 @@
 #define JOSEKICOURSEDIALOG_H
 
 /// @file josekicoursedialog.h
-/// @brief 定跡学習のコース一覧・進捗表示・レッスン開始ダイアログ
+/// @brief 定跡学習のコース一覧と、学習画面を開く操作
 
 #include "appdialog.h"
-#include "josekicoursecatalog.h"
-#include "josekireview.h"
+#include "josekicourselibrary.h"
 #include "josekistudydialog.h"
 
-#include <QList>
 #include <QPointer>
 #include <QString>
 #include <functional>
 
 class JosekiBookSession;
+class JosekiCourseDetailPane;
 class JosekiStudyProgressRepository;
 class QAction;
 class QComboBox;
+class QHBoxLayout;
 class QLabel;
 class QListWidget;
-class QListWidgetItem;
 class QMenu;
-class QProgressBar;
 class QPushButton;
 class QStackedWidget;
-class ScaledBoardPreviewWidget;
 
 /**
  * @brief 同梱・ユーザー追加の定跡コースを一覧・絞り込みし、選択レッスンから学習画面を開くダイアログ
+ *
+ * 学習の状況と絞り込みの規則は JosekiCourseLibrary、選んだコースの表示は JosekiCourseDetailPane。
+ * 「コース管理」の取り込み・書き出し・削除は頼むだけで、JosekiCoursePackController（ui）が行う。
  */
 class JosekiCourseDialog : public AppDialog
 {
@@ -40,6 +40,9 @@ public:
 
     /// コース一覧と進捗を再読み込みする
     void reloadCatalog();
+
+    const JosekiCourseLibrary& library() const { return m_library; }
+    JosekiStudyProgressRepository& progress() const { return *m_progressRepo; }
 
     /// 指定 storageId のコースを選択する（フィルタに合わなければ絞り込みを解除して選択）
     bool selectCourseByStorageId(const QString& storageId);
@@ -54,6 +57,10 @@ signals:
     void movePlayed();
     /// カスタムコースの取り込み・削除・再読み込みによりカタログが更新された
     void catalogChanged();
+    void importRequested();
+    void exportRequested(const QString& storageId);
+    void deleteRequested(const QString& storageId);
+    void openFolderRequested();
 
 protected:
     void done(int result) override;
@@ -61,9 +68,7 @@ protected:
 private slots:
     void onFilterChanged();
     void onCourseSelected(int row);
-    void onLessonSelectionChanged();
-    void onLessonDoubleClicked(QListWidgetItem* item);
-    void onStartStudyClicked();
+    void onStartRequested(const QString& lessonId);
     void onReviewClicked();
     void onBookDrillClicked();
     void onStudyHandoffCompleted();
@@ -71,44 +76,35 @@ private slots:
     void onResetCourseProgressClicked();
     void onResetAllProgressClicked();
     void onProgressUpdated();
-    void onImportCourseTriggered();
-    void onExportCourseTriggered();
-    void onDeleteCourseTriggered();
-    void onOpenCoursesFolderTriggered();
+    void onExportTriggered();
+    void onDeleteTriggered();
 
 private:
     void buildUi();
     QWidget* buildFilterBar();
     QMenu* buildManageMenu(QWidget* parent);
-    QWidget* buildDetailPane();
+    QWidget* buildCourseArea();
+    QHBoxLayout* buildSummaryRow();
     void ensureStudyDialog();
     void updateBookDrillButton();
     void updateManageActions();
+    JosekiCourseLibrary::Filter currentFilter() const;
     void loadSavedFilters();
     void savePreferences();
     void rebuildCourseList();
-    /// 絞り込みに合うコースを、カタログの順（JosekiCourseCatalog::courses）に、分類の見出しを付けて並べる（並べたコースの数を返す）
+    /// 絞り込みに合うコースを、カタログの順に、分類の見出しを付けて並べる（並べたコースの数を返す）
     int fillCourseList();
     void addCourseRow(const JosekiCourse& course, const QString& locale);
-    bool matchesFilters(const JosekiCourse& course) const;
-    /// 全コースの習得と復習の状況を数え直し、「今日の復習」のボタンに出す
-    void refreshReviewStatus();
-    JosekiReview::CourseStatus reviewStatus(const JosekiCourse& course) const;
+    void updateReviewButton();
     void updateDetailPane();
-    void updatePreviewForLesson(const JosekiCourse& course, const JosekiLesson& lesson);
+    void execStudyDialog();
     const JosekiCourse* selectedCourse() const;
-    static QString categoryLabel(JosekiCourseCategory category);
-    static QString difficultyStars(int difficulty);
-    static QString dueLabel(int due);
-    static QString categoryFilterValue(JosekiCourseCategory category);
 
-    JosekiCourseCatalog m_catalog;
     JosekiStudyProgressRepository* m_progressRepo = nullptr;
+    JosekiCourseLibrary m_library;
     const JosekiBookSession* m_bookSession = nullptr;
     std::function<QString()> m_currentSfenProvider;
     JosekiStudyDialog::MainWindowHandoff m_handoff;
-    QHash<QString, JosekiReview::CoursePositions> m_coursePositions; ///< storageId → 手を問われる局面（教材を読み直すまで変わらない）
-    QHash<QString, JosekiReview::CourseStatus> m_reviewStatus;       ///< storageId → 習得と復習の状況
     QPointer<JosekiStudyDialog> m_studyDialog;
     bool m_prefsSaved = false;
 
@@ -116,28 +112,14 @@ private:
     QComboBox* m_difficultyCombo = nullptr;
     QComboBox* m_statusCombo = nullptr;
     QPushButton* m_bookDrillBtn = nullptr;
-    QPushButton* m_manageBtn = nullptr;
-    QPushButton* m_reloadBtn = nullptr;
-    QAction* m_importAction = nullptr;
     QAction* m_exportAction = nullptr;
     QAction* m_deleteAction = nullptr;
-    QAction* m_openFolderAction = nullptr;
-    QAction* m_resetAllAction = nullptr;
     QLabel* m_summaryLabel = nullptr;
     QPushButton* m_reviewBtn = nullptr;
 
     QStackedWidget* m_contentStack = nullptr;
-    QLabel* m_emptyLabel = nullptr;
     QListWidget* m_courseList = nullptr;
-
-    QLabel* m_detailTitle = nullptr;
-    QLabel* m_detailMeta = nullptr;
-    QLabel* m_detailSummary = nullptr;
-    QProgressBar* m_progressBar = nullptr;
-    ScaledBoardPreviewWidget* m_preview = nullptr;
-    QListWidget* m_lessonList = nullptr;
-    QPushButton* m_startBtn = nullptr;
-    QPushButton* m_resetCourseBtn = nullptr;
+    JosekiCourseDetailPane* m_detail = nullptr;
 };
 
 #endif // JOSEKICOURSEDIALOG_H

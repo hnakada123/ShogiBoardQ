@@ -16,6 +16,8 @@
 #include "josekibookstudysource.h"
 #include "josekicoursecatalog.h"
 #include "josekicoursedialog.h"
+#include "josekicoursepackcontroller.h"
+#include "notificationpresenter.h"
 #include "josekicoursepackstorage.h"
 #include "josekicourseparser.h"
 #include "josekisettings.h"
@@ -777,6 +779,57 @@ private slots:
 
     /// コース管理メニューの活性状態・カスタム絞り込み・selectCourseByStorageId、
     /// およびメイン画面ステータスバー戦型自動判定インジケータの動作検証
+    void coursePackControllerImportsExportsAndRemoves()
+    {
+        QTemporaryDir customRoot;
+        QTemporaryDir exportRoot;
+        QVERIFY(customRoot.isValid() && exportRoot.isValid());
+        const QString coursesRoot = QStringLiteral(SOURCE_DIR "/data/courses");
+        JosekiCourseCatalog::setBundledCoursesDirectoryOverride(coursesRoot);
+        JosekiCourseCatalog::setCustomCoursesDirectoryOverride(customRoot.path());
+        const auto resetOverrides = qScopeGuard([] {
+            JosekiCourseCatalog::setBundledCoursesDirectoryOverride({});
+            JosekiCourseCatalog::setCustomCoursesDirectoryOverride({});
+        });
+        const QString customId = QStringLiteral("custom:castle_mino");
+
+        JosekiCourseDialog dialog;
+        JosekiCoursePackController packs(&dialog);
+        QSignalSpy catalogChanged(&dialog, &JosekiCourseDialog::catalogChanged);
+        NotificationPresenter::ScopedCapture notices;
+
+        // コースでないフォルダは断り、一覧は変わらない
+        packs.importFrom(exportRoot.path());
+        QCOMPARE(catalogChanged.size(), 0);
+        QVERIFY(!dialog.library().find(customId));
+
+        // 取り込んだコースは、絞り込みで隠れていても一覧で選ばれる
+        auto* status = dialog.findChild<QComboBox*>(QStringLiteral("josekiCourseStatusCombo"));
+        status->setCurrentIndex(status->count() - 1);
+        packs.importFrom(QDir(coursesRoot).filePath(QStringLiteral("castle_mino")));
+        QCOMPARE(catalogChanged.size(), 1);
+        auto* list = dialog.findChild<QListWidget*>(QStringLiteral("josekiCourseList"));
+        QCOMPARE(list->currentItem()->data(Qt::UserRole).toString(), customId);
+
+        // メニューの操作は、選んだコースを添えて頼む
+        QSignalSpy deleteRequested(&dialog, &JosekiCourseDialog::deleteRequested);
+        dialog.disconnect(&packs); // 確認のダイアログを開かせない
+        dialog.findChild<QAction*>(QStringLiteral("josekiCourseDeleteAction"))->trigger();
+        QCOMPARE(deleteRequested.size(), 1);
+        QCOMPARE(deleteRequested.first().first().toString(), customId);
+
+        packs.exportTo(customId, exportRoot.path());
+        QVERIFY(QFile::exists(exportRoot.filePath(QStringLiteral("castle_mino/course.json"))));
+
+        // 削除すると学習履歴も消え、同じコースを取り込み直しても未挑戦から始まる
+        const QString lessonId = dialog.library().find(customId)->lessons.first().id;
+        QVERIFY(dialog.progress().recordGuidedView(customId, lessonId));
+        packs.remove(customId);
+        QVERIFY(!dialog.library().find(customId));
+        QCOMPARE(dialog.progress().lessonProgress(customId, lessonId).guidedViews, 0);
+        QVERIFY(!QFile::exists(customRoot.filePath(QStringLiteral("castle_mino"))));
+    }
+
     void customCourseUiAndOpeningStatusIndicator()
     {
         QTemporaryDir customRoot;

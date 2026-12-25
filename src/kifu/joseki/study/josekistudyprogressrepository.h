@@ -40,13 +40,6 @@ public:
         QString lastAttempt;  ///< ISO-8601 UTC
     };
 
-    /// 1 コース全体の集計
-    struct CourseSummary {
-        int clearedLessons = 0;
-        int attemptedLessons = 0;
-        QString lastStudied;
-    };
-
     explicit JosekiStudyProgressRepository(const QString& dataDirectory = {}, QObject* parent = nullptr);
     ~JosekiStudyProgressRepository() override;
 
@@ -59,7 +52,6 @@ public:
     PositionMastery positionMastery(const QString& courseId, const QString& positionKey);
     /// コースで解いたことのある全局面の習得度（局面のキーから引く）
     QHash<QString, PositionMastery> coursePositionMastery(const QString& courseId);
-    CourseSummary courseSummary(const QString& courseId);
 
     bool recordGuidedView(const QString& courseId, const QString& lessonId);
     bool recordDrillResult(const QString& courseId, const QString& lessonId, bool cleared, int accuracyPercent);

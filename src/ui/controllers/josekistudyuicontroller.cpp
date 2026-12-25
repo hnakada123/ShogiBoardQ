@@ -9,6 +9,7 @@
 #include "josekibooksession.h"
 #include "josekicoursecatalog.h"
 #include "josekicoursedialog.h"
+#include "josekicoursepackcontroller.h"
 #include "josekistudydialog.h"
 #include "josekistudyprogressrepository.h"
 #include "kifubranchnode.h"
@@ -273,6 +274,7 @@ void JosekiStudyUiController::openCourseDialogForCourse(const QString& storageId
     if (!canOpenStudy()) return;
 
     JosekiCourseDialog dialog(m_deps.parentWidget);
+    JosekiCoursePackController packs(&dialog);
     dialog.setBookDrillContext(m_deps.josekiBook, [this]() { return currentMainSfen(); });
     dialog.setMainWindowHandoff(buildHandoff());
     if (!storageId.isEmpty()) dialog.selectCourseByStorageId(storageId);

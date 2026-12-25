@@ -80,15 +80,6 @@ bool readStringField(const QJsonObject& obj, const QString& key, int maxLen, boo
     return true;
 }
 
-bool parseCategory(const QString& text, JosekiCourseCategory& out)
-{
-    if (text == QLatin1String("castle")) { out = JosekiCourseCategory::Castle; return true; }
-    if (text == QLatin1String("ibisha")) { out = JosekiCourseCategory::Ibisha; return true; }
-    if (text == QLatin1String("furibisha")) { out = JosekiCourseCategory::Furibisha; return true; }
-    if (text == QLatin1String("other")) { out = JosekiCourseCategory::Other; return true; }
-    return false;
-}
-
 bool parseCourseSide(const QString& text, JosekiCourseSide& out)
 {
     if (text == QLatin1String("black")) { out = JosekiCourseSide::Black; return true; }
@@ -206,9 +197,9 @@ bool parseMetadata(const QJsonObject& root, const ParseOptions& options, JosekiC
                  QStringLiteral("Course id \"%1\" does not match folder \"%2\"").arg(course.id, options.expectedFolderId));
     }
     QString catStr;
-    if (readStringField(root, QStringLiteral("category"), 32, true, catStr, issues)
-        && !parseCategory(catStr, course.category)) {
-        addIssue(issues, "invalid_field", QStringLiteral("Unknown category: %1").arg(catStr));
+    if (readStringField(root, QStringLiteral("category"), 32, true, catStr, issues)) {
+        if (const auto category = JosekiCourseCategories::fromId(catStr)) course.category = *category;
+        else addIssue(issues, "invalid_field", QStringLiteral("Unknown category: %1").arg(catStr));
     }
     readStrictInt(root, QStringLiteral("difficulty"), 1, 3, course.difficulty, true, issues);
     QString sideStr;

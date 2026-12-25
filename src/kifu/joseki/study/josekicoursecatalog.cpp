@@ -26,17 +26,6 @@ QString& customOverride()
     return s_dir;
 }
 
-int categoryOrder(JosekiCourseCategory category)
-{
-    switch (category) {
-    case JosekiCourseCategory::Castle:    return 0;
-    case JosekiCourseCategory::Ibisha:    return 1;
-    case JosekiCourseCategory::Furibisha: return 2;
-    case JosekiCourseCategory::Other:     return 3;
-    }
-    return 9;
-}
-
 } // namespace
 
 void JosekiCourseCatalog::setBundledCoursesDirectoryOverride(const QString& dirPath)
@@ -111,9 +100,7 @@ void JosekiCourseCatalog::reload()
         if (a.sourceKind == JosekiCourseSourceKind::Custom && a.difficulty != b.difficulty) {
             return a.difficulty < b.difficulty;
         }
-        const int ca = categoryOrder(a.category);
-        const int cb = categoryOrder(b.category);
-        if (ca != cb) return ca < cb;
+        if (a.category != b.category) return a.category < b.category;
         if (a.difficulty != b.difficulty) return a.difficulty < b.difficulty;
         return a.storageId < b.storageId;
     });

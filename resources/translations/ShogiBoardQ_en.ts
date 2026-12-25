@@ -8777,79 +8777,94 @@ File: %1</translation>
     </message>
 </context>
 <context>
+    <name>JosekiCourseDetailPane</name>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursedetailpane.cpp" line="49"/>
+        <source>ヒントなしで一度で正解し、日をあけた復習でも一度で正解した局面を「習得」と数えます。</source>
+        <translation>A position counts as mastered once you have answered it on the first try without hints, and again in a review on a later day.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursedetailpane.cpp" line="54"/>
+        <source>学習を開始…</source>
+        <translation>Start studying…</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursedetailpane.cpp" line="59"/>
+        <source>このコースの進捗をリセット…</source>
+        <translation>Reset course progress…</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursedetailpane.cpp" line="108"/>
+        <source>全 %1 レッスン</source>
+        <translation>%1 lessons</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursedetailpane.cpp" line="111"/>
+        <source>制作: %1</source>
+        <translation>Author: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursedetailpane.cpp" line="133"/>
+        <source>習得した局面 %1 / %2</source>
+        <translation>Positions mastered: %1 / %2</translation>
+    </message>
+</context>
+<context>
     <name>JosekiCourseDialog</name>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="47"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="43"/>
         <source>定跡学習</source>
         <translation>Joseki Study</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="75"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="178"/>
         <source>基本の囲い</source>
-        <translation>Basic Castles</translation>
+        <translation type="vanished">Basic Castles</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="76"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="179"/>
         <source>居飛車</source>
-        <translation>Static Rook</translation>
+        <translation type="vanished">Static Rook</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="77"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="180"/>
         <source>振り飛車</source>
-        <translation>Ranging Rook</translation>
+        <translation type="vanished">Ranging Rook</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="78"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="80"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="181"/>
         <source>その他</source>
-        <translation>Other</translation>
+        <translation type="vanished">Other</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="97"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="188"/>
         <source>★ 入門</source>
-        <translation>★ Beginner</translation>
+        <translation type="vanished">★ Beginner</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="98"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="189"/>
         <source>★★ 初級</source>
-        <translation>★★ Elementary</translation>
+        <translation type="vanished">★★ Elementary</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="99"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="190"/>
         <source>★★★ 中級</source>
-        <translation>★★★ Intermediate</translation>
+        <translation type="vanished">★★★ Intermediate</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="122"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="118"/>
         <source>条件に合う定跡コースが見つかりませんでした。</source>
         <translation>No joseki courses match the selected filters.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="250"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="231"/>
         <source>すべての進捗をリセット…</source>
         <translation>Reset all progress…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="177"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="155"/>
         <source>カテゴリ: すべて</source>
         <translation>Category: All</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="182"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="460"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="562"/>
         <source>カスタム</source>
-        <translation>Custom</translation>
+        <translation type="vanished">Custom</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="187"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="164"/>
         <source>難易度: すべて</source>
         <translation>Difficulty: All</translation>
     </message>
@@ -8858,70 +8873,67 @@ File: %1</translation>
         <translation type="vanished">Status: All</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="195"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="577"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="174"/>
         <source>未挑戦</source>
         <translation>Not started</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="195"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="580"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="174"/>
         <source>学習中</source>
         <translation>In progress</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="195"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="175"/>
         <source>完了</source>
         <translation>Completed</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="195"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="174"/>
         <source>学習状況: すべて</source>
         <translation>Status: All</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="195"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="175"/>
         <source>習得済み</source>
         <translation>Mastered</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="195"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="175"/>
         <source>復習あり</source>
         <translation>Reviews due</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="198"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="179"/>
         <source>開いている定跡から練習…</source>
         <translation>Practice from Open Book…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="203"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="184"/>
         <source>コース管理</source>
         <translation>Manage Courses</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="208"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="189"/>
         <source>再読み込み</source>
         <translation>Reload</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="229"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="210"/>
         <source>コースフォルダを取り込む…</source>
         <translation>Import Course Folder…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="233"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="214"/>
         <source>選択コースを書き出す…</source>
         <translation>Export Selected Course…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="237"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="218"/>
         <source>選択カスタムコースを削除…</source>
         <translation>Delete Selected Custom Course…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="243"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="836"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="224"/>
         <source>カスタムコースフォルダを開く</source>
         <translation>Open Custom Courses Folder</translation>
     </message>
@@ -8930,42 +8942,38 @@ File: %1</translation>
         <translation type="vanished">Mastery %p%</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="282"/>
         <source>ヒントなしで一度で正解し、日をあけた復習でも一度で正解した局面を「習得」と数えます。</source>
-        <translation>A position counts as mastered once you have answered it on the first try without hints, and again in a review on a later day.</translation>
+        <translation type="vanished">A position counts as mastered once you have answered it on the first try without hints, and again in a review on a later day.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="312"/>
         <source>学習を開始…</source>
-        <translation>Start studying…</translation>
+        <translation type="vanished">Start studying…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="317"/>
         <source>このコースの進捗をリセット…</source>
-        <translation>Reset course progress…</translation>
+        <translation type="vanished">Reset course progress…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="391"/>
         <source>復習 %1</source>
-        <translation>Due: %1</translation>
+        <translation type="vanished">Due: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="413"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="299"/>
         <source>今日の復習（%1 局面）</source>
         <translation>Today&apos;s Review (%1)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="413"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="299"/>
         <source>今日の復習はありません</source>
         <translation>No reviews due today</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="414"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="300"/>
         <source>復習の時期が来た局面を、全コースからまとめて出題します。</source>
         <translation>Quizzes you on the positions due for review from all courses.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="416"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="302"/>
         <source>次の復習の予定: %1</source>
         <translation>Next review: %1</translation>
     </message>
@@ -8974,52 +8982,47 @@ File: %1</translation>
         <translation type="vanished">Custom · %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="480"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="348"/>
         <source>完了 %1/%2</source>
         <translation>Done %1/%2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="511"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="379"/>
         <source>表示中: %1 / 全 %2 コース</source>
         <translation>Showing %1 of %2 courses</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="513"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="381"/>
         <source>（読み込みスキップ: %1 件）</source>
         <translation>(Skipped: %1)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="559"/>
         <source>全 %1 レッスン</source>
-        <translation>%1 lessons</translation>
+        <translation type="vanished">%1 lessons</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="563"/>
         <source>制作: %1</source>
-        <translation>Author: %1</translation>
+        <translation type="vanished">Author: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="578"/>
         <source>習得済み（最高 %1%）</source>
-        <translation>Mastered (best %1%)</translation>
+        <translation type="vanished">Mastered (best %1%)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="579"/>
         <source>完了（最高 %1%）</source>
-        <translation>Completed (best %1%)</translation>
+        <translation type="vanished">Completed (best %1%)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="594"/>
         <source>習得した局面 %1 / %2</source>
-        <translation>Positions mastered: %1 / %2</translation>
+        <translation type="vanished">Positions mastered: %1 / %2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="655"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="445"/>
         <source>定跡ウィンドウで開いている定跡ファイルから暗記ドリルを行います。</source>
         <translation>Run a memorization drill using the joseki book currently open in the Joseki Window.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="656"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="446"/>
         <source>定跡ウィンドウで定跡ファイルを開くと使えます。</source>
         <translation>Available when a joseki book is open in the Joseki Window.</translation>
     </message>
@@ -9028,93 +9031,80 @@ File: %1</translation>
         <translation type="vanished">Open Joseki Book</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="728"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="514"/>
         <source>進捗のリセット</source>
         <translation>Reset Progress</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="729"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="515"/>
         <source>コース「%1」の学習履歴をリセットしますか？</source>
         <translation>Reset study progress for course &quot;%1&quot;?</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="730"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="516"/>
         <source>リセット</source>
         <translation>Reset</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="738"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="524"/>
         <source>すべての進捗をリセット</source>
         <translation>Reset All Progress</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="739"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="525"/>
         <source>すべての定跡コースの学習履歴をリセットしますか？</source>
         <translation>Reset study progress for all joseki courses?</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="740"/>
+        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="526"/>
         <source>すべてリセット</source>
         <translation>Reset All</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="764"/>
         <source>取り込む定跡コースフォルダを選択</source>
-        <translation>Select Joseki Course Folder to Import</translation>
+        <translation type="vanished">Select Joseki Course Folder to Import</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="775"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="784"/>
         <source>定跡コースの取り込み</source>
-        <translation>Import Joseki Course</translation>
+        <translation type="vanished">Import Joseki Course</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="776"/>
         <source>コースフォルダを取り込めませんでした。
 %1</source>
-        <translation>Could not import the course folder.
+        <translation type="vanished">Could not import the course folder.
 %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="785"/>
         <source>カスタム定跡コース「%1」を取り込みました。</source>
-        <translation>Imported custom joseki course &quot;%1&quot;.</translation>
+        <translation type="vanished">Imported custom joseki course &quot;%1&quot;.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="793"/>
         <source>コースの書き出し先フォルダを選択</source>
-        <translation>Select Destination Folder for Export</translation>
+        <translation type="vanished">Select Destination Folder for Export</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="799"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="802"/>
         <source>定跡コースの書き出し</source>
-        <translation>Export Joseki Course</translation>
+        <translation type="vanished">Export Joseki Course</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="803"/>
         <source>定跡コースを書き出しました。
 %1</source>
-        <translation>Exported the joseki course.
+        <translation type="vanished">Exported the joseki course.
 %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="815"/>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="824"/>
         <source>カスタムコースの削除</source>
-        <translation>Delete Custom Course</translation>
+        <translation type="vanished">Delete Custom Course</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="816"/>
         <source>カスタムコース「%1」を削除しますか？
 コースフォルダと学習履歴が削除され、元に戻せません。</source>
-        <translation>Delete custom course &quot;%1&quot;?
+        <translation type="vanished">Delete custom course &quot;%1&quot;?
 The course folder and study progress will be permanently removed.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekicoursedialog.cpp" line="817"/>
         <source>削除する</source>
-        <translation>Delete</translation>
+        <translation type="vanished">Delete</translation>
     </message>
 </context>
 <context>
@@ -9254,6 +9244,141 @@ The course folder and study progress will be permanently removed.</translation>
         <location filename="../../src/kifu/joseki/study/josekicoursepackstorage.cpp" line="299"/>
         <source>削除対象のカスタムコースフォルダが見つかりません。</source>
         <translation>The custom course folder to delete could not be found.</translation>
+    </message>
+</context>
+<context>
+    <name>JosekiCoursePackController</name>
+    <message>
+        <location filename="../../src/ui/controllers/josekicoursepackcontroller.cpp" line="34"/>
+        <source>取り込む定跡コースフォルダを選択</source>
+        <translation>Select Joseki Course Folder to Import</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekicoursepackcontroller.cpp" line="45"/>
+        <location filename="../../src/ui/controllers/josekicoursepackcontroller.cpp" line="51"/>
+        <source>定跡コースの取り込み</source>
+        <translation>Import Joseki Course</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekicoursepackcontroller.cpp" line="46"/>
+        <source>コースフォルダを取り込めませんでした。
+%1</source>
+        <translation>Could not import the course folder.
+%1</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekicoursepackcontroller.cpp" line="52"/>
+        <source>カスタム定跡コース「%1」を取り込みました。</source>
+        <translation>Imported custom joseki course &quot;%1&quot;.</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekicoursepackcontroller.cpp" line="57"/>
+        <source>コースの書き出し先フォルダを選択</source>
+        <translation>Select Destination Folder for Export</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekicoursepackcontroller.cpp" line="68"/>
+        <location filename="../../src/ui/controllers/josekicoursepackcontroller.cpp" line="71"/>
+        <source>定跡コースの書き出し</source>
+        <translation>Export Joseki Course</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekicoursepackcontroller.cpp" line="72"/>
+        <source>定跡コースを書き出しました。
+%1</source>
+        <translation>Exported the joseki course.
+%1</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekicoursepackcontroller.cpp" line="79"/>
+        <location filename="../../src/ui/controllers/josekicoursepackcontroller.cpp" line="91"/>
+        <source>カスタムコースの削除</source>
+        <translation>Delete Custom Course</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekicoursepackcontroller.cpp" line="80"/>
+        <source>カスタムコース「%1」を削除しますか？
+コースフォルダと学習履歴が削除され、元に戻せません。</source>
+        <translation>Delete custom course &quot;%1&quot;?
+The course folder and study progress will be permanently removed.</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekicoursepackcontroller.cpp" line="82"/>
+        <source>削除する</source>
+        <translation>Delete</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekicoursepackcontroller.cpp" line="103"/>
+        <source>カスタムコースフォルダを開く</source>
+        <translation>Open Custom Courses Folder</translation>
+    </message>
+</context>
+<context>
+    <name>JosekiCourseTexts</name>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursetexts.cpp" line="9"/>
+        <source>基本の囲い</source>
+        <translation>Basic Castles</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursetexts.cpp" line="10"/>
+        <source>居飛車</source>
+        <translation>Static Rook</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursetexts.cpp" line="11"/>
+        <source>振り飛車</source>
+        <translation>Ranging Rook</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursetexts.cpp" line="14"/>
+        <source>その他</source>
+        <translation>Other</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursetexts.cpp" line="19"/>
+        <source>カスタム</source>
+        <translation>Custom</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursetexts.cpp" line="25"/>
+        <source>★ 入門</source>
+        <translation>★ Beginner</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursetexts.cpp" line="26"/>
+        <source>★★ 初級</source>
+        <translation>★★ Elementary</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursetexts.cpp" line="27"/>
+        <source>★★★ 中級</source>
+        <translation>★★★ Intermediate</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursetexts.cpp" line="34"/>
+        <source>復習 %1</source>
+        <translation>Due: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursetexts.cpp" line="42"/>
+        <source>学習中</source>
+        <translation>In progress</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursetexts.cpp" line="43"/>
+        <source>完了（最高 %1%）</source>
+        <translation>Completed (best %1%)</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursetexts.cpp" line="44"/>
+        <source>習得済み（最高 %1%）</source>
+        <translation>Mastered (best %1%)</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekicoursetexts.cpp" line="46"/>
+        <source>未挑戦</source>
+        <translation>Not started</translation>
     </message>
 </context>
 <context>
@@ -11246,39 +11371,39 @@ It has been taken back. Try another move.</translation>
         <translation type="vanished">Opening: %1 / %2</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="167"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="168"/>
         <source>戦型: %1</source>
         <translation>Opening: %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="167"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="168"/>
         <source>囲い: %1</source>
         <translation>Castle: %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="138"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="139"/>
         <source>クリックすると定跡学習で該当コースを開きます。</source>
         <translation>Click to open the matching course in Joseki Study.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="139"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="140"/>
         <source>現在の動作モードでは定跡学習を開けません。</source>
         <translation>Joseki Study cannot be opened in the current mode.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="146"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="147"/>
         <source>%1・%2</source>
         <comment>戦法と囲い</comment>
         <translation>%1 / %2</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="164"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="165"/>
         <source>%1&#x3000;%2</source>
         <comment>先手と後手の戦型</comment>
         <translation>%1  %2</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="195"/>
+        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="196"/>
         <source>「%1」を学ぶ…</source>
         <translation>Study &quot;%1&quot;…</translation>
     </message>

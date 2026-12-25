@@ -367,7 +367,7 @@ kifu/joseki/study (JosekiCourseTypes, Parser, Catalog, StudySource, StudySession
   ↑                                          ↑
 dialogs/joseki (JosekiCourseDialog, JosekiStudyDialog, JosekiBookDrillSetupDialog)
   ↑
-ui/controllers (JosekiStudyUiController)
+ui/controllers (JosekiStudyUiController, JosekiCoursePackController)
   ↑
 app/modules (JosekiModule)
 ```
@@ -392,6 +392,7 @@ app/modules (JosekiModule)
 - **`josekistudysource.h`**: 抽象ソースインタフェース（`startSfen`, `learnerSide`, `lookupPosition(sfenKey)`, `isGoal(sfenKey)`, `translate(key)` 等）。実装として `CoursePackStudySource` と `JosekiBookStudySource` を提供。
 - **`josekistudysession.{h,cpp}`**: 解説モード／ドリルモードの状態機械。盤面状態（`Position`）・手順履歴・着手判定・相手応手選択・ヒント段階・1 回のセッション成績を保持し、シグナルで UI へ通知。
 - **`josekireview.{h,cpp}`**: 復習の対象の局面の収集・習得と期限の集計・1 局面 1 問の教材・出題の順番。
+- **`josekicourselibrary.{h,cpp}`**: カタログと進捗を合わせた、コースとレッスンごとの学習の状況（未挑戦・学習中・完了・習得・復習の数）、絞り込みの規則、今日の復習の問題。状況の判定はここだけ。
 - **`josekirefutationreplay.{h,cpp}`**: 反撃手順と、盤で再生している位置（値クラス）。
 - **`josekistudyprogressrepository.{h,cpp}`**: `joseki_study.sqlite` への永続化・簡易 SRS スケジューリング・統計集計。
 
@@ -400,7 +401,9 @@ app/modules (JosekiModule)
 - **`josekistudycoordinator.{h,cpp}`**: 学習の進行（教材の出どころ `Origin`・復習の出題・相手の応手の間・反撃の再生・定跡外の手の解析）と、操作できるもの `controlStates()`。教材・モード・問題を替える前の後始末は `resetTransientState()` の1か所。`JosekiStudySession`（1 レッスン・1 問の状態機械）を子に持つ。
 
 #### ダイアログ層（`src/dialogs/joseki/`）
-- **`josekicoursedialog.{h,cpp}`**（＋必要に応じ `_ui.cpp` で 1000 行未満を維持）: コース一覧・フィルタ・カード・管理操作。
+- **`josekicoursedialog.{h,cpp}`**: コース一覧・絞り込みの欄・学習画面を開く操作。「コース管理」の取り込み・書き出し・削除は頼むシグナルを出すだけ。
+- **`josekicoursedetailpane.{h,cpp}`**: 選んだコースの説明・レッスンの一覧・完成形の盤。
+- **`josekicoursetexts.{h,cpp}`**: 分類・難易度・学習の状況の語（一覧・絞り込み・詳細で共通）。
 - **`josekistudydialog.{h,cpp}`**: 学習対局ウィンドウ（`AppDialog` + `BoardInputRoute`）。盤と部品の表示だけを受け持ち、進行は `JosekiStudyCoordinator` に渡す。
 - **`josekistudypanels.{h,cpp}`**: 学習画面の右側の部品（解説の手順・ドリル・次の操作・反撃手順・変化の一覧）。表示するだけで、押された操作はシグナルで知らせる。
 - **`josekistudystatuspresenter.{h,cpp}`**: 学習画面の文（目標・状況の帯・解説・成績・解析の結果）を進行の状態から作る。状態は持たない。
@@ -410,6 +413,7 @@ app/modules (JosekiModule)
 - **`src/ui/controllers/josekistudyuicontroller.{h,cpp}`**:
   - `Deps` 構造体（[deps-hooks-refs-pattern.md](deps-hooks-refs-pattern.md) に準拠）：親ウィジェット、`JosekiBookSession*`、`OperationPolicy*`、駒音通知コールバック、「この局面から対局」「メイン画面で検討」フックを受け取る。
   - `JosekiCourseDialog` のモードレス／モーダル制御と `JosekiStudyDialog` の起動を管理。
+- **`src/ui/controllers/josekicoursepackcontroller.{h,cpp}`**: 「コース管理」（取り込み・書き出し・削除・フォルダを開く）。フォルダを尋ね、`JosekiCoursePackStorage` で教材のファイルを動かし、結果を知らせて一覧を読み直させる。
 - **`src/app/modules/josekimodule.{h,cpp}`**:
   - `std::unique_ptr<JosekiStudyUiController> m_studyController;` を所有し、起動時に 1 回だけ生成（遅延 `ensure*` 禁止）。
   - `wireInternal()`・`wireMenuActions(Ui::MainWindow&)` で `actionJosekiStudy`・定跡ウィンドウのボタン・メニューウィンドウと接続。

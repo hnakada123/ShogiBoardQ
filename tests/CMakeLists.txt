@@ -960,6 +960,10 @@ target_link_libraries(tst_joseki_study_session PRIVATE sbq_joseki_study)
 add_shogi_test(tst_joseki_study_progress tst_joseki_study_progress.cpp)
 target_link_libraries(tst_joseki_study_progress PRIVATE sbq_joseki_study)
 
+add_shogi_test(tst_joseki_course_library tst_joseki_course_library.cpp)
+target_link_libraries(tst_joseki_course_library PRIVATE sbq_joseki_study)
+target_compile_definitions(tst_joseki_course_library PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
 add_shogi_test(tst_joseki_courses tst_joseki_courses.cpp)
 target_link_libraries(tst_joseki_courses PRIVATE sbq_joseki_study)
 target_compile_definitions(tst_joseki_courses PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}" SHOGIBOARDQ_CLI_PATH="$<TARGET_FILE:shogiboardq-cli>")

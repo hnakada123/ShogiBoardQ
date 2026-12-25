@@ -10,18 +10,39 @@
 #include <QString>
 #include <QStringList>
 #include <QtGlobal>
+#include <array>
+#include <optional>
+#include <utility>
 
 #include "josekicoursetext.h"
 #include "shogitypes.h"
 #include "usimove.h"
 
-/// 定跡コースの分類
+/// 定跡コースの分類（一覧はこの順に並べる）
 enum class JosekiCourseCategory {
     Castle,    ///< 基本の囲い
     Ibisha,    ///< 居飛車
     Furibisha, ///< 振り飛車
     Other,     ///< その他
 };
+
+/// 分類と、教材・設定に書く語の対応
+namespace JosekiCourseCategories {
+inline constexpr std::array<std::pair<JosekiCourseCategory, const char*>, 4> kIds{{
+    {JosekiCourseCategory::Castle, "castle"},
+    {JosekiCourseCategory::Ibisha, "ibisha"},
+    {JosekiCourseCategory::Furibisha, "furibisha"},
+    {JosekiCourseCategory::Other, "other"},
+}};
+
+inline std::optional<JosekiCourseCategory> fromId(const QString& id)
+{
+    for (const auto& [category, name] : kIds) {
+        if (id == QLatin1String(name)) return category;
+    }
+    return std::nullopt;
+}
+} // namespace JosekiCourseCategories
 
 /// コース全体の主な視点
 enum class JosekiCourseSide {
