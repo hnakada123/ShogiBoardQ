@@ -7,11 +7,12 @@
 
 #include <QWidget>
 #include <QAction>
-#include <QLabel>
-#include <QPushButton>
-#include <QVBoxLayout>
-#include <QDrag>
 #include <QPointer>
+
+#include "menubuttonface.h"
+
+class MenuFavoriteDrag;
+class QPushButton;
 
 /**
  * @brief メニューウィンドウ用のボタンウィジェット
@@ -19,6 +20,7 @@
  * アクションのアイコンとテキストを表示するボタン。
  * カスタマイズモード時には追加/削除ボタンを表示し、
  * ドラッグ&ドロップによる並べ替えに対応する。
+ * 見た目（アイコン・文字・大きさ）は MenuButtonFace、ドラッグの開始と中身は MenuFavoriteDrag が持つ。
  */
 class MenuButtonWidget : public QWidget
 {
@@ -68,7 +70,7 @@ public:
     void updateSizes(int buttonSize, int fontSize, int iconSize);
 
     /// 文字を全文収めるのに必要な高さ（行の高さを揃える前の値）
-    int naturalHeight() const { return m_naturalHeight; }
+    int naturalHeight() const { return m_face.naturalHeight(); }
 
     /// 同じタブのボタンと高さを揃える（文字の行数が違っても、ボタンの下端とアイコンの位置を揃える）
     void setRowHeight(int height);
@@ -101,7 +103,6 @@ signals:
 
 protected:
     void showEvent(QShowEvent* event) override;
-    bool eventFilter(QObject* watched, QEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
@@ -114,50 +115,24 @@ private slots:
     void onAddButtonClicked();
     void onRemoveButtonClicked();
     void onActionChanged();
+    void startDrag();
 
 private:
-    void setupUi();
     void applyActionState();
     void updateButtonState();
     void updateGeometryForText();
-    void startDrag();
 
     QPointer<QAction> m_action;
     QPushButton* m_mainButton = nullptr;
+    MenuButtonFace m_face;                  ///< m_mainButton の中身（m_mainButton の後に作る）
+    MenuFavoriteDrag* m_drag = nullptr;     ///< 子オブジェクト
     QPushButton* m_addButton = nullptr;
     QPushButton* m_removeButton = nullptr;
-    QLabel* m_iconLabel = nullptr;
-    QLabel* m_textLabel = nullptr;
-    QLabel* m_checkedLabel = nullptr;
-    QVBoxLayout* m_mainLayout = nullptr;
 
     bool m_customizeMode = false;
     bool m_isFavoriteTab = false;
     bool m_isInFavorites = false;
-    bool m_actionDirty = false;
-    bool m_initialized = false;
-    QPoint m_dragStartPosition;
-    bool m_dragPending = false;
-
-    // 冗長なアイコン再ラスタライズ・文字計測を避けるキャッシュ
-    qint64 m_lastIconCacheKey = 0;
-    int m_lastRenderedIconSize = -1;
-    QIcon::Mode m_lastIconMode = QIcon::Normal;
-    bool m_hasRenderedIcon = false;
-    QString m_lastGeometryText;
-    int m_lastGeometryButtonSize = -1;
-    int m_lastGeometryFontSize = -1;
-    int m_lastGeometryIconSize = -1;
-    int m_lastGeometryRowHeight = -1;
-
-    // サイズ設定（動的に変更可能）
-    int m_buttonWidth = 104;
-    int m_buttonHeight = 96;
-    int m_naturalHeight = 96;
-    int m_rowHeight = 0;
-    int m_buttonSize = 104;
-    int m_iconSize = 24;
-    int m_fontSize = 12;
+    bool m_actionDirty = false;   ///< 隠れている間に QAction が変わった（表示のときに反映する）
 };
 
 #endif // MENUBUTTONWIDGET_H

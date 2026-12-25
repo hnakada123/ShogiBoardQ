@@ -84,7 +84,6 @@ private:
         return {
             {QStringLiteral("src/dialogs/joseki/josekistudydialog.h:JosekiStudyDialog"), 27},
             {QStringLiteral("src/network/p2p/peer/peerconfinement_win.cpp:WindowsConfinement"), 26},
-            {QStringLiteral("src/widgets/panels/menubuttonwidget.h:MenuButtonWidget"), 31},
         };
     }
 

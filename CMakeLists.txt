@@ -1108,8 +1108,12 @@ set(SRC_WIDGETS
     src/widgets/panels/kifuanalysistableview.h
     src/widgets/panels/logpanel.cpp
     src/widgets/panels/logpanel.h
+    src/widgets/panels/menubuttonface.cpp
+    src/widgets/panels/menubuttonface.h
     src/widgets/panels/menubuttonwidget.cpp
     src/widgets/panels/menubuttonwidget.h
+    src/widgets/panels/menufavoritedrag.cpp
+    src/widgets/panels/menufavoritedrag.h
     src/widgets/panels/menuwindow.cpp
     src/widgets/panels/menuwindow.h
     src/widgets/panels/pvtableview.cpp

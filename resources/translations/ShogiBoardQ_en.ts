@@ -14789,12 +14789,12 @@ Are you sure you want to declare?</translation>
 <context>
     <name>MenuButtonWidget</name>
     <message>
-        <location filename="../../src/widgets/panels/menubuttonwidget.cpp" line="159"/>
+        <location filename="../../src/widgets/panels/menubuttonwidget.cpp" line="37"/>
         <source>お気に入りに追加</source>
         <translation>Add to favorites</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/menubuttonwidget.cpp" line="167"/>
+        <location filename="../../src/widgets/panels/menubuttonwidget.cpp" line="45"/>
         <source>お気に入りから削除</source>
         <translation>Remove from favorites</translation>
     </message>

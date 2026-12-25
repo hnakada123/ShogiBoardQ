@@ -13700,12 +13700,12 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>MenuButtonWidget</name>
     <message>
-        <location filename="../../src/widgets/panels/menubuttonwidget.cpp" line="159"/>
+        <location filename="../../src/widgets/panels/menubuttonwidget.cpp" line="37"/>
         <source>お気に入りに追加</source>
         <translation>お気に入りに追加</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/menubuttonwidget.cpp" line="167"/>
+        <location filename="../../src/widgets/panels/menubuttonwidget.cpp" line="45"/>
         <source>お気に入りから削除</source>
         <translation>お気に入りから削除</translation>
     </message>

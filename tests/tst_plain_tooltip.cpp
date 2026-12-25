@@ -5,6 +5,7 @@
 /// エンジン名などは plainToolTip() で包み、HTML として読ませず、空白と改行もそのまま出す。
 
 #include <QtTest>
+#include <QAbstractButton>
 #include <QAction>
 #include <QComboBox>
 #include <QLabel>

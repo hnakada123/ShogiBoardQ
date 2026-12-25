@@ -4,6 +4,9 @@
 #include <QtTest>
 #include <QSignalSpy>
 #include <QAction>
+#include <QDrag>
+#include <QLabel>
+#include <QPushButton>
 #include <QTabWidget>
 #include <QToolButton>
 #include <QTemporaryDir>

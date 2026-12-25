@@ -240,6 +240,7 @@
 | 2026-12-25 | 定跡ツリーのパネル `JosekiTreeWindow` から、操作列 `JosekiTreeToolBar`・局面送り `JosekiTreeNavigationBar`・パンくず `JosekiTreeBreadcrumbBar`・ミニ盤面の枠 `JosekiTreePreviewPane` を分けたのに合わせて第1章・第11章・第18章を更新（画面は変えていない） |
 | 2026-12-25 | 定跡ツリーの図 `JosekiTreeView` から、行の並びと折りたたみ `JosekiTreeRows`・図形の寸法と描画 `JosekiTreeDiagram`・検索 `JosekiTreeSearch` を分けたのに合わせて第11章・第18章を更新（画面は変えていない） |
 | 2026-12-25 | 棋譜解析の結果のパネル `AnalysisResultsPanel` から、操作列と解析の進み `KifuAnalysisControlBar`・絞り込みの帯 `KifuAnalysisFilterBar`・結果の表 `KifuAnalysisTableView`・表と説明の境目 `KifuAnalysisSplitter` を分けたのに合わせて §1.3・§9.8・§11・第18章を更新（画面は変えていない） |
+| 2026-12-26 | メニューウィンドウのボタン `MenuButtonWidget` から、見た目と大きさ `MenuButtonFace`・お気に入りのドラッグ `MenuFavoriteDrag` を分けたのに合わせて第11章・第18章を更新（画面は変えていない） |
 
 <!-- chapter-0-end -->
 
@@ -6532,7 +6533,7 @@ Urgency::Warn5  → 強い警告色（残5秒・秒読み）
 | GameInfoPane | QWidget | 対局情報ドック（思考などのドックとタブにまとめる） | 対局情報のツールバー（元に戻す・切り取り・行の追加など）＋ QTableView。中身・編集の履歴は `GameInfoEditModel`（`src/models/`）。`Qt::DisplayRole`・`Qt::EditRole` は書いたままの文字列（編集・コピー・棋譜に使う）で、画面に出す文字（項目名・内容の表記と、空の内容の薄い案内文）はモデルの `PresentedTextRole` の1つで作る。表の描画（デリゲート）・項目名の列幅・読み上げ・ツールチップはどれもそれを読む。編集は表に入れた時点で文書に入る（「対局情報更新」のボタンは無い）。合成ルートが作り、棋譜の文書（`KifuDocument`）の対局情報を編集する画面としてつなぐ（文書の `headerReset` で中身を入れ、表が変わると `gameInfoEdited` で文書に返す） |
 | AnalysisResultsPanel | QWidget | 棋譜解析の結果ドック | 操作列 `KifuAnalysisControlBar`・まとめ・絞り込みの帯 `KifuAnalysisFilterBar`・結果の表 `KifuAnalysisTableView`（`PvTableView` の派生。列幅を保存する）・境目 `KifuAnalysisSplitter`・選んだ手の説明を並べ、選んだ行と絞り込みを受け渡す。モデルは `setModel()` で1度だけ結ぶ。ドックの表示は `KifuAnalysisController` が行う（9.8節） |
 | MenuWindow | QWidget | メニューのドック（棋譜ドックとタブにまとめる。`src/widgets/`） | メニュー項目をボタン形式で表示（タブ付き、お気に入り、カスタマイズモード）。作るのは `MenuWindowController` |
-| MenuButtonWidget | QWidget | MenuWindow 内 | QAction をアイコン＋テキストで表示するカスタムボタン、D&D対応 |
+| MenuButtonWidget | QWidget | MenuWindow 内 | QAction をアイコン＋テキストで表示するカスタムボタン、D&D対応。見た目と大きさは `MenuButtonFace`、ドラッグの開始と中身は `MenuFavoriteDrag` が持つ |
 
 ドックのパネル（RecordPane・ThinkingPanel・GameInfoPane・ConsiderationPanel・UsiLogPanel・CsaLogPanel・CommentEditorPanel・AnalysisResultsPanel・BranchTreeView）は、どれも `QWidget` の派生で、部品をコンストラクタで作りきる。外から後で中身を作らせる公開の関数や、中身を返す関数は持たない。`DockRegistry::createAll()` はパネルそのものをドックに入れる。
 
@@ -9819,7 +9820,9 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | MateSearchPosition | NS | analysis | 詰み探索に送る局面（途中局面は開始局面からの手順、開始局面は `Position` で攻方の手番・手数1に） | 第9章 |
 | MateSearchRunner | C | cli | 登録エンジンで詰みを探す実行器（CLI の mate が使う） | 第9章 |
 | NetworkEnginePlayer | C | network | CSA通信対局・P2P対局で自分の手を指すエンジン（`MatchEngineSeat`）と、司令塔の関数から持ち時間を読む時間の出どころ | 第12章, 第15章 |
-| MenuButtonWidget | C | widgets | メニューボタンウィジェット | 第11章 |
+| MenuButtonFace | C | widgets | メニューのボタンの見た目（アイコン・文字・チェックの印）と大きさ | 第11章 |
+| MenuButtonWidget | C | widgets | メニューボタンウィジェット（見た目は `MenuButtonFace`、ドラッグは `MenuFavoriteDrag`） | 第11章 |
+| MenuFavoriteDrag | C | widgets | お気に入りのドラッグの開始と、運ぶ中身の読み書き | 第11章 |
 | MenuWindow | C | widgets | メニュー項目をボタンで並べるドックのパネル | 第11章 |
 | MenuWindowController | C | ui/controllers | メニューウィンドウの表示と、押されたボタンの項目の通知 | 第10章 |
 | MoveRecord | NS | kifu/model | 指す前の局面と指し手から棋譜の1行を作る（`play()`。棋譜の読み込みの `KifLineBuilder` と対局の着手の `GameBoard` で共通） | 第6章, 第8章 |
@@ -10234,7 +10237,9 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | evaluationchartwidget | 第11章 | 評価値チャート（`EvaluationSeries` を描くだけ） |
 | evaluationchartrange | 第11章 | 評価値グラフの軸の範囲と目盛りの計算 |
 | engineinfowidget | 第11章 | エンジン情報（探索状況の書式を決める。列幅を自分で保存） |
+| menubuttonface | 第11章 | メニューのボタンの見た目と大きさ |
 | menubuttonwidget | 第11章 | メニューボタン |
+| menufavoritedrag | 第11章 | お気に入りのドラッグ |
 | collapsiblegroupbox | 第11章 | 折りたたみボックス |
 | columnwidthmemory | 第11章 | 利用者が決めた列幅の覚えと保存 |
 | elidelabel | 第11章 | テキスト省略ラベル |
