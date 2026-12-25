@@ -74,6 +74,131 @@ private:
         return {};
     }
 
+    // 1つのクラスが持つデータメンバ（m_*）の既定の上限
+    static constexpr int kMaxDataMembers = 25;
+
+    // 既定の上限を超えている既存のクラス: "ファイル:クラス" → 今の数。
+    // 増やすと失敗し、減らしたときもこの表を下げるまで失敗する（後戻りを防ぐ）。新しい行は足さず、責務を別のクラスに切り出す。
+    static QMap<QString, int> knownLargeClasses()
+    {
+        return {
+            {QStringLiteral("src/dialogs/joseki/josekistudydialog.h:JosekiStudyDialog"), 27},
+            {QStringLiteral("src/dialogs/p2p/p2pinvitepanel.h:P2pInvitePanel"), 31},
+            {QStringLiteral("src/network/p2p/peer/peerconfinement_win.cpp:WindowsConfinement"), 26},
+            {QStringLiteral("src/widgets/panels/analysisresultspanel.h:AnalysisResultsPanel"), 30},
+            {QStringLiteral("src/widgets/panels/josekitreeview.h:JosekiTreeView"), 30},
+            {QStringLiteral("src/widgets/panels/josekitreewindow.h:JosekiTreeWindow"), 37},
+            {QStringLiteral("src/widgets/panels/josekiwindow.h:JosekiWindow"), 42},
+            {QStringLiteral("src/widgets/panels/menubuttonwidget.h:MenuButtonWidget"), 31},
+        };
+    }
+
+    // ソースの中のクラス・構造体ごとの、データメンバ（m_* の宣言。static は除く）の数。
+    // 中で宣言した型のメンバは、その型の数にする。関数の本体と関数の中の型は見ない。
+    static QMap<QString, int> dataMembersByClass(QString source)
+    {
+        static const QRegularExpression rawStringRe(
+            QStringLiteral("R\"(\\w*)\\(.*?\\)\\1\""), QRegularExpression::DotMatchesEverythingOption);
+        static const QRegularExpression commentOrLiteralRe(
+            // moc は引用符を含む生文字列を読み違えるので、通常の文字列で書く
+            QStringLiteral("//[^\\n]*|/\\*.*?\\*/|\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\\\n])'"),
+            QRegularExpression::DotMatchesEverythingOption);
+        static const QRegularExpression preprocessorRe(
+            QStringLiteral(R"re(^[ \t]*#(?:[^\n]*\\\n)*[^\n]*)re"), QRegularExpression::MultilineOption);
+        static const QRegularExpression qtMacroRe(QStringLiteral(R"re(\bQ_[A-Z_]+\s*\([^()]*\))re"));
+        static const QRegularExpression typeRe(
+            QStringLiteral(R"re(\b(?:class|struct)\s+(?:[A-Z_]+\s+)?([\w:]+?)\s*(?:\bfinal\s*)?(?::(?!:).*)?$)re"),
+            QRegularExpression::DotMatchesEverythingOption);
+        static const QRegularExpression enumRe(QStringLiteral(R"re(\benum\b)re"));
+        static const QRegularExpression namespaceRe(QStringLiteral(R"re(\b(?:namespace|extern)\b)re"));
+        static const QRegularExpression templateArgsRe(QStringLiteral(R"re(<[^<>]*>)re"));
+        static const QRegularExpression parensRe(QStringLiteral(R"re(\([^()]*\))re"));
+        static const QRegularExpression memberRe(QStringLiteral(R"re(\bm_\w+)re"));
+        static const QRegularExpression endsWithMemberRe(QStringLiteral(R"re(\bm_\w+\s*$)re"));
+        static const QRegularExpression staticRe(QStringLiteral(R"re(\bstatic\b)re"));
+
+        source.replace(rawStringRe, QStringLiteral("0"));
+        source.replace(commentOrLiteralRe, QStringLiteral(" "));
+        source.remove(preprocessorRe);
+        source.remove(qtMacroRe);
+
+        const auto declaredMembers = [&](QString statement) {
+            if (statement.contains(staticRe))
+                return 0;
+            while (statement.contains(templateArgsRe))
+                statement.remove(templateArgsRe);
+            // 初期化子の前に括弧があれば関数の宣言
+            if (statement.section(QLatin1Char('='), 0, 0).contains(QLatin1Char('(')))
+                return 0;
+            while (statement.contains(parensRe))
+                statement.remove(parensRe);
+            int count = 0;
+            const QStringList declarators = statement.split(QLatin1Char(','));
+            for (const QString &declarator : declarators) {
+                if (declarator.section(QLatin1Char('='), 0, 0).contains(memberRe))
+                    ++count;
+            }
+            return count;
+        };
+
+        enum class ScopeKind { Namespace, Type, Block };
+        struct Scope {
+            ScopeKind kind;
+            QString name;
+        };
+        QList<Scope> scopes;
+        QMap<QString, int> counts;
+        QString statement;
+        for (const QChar ch : std::as_const(source)) {
+            const bool inBlock = !scopes.isEmpty() && scopes.constLast().kind == ScopeKind::Block;
+            if (ch == QLatin1Char('{')) {
+                Scope scope{ScopeKind::Block, {}};
+                if (!inBlock) {
+                    QString header = statement;
+                    while (header.contains(templateArgsRe))
+                        header.remove(templateArgsRe);
+                    const QRegularExpressionMatch type = typeRe.match(header);
+                    if (header.contains(namespaceRe)) {
+                        scope.kind = ScopeKind::Namespace;
+                    } else if (type.hasMatch() && !header.contains(enumRe) && !header.contains(QLatin1Char('('))
+                               && !header.contains(QLatin1Char('='))) {
+                        scope = {ScopeKind::Type, type.captured(1)};
+                        if (!scopes.isEmpty() && scopes.constLast().kind == ScopeKind::Type)
+                            scope.name.prepend(scopes.constLast().name + QStringLiteral("::"));
+                        counts.insert(scope.name, counts.value(scope.name));
+                    }
+                    if (scope.kind != ScopeKind::Block)
+                        statement.clear();
+                }
+                scopes.append(scope);
+            } else if (ch == QLatin1Char('}')) {
+                if (scopes.isEmpty())
+                    continue;
+                const ScopeKind closed = scopes.takeLast().kind;
+                const bool leftBlock = closed == ScopeKind::Block
+                                       && (scopes.isEmpty() || scopes.constLast().kind != ScopeKind::Block);
+                if (closed != ScopeKind::Block) {
+                    statement.clear();
+                } else if (leftBlock) {
+                    // "m_x{...}" は宣言か初期化子リストの続き。それ以外で括弧があれば関数の本体の終わり
+                    if (statement.contains(endsWithMemberRe) || !statement.contains(QLatin1Char('(')))
+                        statement.append(QStringLiteral(" 0"));
+                    else
+                        statement.clear();
+                }
+            } else if (inBlock) {
+                continue;
+            } else if (ch == QLatin1Char(';')) {
+                if (!scopes.isEmpty() && scopes.constLast().kind == ScopeKind::Type)
+                    counts[scopes.constLast().name] += declaredMembers(statement);
+                statement.clear();
+            } else {
+                statement.append(ch);
+            }
+        }
+        return counts;
+    }
+
 private slots:
     // ================================================================
     // a) ファイル行数上限テスト
@@ -872,6 +997,102 @@ private slots:
                                 .arg(kFunctionLengthWarning)
                                 .arg(longFunctionCount)
                                 .arg(kMaxLongFunctionsOver100)));
+    }
+
+    // ================================================================
+    // n) クラスのデータメンバ数の上限
+    //    1つのクラスが多くの状態を持つのは、責務が集まりすぎている兆し。ファイルの行数の上限では
+    //    見つからない（ヘッダーと .cpp に分かれ、短い関数が多いクラス）ので、別に数える
+    // ================================================================
+    void classDataMemberLimit()
+    {
+        const QString sourceDir = QStringLiteral(SOURCE_DIR);
+        const QMap<QString, int> known = knownLargeClasses();
+        QStringList violations;
+        QStringList seen;
+        int classCount = 0;
+
+        QDirIterator it(sourceDir + QStringLiteral("/src"), {"*.cpp", "*.h"}, QDir::Files,
+                        QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            QFile file(it.next());
+            QVERIFY2(file.open(QIODevice::ReadOnly | QIODevice::Text), qPrintable(file.fileName()));
+            const QString relPath = QDir(sourceDir).relativeFilePath(file.fileName());
+            const QMap<QString, int> counts = dataMembersByClass(QString::fromUtf8(file.readAll()));
+            classCount += static_cast<int>(counts.size());
+            for (auto c = counts.cbegin(); c != counts.cend(); ++c) {
+                const QString key = relPath + QLatin1Char(':') + c.key();
+                const auto entry = known.constFind(key);
+                if (entry == known.cend()) {
+                    if (c.value() > kMaxDataMembers) {
+                        violations.append(QStringLiteral("%1: %2 data members (limit: %3). 責務を別のクラスに切り出す")
+                                              .arg(key).arg(c.value()).arg(kMaxDataMembers));
+                    }
+                    continue;
+                }
+                seen.append(key);
+                if (c.value() > entry.value()) {
+                    violations.append(QStringLiteral("%1: %2 data members (allowed: %3). 増やさず、責務を別のクラスに切り出す")
+                                          .arg(key).arg(c.value()).arg(entry.value()));
+                } else if (c.value() <= kMaxDataMembers) {
+                    violations.append(QStringLiteral("%1: %2 data members. 既定の上限に収まったので knownLargeClasses から外す")
+                                          .arg(key).arg(c.value()));
+                } else if (c.value() < entry.value()) {
+                    violations.append(QStringLiteral("%1: %2 data members. knownLargeClasses の %3 を %2 に下げる")
+                                          .arg(key).arg(c.value()).arg(entry.value()));
+                }
+            }
+        }
+        for (auto k = known.cbegin(); k != known.cend(); ++k) {
+            if (!seen.contains(k.key()))
+                violations.append(QStringLiteral("%1: クラスが無い。knownLargeClasses から外す").arg(k.key()));
+        }
+
+        qDebug().noquote() << QStringLiteral("KPI: classes = %1, classes_over_%2_data_members = %3")
+                                  .arg(classCount).arg(kMaxDataMembers).arg(known.size());
+        QVERIFY2(classCount > 0, "no classes were parsed");
+        QVERIFY2(violations.isEmpty(), qPrintable(QLatin1Char('\n') + violations.join(QLatin1Char('\n'))));
+    }
+
+    // 数え方の確認（読み違えて少なく数えると、上限が効かなくなる）
+    void dataMemberCounterReadsDeclarations()
+    {
+        QString source = QString::fromUtf8(R"src(
+namespace N {
+class Forward;
+enum class E { A, B };
+template <typename T>
+class Sample final : public QObject, private Base<T>
+{
+    Q_OBJECT
+    Q_PROPERTY(int value READ value)
+public:
+    Sample() : QObject(nullptr), m_plain(1), m_brace{2} { m_plain = 3; }
+    int value() const { return m_plain; }
+    void setValue(int value = 0);
+    Sample& operator=(const Sample&) = delete;
+    struct Inner {
+        int m_inner = 0;
+        int plainField = 0;
+    };
+private:
+    int m_plain = 0;   // int m_comment;
+    int m_brace{2};
+    int m_first = 1, m_second = compute(1, 2);
+    std::function<void(int, int)> m_callback;
+    std::map<int, QList<int>> m_map = {{1, {}}};
+    std::array<int, 3> m_array[2];
+    QString m_text = @a; int m_string;@;
+    unsigned m_bits : 3;
+    static int m_shared;
+};
+}
+void N::Sample::f() { struct Local { int m_local; }; int m_x; }
+)src");
+        source.replace(QLatin1Char('@'), QLatin1Char('"'));
+        const QMap<QString, int> counts = dataMembersByClass(source);
+        const QMap<QString, int> expected{{QStringLiteral("Sample"), 9}, {QStringLiteral("Sample::Inner"), 1}};
+        QCOMPARE(counts, expected);
     }
 };
 

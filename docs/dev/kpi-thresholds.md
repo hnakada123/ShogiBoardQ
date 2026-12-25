@@ -23,6 +23,7 @@
 |---|---|---|---|
 | mainwindow_include_count | 6 | 2026-12-10 | 実測 5。6 モジュール分割・合成ルート分離後ラチェット更新 |
 | long_functions_over_100 | 10 | 2026-12-18 | 責務整理リファクタリング（`TsumeLineMetrics::analyzeLine` 等の分割）に伴いラチェット更新（11 → 10） |
+| class_data_members (classDataMemberLimit) | 例外リスト方式（既定25個） | 2026-12-25 | 1つのクラスに状態と責務が集まるのを見つける（ファイルの行数の上限では見つからない）。`m_*` のデータメンバを数え（static は除く。中で宣言した型は別に数える）、導入時に既定を超えていた8クラス（最大は `JosekiWindow` の42個）は `knownLargeClasses()` に今の値で登録した。増やすと失敗し、減らしたときも表を下げるまで失敗する。数え方は `dataMemberCounterReadsDeclarations` が確かめる |
 
 files_over_550・files_over_500 の監視は 2026-10-13 に外した（files_over_1000 の根拠と同じ理由）。
 
