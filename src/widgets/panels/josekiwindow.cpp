@@ -51,8 +51,6 @@ JosekiWindow::JosekiWindow(const JosekiBookSession *session, const Actions &acti
     connect(m_session, &JosekiBookSession::undoAvailabilityChanged, this, &JosekiWindow::syncUiState);
     connect(m_session, &JosekiBookSession::filePathChanged, this, &JosekiWindow::syncUiState);
     connect(m_session, &JosekiBookSession::contentChanged, this, &JosekiWindow::onContentChanged);
-    // 空の表の案内の文字は、先に合わせておくと A-/A+ によらない大きさになる（表のスタイルシートを付ける前の書体が残る）
-    syncUiState();
     applyFontSize();
     onDisplayToggled(isDisplayEnabled());
 }
@@ -152,6 +150,7 @@ void JosekiWindow::applyFontSize()
     m_tableView->setStyleSheet(TableStyles::thinking(fontSize) + QStringLiteral(
         "QTableView { alternate-background-color: #f7f9fb; }"
         "QTableView::item { padding: 3px 6px; }"));
+    m_tableView->setEmptyGuideFont(font);
     QHeaderView *header = m_tableView->horizontalHeader();
     header->setFont(font);
     header->setFixedHeight(fm.height() + 12);

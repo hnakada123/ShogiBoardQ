@@ -115,6 +115,8 @@ void JosekiTableView::setEmptyGuide(const QString &text)
     if (isVisible()) executeDelayedItemsLayout();
 }
 
+void JosekiTableView::setEmptyGuideFont(const QFont &font) { m_emptyGuide->setFont(font); }
+
 void JosekiTableView::onClicked(const QModelIndex &index)
 {
     if (!index.isValid()) return;

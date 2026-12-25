@@ -53,6 +53,8 @@ public:
 
     /// 定跡手が無いときに表の中に出す案内（空なら隠す）
     void setEmptyGuide(const QString &text);
+    /// 案内の書体。表のスタイルシートを付け直すと案内は前の書体に戻るので、付けた後に呼ぶ
+    void setEmptyGuideFont(const QFont &font);
 
 signals:
     void rowActionRequested(JosekiTableView::RowAction action, int row);

@@ -210,8 +210,8 @@ void JosekiToolBar::syncUndo()
 void JosekiToolBar::fitButtonHeights()
 {
     const QList<QAbstractButton *> buttons = {m_newButton, m_openButton, m_saveButton, m_saveAsButton,
-        m_recentButton, m_addMoveButton, m_undoButton, m_mergeButton, m_expandButton, m_treeButton, m_stopButton,
-        m_fontDecreaseButton, m_fontIncreaseButton};
+        m_recentButton, m_addMoveButton, m_undoButton, m_mergeButton, m_expandButton, m_treeButton, m_studyButton,
+        m_stopButton, m_fontDecreaseButton, m_fontIncreaseButton};
     int height = qMax(28, m_newButton->fontMetrics().height() + 8);
     for (QAbstractButton *button : buttons) height = qMax(height, button->sizeHint().height());
     for (QAbstractButton *button : buttons) button->setFixedHeight(height);

@@ -185,6 +185,7 @@ private slots:
     void testColumnWidthsSurviveRefresh();
     void testAutoColumnWidthsShrinkWithFont();
     void testEmptyAndStoppedDisplay();
+    void testFontSizeAppliesToGuideAndToolButtons();
     void testDialogCancelPersistsSize();
     void testAddKeepsTargetPosition();
     void testEditAndDeleteKeepTargetPosition();
@@ -1272,6 +1273,41 @@ void TestJosekiWindow::testAutoColumnWidthsShrinkWithFont()
     QCOMPARE(window.m_fontHelper.fontSize(), size);
     QCOMPARE(widths(), initial);
     JosekiSettings::josekiWindowFontSize.set(10);
+}
+
+/// 空の表の案内も A-/A+ に合わせて変わり、操作列のボタンは高さがそろう
+void TestJosekiWindow::testFontSizeAppliesToGuideAndToolButtons()
+{
+    JosekiSettings::josekiWindowFontSize.set(10);
+    const auto restore = qScopeGuard([] { JosekiSettings::josekiWindowFontSize.set(10); });
+    JosekiBookSession session;
+    JosekiPanel panel(&session);
+    JosekiWindow &window = panel.window;
+    window.resize(1200, 500);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    const auto *guide = window.m_tableView->findChild<QLabel *>(QStringLiteral("josekiEmptyGuide"));
+    QVERIFY(guide && guide->isVisible());
+
+    const auto check = [&window, guide](int size) {
+        QCoreApplication::processEvents();
+        QCOMPARE(window.m_fontHelper.fontSize(), size);
+        QCOMPARE(guide->font().pointSize(), size);
+        const int height = window.m_toolBar->m_newButton->height();
+        for (const auto *button : window.m_toolBar->findChildren<QPushButton *>())
+            QVERIFY2(button->height() == height, qPrintable(button->text()));
+    };
+    check(10);
+    window.m_toolBar->m_fontIncreaseButton->click();
+    window.m_toolBar->m_fontIncreaseButton->click();
+    check(12);
+    // 案内が替わっても、隠れて出直しても同じ大きさ
+    window.setCurrentSfen(initialSfen());
+    window.hide();
+    window.show();
+    check(12);
+    window.m_toolBar->m_fontDecreaseButton->click();
+    check(11);
 }
 
 void TestJosekiWindow::testEmptyAndStoppedDisplay()
