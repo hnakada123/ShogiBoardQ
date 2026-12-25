@@ -26,14 +26,14 @@
         "4h3h",
         "4b3b",
         "3h2h",
-        "4a5b",
+        "6a5b",
         "3i3h",
         "5c5d",
         "6i5h"
       ],
       "goalPositionKeys": [
-        "ln1g2snl/1r1sg1kb1/p1pp1p1pp/1p2p1p2/9/2PP5/PP2PPPPP/1B1RG1SK1/LNS2G1NL w -",
-        "ln1g2snl/1r1sg1kb1/p1pp1p1pp/4p1p2/1p7/2PP5/PPB1PPPPP/3RG1SK1/LNS2G1NL w -"
+        "ln3gsnl/1r1sg1kb1/p1pp1p1pp/1p2p1p2/9/2PP5/PP2PPPPP/1B1RG1SK1/LNS2G1NL w -",
+        "ln3gsnl/1r1sg1kb1/p1pp1p1pp/4p1p2/1p7/2PP5/PPB1PPPPP/3RG1SK1/LNS2G1NL w -"
       ],
       "maxPlies": 17
     },
@@ -42,7 +42,7 @@
       "titleKey": "lesson.taka_mino.title",
       "goalKey": "lesson.taka_mino.goal",
       "learnerSide": "black",
-      "startSfen": "ln1g2snl/1r1sg1kb1/p1pp1p1pp/6p2/1p2p4/2PP5/PPB1PPPPP/3RG1SK1/LNS2G1NL b - 19",
+      "startSfen": "ln3gsnl/1r1sg1kb1/p1pp1p1pp/6p2/1p2p4/2PP5/PPB1PPPPP/3RG1SK1/LNS2G1NL b - 19",
       "mainLine": [
         "4g4f",
         "6b5c",
@@ -53,7 +53,7 @@
         "2i3g"
       ],
       "goalPositionKeys": [
-        "ln1g3nl/1r2g1kb1/p1ppspspp/6p2/1p2p4/2PP1PP2/PPB1PGNPP/3R2SK1/LNS2G2L w -"
+        "ln3g1nl/1r2g1kb1/p1ppspspp/6p2/1p2p4/2PP1PP2/PPB1PGNPP/3R2SK1/LNS2G2L w -"
       ],
       "maxPlies": 15
     }
@@ -125,14 +125,14 @@
     "ln1g1gsnl/1r1s2kb1/p1pppp1pp/1p4p2/9/2PP5/PP2PPPPP/1B1R3K1/LNSG1GSNL w -": {
       "opponentReplies": [
         {
-          "move": "4a5b",
+          "move": "6a5b",
           "weight": 70,
           "tag": "main",
           "noteKey": "m.l1.6"
         }
       ]
     },
-    "ln1g2snl/1r1sg1kb1/p1pppp1pp/1p4p2/9/2PP5/PP2PPPPP/1B1R3K1/LNSG1GSNL b -": {
+    "ln3gsnl/1r1sg1kb1/p1pppp1pp/1p4p2/9/2PP5/PP2PPPPP/1B1R3K1/LNSG1GSNL b -": {
       "acceptedMoves": [
         {
           "move": "3i3h",
@@ -178,7 +178,7 @@
         }
       ]
     },
-    "ln1g2snl/1r1sg1kb1/p1pppp1pp/1p4p2/9/2PP5/PP2PPPPP/1B1R2SK1/LNSG1G1NL w -": {
+    "ln3gsnl/1r1sg1kb1/p1pppp1pp/1p4p2/9/2PP5/PP2PPPPP/1B1R2SK1/LNSG1G1NL w -": {
       "opponentReplies": [
         {
           "move": "5c5d",
@@ -201,7 +201,17 @@
         }
       ]
     },
-    "ln1g2snl/1r1sg1kb1/p1pp1p1pp/1p2p1p2/9/2PP5/PP2PPPPP/1B1R2SK1/LNSG1G1NL b -": {
+    "ln3gsnl/1r1sg1kb1/p1pppp1pp/1p4p2/9/2PP5/PP2PPPPP/1B1RG2K1/LNS2GSNL w -": {
+      "opponentReplies": [
+        {
+          "move": "5c5d",
+          "weight": 100,
+          "tag": "main",
+          "noteKey": "m.l1.8"
+        }
+      ]
+    },
+    "ln3gsnl/1r1sg1kb1/p1pp1p1pp/1p2p1p2/9/2PP5/PP2PPPPP/1B1R2SK1/LNSG1G1NL b -": {
       "acceptedMoves": [
         {
           "move": "6i5h",
@@ -223,29 +233,7 @@
         }
       ]
     },
-    "ln1g2snl/1r1sg1kb1/p1pppp1pp/1p4p2/9/2PP5/PP2PPPPP/1B1RG2K1/LNS2GSNL w -": {
-      "opponentReplies": [
-        {
-          "move": "5c5d",
-          "weight": 100,
-          "tag": "main",
-          "noteKey": "m.l1.8"
-        }
-      ]
-    },
-    "ln1g2snl/1r1sg1kb1/p1pp1p1pp/1p2p1p2/9/2PP5/PP2PPPPP/1B1RG2K1/LNS2GSNL b -": {
-      "acceptedMoves": [
-        {
-          "move": "3i3h",
-          "primary": true,
-          "noteKey": "m.l1.alt_38s",
-          "highlights": [
-            "3h"
-          ]
-        }
-      ]
-    },
-    "ln1g2snl/1r1sg1kb1/p1pppp1pp/6p2/1p7/2PP5/PP2PPPPP/1B1R2SK1/LNSG1G1NL b -": {
+    "ln3gsnl/1r1sg1kb1/p1pppp1pp/6p2/1p7/2PP5/PP2PPPPP/1B1R2SK1/LNSG1G1NL b -": {
       "acceptedMoves": [
         {
           "move": "8h7g",
@@ -265,7 +253,19 @@
         }
       ]
     },
-    "ln1g2snl/1r1sg1kb1/p1pppp1pp/6p2/1p7/2PP5/PPB1PPPPP/3R2SK1/LNSG1G1NL w -": {
+    "ln3gsnl/1r1sg1kb1/p1pp1p1pp/1p2p1p2/9/2PP5/PP2PPPPP/1B1RG2K1/LNS2GSNL b -": {
+      "acceptedMoves": [
+        {
+          "move": "3i3h",
+          "primary": true,
+          "noteKey": "m.l1.alt_38s",
+          "highlights": [
+            "3h"
+          ]
+        }
+      ]
+    },
+    "ln3gsnl/1r1sg1kb1/p1pppp1pp/6p2/1p7/2PP5/PPB1PPPPP/3R2SK1/LNSG1G1NL w -": {
       "opponentReplies": [
         {
           "move": "5c5d",
@@ -275,7 +275,7 @@
         }
       ]
     },
-    "ln1g2snl/1r1sg1kb1/p1pp1p1pp/4p1p2/1p7/2PP5/PPB1PPPPP/3R2SK1/LNSG1G1NL b -": {
+    "ln3gsnl/1r1sg1kb1/p1pp1p1pp/4p1p2/1p7/2PP5/PPB1PPPPP/3R2SK1/LNSG1G1NL b -": {
       "acceptedMoves": [
         {
           "move": "6i5h",
@@ -290,7 +290,7 @@
         }
       ]
     },
-    "ln1g2snl/1r1sg1kb1/p1pp1p1pp/6p2/1p2p4/2PP5/PPB1PPPPP/3RG1SK1/LNS2G1NL b -": {
+    "ln3gsnl/1r1sg1kb1/p1pp1p1pp/6p2/1p2p4/2PP5/PPB1PPPPP/3RG1SK1/LNS2G1NL b -": {
       "acceptedMoves": [
         {
           "move": "4g4f",
@@ -309,7 +309,7 @@
         }
       ]
     },
-    "ln1g2snl/1r1sg1kb1/p1pp1p1pp/6p2/1p2p4/2PP1P3/PPB1P1PPP/3RG1SK1/LNS2G1NL w -": {
+    "ln3gsnl/1r1sg1kb1/p1pp1p1pp/6p2/1p2p4/2PP1P3/PPB1P1PPP/3RG1SK1/LNS2G1NL w -": {
       "opponentReplies": [
         {
           "move": "6b5c",
@@ -319,7 +319,7 @@
         }
       ]
     },
-    "ln1g2snl/1r2g1kb1/p1ppsp1pp/6p2/1p2p4/2PP1P3/PPB1P1PPP/3RG1SK1/LNS2G1NL b -": {
+    "ln3gsnl/1r2g1kb1/p1ppsp1pp/6p2/1p2p4/2PP1P3/PPB1P1PPP/3RG1SK1/LNS2G1NL b -": {
       "acceptedMoves": [
         {
           "move": "5h4g",
@@ -364,7 +364,7 @@
         }
       ]
     },
-    "ln1g2snl/1r2g1kb1/p1ppsp1pp/6p2/1p2p4/2PP1P3/PPB1PGPPP/3R2SK1/LNS2G1NL w -": {
+    "ln3gsnl/1r2g1kb1/p1ppsp1pp/6p2/1p2p4/2PP1P3/PPB1PGPPP/3R2SK1/LNS2G1NL w -": {
       "opponentReplies": [
         {
           "move": "3a4b",
@@ -374,7 +374,17 @@
         }
       ]
     },
-    "ln1g3nl/1r2gskb1/p1ppsp1pp/6p2/1p2p4/2PP1P3/PPB1PGPPP/3R2SK1/LNS2G1NL b -": {
+    "ln3gsnl/1r2g1kb1/p1ppsp1pp/6p2/1p2p4/2PP1PP2/PPB1P2PP/3RG1SK1/LNS2G1NL w -": {
+      "opponentReplies": [
+        {
+          "move": "3a4b",
+          "weight": 100,
+          "tag": "main",
+          "noteKey": "m.l2.4"
+        }
+      ]
+    },
+    "ln3g1nl/1r2gskb1/p1ppsp1pp/6p2/1p2p4/2PP1P3/PPB1PGPPP/3R2SK1/LNS2G1NL b -": {
       "acceptedMoves": [
         {
           "move": "3g3f",
@@ -393,7 +403,19 @@
         }
       ]
     },
-    "ln1g3nl/1r2gskb1/p1ppsp1pp/6p2/1p2p4/2PP1PP2/PPB1PG1PP/3R2SK1/LNS2G1NL w -": {
+    "ln3g1nl/1r2gskb1/p1ppsp1pp/6p2/1p2p4/2PP1PP2/PPB1P2PP/3RG1SK1/LNS2G1NL b -": {
+      "acceptedMoves": [
+        {
+          "move": "5h4g",
+          "primary": true,
+          "noteKey": "m.l2.3",
+          "highlights": [
+            "4g"
+          ]
+        }
+      ]
+    },
+    "ln3g1nl/1r2gskb1/p1ppsp1pp/6p2/1p2p4/2PP1PP2/PPB1PG1PP/3R2SK1/LNS2G1NL w -": {
       "opponentReplies": [
         {
           "move": "4b3c",
@@ -403,7 +425,7 @@
         }
       ]
     },
-    "ln1g3nl/1r2g1kb1/p1ppspspp/6p2/1p2p4/2PP1PP2/PPB1PG1PP/3R2SK1/LNS2G1NL b -": {
+    "ln3g1nl/1r2g1kb1/p1ppspspp/6p2/1p2p4/2PP1PP2/PPB1PG1PP/3R2SK1/LNS2G1NL b -": {
       "acceptedMoves": [
         {
           "move": "2i3g",
@@ -421,28 +443,6 @@
             "3g",
             "3h",
             "2h"
-          ]
-        }
-      ]
-    },
-    "ln1g2snl/1r2g1kb1/p1ppsp1pp/6p2/1p2p4/2PP1PP2/PPB1P2PP/3RG1SK1/LNS2G1NL w -": {
-      "opponentReplies": [
-        {
-          "move": "3a4b",
-          "weight": 100,
-          "tag": "main",
-          "noteKey": "m.l2.4"
-        }
-      ]
-    },
-    "ln1g3nl/1r2gskb1/p1ppsp1pp/6p2/1p2p4/2PP1PP2/PPB1P2PP/3RG1SK1/LNS2G1NL b -": {
-      "acceptedMoves": [
-        {
-          "move": "5h4g",
-          "primary": true,
-          "noteKey": "m.l2.3",
-          "highlights": [
-            "4g"
           ]
         }
       ]

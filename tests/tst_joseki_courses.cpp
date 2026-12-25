@@ -408,7 +408,7 @@ private slots:
         QVERIFY(!goteGangi.isEmpty());
         QCOMPARE(id(detector.detect(goteGangi, ja).white.castle), QStringLiteral("castle_gangi"));
 
-        // 4. 先手の囲いと後手の戦法の両方（先手の舟囲いと後手四間飛車）
+        // 4. 先手の囲いと、後手の戦法・囲いの両方（先手の舟囲いと、後手四間飛車・美濃囲い）
         const QStringList both = play(QStringLiteral(
             "7g7f 3c3d 2g2f 4c4d 2f2e 2b3c 5i6h 8b4b 6h7h 5a6b 3i4h 6b7b 5g5f 7b8b 4i5h 7a7b"));
         QVERIFY(!both.isEmpty());
@@ -417,7 +417,8 @@ private slots:
         QCOMPARE(bothRes.black.castle->side, Turn::Black);
         QVERIFY(!bothRes.black.opening.has_value());
         QCOMPARE(id(bothRes.white.opening), QStringLiteral("furibisha_shiken"));
-        QVERIFY(!bothRes.white.castle.has_value());
+        // 後手は８二玉・７二銀まで組んでいるので、美濃囲いのコース（相手は舟囲い）の途中の局面にも一致する
+        QCOMPARE(id(bothRes.white.castle), QStringLiteral("castle_mino"));
 
         // 5. 後手が飛車を振る前にコースを外れたら判定しない（向かい飛車の手順から四間飛車に振る）
         const QStringList goteLeaves = play(QStringLiteral("7g7f 3c3d 2g2f 4c4d 2f2e 2b3c 5i6h 8b4b"));

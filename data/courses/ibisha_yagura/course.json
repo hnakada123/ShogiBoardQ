@@ -47,10 +47,13 @@
         "6d6e",
         "3f3e",
         "3d3e",
+        "2e2d",
+        "2c2d",
         "4f3e"
       ],
       "goalPositionKeys": [
-        "l6nl/1r3sgk1/2n1sgbpp/ppp1pp3/3p2SP1/2PPP4/PPSG1P2P/1KGB3R1/LN5NL w Pp"
+        "l6nl/1r3sgk1/2n1sgb1p/ppp1pp1p1/3p2S2/2PPP4/PPSG1P2P/1KGB3R1/LN5NL w P2p",
+        "l6nl/1r3sgk1/2n1sg1pp/ppp1pp1b1/3p2S2/2PPP4/PPSG1P2P/1KGB3R1/LN5NL w P2p"
       ],
       "maxPlies": 15
     }
@@ -127,18 +130,16 @@
       ],
       "commonMistakes": [
         {
-          "move": "2f2e",
-          "reasonKey": "iy.l1.ng_25p_early",
+          "move": "6f6e",
+          "reasonKey": "iy.l1.ng_65p",
           "refutationPv": [
-            "7c7d",
-            "3g3f",
-            "8a7c"
+            "6d6e"
           ],
           "arrows": [
             {
-              "from": "3g",
-              "to": "3f",
-              "style": "plan"
+              "from": "6d",
+              "to": "6e",
+              "style": "threat"
             }
           ]
         }
@@ -279,9 +280,82 @@
     "l6nl/1r3sgk1/2n1sgbpp/ppp1pp3/3p2pP1/2PPPS3/PPSG1P2P/1KGB3R1/LN5NL b p": {
       "acceptedMoves": [
         {
-          "move": "4f3e",
+          "move": "2e2d",
           "primary": true,
           "noteKey": "iy.l2.7",
+          "arrows": [
+            {
+              "from": "2e",
+              "to": "2d",
+              "style": "point"
+            }
+          ],
+          "highlights": [
+            "2d"
+          ]
+        }
+      ],
+      "commonMistakes": [
+        {
+          "move": "4f3e",
+          "reasonKey": "iy.l2.ng_35s_early",
+          "refutationPv": [
+            "P*3d",
+            "3e2d",
+            "2c2d",
+            "2e2d"
+          ],
+          "arrows": [
+            {
+              "from": "2e",
+              "to": "2d",
+              "style": "plan"
+            }
+          ]
+        }
+      ]
+    },
+    "l6nl/1r3sgk1/2n1sgbpp/ppp1pp1P1/3p2p2/2PPPS3/PPSG1P2P/1KGB3R1/LN5NL w p": {
+      "opponentReplies": [
+        {
+          "move": "2c2d",
+          "weight": 70,
+          "tag": "main",
+          "noteKey": "iy.l2.8"
+        },
+        {
+          "move": "3c2d",
+          "weight": 30,
+          "tag": "bishop_takes",
+          "noteKey": "iy.l2.8b"
+        }
+      ]
+    },
+    "l6nl/1r3sgk1/2n1sgb1p/ppp1pp1p1/3p2p2/2PPPS3/PPSG1P2P/1KGB3R1/LN5NL b 2p": {
+      "acceptedMoves": [
+        {
+          "move": "4f3e",
+          "primary": true,
+          "noteKey": "iy.l2.9",
+          "arrows": [
+            {
+              "from": "4f",
+              "to": "3e",
+              "style": "point"
+            }
+          ],
+          "highlights": [
+            "3e"
+          ]
+        }
+      ]
+    },
+    "l6nl/1r3sgk1/2n1sg1pp/ppp1pp1b1/3p2p2/2PPPS3/PPSG1P2P/1KGB3R1/LN5NL b 2p": {
+      "acceptedMoves": [
+        {
+          "move": "4f3e",
+          "primary": true,
+          "noteKey": "iy.l2.9b",
           "arrows": [
             {
               "from": "4f",

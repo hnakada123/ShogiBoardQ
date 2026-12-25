@@ -30,11 +30,11 @@
         "5i4h",
         "4b3b",
         "4h3h",
-        "4a5b",
+        "6a5b",
         "3h2h"
       ],
       "goalPositionKeys": [
-        "lnsg2snl/1r2g1kb1/p1pppp1pp/6p2/1p7/2PP5/PPB1PPPPP/1R5K1/LNSG1GSNL w -"
+        "lns2gsnl/1r2g1kb1/p1pppp1pp/6p2/1p7/2PP5/PPB1PPPPP/1R5K1/LNSG1GSNL w -"
       ],
       "maxPlies": 19
     },
@@ -43,7 +43,7 @@
       "titleKey": "lesson.counter.title",
       "goalKey": "lesson.counter.goal",
       "learnerSide": "black",
-      "startSfen": "lnsg2snl/1r2g1kb1/p1pp1p1pp/4p1p2/1p7/2PP5/PPB1PPPPP/1R5K1/LNSG1GSNL b - 15",
+      "startSfen": "lns2gsnl/1r2g1kb1/p1pp1p1pp/4p1p2/1p7/2PP5/PPB1PPPPP/1R5K1/LNSG1GSNL b - 15",
       "mainLine": [
         "3i3h",
         "7a6b",
@@ -54,7 +54,7 @@
         "7h6g"
       ],
       "goalPositionKeys": [
-        "ln1g2snl/1r2g1kb1/p2psp1pp/2p1p1p2/1p7/2PP5/PPBSPPPPP/1R2G1SK1/LN3G1NL w -"
+        "ln3gsnl/1r2g1kb1/p2psp1pp/2p1p1p2/1p7/2PP5/PPBSPPPPP/1R2G1SK1/LN3G1NL w -"
       ],
       "maxPlies": 15
     }
@@ -203,14 +203,14 @@
     "lnsg1gsnl/1r4kb1/p1pppp1pp/6p2/1p7/2PP5/PPB1PPPPP/1R4K2/LNSG1GSNL w -": {
       "opponentReplies": [
         {
-          "move": "4a5b",
+          "move": "6a5b",
           "weight": 80,
           "tag": "main",
           "noteKey": "mk.l1.10"
         }
       ]
     },
-    "lnsg2snl/1r2g1kb1/p1pppp1pp/6p2/1p7/2PP5/PPB1PPPPP/1R4K2/LNSG1GSNL b -": {
+    "lns2gsnl/1r2g1kb1/p1pppp1pp/6p2/1p7/2PP5/PPB1PPPPP/1R4K2/LNSG1GSNL b -": {
       "acceptedMoves": [
         {
           "move": "3h2h",
@@ -222,7 +222,7 @@
         }
       ]
     },
-    "lnsg2snl/1r2g1kb1/p1pp1p1pp/4p1p2/1p7/2PP5/PPB1PPPPP/1R5K1/LNSG1GSNL b -": {
+    "lns2gsnl/1r2g1kb1/p1pp1p1pp/4p1p2/1p7/2PP5/PPB1PPPPP/1R5K1/LNSG1GSNL b -": {
       "acceptedMoves": [
         {
           "move": "3i3h",
@@ -235,7 +235,7 @@
         }
       ]
     },
-    "lnsg2snl/1r2g1kb1/p1pp1p1pp/4p1p2/1p7/2PP5/PPB1PPPPP/1R4SK1/LNSG1G1NL w -": {
+    "lns2gsnl/1r2g1kb1/p1pp1p1pp/4p1p2/1p7/2PP5/PPB1PPPPP/1R4SK1/LNSG1G1NL w -": {
       "opponentReplies": [
         {
           "move": "7a6b",
@@ -245,7 +245,7 @@
         }
       ]
     },
-    "ln1g2snl/1r1sg1kb1/p1pp1p1pp/4p1p2/1p7/2PP5/PPB1PPPPP/1R4SK1/LNSG1G1NL b -": {
+    "ln3gsnl/1r1sg1kb1/p1pp1p1pp/4p1p2/1p7/2PP5/PPB1PPPPP/1R4SK1/LNSG1G1NL b -": {
       "acceptedMoves": [
         {
           "move": "7i7h",
@@ -265,24 +265,24 @@
       ],
       "commonMistakes": [
         {
-          "move": "8g8f",
-          "reasonKey": "mk.l2.ng_86p_lose_pawn",
+          "move": "6f6e",
+          "reasonKey": "mk.l2.ng_65p",
           "refutationPv": [
-            "8e8f",
-            "8h8f",
-            "P*8e"
+            "2b7g+",
+            "8i7g",
+            "B*6g"
           ],
           "arrows": [
             {
-              "from": "8e",
-              "to": "8f",
+              "from": "2b",
+              "to": "7g",
               "style": "threat"
             }
           ]
         }
       ]
     },
-    "ln1g2snl/1r1sg1kb1/p1pp1p1pp/4p1p2/1p7/2PP5/PPB1PPPPP/1RS3SK1/LN1G1G1NL w -": {
+    "ln3gsnl/1r1sg1kb1/p1pp1p1pp/4p1p2/1p7/2PP5/PPB1PPPPP/1RS3SK1/LN1G1G1NL w -": {
       "opponentReplies": [
         {
           "move": "6b5c",
@@ -292,7 +292,7 @@
         }
       ]
     },
-    "ln1g2snl/1r2g1kb1/p1ppsp1pp/4p1p2/1p7/2PP5/PPB1PPPPP/1RS3SK1/LN1G1G1NL b -": {
+    "ln3gsnl/1r2g1kb1/p1ppsp1pp/4p1p2/1p7/2PP5/PPB1PPPPP/1RS3SK1/LN1G1G1NL b -": {
       "acceptedMoves": [
         {
           "move": "6i5h",
@@ -314,7 +314,7 @@
         }
       ]
     },
-    "ln1g2snl/1r2g1kb1/p1ppsp1pp/4p1p2/1p7/2PP5/PPB1PPPPP/1RS1G1SK1/LN3G1NL w -": {
+    "ln3gsnl/1r2g1kb1/p1ppsp1pp/4p1p2/1p7/2PP5/PPB1PPPPP/1RS1G1SK1/LN3G1NL w -": {
       "opponentReplies": [
         {
           "move": "7c7d",
@@ -324,7 +324,7 @@
         }
       ]
     },
-    "ln1g2snl/1r2g1kb1/p2psp1pp/2p1p1p2/1p7/2PP5/PPB1PPPPP/1RS1G1SK1/LN3G1NL b -": {
+    "ln3gsnl/1r2g1kb1/p2psp1pp/2p1p1p2/1p7/2PP5/PPB1PPPPP/1RS1G1SK1/LN3G1NL b -": {
       "acceptedMoves": [
         {
           "move": "7h6g",

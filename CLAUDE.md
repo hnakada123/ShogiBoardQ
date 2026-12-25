@@ -42,6 +42,9 @@ python3 scripts/rust_licenses.py
 cargo test --locked --workspace && cargo clippy --locked --workspace --all-targets -- -D warnings
 ./build/shogiboardq-cli verify-match --input-path /path/to/game.sbqmatch
 
+# 定跡学習の教材（data/courses）の指し手を USI エンジンで評価し、正解・悪手・完成形が基準に合うか調べる（ctest 対象外。手順を変えたら実行する。docs/dev/joseki-study.md 9.2節）
+python3 scripts/check_joseki_courses.py
+
 # With static analysis
 cmake -B build -S . -DENABLE_CLANG_TIDY=ON
 cmake -B build -S . -DENABLE_CPPCHECK=ON

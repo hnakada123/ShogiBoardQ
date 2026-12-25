@@ -44,13 +44,13 @@
       "startSfen": "ln1g1gsnl/1ks2r3/ppppp1bpp/5pp2/7P1/2P1P4/PP1P1PP1P/1BK1GS1R1/LNSG3NL b - 17",
       "mainLine": [
         "7i6h",
-        "6a5b",
+        "4a5b",
         "6h5g",
         "1c1d",
         "1g1f"
       ],
       "goalPositionKeys": [
-        "ln3gsnl/1ks1gr3/ppppp1bp1/5pp1p/7P1/2P1P3P/PP1PSPP2/1BK1GS1R1/LN1G3NL w -"
+        "ln1g2snl/1ks1gr3/ppppp1bp1/5pp1p/7P1/2P1P3P/PP1PSPP2/1BK1GS1R1/LN1G3NL w -"
       ],
       "maxPlies": 13
     }
@@ -115,6 +115,16 @@
         }
       ]
     },
+    "lnsgkgsnl/5r3/ppppp1bpp/5pp2/7P1/2P6/PP1PPPP1P/1B1KG2R1/LNSG2SNL w -": {
+      "opponentReplies": [
+        {
+          "move": "5a6b",
+          "weight": 30,
+          "tag": "branch",
+          "noteKey": "f.l1.4"
+        }
+      ]
+    },
     "lnsg1gsnl/3k1r3/ppppp1bpp/5pp2/7P1/2P6/PP1PPPP1P/1BK4R1/LNSG1GSNL b -": {
       "acceptedMoves": [
         {
@@ -151,6 +161,18 @@
               "to": "5h",
               "style": "threat"
             }
+          ]
+        }
+      ]
+    },
+    "lnsg1gsnl/3k1r3/ppppp1bpp/5pp2/7P1/2P6/PP1PPPP1P/1B1KG2R1/LNSG2SNL b -": {
+      "acceptedMoves": [
+        {
+          "move": "6h7h",
+          "primary": true,
+          "noteKey": "f.l1.3",
+          "highlights": [
+            "7h"
           ]
         }
       ]
@@ -199,28 +221,6 @@
         }
       ]
     },
-    "lnsgkgsnl/5r3/ppppp1bpp/5pp2/7P1/2P6/PP1PPPP1P/1B1KG2R1/LNSG2SNL w -": {
-      "opponentReplies": [
-        {
-          "move": "5a6b",
-          "weight": 30,
-          "tag": "branch",
-          "noteKey": "f.l1.4"
-        }
-      ]
-    },
-    "lnsg1gsnl/3k1r3/ppppp1bpp/5pp2/7P1/2P6/PP1PPPP1P/1B1KG2R1/LNSG2SNL b -": {
-      "acceptedMoves": [
-        {
-          "move": "6h7h",
-          "primary": true,
-          "noteKey": "f.l1.3",
-          "highlights": [
-            "7h"
-          ]
-        }
-      ]
-    },
     "ln1g1gsnl/1ks2r3/ppppp1bpp/5pp2/7P1/2P1P4/PP1P1PP1P/1BK1GS1R1/LNSG3NL b -": {
       "acceptedMoves": [
         {
@@ -261,14 +261,14 @@
     "ln1g1gsnl/1ks2r3/ppppp1bpp/5pp2/7P1/2P1P4/PP1P1PP1P/1BKSGS1R1/LN1G3NL w -": {
       "opponentReplies": [
         {
-          "move": "6a5b",
+          "move": "4a5b",
           "weight": 80,
           "tag": "main",
           "noteKey": "f.l2.2"
         }
       ]
     },
-    "ln3gsnl/1ks1gr3/ppppp1bpp/5pp2/7P1/2P1P4/PP1P1PP1P/1BKSGS1R1/LN1G3NL b -": {
+    "ln1g2snl/1ks1gr3/ppppp1bpp/5pp2/7P1/2P1P4/PP1P1PP1P/1BKSGS1R1/LN1G3NL b -": {
       "acceptedMoves": [
         {
           "move": "6h5g",
@@ -287,7 +287,7 @@
         }
       ]
     },
-    "ln3gsnl/1ks1gr3/ppppp1bpp/5pp2/7P1/2P1P4/PP1PSPP1P/1BK1GS1R1/LN1G3NL w -": {
+    "ln1g2snl/1ks1gr3/ppppp1bpp/5pp2/7P1/2P1P4/PP1PSPP1P/1BK1GS1R1/LN1G3NL w -": {
       "opponentReplies": [
         {
           "move": "1c1d",
@@ -297,7 +297,7 @@
         }
       ]
     },
-    "ln3gsnl/1ks1gr3/ppppp1bp1/5pp1p/7P1/2P1P4/PP1PSPP1P/1BK1GS1R1/LN1G3NL b -": {
+    "ln1g2snl/1ks1gr3/ppppp1bp1/5pp1p/7P1/2P1P4/PP1PSPP1P/1BK1GS1R1/LN1G3NL b -": {
       "acceptedMoves": [
         {
           "move": "1g1f",
