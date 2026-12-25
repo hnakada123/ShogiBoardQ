@@ -1711,18 +1711,26 @@ if(ENABLE_P2P_PLAY)
         list(APPEND SRC_P2P_NETWORK src/network/p2p/peer/peerconfinement_posix.cpp)
     endif()
     set(SRC_P2P_GUI
+        src/dialogs/p2p/p2pacceptinvitebox.cpp
+        src/dialogs/p2p/p2pacceptinvitebox.h
         src/dialogs/p2p/p2pchoicecard.cpp
         src/dialogs/p2p/p2pchoicecard.h
+        src/dialogs/p2p/p2pconditionsbox.cpp
+        src/dialogs/p2p/p2pconditionsbox.h
         src/dialogs/p2p/p2pconfirmdialog.cpp
         src/dialogs/p2p/p2pconfirmdialog.h
         src/dialogs/p2p/p2pconnectionpanel.cpp
         src/dialogs/p2p/p2pconnectionpanel.h
+        src/dialogs/p2p/p2pcreateinvitebox.cpp
+        src/dialogs/p2p/p2pcreateinvitebox.h
         src/dialogs/p2p/p2pgamepanel.cpp
         src/dialogs/p2p/p2pgamepanel.h
         src/dialogs/p2p/p2phistorypanel.cpp
         src/dialogs/p2p/p2phistorypanel.h
         src/dialogs/p2p/p2pidentitydialog.cpp
         src/dialogs/p2p/p2pidentitydialog.h
+        src/dialogs/p2p/p2pinviteclipboard.cpp
+        src/dialogs/p2p/p2pinviteclipboard.h
         src/dialogs/p2p/p2pinvitepanel.cpp
         src/dialogs/p2p/p2pinvitepanel.h
         src/dialogs/p2p/p2ppeerspanel.cpp

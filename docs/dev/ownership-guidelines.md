@@ -330,7 +330,7 @@ MainWindow 自身が持つのは `ui` と `m_composer`（`MainWindowComposer`）
 | `CandidateArrowPresenter`・`EngineDisplayPresenter` | `m_engines`（E1・E2 の `Usi`） | エンジンの枠の中身は対局・検討ごとに作り直される |
 | `DialogLauncher` | `m_appearanceDialog` | 閉じると破棄されるダイアログ |
 | `KifuFileController` | `m_kifuPasteDialog`・`m_sfenCollectionDialog`・`m_loadProgress` | 同上 |
-| `P2pWindow`・`P2pInvitePanel`・`P2pGamePanel` | `m_lobby`・`m_game` | 「P2P対局」のウィンドウと、P2P対局の窓口（`P2pLobbyService` は開いたときに作る）の寿命が別 |
+| `P2pWindow`・`P2pInvitePanel`・`P2pGamePanel`（`P2pCreateInviteBox`・`P2pAcceptInviteBox` は `m_lobby` だけ） | `m_lobby`・`m_game` | 「P2P対局」のウィンドウと、P2P対局の窓口（`P2pLobbyService` は開いたときに作る）の寿命が別 |
 
 ## PRレビュー観点
 

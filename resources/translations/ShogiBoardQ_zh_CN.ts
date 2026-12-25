@@ -10494,22 +10494,22 @@ OKを選択すると保存先が指定できます。</source>
         <translation>分析进度</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="99"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="100"/>
         <source>解析中 · %1 / %2局面を解析済み</source>
         <translation>分析中 · 已分析 %1 / %2 个局面</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="102"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="103"/>
         <source>解析中止 · %1 / %2局面を解析済み</source>
         <translation>已停止 · 已分析 %1 / %2 个局面</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="106"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="107"/>
         <source>解析完了 · %1局面</source>
         <translation>分析完成 · %1 个局面</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="109"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="110"/>
         <source>解析条件を設定して、棋譜解析を開始してください。</source>
         <translation>请选择分析设置，开始分析棋谱。</translation>
     </message>
@@ -13766,6 +13766,173 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     </message>
 </context>
 <context>
+    <name>P2pAcceptInviteBox</name>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pacceptinvitebox.cpp" line="19"/>
+        <source>招待を受ける</source>
+        <translation>接受邀请</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pacceptinvitebox.cpp" line="24"/>
+        <source>受け取った合言葉を入力するか、招待文字列を貼り付けてください。</source>
+        <translation>请输入收到的暗号，或粘贴邀请字符串。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pacceptinvitebox.cpp" line="31"/>
+        <source>確かめる</source>
+        <translation>检查</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pacceptinvitebox.cpp" line="39"/>
+        <source>上の私設アドレス（同じLANの相手）へ接続してよい</source>
+        <translation>允许连接上方的私有地址（同一局域网的对手）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pacceptinvitebox.cpp" line="43"/>
+        <source>接続する</source>
+        <translation>连接</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pacceptinvitebox.cpp" line="50"/>
+        <source>接続しただけでは対局は始まりません。条件確認画面で相手のプレイヤーIDを確かめてから開始します。</source>
+        <translation>仅连接不会开始对局。在条件确认画面确认对手的玩家ID后再开始。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pacceptinvitebox.cpp" line="90"/>
+        <source>確かめています…</source>
+        <translation>正在检查…</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pacceptinvitebox.cpp" line="103"/>
+        <source>合言葉を読みました（同じLANの相手の招待）。</source>
+        <translation>已读取暗号（同一局域网的对手的邀请）。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pacceptinvitebox.cpp" line="106"/>
+        <source>合言葉の招待を、協力ノードから受け取りました。</source>
+        <translation>已从协作节点取得此暗号的邀请。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pacceptinvitebox.cpp" line="107"/>
+        <source>招待した相手のPeerId: %1…</source>
+        <translation>邀请方的PeerId：%1…</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pacceptinvitebox.cpp" line="108"/>
+        <source>期限: %1</source>
+        <translation>期限：%1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pacceptinvitebox.cpp" line="110"/>
+        <source>到達候補: %1 件（使える候補 %2 件）</source>
+        <translation>地址：%1 个（可用 %2 个）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pacceptinvitebox.cpp" line="112"/>
+        <source>私設アドレス（同じLANの相手）:</source>
+        <translation>私有地址（同一局域网的对手）：</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pacceptinvitebox.cpp" line="161"/>
+        <source>接続しています…</source>
+        <translation>正在连接…</translation>
+    </message>
+</context>
+<context>
+    <name>P2pConditionsBox</name>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="22"/>
+        <source>あなたと対局の条件</source>
+        <translation>您与对局的条件</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="38"/>
+        <source>32文字まで（英数字・かな・漢字など）</source>
+        <translation>最多32个字符（英文数字、假名、汉字等）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="39"/>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="116"/>
+        <source>表示名</source>
+        <translation>显示名</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="44"/>
+        <source>対局者</source>
+        <translation>对局者</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="45"/>
+        <source>エンジン設定</source>
+        <translation>引擎设置</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="56"/>
+        <source> 分</source>
+        <translation> 分钟</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="57"/>
+        <source>持ち時間</source>
+        <translation>用时规则</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="62"/>
+        <source> 秒</source>
+        <translation> 秒</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="63"/>
+        <source>秒読み</source>
+        <translation>读秒</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="67"/>
+        <source>指定なし（双方の乱数で決める）</source>
+        <translation>不指定（由双方的随机数决定）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="68"/>
+        <source>先手希望</source>
+        <translation>希望先手</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="69"/>
+        <source>後手希望</source>
+        <translation>希望后手</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="70"/>
+        <source>先後</source>
+        <translation>先后手</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="74"/>
+        <source>エンジンを選ぶと、あなたの手はエンジンが指し、そのことが相手に伝わり、対局記録（証跡）にも残ります。</source>
+        <translation>选择引擎后，您的着手将由引擎来走，这一点会告知对手，并保留在对局记录（凭证）中。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="77"/>
+        <source>人間</source>
+        <translation>人类</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="107"/>
+        <source>表示名は1〜32文字で、前後に空白を置かず、英数字・記号・かな・漢字・全角英数だけを使ってください。</source>
+        <translation>显示名为1〜32个字符，前后不能有空格，只能使用英文数字、符号、假名、汉字和全角英文数字。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="110"/>
+        <source>「招待」タブの「表示名」に、相手に見える名前を入れてください。表示名は%1人目用に別に保存するので、1人目の表示名は入っていません。</source>
+        <translation>请在「邀请」标签页的「显示名」中输入对方能看到的名字。显示名会为第%1位玩家另行保存，因此这里没有填入第1位玩家的显示名。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="114"/>
+        <source>「招待」タブの「表示名」に、相手に見える名前を入れてください。</source>
+        <translation>请在「邀请」标签页的「显示名」中输入对方能看到的名字。</translation>
+    </message>
+</context>
+<context>
     <name>P2pConfirmDialog</name>
     <message>
         <location filename="../../src/dialogs/p2p/p2pconfirmdialog.cpp" line="56"/>
@@ -14273,6 +14440,79 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <location filename="../../src/dialogs/p2p/p2pconnectionpanel.cpp" line="461"/>
         <source>クリップボードに、追加できる協力ノードのアドレス（/ip4/…/tcp/…/p2p/… の形）がありません。</source>
         <translation>剪贴板中没有可添加的协作节点地址（/ip4/…/tcp/…/p2p/… 的形式）。</translation>
+    </message>
+</context>
+<context>
+    <name>P2pCreateInviteBox</name>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pcreateinvitebox.cpp" line="21"/>
+        <source>招待する</source>
+        <translation>发出邀请</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pcreateinvitebox.cpp" line="25"/>
+        <source>上の条件で招待を作り、相手に伝えます。</source>
+        <translation>按上面的条件生成邀请，并告诉对手。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pcreateinvitebox.cpp" line="26"/>
+        <source>招待を作る</source>
+        <translation>生成邀请</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pcreateinvitebox.cpp" line="39"/>
+        <source>合言葉（口頭でも伝えられます）</source>
+        <translation>暗号（也可以口头告知）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pcreateinvitebox.cpp" line="49"/>
+        <source>合言葉をコピー</source>
+        <translation>复制暗号</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pcreateinvitebox.cpp" line="64"/>
+        <source>招待文字列（メッセージなどで送る長い形）</source>
+        <translation>邀请字符串（通过消息等发送的长形式）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pcreateinvitebox.cpp" line="73"/>
+        <source>招待文字列をコピー</source>
+        <translation>复制邀请字符串</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pcreateinvitebox.cpp" line="96"/>
+        <source>・相手だけに伝え、公開の場所には貼らないでください。</source>
+        <translation>・请只告诉对手，不要贴到公开的地方。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pcreateinvitebox.cpp" line="97"/>
+        <source>・10分で使えなくなります。合言葉と招待文字列のどちらかで、1回だけ使えます。</source>
+        <translation>・10分钟后失效。暗号和邀请字符串只能用其中之一，并且只能使用一次。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pcreateinvitebox.cpp" line="98"/>
+        <source>・%1</source>
+        <translation>・%1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pcreateinvitebox.cpp" line="121"/>
+        <source>この招待には合言葉が付きません（登録した協力ノードが、合言葉に対応していません）。下の招待文字列を、メッセージなどで相手に渡してください。</source>
+        <translation>此邀请没有暗号（已注册的协作节点不支持暗号）。请把下面的邀请字符串通过消息等发给对手。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pcreateinvitebox.cpp" line="123"/>
+        <source>この招待には合言葉が付きません。下の招待文字列を、メッセージなどで相手に渡してください。</source>
+        <translation>此邀请没有暗号。请把下面的邀请字符串通过消息等发给对手。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pcreateinvitebox.cpp" line="130"/>
+        <source>期限: %1（到達候補 %2 件）</source>
+        <translation>期限：%1（%2 个地址）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pcreateinvitebox.cpp" line="131"/>
+        <source>この招待文字列には接続先が入っていないので、相手は接続できません。ウィンドウの上の「招待の経路」を確かめてください。</source>
+        <translation>此邀请字符串中没有连接地址，对手无法连接。请查看窗口上方的「邀请的路径」。</translation>
     </message>
 </context>
 <context>
@@ -15169,240 +15409,6 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <location filename="../../src/dialogs/p2p/p2pidentitydialog.cpp" line="204"/>
         <source>暗号の処理に失敗しました。</source>
         <translation>加密处理失败。</translation>
-    </message>
-</context>
-<context>
-    <name>P2pInvitePanel</name>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="77"/>
-        <source>あなたと対局の条件</source>
-        <translation>您与对局的条件</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="89"/>
-        <source>32文字まで（英数字・かな・漢字など）</source>
-        <translation>最多32个字符（英文数字、假名、汉字等）</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="90"/>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="272"/>
-        <source>表示名</source>
-        <translation>显示名</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="95"/>
-        <source>対局者</source>
-        <translation>对局者</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="96"/>
-        <source>エンジン設定</source>
-        <translation>引擎设置</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="107"/>
-        <source> 分</source>
-        <translation> 分钟</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="108"/>
-        <source>持ち時間</source>
-        <translation>用时规则</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="113"/>
-        <source> 秒</source>
-        <translation> 秒</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="114"/>
-        <source>秒読み</source>
-        <translation>读秒</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="118"/>
-        <source>指定なし（双方の乱数で決める）</source>
-        <translation>不指定（由双方的随机数决定）</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="119"/>
-        <source>先手希望</source>
-        <translation>希望先手</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="120"/>
-        <source>後手希望</source>
-        <translation>希望后手</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="121"/>
-        <source>先後</source>
-        <translation>先后手</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="125"/>
-        <source>エンジンを選ぶと、あなたの手はエンジンが指し、そのことが相手に伝わり、対局記録（証跡）にも残ります。</source>
-        <translation>选择引擎后，您的着手将由引擎来走，这一点会告知对手，并保留在对局记录（凭证）中。</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="128"/>
-        <source>人間</source>
-        <translation>人类</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="136"/>
-        <source>招待する</source>
-        <translation>发出邀请</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="138"/>
-        <source>上の条件で招待を作り、相手に伝えます。</source>
-        <translation>按上面的条件生成邀请，并告诉对手。</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="139"/>
-        <source>招待を作る</source>
-        <translation>生成邀请</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="152"/>
-        <source>合言葉（口頭でも伝えられます）</source>
-        <translation>暗号（也可以口头告知）</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="162"/>
-        <source>合言葉をコピー</source>
-        <translation>复制暗号</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="177"/>
-        <source>招待文字列（メッセージなどで送る長い形）</source>
-        <translation>邀请字符串（通过消息等发送的长形式）</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="186"/>
-        <source>招待文字列をコピー</source>
-        <translation>复制邀请字符串</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="203"/>
-        <source>招待を受ける</source>
-        <translation>接受邀请</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="205"/>
-        <source>受け取った合言葉を入力するか、招待文字列を貼り付けてください。</source>
-        <translation>请输入收到的暗号，或粘贴邀请字符串。</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="212"/>
-        <source>確かめる</source>
-        <translation>检查</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="220"/>
-        <source>上の私設アドレス（同じLANの相手）へ接続してよい</source>
-        <translation>允许连接上方的私有地址（同一局域网的对手）</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="224"/>
-        <source>接続する</source>
-        <translation>连接</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="231"/>
-        <source>接続しただけでは対局は始まりません。条件確認画面で相手のプレイヤーIDを確かめてから開始します。</source>
-        <translation>仅连接不会开始对局。在条件确认画面确认对手的玩家ID后再开始。</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="263"/>
-        <source>表示名は1〜32文字で、前後に空白を置かず、英数字・記号・かな・漢字・全角英数だけを使ってください。</source>
-        <translation>显示名为1〜32个字符，前后不能有空格，只能使用英文数字、符号、假名、汉字和全角英文数字。</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="266"/>
-        <source>「招待」タブの「表示名」に、相手に見える名前を入れてください。表示名は%1人目用に別に保存するので、1人目の表示名は入っていません。</source>
-        <translation>请在「邀请」标签页的「显示名」中输入对方能看到的名字。显示名会为第%1位玩家另行保存，因此这里没有填入第1位玩家的显示名。</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="270"/>
-        <source>「招待」タブの「表示名」に、相手に見える名前を入れてください。</source>
-        <translation>请在「邀请」标签页的「显示名」中输入对方能看到的名字。</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="335"/>
-        <source>・相手だけに伝え、公開の場所には貼らないでください。</source>
-        <translation>・请只告诉对手，不要贴到公开的地方。</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="336"/>
-        <source>・10分で使えなくなります。合言葉と招待文字列のどちらかで、1回だけ使えます。</source>
-        <translation>・10分钟后失效。暗号和邀请字符串只能用其中之一，并且只能使用一次。</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="337"/>
-        <source>・%1</source>
-        <translation>・%1</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="385"/>
-        <source>この招待には合言葉が付きません（登録した協力ノードが、合言葉に対応していません）。下の招待文字列を、メッセージなどで相手に渡してください。</source>
-        <translation>此邀请没有暗号（已注册的协作节点不支持暗号）。请把下面的邀请字符串通过消息等发给对手。</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="387"/>
-        <source>この招待には合言葉が付きません。下の招待文字列を、メッセージなどで相手に渡してください。</source>
-        <translation>此邀请没有暗号。请把下面的邀请字符串通过消息等发给对手。</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="394"/>
-        <source>期限: %1（到達候補 %2 件）</source>
-        <translation>期限：%1（%2 个地址）</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="395"/>
-        <source>この招待文字列には接続先が入っていないので、相手は接続できません。ウィンドウの上の「招待の経路」を確かめてください。</source>
-        <translation>此邀请字符串中没有连接地址，对手无法连接。请查看窗口上方的「邀请的路径」。</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="457"/>
-        <source>確かめています…</source>
-        <translation>正在检查…</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="470"/>
-        <source>合言葉を読みました（同じLANの相手の招待）。</source>
-        <translation>已读取暗号（同一局域网的对手的邀请）。</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="473"/>
-        <source>合言葉の招待を、協力ノードから受け取りました。</source>
-        <translation>已从协作节点取得此暗号的邀请。</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="474"/>
-        <source>招待した相手のPeerId: %1…</source>
-        <translation>邀请方的PeerId：%1…</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="475"/>
-        <source>期限: %1</source>
-        <translation>期限：%1</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="477"/>
-        <source>到達候補: %1 件（使える候補 %2 件）</source>
-        <translation>地址：%1 个（可用 %2 个）</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="479"/>
-        <source>私設アドレス（同じLANの相手）:</source>
-        <translation>私有地址（同一局域网的对手）：</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="530"/>
-        <source>接続しています…</source>
-        <translation>正在连接…</translation>
     </message>
 </context>
 <context>

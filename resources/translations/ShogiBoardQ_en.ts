@@ -11062,22 +11062,22 @@ There may be an error in the opening book data.</translation>
         <translation>Analysis progress</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="99"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="100"/>
         <source>解析中 · %1 / %2局面を解析済み</source>
         <translation>Analyzing · %1 / %2 positions analyzed</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="102"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="103"/>
         <source>解析中止 · %1 / %2局面を解析済み</source>
         <translation>Stopped · %1 / %2 positions analyzed</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="106"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="107"/>
         <source>解析完了 · %1局面</source>
         <translation>Analysis complete · %1 positions</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="109"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="110"/>
         <source>解析条件を設定して、棋譜解析を開始してください。</source>
         <translation>Choose analysis settings to start analyzing the game.</translation>
     </message>
@@ -15064,6 +15064,173 @@ Are you sure you want to declare?</translation>
     </message>
 </context>
 <context>
+    <name>P2pAcceptInviteBox</name>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pacceptinvitebox.cpp" line="19"/>
+        <source>招待を受ける</source>
+        <translation>Accept an invitation</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pacceptinvitebox.cpp" line="24"/>
+        <source>受け取った合言葉を入力するか、招待文字列を貼り付けてください。</source>
+        <translation>Type the passcode you received, or paste the invitation string.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pacceptinvitebox.cpp" line="31"/>
+        <source>確かめる</source>
+        <translation>Check</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pacceptinvitebox.cpp" line="39"/>
+        <source>上の私設アドレス（同じLANの相手）へ接続してよい</source>
+        <translation>Allow connecting to the private addresses above (opponent on the same LAN)</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pacceptinvitebox.cpp" line="43"/>
+        <source>接続する</source>
+        <translation>Connect</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pacceptinvitebox.cpp" line="50"/>
+        <source>接続しただけでは対局は始まりません。条件確認画面で相手のプレイヤーIDを確かめてから開始します。</source>
+        <translation>Connecting does not start a game; you start after checking the opponent&apos;s player ID on the confirmation screen.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pacceptinvitebox.cpp" line="90"/>
+        <source>確かめています…</source>
+        <translation>Checking…</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pacceptinvitebox.cpp" line="103"/>
+        <source>合言葉を読みました（同じLANの相手の招待）。</source>
+        <translation>Passcode read (an invitation from an opponent on the same LAN).</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pacceptinvitebox.cpp" line="106"/>
+        <source>合言葉の招待を、協力ノードから受け取りました。</source>
+        <translation>Received the invitation for this passcode from the cooperating node.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pacceptinvitebox.cpp" line="107"/>
+        <source>招待した相手のPeerId: %1…</source>
+        <translation>Inviter&apos;s PeerId: %1…</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pacceptinvitebox.cpp" line="108"/>
+        <source>期限: %1</source>
+        <translation>Expires: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pacceptinvitebox.cpp" line="110"/>
+        <source>到達候補: %1 件（使える候補 %2 件）</source>
+        <translation>Addresses: %1 (%2 usable)</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pacceptinvitebox.cpp" line="112"/>
+        <source>私設アドレス（同じLANの相手）:</source>
+        <translation>Private addresses (opponent on the same LAN):</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pacceptinvitebox.cpp" line="161"/>
+        <source>接続しています…</source>
+        <translation>Connecting…</translation>
+    </message>
+</context>
+<context>
+    <name>P2pConditionsBox</name>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="22"/>
+        <source>あなたと対局の条件</source>
+        <translation>You and the game conditions</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="38"/>
+        <source>32文字まで（英数字・かな・漢字など）</source>
+        <translation>Up to 32 characters (letters, digits, kana, kanji, etc.)</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="39"/>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="116"/>
+        <source>表示名</source>
+        <translation>Display name</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="44"/>
+        <source>対局者</source>
+        <translation>Player</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="45"/>
+        <source>エンジン設定</source>
+        <translation>Engine Settings</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="56"/>
+        <source> 分</source>
+        <translation> min</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="57"/>
+        <source>持ち時間</source>
+        <translation>Time control</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="62"/>
+        <source> 秒</source>
+        <translation> s</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="63"/>
+        <source>秒読み</source>
+        <translation>Byoyomi</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="67"/>
+        <source>指定なし（双方の乱数で決める）</source>
+        <translation>No preference (decided by random numbers from both)</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="68"/>
+        <source>先手希望</source>
+        <translation>Prefer Black</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="69"/>
+        <source>後手希望</source>
+        <translation>Prefer White</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="70"/>
+        <source>先後</source>
+        <translation>Side</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="74"/>
+        <source>エンジンを選ぶと、あなたの手はエンジンが指し、そのことが相手に伝わり、対局記録（証跡）にも残ります。</source>
+        <translation>If you choose an engine, it plays your moves; your opponent is told, and it is kept in the game record (evidence).</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="77"/>
+        <source>人間</source>
+        <translation>Human</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="107"/>
+        <source>表示名は1〜32文字で、前後に空白を置かず、英数字・記号・かな・漢字・全角英数だけを使ってください。</source>
+        <translation>Use 1 to 32 characters with no leading or trailing spaces, and only letters, digits, symbols, kana, kanji and full-width alphanumerics.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="110"/>
+        <source>「招待」タブの「表示名」に、相手に見える名前を入れてください。表示名は%1人目用に別に保存するので、1人目の表示名は入っていません。</source>
+        <translation>Enter the name your opponent will see in &quot;Display name&quot; on the &quot;Invitation&quot; tab. The display name is saved separately for player %1, so player 1&apos;s display name is not filled in.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pconditionsbox.cpp" line="114"/>
+        <source>「招待」タブの「表示名」に、相手に見える名前を入れてください。</source>
+        <translation>Enter the name your opponent will see in &quot;Display name&quot; on the &quot;Invitation&quot; tab.</translation>
+    </message>
+</context>
+<context>
     <name>P2pConfirmDialog</name>
     <message>
         <location filename="../../src/dialogs/p2p/p2pconfirmdialog.cpp" line="56"/>
@@ -15571,6 +15738,79 @@ Are you sure you want to declare?</translation>
         <location filename="../../src/dialogs/p2p/p2pconnectionpanel.cpp" line="461"/>
         <source>クリップボードに、追加できる協力ノードのアドレス（/ip4/…/tcp/…/p2p/… の形）がありません。</source>
         <translation>The clipboard has no cooperating node address (in the form /ip4/…/tcp/…/p2p/…) that can be added.</translation>
+    </message>
+</context>
+<context>
+    <name>P2pCreateInviteBox</name>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pcreateinvitebox.cpp" line="21"/>
+        <source>招待する</source>
+        <translation>Invite</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pcreateinvitebox.cpp" line="25"/>
+        <source>上の条件で招待を作り、相手に伝えます。</source>
+        <translation>Create an invitation with the conditions above and give it to your opponent.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pcreateinvitebox.cpp" line="26"/>
+        <source>招待を作る</source>
+        <translation>Create Invitation</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pcreateinvitebox.cpp" line="39"/>
+        <source>合言葉（口頭でも伝えられます）</source>
+        <translation>Passcode (you can read it out)</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pcreateinvitebox.cpp" line="49"/>
+        <source>合言葉をコピー</source>
+        <translation>Copy Passcode</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pcreateinvitebox.cpp" line="64"/>
+        <source>招待文字列（メッセージなどで送る長い形）</source>
+        <translation>Invitation string (the long form, to send in a message)</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pcreateinvitebox.cpp" line="73"/>
+        <source>招待文字列をコピー</source>
+        <translation>Copy Invitation String</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pcreateinvitebox.cpp" line="96"/>
+        <source>・相手だけに伝え、公開の場所には貼らないでください。</source>
+        <translation>- Give it only to your opponent; do not post it in public.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pcreateinvitebox.cpp" line="97"/>
+        <source>・10分で使えなくなります。合言葉と招待文字列のどちらかで、1回だけ使えます。</source>
+        <translation>- It expires after 10 minutes and can be used once, with either the passcode or the invitation string.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pcreateinvitebox.cpp" line="98"/>
+        <source>・%1</source>
+        <translation>- %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pcreateinvitebox.cpp" line="121"/>
+        <source>この招待には合言葉が付きません（登録した協力ノードが、合言葉に対応していません）。下の招待文字列を、メッセージなどで相手に渡してください。</source>
+        <translation>This invitation has no passcode (the registered cooperating node does not support passcodes). Send the invitation string below to your opponent, for example in a message.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pcreateinvitebox.cpp" line="123"/>
+        <source>この招待には合言葉が付きません。下の招待文字列を、メッセージなどで相手に渡してください。</source>
+        <translation>This invitation has no passcode. Send the invitation string below to your opponent, for example in a message.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pcreateinvitebox.cpp" line="130"/>
+        <source>期限: %1（到達候補 %2 件）</source>
+        <translation>Expires: %1 (%2 addresses)</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/p2p/p2pcreateinvitebox.cpp" line="131"/>
+        <source>この招待文字列には接続先が入っていないので、相手は接続できません。ウィンドウの上の「招待の経路」を確かめてください。</source>
+        <translation>This invitation contains no address, so your opponent cannot connect. Check &quot;Invitation route&quot; at the top of the window.</translation>
     </message>
 </context>
 <context>
@@ -16467,240 +16707,6 @@ Are you sure you want to declare?</translation>
         <location filename="../../src/dialogs/p2p/p2pidentitydialog.cpp" line="204"/>
         <source>暗号の処理に失敗しました。</source>
         <translation>Cryptographic processing failed.</translation>
-    </message>
-</context>
-<context>
-    <name>P2pInvitePanel</name>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="77"/>
-        <source>あなたと対局の条件</source>
-        <translation>You and the game conditions</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="89"/>
-        <source>32文字まで（英数字・かな・漢字など）</source>
-        <translation>Up to 32 characters (letters, digits, kana, kanji, etc.)</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="90"/>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="272"/>
-        <source>表示名</source>
-        <translation>Display name</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="95"/>
-        <source>対局者</source>
-        <translation>Player</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="96"/>
-        <source>エンジン設定</source>
-        <translation>Engine Settings</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="107"/>
-        <source> 分</source>
-        <translation> min</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="108"/>
-        <source>持ち時間</source>
-        <translation>Time control</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="113"/>
-        <source> 秒</source>
-        <translation> s</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="114"/>
-        <source>秒読み</source>
-        <translation>Byoyomi</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="118"/>
-        <source>指定なし（双方の乱数で決める）</source>
-        <translation>No preference (decided by random numbers from both)</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="119"/>
-        <source>先手希望</source>
-        <translation>Prefer Black</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="120"/>
-        <source>後手希望</source>
-        <translation>Prefer White</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="121"/>
-        <source>先後</source>
-        <translation>Side</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="125"/>
-        <source>エンジンを選ぶと、あなたの手はエンジンが指し、そのことが相手に伝わり、対局記録（証跡）にも残ります。</source>
-        <translation>If you choose an engine, it plays your moves; your opponent is told, and it is kept in the game record (evidence).</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="128"/>
-        <source>人間</source>
-        <translation>Human</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="136"/>
-        <source>招待する</source>
-        <translation>Invite</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="138"/>
-        <source>上の条件で招待を作り、相手に伝えます。</source>
-        <translation>Create an invitation with the conditions above and give it to your opponent.</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="139"/>
-        <source>招待を作る</source>
-        <translation>Create Invitation</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="152"/>
-        <source>合言葉（口頭でも伝えられます）</source>
-        <translation>Passcode (you can read it out)</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="162"/>
-        <source>合言葉をコピー</source>
-        <translation>Copy Passcode</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="177"/>
-        <source>招待文字列（メッセージなどで送る長い形）</source>
-        <translation>Invitation string (the long form, to send in a message)</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="186"/>
-        <source>招待文字列をコピー</source>
-        <translation>Copy Invitation String</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="203"/>
-        <source>招待を受ける</source>
-        <translation>Accept an invitation</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="205"/>
-        <source>受け取った合言葉を入力するか、招待文字列を貼り付けてください。</source>
-        <translation>Type the passcode you received, or paste the invitation string.</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="212"/>
-        <source>確かめる</source>
-        <translation>Check</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="220"/>
-        <source>上の私設アドレス（同じLANの相手）へ接続してよい</source>
-        <translation>Allow connecting to the private addresses above (opponent on the same LAN)</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="224"/>
-        <source>接続する</source>
-        <translation>Connect</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="231"/>
-        <source>接続しただけでは対局は始まりません。条件確認画面で相手のプレイヤーIDを確かめてから開始します。</source>
-        <translation>Connecting does not start a game; you start after checking the opponent&apos;s player ID on the confirmation screen.</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="263"/>
-        <source>表示名は1〜32文字で、前後に空白を置かず、英数字・記号・かな・漢字・全角英数だけを使ってください。</source>
-        <translation>Use 1 to 32 characters with no leading or trailing spaces, and only letters, digits, symbols, kana, kanji and full-width alphanumerics.</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="266"/>
-        <source>「招待」タブの「表示名」に、相手に見える名前を入れてください。表示名は%1人目用に別に保存するので、1人目の表示名は入っていません。</source>
-        <translation>Enter the name your opponent will see in &quot;Display name&quot; on the &quot;Invitation&quot; tab. The display name is saved separately for player %1, so player 1&apos;s display name is not filled in.</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="270"/>
-        <source>「招待」タブの「表示名」に、相手に見える名前を入れてください。</source>
-        <translation>Enter the name your opponent will see in &quot;Display name&quot; on the &quot;Invitation&quot; tab.</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="335"/>
-        <source>・相手だけに伝え、公開の場所には貼らないでください。</source>
-        <translation>- Give it only to your opponent; do not post it in public.</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="336"/>
-        <source>・10分で使えなくなります。合言葉と招待文字列のどちらかで、1回だけ使えます。</source>
-        <translation>- It expires after 10 minutes and can be used once, with either the passcode or the invitation string.</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="337"/>
-        <source>・%1</source>
-        <translation>- %1</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="385"/>
-        <source>この招待には合言葉が付きません（登録した協力ノードが、合言葉に対応していません）。下の招待文字列を、メッセージなどで相手に渡してください。</source>
-        <translation>This invitation has no passcode (the registered cooperating node does not support passcodes). Send the invitation string below to your opponent, for example in a message.</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="387"/>
-        <source>この招待には合言葉が付きません。下の招待文字列を、メッセージなどで相手に渡してください。</source>
-        <translation>This invitation has no passcode. Send the invitation string below to your opponent, for example in a message.</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="394"/>
-        <source>期限: %1（到達候補 %2 件）</source>
-        <translation>Expires: %1 (%2 addresses)</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="395"/>
-        <source>この招待文字列には接続先が入っていないので、相手は接続できません。ウィンドウの上の「招待の経路」を確かめてください。</source>
-        <translation>This invitation contains no address, so your opponent cannot connect. Check &quot;Invitation route&quot; at the top of the window.</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="457"/>
-        <source>確かめています…</source>
-        <translation>Checking…</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="470"/>
-        <source>合言葉を読みました（同じLANの相手の招待）。</source>
-        <translation>Passcode read (an invitation from an opponent on the same LAN).</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="473"/>
-        <source>合言葉の招待を、協力ノードから受け取りました。</source>
-        <translation>Received the invitation for this passcode from the cooperating node.</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="474"/>
-        <source>招待した相手のPeerId: %1…</source>
-        <translation>Inviter&apos;s PeerId: %1…</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="475"/>
-        <source>期限: %1</source>
-        <translation>Expires: %1</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="477"/>
-        <source>到達候補: %1 件（使える候補 %2 件）</source>
-        <translation>Addresses: %1 (%2 usable)</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="479"/>
-        <source>私設アドレス（同じLANの相手）:</source>
-        <translation>Private addresses (opponent on the same LAN):</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="530"/>
-        <source>接続しています…</source>
-        <translation>Connecting…</translation>
     </message>
 </context>
 <context>

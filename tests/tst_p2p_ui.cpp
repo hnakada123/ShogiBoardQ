@@ -37,8 +37,10 @@
 #include "mainwindowappearancecontroller.h"
 #include "networksettings.h"
 #include "notificationpresenter.h"
+#include "p2pacceptinvitebox.h"
 #include "p2pconfirmdialog.h"
 #include "p2pconnectionpanel.h"
+#include "p2pcreateinvitebox.h"
 #include "p2pfriendpresence.h"
 #include "p2pgamecoordinator.h"
 #include "p2pgameuicontroller.h"
@@ -332,8 +334,9 @@ private slots:
         QVERIFY(inviteOut);
         inviteOut->setPlainText(QStringLiteral("sbqinv1.test"));
         auto* invitePanel = window.findChild<P2pInvitePanel*>();
-        QVERIFY(invitePanel);
-        QVERIFY(QMetaObject::invokeMethod(invitePanel, "onCopyInvite"));
+        auto* createBox = window.findChild<P2pCreateInviteBox*>();
+        QVERIFY(invitePanel && createBox);
+        QVERIFY(QMetaObject::invokeMethod(createBox, "onCopyInvite"));
         const QMimeData* copied = QApplication::clipboard()->mimeData();
         QVERIFY(copied);
         QCOMPARE(copied->text(), QStringLiteral("sbqinv1.test"));
@@ -411,12 +414,13 @@ private slots:
         auto* result = window.findChild<QLabel*>(QStringLiteral("p2pInviteInfo"));
         auto* connectButton = window.findChild<QPushButton*>(QStringLiteral("p2pConnectInvite"));
         auto* panel = window.findChild<P2pInvitePanel*>();
-        QVERIFY(input && result && connectButton && panel);
+        auto* acceptBox = window.findChild<P2pAcceptInviteBox*>();
+        QVERIFY(input && result && connectButton && panel && acceptBox);
 
         // 確かめるときに渡すのは、直した文字列
         QSignalSpy inspect(&window, &P2pWindow::inspectInviteRequested);
         input->setPlainText(QStringLiteral("００８ｑ－４ｈｍａ－ｓｗ９５"));
-        QVERIFY(QMetaObject::invokeMethod(panel, "onInspectInvite"));
+        QVERIFY(QMetaObject::invokeMethod(acceptBox, "onInspectInvite"));
         QCOMPARE(inspect.count(), 1);
         QCOMPARE(inspect.first().at(0).toString(), QStringLiteral("008Q4HMASW95"));
 
@@ -470,7 +474,7 @@ private slots:
         QCOMPARE(result->text().count(QLatin1Char('\n')), 3);
         // 招待文字列を確かめた後は、招待文字列の文に戻る
         input->setPlainText(QStringLiteral("sbqinv1.AAAA.00000000"));
-        QVERIFY(QMetaObject::invokeMethod(panel, "onInspectInvite"));
+        QVERIFY(QMetaObject::invokeMethod(acceptBox, "onInspectInvite"));
         QCOMPARE(inspect.last().at(0).toString(), QStringLiteral("sbqinv1.AAAA.00000000"));
         emit lobby.inspectRejected(PeerIpc::InviteRejection::Unreadable);
         QCOMPARE(result->text(), QStringLiteral("招待文字列を読めません。"));
@@ -490,7 +494,7 @@ private slots:
         name->setText(QStringLiteral("試験"));
         QSignalSpy connectRequested(&window, &P2pWindow::connectInviteRequested);
         input->setPlainText(QStringLiteral("008Q-4HMA-SW95"));
-        QVERIFY(QMetaObject::invokeMethod(panel, "onInspectInvite"));
+        QVERIFY(QMetaObject::invokeMethod(acceptBox, "onInspectInvite"));
         emit lobby.inviteInspected(info);
         QVERIFY(QMetaObject::invokeMethod(panel, "onConnectInvite"));
         QCOMPARE(connectRequested.count(), 1);
@@ -525,7 +529,7 @@ private slots:
         QSignalSpy connectNotice(&window, &P2pWindow::connectFailureNoticeRequested);
         QSignalSpy lanConnect(&window, &P2pWindow::connectInviteRequested);
         input->setPlainText(QStringLiteral("008Q-4HMA-SW95"));
-        QVERIFY(QMetaObject::invokeMethod(panel, "onInspectInvite"));
+        QVERIFY(QMetaObject::invokeMethod(acceptBox, "onInspectInvite"));
         emit lobby.inviteInspected(info);
         QVERIFY(QMetaObject::invokeMethod(panel, "onConnectInvite"));
         P2pLobbyService::ConnectFailure timedOut = failure(Attempt::LanCode, Stage::NotOpened);
@@ -559,7 +563,7 @@ private slots:
         P2pLobbyService::InviteInfo withPrivate = info;
         withPrivate.privateAddresses = {QStringLiteral("192.168.1.10")};
         input->setPlainText(QStringLiteral("008Q-4HMA-SW95"));
-        QVERIFY(QMetaObject::invokeMethod(panel, "onInspectInvite"));
+        QVERIFY(QMetaObject::invokeMethod(acceptBox, "onInspectInvite"));
         emit lobby.inviteInspected(withPrivate);
         auto* allowPrivateCheck = panel->findChild<QCheckBox*>(QStringLiteral("p2pAllowPrivate"));
         QVERIFY(connectButton && allowPrivateCheck);
