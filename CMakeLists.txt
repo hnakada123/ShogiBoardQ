@@ -1401,6 +1401,8 @@ set(SRC_UI
     src/ui/presenters/enginedisplaypresenter.h
     src/ui/presenters/evaluationgraphpresenter.cpp
     src/ui/presenters/evaluationgraphpresenter.h
+    src/ui/presenters/josekiopeningpresenter.cpp
+    src/ui/presenters/josekiopeningpresenter.h
     src/ui/presenters/josekitreetextformatter.cpp
     src/ui/presenters/josekitreetextformatter.h
     src/ui/presenters/kifuanalysisrowpresenter.cpp

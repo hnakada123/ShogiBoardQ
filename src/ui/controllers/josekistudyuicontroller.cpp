@@ -1,78 +1,26 @@
 /// @file josekistudyuicontroller.cpp
-/// @brief 定跡学習の起動・定跡ファイル暗記・戦型自動判定表示・メイン画面連携・操作可否ガード実装
+/// @brief 定跡学習の起動・定跡ファイル暗記・メイン画面連携・操作可否ガード実装
 
 #include "josekistudyuicontroller.h"
 
-#include "appactivitystate.h"
 #include "appcapabilities.h"
 #include "josekibookdrillsetupdialog.h"
 #include "josekibooksession.h"
-#include "josekicoursecatalog.h"
 #include "josekicoursedialog.h"
 #include "josekicoursepackcontroller.h"
 #include "josekistudydialog.h"
 #include "josekistudyprogressrepository.h"
-#include "kifubranchnode.h"
 #include "kifufilecontroller.h"
 #include "kifunavigationstate.h"
 #include "operationpolicy.h"
 #include "piecesoundplayer.h"
 
-#include <QAction>
-#include <QMenu>
-#include <QStatusBar>
 #include <QTimer>
-#include <QToolButton>
-
-#include <algorithm>
 
 JosekiStudyUiController::JosekiStudyUiController(const Deps& deps, QObject* parent)
     : QObject(parent)
     , m_deps(deps)
 {
-    setupOpeningIndicator();
-}
-
-QToolButton* JosekiStudyUiController::openingIndicatorButton() const
-{
-    return m_openingButton;
-}
-
-void JosekiStudyUiController::setupOpeningIndicator()
-{
-    if (!m_deps.statusBar || !m_deps.navState) return;
-
-    auto* btn = new QToolButton(m_deps.statusBar);
-    btn->setObjectName(QStringLiteral("josekiOpeningIndicatorButton"));
-    btn->setAutoRaise(true);
-    btn->setToolButtonStyle(Qt::ToolButtonTextOnly);
-    btn->setCursor(Qt::PointingHandCursor);
-    btn->hide();
-    connect(btn, &QToolButton::clicked, this, &JosekiStudyUiController::onOpeningIndicatorClicked);
-    m_deps.statusBar->addPermanentWidget(btn);
-    m_openingButton = btn;
-
-    connect(m_deps.navState, &KifuNavigationState::changed,
-            this, &JosekiStudyUiController::updateOpeningIndicator);
-    if (m_deps.activity) {
-        connect(m_deps.activity, &AppActivityState::changed,
-                this, &JosekiStudyUiController::updateOpeningIndicator);
-    }
-}
-
-void JosekiStudyUiController::ensureDetectorBuilt()
-{
-    if (m_detectorBuilt) return;
-    JosekiCourseCatalog catalog;
-    catalog.reload();
-    m_detector.buildFromCatalog(catalog);
-    m_detectorBuilt = true;
-}
-
-void JosekiStudyUiController::reloadOpeningDetector()
-{
-    m_detectorBuilt = false;
-    updateOpeningIndicator();
 }
 
 void JosekiStudyUiController::setMainWindowHandoffs(std::function<void(Turn)> openShidareMatchFromCurrent,
@@ -87,128 +35,9 @@ bool JosekiStudyUiController::canOpenStudy() const
     return !m_deps.operationPolicy || m_deps.operationPolicy->capabilities().canOpenJosekiStudy;
 }
 
-bool JosekiStudyUiController::allowsOpeningHint() const
-{
-    return !m_deps.operationPolicy || m_deps.operationPolicy->allowsMoveAdvice();
-}
-
 QString JosekiStudyUiController::currentMainSfen() const
 {
     return m_deps.navState ? m_deps.navState->currentSfen() : QString();
-}
-
-void JosekiStudyUiController::updateOpeningIndicator()
-{
-    if (!m_openingButton || !m_deps.navState) return;
-
-    if (!allowsOpeningHint()) {
-        m_lastDetection = {};
-        m_openingButton->hide();
-        return;
-    }
-
-    const int currentPly = m_deps.navState->currentPly();
-    const QList<KifuBranchNode*> path = m_deps.navState->selectedPath();
-    QStringList sfens;
-    sfens.reserve(qMax(1, currentPly + 1));
-    for (const KifuBranchNode* node : path) {
-        if (!node || node->isTerminal()) continue;
-        if (node->ply() > currentPly) break;
-        sfens.append(node->sfen());
-    }
-    if (sfens.isEmpty()) {
-        m_lastDetection = {};
-        m_openingButton->hide();
-        return;
-    }
-
-    ensureDetectorBuilt();
-    m_lastDetection = m_detector.detect(sfens, JosekiCourseText::currentLocaleCode());
-    if (m_lastDetection.isEmpty()) {
-        m_openingButton->hide();
-        return;
-    }
-
-    QString label = openingIndicatorText();
-    label.replace(QLatin1Char('&'), QStringLiteral("&&"));
-
-    const bool clickable = canOpenStudy();
-    m_openingButton->setText(label);
-    m_openingButton->setEnabled(clickable);
-    m_openingButton->setToolTip(clickable
-        ? tr("クリックすると定跡学習で該当コースを開きます。")
-        : tr("現在の動作モードでは定跡学習を開けません。"));
-    m_openingButton->show();
-}
-
-QString JosekiStudyUiController::openingIndicatorText() const
-{
-    const auto sideText = [](const JosekiOpeningDetector::SideResult& side) {
-        if (side.opening && side.castle) return tr("%1・%2", "戦法と囲い").arg(side.opening->title, side.castle->title);
-        return side.opening ? side.opening->title : side.castle ? side.castle->title : QString();
-    };
-    const auto courseId = [](const std::optional<JosekiOpeningDetector::Match>& match) {
-        return match ? match->storageId : QString();
-    };
-
-    const JosekiOpeningDetector::SideResult& black = m_lastDetection.black;
-    const JosekiOpeningDetector::SideResult& white = m_lastDetection.white;
-    QString text;
-    if (!black.isEmpty() && !white.isEmpty() && courseId(black.opening) == courseId(white.opening)
-        && courseId(black.castle) == courseId(white.castle)) {
-        // 相居飛車の対称な局面など、両者が同じ戦法・囲いなら印を付けずに 1 つ
-        text = sideText(black);
-    } else {
-        QStringList parts;
-        if (!black.isEmpty()) parts.append(QStringLiteral("▲") + sideText(black));
-        if (!white.isEmpty()) parts.append(QStringLiteral("△") + sideText(white));
-        text = parts.size() == 2 ? tr("%1　%2", "先手と後手の戦型").arg(parts.at(0), parts.at(1)) : parts.value(0);
-    }
-    const bool hasOpening = black.opening.has_value() || white.opening.has_value();
-    return hasOpening ? tr("戦型: %1").arg(text) : tr("囲い: %1").arg(text);
-}
-
-QList<JosekiOpeningDetector::Match> JosekiStudyUiController::detectedCourses() const
-{
-    QList<JosekiOpeningDetector::Match> courses;
-    const auto add = [&courses](const std::optional<JosekiOpeningDetector::Match>& match) {
-        if (!match) return;
-        const bool known = std::any_of(courses.cbegin(), courses.cend(), [&match](const JosekiOpeningDetector::Match& m) {
-            return m.storageId == match->storageId;
-        });
-        if (!known) courses.append(*match);
-    };
-    for (const Turn side : {Turn::Black, Turn::White}) {
-        add(m_lastDetection.side(side).opening);
-        add(m_lastDetection.side(side).castle);
-    }
-    return courses;
-}
-
-void JosekiStudyUiController::onOpeningIndicatorClicked()
-{
-    if (!canOpenStudy() || m_lastDetection.isEmpty()) return;
-
-    const QList<JosekiOpeningDetector::Match> courses = detectedCourses();
-    if (courses.size() > 1) {
-        QMenu menu(m_openingButton);
-        for (const JosekiOpeningDetector::Match& course : courses) {
-            QString text = tr("「%1」を学ぶ…").arg(course.title);
-            text.replace(QLatin1Char('&'), QStringLiteral("&&"));
-            menu.addAction(text)->setData(course.storageId);
-        }
-        connect(&menu, &QMenu::triggered, this, &JosekiStudyUiController::onOpeningMenuActionTriggered);
-        menu.exec(m_openingButton->mapToGlobal(QPoint(0, -menu.sizeHint().height())));
-        return;
-    }
-    if (!courses.isEmpty()) openCourseDialogForCourse(courses.first().storageId);
-}
-
-void JosekiStudyUiController::onOpeningMenuActionTriggered(QAction* action)
-{
-    if (!action) return;
-    const QString storageId = action->data().toString();
-    if (!storageId.isEmpty()) openCourseDialogForCourse(storageId);
 }
 
 JosekiStudyDialog::MainWindowHandoff JosekiStudyUiController::buildHandoff()
@@ -282,7 +111,7 @@ void JosekiStudyUiController::openCourseDialogForCourse(const QString& storageId
         connect(&dialog, &JosekiCourseDialog::movePlayed, player, &PieceSoundPlayer::playMoveSound);
     }
     connect(&dialog, &JosekiCourseDialog::catalogChanged,
-            this, &JosekiStudyUiController::reloadOpeningDetector);
+            this, &JosekiStudyUiController::courseCatalogChanged);
     dialog.exec();
 }
 

@@ -23,7 +23,7 @@
 #include "josekisettings.h"
 #include "josekistudydialog.h"
 #include "josekistudyprogressrepository.h"
-#include "josekistudyuicontroller.h"
+#include "josekiopeningpresenter.h"
 #include "kifubranchnode.h"
 #include "kifubranchtree.h"
 #include "kifunavigationstate.h"
@@ -886,17 +886,17 @@ private slots:
         AppActivityState activity;
         OperationPolicy policy(OperationPolicy::Deps{&activity, nullptr, nullptr, nullptr});
 
-        JosekiStudyUiController::Deps deps;
-        deps.parentWidget = &mainWin;
+        JosekiOpeningPresenter::Deps deps;
         deps.operationPolicy = &policy;
         deps.activity = &activity;
         deps.navState = &navState;
         deps.statusBar = mainWin.statusBar();
-        JosekiStudyUiController controller(deps);
+        JosekiOpeningPresenter presenter(deps);
+        QSignalSpy courseSpy(&presenter, &JosekiOpeningPresenter::courseRequested);
         mainWin.show();
         QVERIFY(QTest::qWaitForWindowExposed(&mainWin));
 
-        QToolButton* indicator = controller.openingIndicatorButton();
+        QToolButton* indicator = presenter.indicatorButton();
         QVERIFY(indicator != nullptr);
 
         // 平手初期局面では非表示
@@ -935,6 +935,11 @@ private slots:
                  qPrintable(indicator->text()));
         QVERIFY2(indicator->text().contains(QStringLiteral("▲")) && !indicator->text().contains(QStringLiteral("△")),
                  qPrintable(indicator->text()));
+
+        // 押すと、そのコースを知らせること
+        indicator->click();
+        QCOMPARE(courseSpy.count(), 1);
+        QCOMPARE(courseSpy.takeFirst().at(0).toString(), QStringLiteral("furibisha_shiken"));
 
         // 先手の舟囲いと後手四間飛車は、▲ と △ を付けて両方を表示すること
         QVERIFY(showLine(QStringLiteral("7g7f 3c3d 2g2f 4c4d 2f2e 2b3c 5i6h 8b4b 6h7h 5a6b 3i4h 6b7b 5g5f 7b8b 4i5h 7a7b")));

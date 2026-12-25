@@ -9400,12 +9400,12 @@ The course folder and study progress will be permanently removed.</translation>
         <translation>The specified move is not legal in this position.</translation>
     </message>
     <message>
-        <location filename="../../src/analysis/josekideviationanalyzer.cpp" line="237"/>
+        <location filename="../../src/analysis/josekideviationanalyzer.cpp" line="231"/>
         <source>解析結果を取得できませんでした。</source>
         <translation>Failed to obtain analysis results.</translation>
     </message>
     <message>
-        <location filename="../../src/analysis/josekideviationanalyzer.cpp" line="255"/>
+        <location filename="../../src/analysis/josekideviationanalyzer.cpp" line="249"/>
         <source>Shidare による解析に失敗しました。</source>
         <translation>Analysis with Shidare failed.</translation>
     </message>
@@ -10370,6 +10370,46 @@ Positive values favor the side to move, negative values are unfavorable.</transl
     <message>
         <source>USI形式:</source>
         <translation type="vanished">USI Format:</translation>
+    </message>
+</context>
+<context>
+    <name>JosekiOpeningPresenter</name>
+    <message>
+        <location filename="../../src/ui/presenters/josekiopeningpresenter.cpp" line="100"/>
+        <source>クリックすると定跡学習で該当コースを開きます。</source>
+        <translation>Click to open the matching course in Joseki Study.</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/presenters/josekiopeningpresenter.cpp" line="101"/>
+        <source>現在の動作モードでは定跡学習を開けません。</source>
+        <translation>Joseki Study cannot be opened in the current mode.</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/presenters/josekiopeningpresenter.cpp" line="108"/>
+        <source>%1・%2</source>
+        <comment>戦法と囲い</comment>
+        <translation>%1 / %2</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/presenters/josekiopeningpresenter.cpp" line="126"/>
+        <source>%1&#x3000;%2</source>
+        <comment>先手と後手の戦型</comment>
+        <translation>%1  %2</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/presenters/josekiopeningpresenter.cpp" line="129"/>
+        <source>戦型: %1</source>
+        <translation>Opening: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/presenters/josekiopeningpresenter.cpp" line="129"/>
+        <source>囲い: %1</source>
+        <translation>Castle: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/presenters/josekiopeningpresenter.cpp" line="157"/>
+        <source>「%1」を学ぶ…</source>
+        <translation>Study &quot;%1&quot;…</translation>
     </message>
 </context>
 <context>
@@ -11369,43 +11409,6 @@ It has been taken back. Try another move.</translation>
     <message>
         <source>戦型: %1・%2</source>
         <translation type="vanished">Opening: %1 / %2</translation>
-    </message>
-    <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="168"/>
-        <source>戦型: %1</source>
-        <translation>Opening: %1</translation>
-    </message>
-    <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="168"/>
-        <source>囲い: %1</source>
-        <translation>Castle: %1</translation>
-    </message>
-    <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="139"/>
-        <source>クリックすると定跡学習で該当コースを開きます。</source>
-        <translation>Click to open the matching course in Joseki Study.</translation>
-    </message>
-    <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="140"/>
-        <source>現在の動作モードでは定跡学習を開けません。</source>
-        <translation>Joseki Study cannot be opened in the current mode.</translation>
-    </message>
-    <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="147"/>
-        <source>%1・%2</source>
-        <comment>戦法と囲い</comment>
-        <translation>%1 / %2</translation>
-    </message>
-    <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="165"/>
-        <source>%1&#x3000;%2</source>
-        <comment>先手と後手の戦型</comment>
-        <translation>%1  %2</translation>
-    </message>
-    <message>
-        <location filename="../../src/ui/controllers/josekistudyuicontroller.cpp" line="196"/>
-        <source>「%1」を学ぶ…</source>
-        <translation>Study &quot;%1&quot;…</translation>
     </message>
     <message>
         <source>開いている定跡</source>

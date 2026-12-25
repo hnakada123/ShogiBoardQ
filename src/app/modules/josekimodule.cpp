@@ -12,6 +12,7 @@
 
 #include "boardarrowactions.h"
 #include "josekibooksession.h"
+#include "josekiopeningpresenter.h"
 #include "josekiregistrationcontroller.h"
 #include "josekistudyuicontroller.h"
 #include "josekitreewindowcontroller.h"
@@ -62,12 +63,17 @@ JosekiModule::JosekiModule(QMainWindow& window, QStatusBar* statusBar, AppCoreSe
     sd.parentWidget = &window;
     sd.pieceSoundPlayer = board.pieceSoundPlayer();
     sd.operationPolicy = m_core.operationPolicy();
-    sd.activity = &m_core.activity();
     sd.josekiBook = bookSession;
     sd.navState = m_core.navState();
     sd.kifuFileController = record.kifuFileController();
-    sd.statusBar = statusBar;
     m_studyController = std::make_unique<JosekiStudyUiController>(sd);
+
+    JosekiOpeningPresenter::Deps od;
+    od.statusBar = statusBar;
+    od.navState = m_core.navState();
+    od.operationPolicy = m_core.operationPolicy();
+    od.activity = &m_core.activity();
+    m_openingPresenter = std::make_unique<JosekiOpeningPresenter>(od);
 }
 
 JosekiModule::~JosekiModule() = default;
@@ -86,6 +92,10 @@ void JosekiModule::wireInternal()
             m_studyController.get(), &JosekiStudyUiController::openCourseDialog);
     connect(m_treeController.get(), &JosekiTreeWindowController::studyFromPositionRequested,
             m_studyController.get(), &JosekiStudyUiController::openBookDrillFromPosition);
+    connect(m_openingPresenter.get(), &JosekiOpeningPresenter::courseRequested,
+            m_studyController.get(), &JosekiStudyUiController::openCourseDialogForCourse);
+    connect(m_studyController.get(), &JosekiStudyUiController::courseCatalogChanged,
+            m_openingPresenter.get(), &JosekiOpeningPresenter::reloadCourses);
 }
 
 void JosekiModule::wireMenuActions(Ui::MainWindow& ui)

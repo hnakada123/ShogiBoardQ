@@ -11,6 +11,7 @@ class AnalysisModule;
 class AppCoreServices;
 class BoardModule;
 class JosekiBookSession;
+class JosekiOpeningPresenter;
 class JosekiRegistrationController;
 class JosekiStudyUiController;
 class JosekiTreeWindowController;
@@ -66,6 +67,7 @@ private:
     std::unique_ptr<JosekiTreeWindowController> m_treeController;
     std::unique_ptr<JosekiRegistrationController> m_registration;
     std::unique_ptr<JosekiStudyUiController> m_studyController;
+    std::unique_ptr<JosekiOpeningPresenter> m_openingPresenter;
 };
 
 #endif // JOSEKIMODULE_H

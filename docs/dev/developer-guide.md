@@ -720,6 +720,7 @@ src/
 │   ├── presenters/                 #   表示への反映
 │   │   ├── kifudisplaypresenter.cpp/.h # 棋譜欄・分岐候補欄・分岐ツリーに、表示中の手と手順を映す
 │   │   ├── playerinfopresenter.cpp/.h  # 盤の対局者名の表示
+│   │   ├── josekiopeningpresenter.cpp/.h # 戦型・囲いのステータスバーの表示
 │   │   ├── timedisplaypresenter.cpp/.h # 時計の表示
 │   │   ├── evaluationgraphpresenter.cpp/.h # 評価値グラフの点（EvaluationSeries）の書き手
 │   │   ├── boardarrowactions.cpp/.h        # 盤の矢印を出すかの4つの切り替え（QAction）とその保存
@@ -756,7 +757,7 @@ src/
 │   │   ├── csagameuicontroller.cpp/.h      # 通信対局の画面（接続ダイアログ・待機ダイアログ・結果・ステータスバー・盤の反転）
 │   │   ├── p2pgameuicontroller.cpp/.h, p2poffercontroller.cpp/.h, p2precordscontroller.cpp/.h # P2P対局の画面・申し出・記録操作
 │   │   ├── settingsresetcontroller.cpp/.h, uisettingsmigrator.cpp/.h # 設定の初期化と UI 列幅等の旧設定引き継ぎ
-│   │   ├── josekistudyuicontroller.cpp/.h, josekicoursepackcontroller.cpp/.h # 定跡学習を開く操作とステータスバーの戦型表示・「コース管理」（取り込み・書き出し・削除）
+│   │   ├── josekistudyuicontroller.cpp/.h, josekicoursepackcontroller.cpp/.h # 定跡学習を開く操作・「コース管理」（取り込み・書き出し・削除）
 │   │   └── debugscreenshotshortcut.cpp/.h  # F12 でスクリーンショットを撮る（デバッグビルド専用）
 │   ├── policy/                     #   動作状態からの規則
 │   │   ├── appcapabilities.h            # 動作状態と対局の文脈から決まる、アプリ全体の機能の可否と表示の規則の表（AppCapabilities）
@@ -5828,6 +5829,7 @@ Presenters は「Model → View」の単方向データフローを担当する�
 |-----------|--------|------|
 | `KifuDisplayPresenter` | `kifudisplaypresenter.h` | 棋譜欄・分岐候補欄・分岐ツリーに、表示中の手と手順を映す |
 | `PlayerInfoPresenter` | `playerinfopresenter.h` | 盤の対局者名を出す（対局中は対局者、対局していなければ対局情報の名前） |
+| `JosekiOpeningPresenter` | `josekiopeningpresenter.h` | 表示中の手順の戦型・囲いをステータスバーに出す（押されたコースは `courseRequested` で知らせ、`JosekiStudyUiController` が開く） |
 | `TimeDisplayPresenter` | `timedisplaypresenter.h` | 対局時計の表示。残り時間の表示と、秒読み時の緊急表示を行う |
 | `EvaluationGraphPresenter` | `evaluationgraphpresenter.h` | 評価値グラフの点（`EvaluationSeries`）を持つ唯一の書き手。対局・通信対局・棋譜解析の評価値と、表示中の手数を評価値グラフに出す |
 | `CandidateArrowPresenter` | `candidatearrowpresenter.h` | 対局と検討のエンジンの読み（思考の表・検討の表から）と定跡手の矢印を盤に描く。どれを出すかは `BoardArrowActions` の `QAction` だけを読む（第9章） |
@@ -5964,7 +5966,7 @@ Controllers は「View → Model」方向のイベント処理を担当する。
 | `SettingsResetController` | `settingsresetcontroller.h` | 全設定の初期化と終了確認 | `SettingsCommon` |
 | `JosekiTreeWindowController` | `josekitreewindowcontroller.h` | 定跡ツリーのウィンドウ（構築は `JosekiTreeBuildCoordinator`、開閉と選択の状態は `JosekiTreeBrowseState`） | `JosekiTreeWindow`, `JosekiBookSession` |
 | `JosekiRegistrationController` | `josekiregistrationcontroller.h` | 読み筋の最初の手・盤で指した手・対局で指された手の定跡への登録 | `JosekiBookSession` |
-| `JosekiStudyUiController` | `josekistudyuicontroller.h` | 定跡学習（コース一覧・学習画面）を開く操作、ステータスバーの戦型の表示、学習中の局面を主画面の対局と検討へ渡す処理 | `JosekiCourseDialog`, `JosekiStudyDialog` |
+| `JosekiStudyUiController` | `josekistudyuicontroller.h` | 定跡学習（コース一覧・学習画面）を開く操作、学習中の局面を主画面の対局と検討へ渡す処理 | `JosekiCourseDialog`, `JosekiStudyDialog` |
 | `JosekiCoursePackController` | `josekicoursepackcontroller.h` | 定跡学習の「コース管理」（取り込み・書き出し・削除・フォルダを開く） | `JosekiCoursePackStorage` |
 
 #### BoardMoveController — 盤面操作
@@ -7913,7 +7915,7 @@ MainWindow のメンバは `ui`・`m_composer`・`m_skipCloseConfirmation`（自
 | `BoardModule`（盤・時計の表示・盤の操作・矢印の切り替え・音） | `ShogiView`・`TimeDisplayPresenter`・`MainWindowAppearanceController`・`BoardInteractionController`・`BoardArrowActions`・`PieceSoundPlayer`・`ByoyomiSoundPlayer`・`PositionEditSession`・`BoardMoveController`・`PlayerInfoPresenter`・`BoardSyncController` |
 | `AnalysisModule`（検討・棋譜解析・詰み探索・思考・評価値グラフ・通信ログ） | `ThinkingPanel`・`ConsiderationPanel`・`UsiLogPanel`・`CsaLogPanel`・`EvaluationChartWidget`・`AnalysisResultsPanel` とそのモデル・`AnalysisSession`・`KifuAnalysisSession`・`EvaluationGraphPresenter`・`EngineDisplayPresenter`・`PvBoardController`・`ConsiderationUiController`・`KifuAnalysisController`・`UsiCommandController`・`TsumeSearchUiController` |
 | `MatchModule`（対局の画面の操作と棋譜の受け手） | `SessionResetCoordinator`・`MatchRecordSession`・`MatchCommandController`・`LocalGameUiController`・`CsaGameUiController`・`P2pGameUiController`（P2P 有効ビルド） |
-| `JosekiModule`（定跡・定跡学習） | `JosekiWindowController`・`JosekiTreeWindowController`・`JosekiRegistrationController`・`JosekiStudyUiController` |
+| `JosekiModule`（定跡・定跡学習） | `JosekiWindowController`・`JosekiTreeWindowController`・`JosekiRegistrationController`・`JosekiStudyUiController`・`JosekiOpeningPresenter` |
 | `ShellModule`（ドック・メニュー・規則・知らせ・自動化） | `NotificationPresenter`・`MenuWindowController`・`DockRegistry`（13 個のドック）・`DockLayoutManager`・`UiStatePolicyManager`・`LanguageController`・`DialogLauncher`・`ImageExportController`・`SettingsResetController`・`CandidateArrowPresenter`・`MainWindowActions`・`AutomationServer`（`--automation` 指定時のみ） |
 
 起動時に作らないのは `AutomationServer`（`--automation` 指定時だけ）だけである。CSA 通信対局の司令塔 `CsaGameCoordinator` も、ほかの部品と同じく起動時に作る（接続は対局を始めるときに行う）。
@@ -10126,6 +10128,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | ファイル | 解説章 | 内容 |
 |---------|--------|------|
 | playerinfopresenter | 第10章, 第12章 | 盤の対局者名の表示 |
+| josekiopeningpresenter | 第10章 | 戦型・囲いのステータスバーの表示 |
 | timedisplaypresenter | 第10章 | 時間表示更新（`ShogiClock::timeUpdated` を直接受ける） |
 | kifuanalysisrowpresenter | 第9章, 第10章 | 棋譜解析の1局面の結果を結果の表の1行にする |
 | candidatearrowpresenter | 第9章, 第10章 | 検討と対局のエンジンの読みと定跡手を盤上の矢印にする |
@@ -10160,7 +10163,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | sessionresetcoordinator | 第6章 | 対局の開始前・新規・局面編集・棋譜の読み込み前に、棋譜と表示を作り直す |
 | josekitreewindowcontroller, josekitreebuildcoordinator, josekitreebrowsestate | 第10章 | 定跡ツリーのウィンドウ・構築・開閉と選択の状態 |
 | josekiregistrationcontroller | 第10章 | 読み筋・盤の手・対局の手の定跡への登録 |
-| josekistudyuicontroller, josekicoursepackcontroller | 第10章 | 定跡学習を開く操作と戦型の表示・コースの取り込みと書き出し（設計は [joseki-study.md](joseki-study.md)） |
+| josekistudyuicontroller, josekicoursepackcontroller | 第10章 | 定跡学習を開く操作・コースの取り込みと書き出し（設計は [joseki-study.md](joseki-study.md)） |
 | pvboardcontroller | 第10章 | 読み筋のクリックで読み筋盤を開く |
 | usicommandcontroller | 第10章 | USIコマンド送信 |
 | boardmovecontroller | 第10章, 第15章 | 盤で指した手を、動作状態に合わせて処理する（局面編集・棋譜の変化の記録・通信対局・対局） |

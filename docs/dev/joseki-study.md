@@ -367,7 +367,7 @@ kifu/joseki/study (JosekiCourseTypes, Parser, Catalog, StudySource, StudySession
   ↑                                          ↑
 dialogs/joseki (JosekiCourseDialog, JosekiStudyDialog, JosekiBookDrillSetupDialog)
   ↑
-ui/controllers (JosekiStudyUiController, JosekiCoursePackController)
+ui/presenters (JosekiOpeningPresenter)・ui/controllers (JosekiStudyUiController, JosekiCoursePackController)
   ↑
 app/modules (JosekiModule)
 ```
@@ -413,9 +413,10 @@ app/modules (JosekiModule)
 - **`src/ui/controllers/josekistudyuicontroller.{h,cpp}`**:
   - `Deps` 構造体（[deps-hooks-refs-pattern.md](deps-hooks-refs-pattern.md) に準拠）：親ウィジェット、`JosekiBookSession*`、`OperationPolicy*`、駒音通知コールバック、「この局面から対局」「メイン画面で検討」フックを受け取る。
   - `JosekiCourseDialog` のモードレス／モーダル制御と `JosekiStudyDialog` の起動を管理。
+- **`src/ui/presenters/josekiopeningpresenter.{h,cpp}`**: 表示中の手順の戦型・囲いを `JosekiOpeningDetector` で判定し、ステータスバーのボタンに出す。押されたコースは `courseRequested` で知らせるだけで、`JosekiStudyUiController::openCourseDialogForCourse` が開く。コースの取り込み・削除（`courseCatalogChanged`）で読み直す。
 - **`src/ui/controllers/josekicoursepackcontroller.{h,cpp}`**: 「コース管理」（取り込み・書き出し・削除・フォルダを開く）。フォルダを尋ね、`JosekiCoursePackStorage` で教材のファイルを動かし、結果を知らせて一覧を読み直させる。
 - **`src/app/modules/josekimodule.{h,cpp}`**:
-  - `std::unique_ptr<JosekiStudyUiController> m_studyController;` を所有し、起動時に 1 回だけ生成（遅延 `ensure*` 禁止）。
+  - `std::unique_ptr<JosekiStudyUiController> m_studyController;` と `m_openingPresenter` を所有し、起動時に 1 回だけ生成（遅延 `ensure*` 禁止）。
   - `wireInternal()`・`wireMenuActions(Ui::MainWindow&)` で `actionJosekiStudy`・定跡ウィンドウのボタン・メニューウィンドウと接続。
 
 ---
