@@ -209,19 +209,13 @@ void JosekiDeviationAnalyzer::onPositionFinished(const PlyAnalysis& analysis, co
     if (analysis.ply == 0) {
         m_hasBefore = true;
         m_pending.beforeScore = learnerScore;
-        if (!bestMove.move.isEmpty() && bestMove.move != QLatin1String("resign")
-            && bestMove.move != QLatin1String("win")) {
-            m_pending.bestMoveUsi = bestMove.move;
-        }
+        if (bestMove.isMove()) m_pending.bestMoveUsi = bestMove.move;
     } else if (analysis.ply == 1) {
         m_hasAfter = true;
         m_pending.afterScore = learnerScore;
         m_pending.depth = analysis.depth;
         QStringList rawPv = m_latestPv;
-        if (rawPv.isEmpty() && !bestMove.move.isEmpty() && bestMove.move != QLatin1String("resign")
-            && bestMove.move != QLatin1String("win")) {
-            rawPv.append(bestMove.move);
-        }
+        if (rawPv.isEmpty() && bestMove.isMove()) rawPv.append(bestMove.move);
         m_pending.refutationPv = extractLegalPrefix(m_pending.afterSfen, rawPv, kMaxRefutationPlies);
     }
 }

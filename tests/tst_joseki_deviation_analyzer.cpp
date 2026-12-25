@@ -6,11 +6,13 @@
 #include "enginemovevalidator.h"
 #include "engineprocessmanager.h"
 #include "josekideviationanalyzer.h"
+#include "mock_engine_path.h"
 #include "sfenutils.h"
 #include "shogiposition.h"
 #include "usimove.h"
 
 #include <QFileInfo>
+#include <QScopeGuard>
 #include <QSignalSpy>
 
 #ifndef SHIDARE_EXECUTABLE
@@ -66,6 +68,39 @@ private slots:
             QVERIFY(mv.has_value());
             QVERIFY(EngineMoveValidator::applyIfLegal(*sim, *mv));
         }
+    }
+
+    // 指し手でない答え（投了・宣言勝ち・引き分け。大文字小文字は問わない）を、おすすめの手や反撃の手にしない
+    void specialBestMovesAreNotMoves_data()
+    {
+        QTest::addColumn<QByteArray>("answer");
+        QTest::addColumn<QString>("expectedBest");
+        QTest::newRow("move") << QByteArray("2g2f") << QStringLiteral("2g2f");
+        QTest::newRow("resign") << QByteArray("resign") << QString();
+        QTest::newRow("RESIGN") << QByteArray("RESIGN") << QString();
+        QTest::newRow("win") << QByteArray("win") << QString();
+        QTest::newRow("draw") << QByteArray("draw") << QString();
+    }
+
+    void specialBestMovesAreNotMoves()
+    {
+        QFETCH(QByteArray, answer);
+        QFETCH(QString, expectedBest);
+        qputenv("SBQ_MATCH_BESTMOVE", answer);
+        const auto restore = qScopeGuard([] { qunsetenv("SBQ_MATCH_BESTMOVE"); });
+
+        JosekiDeviationAnalyzer analyzer;
+        analyzer.setEnginePathOverride(MockEnginePath::usiMatch(), QStringLiteral("Mock"));
+        analyzer.setThinkMs(100);
+        QSignalSpy readySpy(&analyzer, &JosekiDeviationAnalyzer::analysisReady);
+        QSignalSpy failedSpy(&analyzer, &JosekiDeviationAnalyzer::analysisFailed);
+
+        QVERIFY(analyzer.start(SfenUtils::hirateSfen(), QStringLiteral("7g7f")));
+        QTRY_VERIFY_WITH_TIMEOUT(readySpy.count() == 1 || failedSpy.count() > 0, 15000);
+        QCOMPARE(failedSpy.count(), 0);
+        const auto result = readySpy.takeFirst().at(0).value<JosekiDeviationAnalyzer::Result>();
+        QCOMPARE(result.bestMoveUsi, expectedBest);
+        QVERIFY(result.refutationPv.isEmpty()); // 2g2f は後手の手ではない
     }
 
     void cancelStopsRunningAnalysisCleanly()
