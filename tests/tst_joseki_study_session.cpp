@@ -180,6 +180,10 @@ private slots:
         session.setMode(JosekiStudySession::Mode::Drill);
         QVERIFY(session.acceptsLearnerMove());
 
+        using Step = JosekiStudySession::DrillStep;
+        const QList<Step> fresh{Step::Current, Step::Upcoming};
+        QCOMPARE(session.drillSteps(), fresh);
+
         // 1. よくある悪手
         const auto ng = session.submitMove(UsiMove::fromString(QStringLiteral("1g1f")));
         QCOMPARE(ng.outcome, JosekiStudySession::MoveOutcome::CommonMistake);
@@ -206,9 +210,11 @@ private slots:
         QVERIFY(session.needsOpponentReply());
         QVERIFY(session.applyOpponentReply());
         QCOMPARE(session.currentPly(), 2);
+        QCOMPARE(session.drillSteps().first(), Step::Missed);
 
         // 最初からやり直す
         session.restart();
+        QCOMPARE(session.drillSteps(), fresh);
         QCOMPARE(session.currentPly(), 0);
 
         // 本筋で完走
@@ -218,6 +224,7 @@ private slots:
         QCOMPARE(session.submitMove(UsiMove::fromString(QStringLiteral("6g6f"))).outcome,
                  JosekiStudySession::MoveOutcome::Correct);
         QVERIFY(session.isCompleted());
+        QCOMPARE(session.drillSteps(), (QList<Step>{Step::Clean, Step::Clean}));
         QCOMPARE(repo.lessonProgress(course.storageId, QStringLiteral("main")).drillClears, 1);
     }
 

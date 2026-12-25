@@ -36,6 +36,7 @@ constexpr RoleEntry kRoleTable[] = {
     {Role::MenuAdd, QLatin1StringView("menuAdd")},
     {Role::MenuRemove, QLatin1StringView("menuRemove")},
     {Role::InfoBanner, QLatin1StringView("infoBanner")},
+    {Role::SuccessBanner, QLatin1StringView("successBanner")},
     {Role::WarningBanner, QLatin1StringView("warningBanner")},
     {Role::ErrorBanner, QLatin1StringView("errorBanner")},
     {Role::MutedText, QLatin1StringView("muted")},
@@ -140,6 +141,9 @@ constexpr ColorToken kColorTokens[] = {
 
     {QLatin1StringView("infoBannerBg"), QLatin1StringView(kInfoBannerBg)},
     {QLatin1StringView("infoBannerText"), QLatin1StringView(kInfoBannerText)},
+    {QLatin1StringView("successBannerBg"), QLatin1StringView(kSuccessBannerBg)},
+    {QLatin1StringView("successBannerBorder"), QLatin1StringView(kSuccessBannerBorder)},
+    {QLatin1StringView("successBannerText"), QLatin1StringView(kSuccessBannerText)},
     {QLatin1StringView("warningBannerBg"), QLatin1StringView(kWarningBannerBg)},
     {QLatin1StringView("warningBannerBorder"), QLatin1StringView(kWarningBannerBorder)},
     {QLatin1StringView("warningBannerText"), QLatin1StringView(kWarningBannerText)},
@@ -368,6 +372,10 @@ QLabel[sbqRole="menuText"] { color: {{secondaryText}}; }
 QLabel[sbqRole="menuText"]:disabled { color: {{menuMainDisabledText}}; }
 QLabel[sbqRole="menuChecked"] { color: {{menuCheckedText}}; font-weight: bold; }
 
+QFrame[sbqRole="successBanner"] {
+  background: {{successBannerBg}}; color: {{successBannerText}}; border: 1px solid {{successBannerBorder}}; border-radius: 4px;
+}
+QFrame[sbqRole="successBanner"] > QLabel { color: {{successBannerText}}; }
 QFrame[sbqRole="warningBanner"] {
   background: {{warningBannerBg}}; color: {{warningBannerText}}; border: 1px solid {{warningBannerBorder}}; border-radius: 4px;
 }

@@ -9,6 +9,7 @@
 #include "dialogfontscale.h"
 #include "dialoglayout.h"
 #include "fontsizehelper.h"
+#include "josekidrillstrip.h"
 #include "josekisettings.h"
 #include "promotedialog.h"
 #include "pvmovestrip.h"
@@ -286,7 +287,12 @@ void JosekiStudyDialog::buildDetourControls(QVBoxLayout* layout)
 
     m_detourList = new QListWidget(m_detourBox);
     m_detourList->setObjectName(QStringLiteral("josekiStudyDetourList"));
-    m_detourList->setMaximumHeight(110);
+    // 行の数だけの高さにし、多いときだけ一覧の中でスクロールする
+    m_detourList->setSizeAdjustPolicy(QAbstractScrollArea::AdjustToContents);
+    m_detourList->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred); // 文の長さで側面を広げない
+    m_detourList->setMinimumHeight(60);
+    m_detourList->setMaximumHeight(260);
+    m_detourList->setSpacing(2);
     m_detourList->setWordWrap(true);
     m_detourList->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     connect(m_detourList, &QListWidget::itemClicked, this, &JosekiStudyDialog::onDetourItemActivated);
@@ -314,6 +320,10 @@ void JosekiStudyDialog::buildDrillControls(QVBoxLayout* layout)
     m_drillStatsLabel->setObjectName(QStringLiteral("josekiStudyDrillStats"));
     m_drillStatsLabel->setTextFormat(Qt::PlainText);
     boxLayout->addWidget(m_drillStatsLabel);
+
+    m_drillStrip = new JosekiDrillStrip(m_drillBox);
+    m_drillStrip->setObjectName(QStringLiteral("josekiStudyDrillStrip"));
+    boxLayout->addWidget(m_drillStrip);
 
     auto* actionRow = new QHBoxLayout();
     m_hintBtn = new QPushButton(tr("ヒント"), m_drillBox);

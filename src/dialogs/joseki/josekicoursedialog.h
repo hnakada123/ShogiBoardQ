@@ -90,6 +90,10 @@ private:
     void loadSavedFilters();
     void savePreferences();
     void rebuildCourseList();
+    /// 絞り込みに合うコースを、分類の見出しの下に易しい順で並べる（並べたコースの数を返す）
+    int fillCourseList();
+    void addCourseRow(const JosekiCourse& course, const QString& locale);
+    bool matchesFilters(const JosekiCourse& course) const;
     /// 全コースの習得と復習の状況を数え直し、「今日の復習」のボタンに出す
     void refreshReviewStatus();
     JosekiReview::CourseStatus reviewStatus(const JosekiCourse& course) const;
@@ -107,7 +111,6 @@ private:
     const JosekiBookSession* m_bookSession = nullptr;
     std::function<QString()> m_currentSfenProvider;
     JosekiStudyDialog::MainWindowHandoff m_handoff;
-    QList<int> m_filteredCourseIndices;
     QHash<QString, JosekiReview::CoursePositions> m_coursePositions; ///< storageId → 手を問われる局面（教材を読み直すまで変わらない）
     QHash<QString, JosekiReview::CourseStatus> m_reviewStatus;       ///< storageId → 習得と復習の状況
     QPointer<JosekiStudyDialog> m_studyDialog;
@@ -123,6 +126,7 @@ private:
     QAction* m_exportAction = nullptr;
     QAction* m_deleteAction = nullptr;
     QAction* m_openFolderAction = nullptr;
+    QAction* m_resetAllAction = nullptr;
     QLabel* m_summaryLabel = nullptr;
     QPushButton* m_reviewBtn = nullptr;
 
@@ -138,7 +142,6 @@ private:
     QListWidget* m_lessonList = nullptr;
     QPushButton* m_startBtn = nullptr;
     QPushButton* m_resetCourseBtn = nullptr;
-    QPushButton* m_resetAllBtn = nullptr;
 };
 
 #endif // JOSEKICOURSEDIALOG_H

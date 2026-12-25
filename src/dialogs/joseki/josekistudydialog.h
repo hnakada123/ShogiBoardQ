@@ -21,6 +21,7 @@
 
 class BoardInteractionController;
 class BoardViewerWidget;
+class JosekiDrillStrip;
 class JosekiStudyProgressRepository;
 class PvMoveStripArea;
 class QCheckBox;
@@ -210,6 +211,7 @@ private:
     // ドリル用コントロール
     QWidget* m_drillBox = nullptr;
     QLabel* m_drillStatsLabel = nullptr;
+    JosekiDrillStrip* m_drillStrip = nullptr;
     QPushButton* m_hintBtn = nullptr;
     QPushButton* m_restartBtn = nullptr;
     QPushButton* m_analyzeOffBookBtn = nullptr;

@@ -27,7 +27,7 @@ class JosekiStudyProgressRepository;
  * - Guided（解説モード）: mainLine の進退・変化（別解と相手の別の応手）の手順の進退・ワナの一時閲覧・
  *   解説と盤上注釈の提供
  * - Drill（ドリルモード）: 盤上着手の判定（正解・別解・手順前後合流・よくある悪手・定跡外）、
- *   2 段階ヒント、Undo、相手応手の自動選択（本筋/重み付きランダム/未習得優先）、進捗記録
+ *   2 段階ヒント、相手応手の自動選択（本筋/重み付きランダム/未習得優先）、進捗記録
  */
 class JosekiStudySession : public QObject
 {
@@ -125,6 +125,17 @@ public:
     bool needsOpponentReply() const;
     int drillAccuracyPercent() const;
 
+    /// ドリルの自分の手1つの状態
+    enum class DrillStep {
+        Clean,    ///< 一度で正解した
+        Missed,   ///< 間違えたかヒントを使ってから正解した
+        Current,  ///< 今指す手
+        Upcoming, ///< この先の手
+    };
+    /// 今のドリルの自分の手（指した順）と、このまま推奨の手順で進んだときの残りの手。
+    /// 残りの数は、相手が別の応手を選ぶと変わる
+    QList<DrillStep> drillSteps() const;
+
     /// 間違えた（ヒントを使った）局面
     struct MissedPosition {
         Position position;
@@ -180,6 +191,8 @@ private:
     void rebuildMainLinePositions();
     void useMainLine();
     bool enterBranch(const QString& usiMove);
+    /// positions の最後の局面から next を指し、推奨手と相手の筆頭の応手でゴールか maxMoves 手まで進める
+    void extendToGoal(QStringList& moves, QList<Position>& positions, QString next, int maxMoves) const;
     void refreshGuidedPresentation(bool playSound);
     void clearHintInternal();
     /// この局面の成績を記録する（手順前後の途中の局面は、コースの局面と同じ知識を問うので記録しない）

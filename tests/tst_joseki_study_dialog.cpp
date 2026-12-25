@@ -42,6 +42,7 @@
 #include <QDoubleSpinBox>
 #include <QFrame>
 #include <QLabel>
+#include <QLayout>
 #include <QListWidget>
 #include <QMainWindow>
 #include <QMenu>
@@ -82,6 +83,16 @@ void saveSnapshotIfRequested(QWidget* widget, const QString& fileStem)
 }
 
 } // namespace
+
+/// コース一覧の、見出しを除いた行（コース）の数
+int courseRowCount(const QListWidget* list)
+{
+    int count = 0;
+    for (int row = 0; row < list->count(); ++row) {
+        if (!list->item(row)->data(Qt::UserRole).toString().isEmpty()) ++count;
+    }
+    return count;
+}
 
 class TestJosekiStudyDialog : public QObject
 {
@@ -410,7 +421,12 @@ private slots:
         QVERIFY(session->isCompleted());
         QVERIFY(button("josekiStudyRetryMissedBtn")->isVisible());
         QVERIFY(button("josekiStudyNextLessonBtn")->isVisible());
+        QTest::qWait(80);
         saveSnapshotIfRequested(&dialog, QStringLiteral("study_drill_missed"));
+        // 正誤の帯の分だけの高さで、行の間が空かない
+        auto* strip = dialog.findChild<QWidget*>(QStringLiteral("josekiStudyDrillStrip"));
+        QCOMPARE(strip->height(), strip->heightForWidth(strip->width()));
+        QCOMPARE(strip->parentWidget()->height(), strip->parentWidget()->layout()->heightForWidth(strip->parentWidget()->width()));
 
         button("josekiStudyRetryMissedBtn")->click();
         QVERIFY(session->acceptsLearnerMove());
@@ -434,6 +450,7 @@ private slots:
     /// 悪手・定跡外の手は、手の名前と戻してあることを出し、おすすめの手は押すまで出さないこと
     void wrongMovesAreNamedAndBestMoveIsHiddenUntilAsked()
     {
+        JosekiSettings::josekiStudyReplyMode.set(0); // 相手の応手を本筋に決める（既定は乱数で変わりうる）
         const JosekiCourse funa = loadCourse(QStringLiteral("castle_funa"));
         JosekiStudyDialog dialog;
         dialog.setDeviationEngineOverrideForTesting(QStringLiteral(SHIDARE_EXECUTABLE), 300);
@@ -459,6 +476,11 @@ private slots:
             node = session->source()->positionNode(session->currentPositionKey());
         }
         QVERIFY(node.has_value());
+        // 相手が応じた後は、正解の知らせではなく自分の番であることを出す
+        QVERIFY2(status->text().contains(QStringLiteral("あなたの番です")), qPrintable(status->text()));
+        auto* strip = dialog.findChild<QWidget*>(QStringLiteral("josekiStudyDrillStrip"));
+        QVERIFY(strip && strip->isVisible());
+        QVERIFY2(strip->toolTip().contains(QStringLiteral("一度で正解: 2 手")), qPrintable(strip->toolTip()));
         const QString before = session->currentSfen();
         session->submitMove(*UsiMove::parse(node->commonMistakes.first().move));
         QVERIFY2(status->text().contains(QStringLiteral("悪手です")) && status->text().contains(QStringLiteral("戻してあります")),
@@ -633,7 +655,19 @@ private slots:
         auto* preview = dialog.findChild<ScaledBoardPreviewWidget*>(QStringLiteral("josekiCoursePreview"));
         auto* bookDrillBtn = dialog.findChild<QPushButton*>(QStringLiteral("josekiCourseBookDrillBtn"));
         QVERIFY(list && preview && bookDrillBtn);
-        QCOMPARE(list->count(), 21);
+        QCOMPARE(courseRowCount(list), 21);
+        // 分類の見出しは選べず、最初はコースの行が選ばれている
+        QCOMPARE(list->count(), 24);
+        QVERIFY(!(list->item(0)->flags() & Qt::ItemIsSelectable));
+        QVERIFY(!list->currentItem()->data(Qt::UserRole).toString().isEmpty());
+        QTest::keyClick(list, Qt::Key_Home);
+        QTest::keyClick(list, Qt::Key_Up);
+        QCOMPARE(list->currentRow(), 1);
+        for (int i = 0; i < 6; ++i) QTest::keyClick(list, Qt::Key_Down);
+        QCOMPARE(list->currentRow(), 8); // 囲い6コースの次は、見出しを飛ばして居飛車の先頭
+        // すべての進捗のリセットは、いつも見えるボタンではなくメニューにある
+        QVERIFY(dialog.findChild<QAction*>(QStringLiteral("josekiCourseResetAllAction")));
+        QVERIFY(!dialog.findChild<QPushButton*>(QStringLiteral("josekiCourseResetAllBtn")));
         QVERIFY(!bookDrillBtn->isEnabled());
 
         // 定跡を開くと「開いている定跡から練習…」が自動で有効化されること
@@ -771,7 +805,7 @@ private slots:
         auto* exportAct = dialog.findChild<QAction*>(QStringLiteral("josekiCourseExportAction"));
         auto* deleteAct = dialog.findChild<QAction*>(QStringLiteral("josekiCourseDeleteAction"));
         QVERIFY(list && catCombo && manageBtn && exportAct && deleteAct);
-        QCOMPARE(list->count(), 22);
+        QCOMPARE(courseRowCount(list), 22);
 
         // 同梱コース選択中は「削除」が無効、「書き出し」が有効
         QVERIFY(dialog.selectCourseByStorageId(QStringLiteral("castle_mino")));
@@ -782,13 +816,13 @@ private slots:
         const int customIdx = catCombo->findData(QStringLiteral("custom"));
         QVERIFY(customIdx >= 0);
         catCombo->setCurrentIndex(customIdx);
-        QCOMPARE(list->count(), 1);
+        QCOMPARE(courseRowCount(list), 1);
         QVERIFY(deleteAct->isEnabled());
         saveSnapshotIfRequested(&dialog, QStringLiteral("course_dialog_phase3_custom"));
 
         // フィルタ中に対象外の同梱コースを selectCourseByStorageId すると絞り込みを解除して選択すること
         QVERIFY(dialog.selectCourseByStorageId(QStringLiteral("furibisha_shiken")));
-        QCOMPARE(list->count(), 22);
+        QCOMPARE(courseRowCount(list), 22);
         QCOMPARE(list->currentItem()->data(Qt::UserRole).toString(), QStringLiteral("furibisha_shiken"));
         dialog.reject();
 

@@ -166,6 +166,34 @@ QList<JosekiStudySession::MissedPosition> JosekiStudySession::missedPositions() 
     return missed;
 }
 
+QList<JosekiStudySession::DrillStep> JosekiStudySession::drillSteps() const
+{
+    QList<DrillStep> steps;
+    if (!m_source || m_mode != Mode::Drill) return steps;
+    for (qsizetype i = 1; i < m_drillHistory.size(); ++i) {
+        if (!m_drillHistory.at(i).byLearner) continue;
+        const QString key = m_drillHistory.at(i - 1).position.positionKey();
+        steps.append(m_failedOrHintedInRun.contains(key) ? DrillStep::Missed : DrillStep::Clean);
+    }
+    const int remainingPlies = m_source->maxPlies() - currentPly();
+    if (m_completed || remainingPlies <= 0) return steps;
+
+    const auto node = m_source->positionNode(m_currentPosition.positionKey());
+    if (!node) return steps;
+    const bool learnerToMove = m_currentPosition.sideToMove() == m_source->learnerSide();
+    QString next;
+    if (learnerToMove) next = primaryMoveOf(*node);
+    else if (!node->opponentReplies.isEmpty()) next = node->opponentReplies.first().move;
+    QStringList moves;
+    QList<Position> positions{m_currentPosition};
+    extendToGoal(moves, positions, next, remainingPlies);
+    for (qsizetype i = 0; i < moves.size(); ++i) {
+        if (positions.at(i).sideToMove() != m_source->learnerSide()) continue;
+        steps.append(i == 0 ? DrillStep::Current : DrillStep::Upcoming);
+    }
+    return steps;
+}
+
 QList<JosekiStudySession::DetourOption> JosekiStudySession::detourOptions() const
 {
     QList<DetourOption> options;
@@ -253,12 +281,9 @@ bool JosekiStudySession::enterDetour(const QString& usiMove)
     return true;
 }
 
-bool JosekiStudySession::enterBranch(const QString& usiMove)
+void JosekiStudySession::extendToGoal(QStringList& moves, QList<Position>& positions, QString next,
+                                      int maxMoves) const
 {
-    QStringList moves = m_lineMoves.mid(0, m_guidedPly);
-    QList<Position> positions = m_linePositions.mid(0, m_guidedPly + 1);
-    QString next = usiMove;
-    // 選んだ手の後は、推奨手と相手の筆頭の応手でゴールまで進める
     while (!next.isEmpty()) {
         Position position = positions.last();
         const auto move = UsiMove::parse(next);
@@ -267,7 +292,7 @@ bool JosekiStudySession::enterBranch(const QString& usiMove)
         positions.append(position);
         next.clear();
         const QString key = position.positionKey();
-        if (m_source->isGoal(key) || moves.size() >= JosekiCourseLimits::kMaxLessonPlies) break;
+        if (m_source->isGoal(key) || moves.size() >= maxMoves) break;
         const auto node = m_source->positionNode(key);
         if (!node) break;
         if (position.sideToMove() != m_source->learnerSide()) {
@@ -276,6 +301,14 @@ bool JosekiStudySession::enterBranch(const QString& usiMove)
             next = primaryMoveOf(*node);
         }
     }
+}
+
+bool JosekiStudySession::enterBranch(const QString& usiMove)
+{
+    QStringList moves = m_lineMoves.mid(0, m_guidedPly);
+    QList<Position> positions = m_linePositions.mid(0, m_guidedPly + 1);
+    // 選んだ手の後は、推奨手と相手の筆頭の応手でゴールまで進める
+    extendToGoal(moves, positions, usiMove, JosekiCourseLimits::kMaxLessonPlies);
     if (positions.size() <= m_guidedPly + 1) return false;
 
     if (!isInBranch()) m_branchPly = m_guidedPly;

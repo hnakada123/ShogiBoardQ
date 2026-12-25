@@ -301,6 +301,13 @@ private slots:
         // 変化に入ると、「次へ」で変化の先へ進め、最後まで戻るボタンが出ている
         session->seekPly(1);
         QVERIFY(detours->count() > 0);
+        // 選ぶ前に理由が読める
+        QVERIFY(detours->item(0)->text().contains(session->detourOptions().first().note));
+        QVERIFY(!session->detourOptions().first().note.isEmpty());
+        if (const QString out = qEnvironmentVariable("SHOGIBOARDQ_STUDY_SCREENSHOT_DIR"); !out.isEmpty()) {
+            QTest::qWait(80);
+            QVERIFY(dialog.grab().save(out + QStringLiteral("/study_detours.png")));
+        }
         emit detours->itemClicked(detours->item(0));
         QVERIFY(session->isInBranch());
         dialog.findChild<QPushButton*>(QStringLiteral("josekiStudyNextBtn"))->click();

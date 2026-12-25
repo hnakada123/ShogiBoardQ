@@ -1160,6 +1160,10 @@ set(SRC_DIALOGS
     src/dialogs/joseki/josekibookmergedialog.h
     src/dialogs/joseki/josekicoursedialog.cpp
     src/dialogs/joseki/josekicoursedialog.h
+    src/dialogs/joseki/josekicourselistdelegate.cpp
+    src/dialogs/joseki/josekicourselistdelegate.h
+    src/dialogs/joseki/josekidrillstrip.cpp
+    src/dialogs/joseki/josekidrillstrip.h
     src/dialogs/joseki/josekibookdrillsetupdialog.cpp
     src/dialogs/joseki/josekibookdrillsetupdialog.h
     src/dialogs/joseki/josekiexpanddialog.cpp

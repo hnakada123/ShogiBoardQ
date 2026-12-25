@@ -85,6 +85,9 @@ inline constexpr char kMenuRemoveDisabledText[] = "#ef9a9a";
 
 inline constexpr char kInfoBannerBg[] = "#e7f0f8";
 inline constexpr char kInfoBannerText[] = "#243b53";
+inline constexpr char kSuccessBannerBg[] = "#e8f5e9";
+inline constexpr char kSuccessBannerBorder[] = "#8fc793";
+inline constexpr char kSuccessBannerText[] = "#1b5e20";
 inline constexpr char kWarningBannerBg[] = "#fff8e1";
 inline constexpr char kWarningBannerBorder[] = "#ffcc80";
 inline constexpr char kWarningBannerText[] = "#8a4b00";
@@ -129,6 +132,7 @@ enum class Role {
     MenuAdd,           ///< メニューウィンドウの + 追加ボタン
     MenuRemove,        ///< メニューウィンドウの × 削除ボタン
     InfoBanner,        ///< ダイアログ内の案内バナー（淡い青背景）
+    SuccessBanner,     ///< ダイアログ内の成功・正解バナー（淡い緑背景。QFrame に付ける）
     WarningBanner,     ///< ダイアログ内の注意バナー（淡い橙背景。QLabel のほか、文と操作を並べる QFrame にも付ける）
     ErrorBanner,       ///< ダイアログ内の警告・エラーバナー（淡い赤背景）
     MutedText,         ///< 補助・説明テキスト（グレー）

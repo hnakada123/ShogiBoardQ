@@ -4,10 +4,12 @@
 #include "josekistudydialog.h"
 
 #include "apptheme.h"
+#include "boardicon.h"
 #include "boardinteractioncontroller.h"
 #include "boardoverlays.h"
 #include "boardviewerwidget.h"
 #include "enginemovevalidator.h"
+#include "josekidrillstrip.h"
 #include "josekisettings.h"
 #include "josekistudyprogressrepository.h"
 #include "kifupresentation.h"
@@ -474,7 +476,7 @@ void JosekiStudyDialog::updateStatusBanner(const JosekiStudySession::Feedback& f
     }
 
     if (m_review && m_session->isCompleted()) {
-        AppTheme::setRole(m_bannerFrame, AppTheme::Role::InfoBanner);
+        AppTheme::setRole(m_bannerFrame, AppTheme::Role::SuccessBanner);
         if (m_review->isFinished()) {
             m_bannerLabel->setText(tr("復習完了！ %1 問中 %2 問を一度で正解しました。")
                                        .arg(m_review->total())
@@ -488,22 +490,32 @@ void JosekiStudyDialog::updateStatusBanner(const JosekiStudySession::Feedback& f
     }
 
     if (m_session->isCompleted()) {
-        AppTheme::setRole(m_bannerFrame, AppTheme::Role::InfoBanner);
+        AppTheme::setRole(m_bannerFrame, AppTheme::Role::SuccessBanner);
         m_bannerLabel->setText(tr("レッスン完了！ 正答率: %1%").arg(m_session->drillAccuracyPercent()));
+        return;
+    }
+
+    const bool learnerWasRight = feedback.outcome == JosekiStudySession::MoveOutcome::Correct
+        || feedback.outcome == JosekiStudySession::MoveOutcome::CorrectAlternative
+        || feedback.outcome == JosekiStudySession::MoveOutcome::Transposition;
+    if (learnerWasRight && m_session->acceptsLearnerMove()) {
+        // 相手が応じた後。正解の知らせのままだと、次に何をするかが分からない
+        AppTheme::setRole(m_bannerFrame, AppTheme::Role::InfoBanner);
+        m_bannerLabel->setText(tr("あなたの番です。次の手を指してください。"));
         return;
     }
 
     switch (feedback.outcome) {
     case JosekiStudySession::MoveOutcome::Correct:
-        AppTheme::setRole(m_bannerFrame, AppTheme::Role::InfoBanner);
+        AppTheme::setRole(m_bannerFrame, AppTheme::Role::SuccessBanner);
         m_bannerLabel->setText(tr("正解！ 本筋の定跡手です。"));
         break;
     case JosekiStudySession::MoveOutcome::CorrectAlternative:
-        AppTheme::setRole(m_bannerFrame, AppTheme::Role::InfoBanner);
+        AppTheme::setRole(m_bannerFrame, AppTheme::Role::SuccessBanner);
         m_bannerLabel->setText(tr("正解（別解）！ 有力な手順です。"));
         break;
     case JosekiStudySession::MoveOutcome::Transposition:
-        AppTheme::setRole(m_bannerFrame, AppTheme::Role::InfoBanner);
+        AppTheme::setRole(m_bannerFrame, AppTheme::Role::SuccessBanner);
         m_bannerLabel->setText(tr("正解（手順前後）！ 同じ形に合流できます。"));
         break;
     case JosekiStudySession::MoveOutcome::CommonMistake:
@@ -568,10 +580,12 @@ void JosekiStudyDialog::refreshDetourList()
     const QString curSfen = m_session->currentSfen();
     for (const auto& opt : options) {
         const QString prefix = opt.isMistake ? tr("[ワナ] ") : tr("[変化] ");
-        const QString label = prefix + formatMoveLabel(curSfen, opt.usiMove);
-        auto* item = new QListWidgetItem(label, m_detourList);
+        // 選ぶ前に比べられるように、理由も並べる。押すと盤で見られることは、ほかの画面と同じ盤の印で示す
+        QString label = prefix + formatMoveLabel(curSfen, opt.usiMove);
+        if (!opt.note.isEmpty()) label += QLatin1Char('\n') + opt.note;
+        auto* item = new QListWidgetItem(BoardIcon::forDialogButton(), label, m_detourList);
         item->setData(Qt::UserRole, opt.usiMove);
-        if (!opt.note.isEmpty()) item->setToolTip(opt.note);
+        item->setToolTip(tr("この手を盤で見ます。"));
     }
     const bool hasOptions = !options.isEmpty();
     const bool showDetour = (m_session->mode() == JosekiStudySession::Mode::Guided)
@@ -607,13 +621,26 @@ void JosekiStudyDialog::updateControlStates()
         m_lastBtn->setEnabled(!m_inRefutation && (ply < len || m_session->isInDetour()));
         if (!m_session->isInDetour()) m_moveStrip->strip()->setCurrent(ply);
     } else {
-        m_drillStatsLabel->setText(reviewing
-                                       ? tr("一度で正解: %1 ／ 全 %2 問")
-                                             .arg(m_review->firstTryCorrect())
-                                             .arg(m_review->total())
-                                       : tr("手数: %1 ／ 初回正答率: %2%")
-                                             .arg(m_session->currentPly())
-                                             .arg(m_session->drillAccuracyPercent()));
+        // 手持ちの定跡は手順の終わりが決まっていないので、帯と残りの手数はレッスンだけに出す
+        const bool inLesson = !reviewing && !m_usingCustomSource;
+        m_drillStrip->setVisible(inLesson);
+        if (reviewing) {
+            m_drillStatsLabel->setText(tr("一度で正解: %1 ／ 全 %2 問")
+                                           .arg(m_review->firstTryCorrect())
+                                           .arg(m_review->total()));
+        } else if (inLesson) {
+            const auto steps = m_session->drillSteps();
+            m_drillStrip->setSteps(steps);
+            const auto remaining = steps.count(JosekiStudySession::DrillStep::Current)
+                + steps.count(JosekiStudySession::DrillStep::Upcoming);
+            m_drillStatsLabel->setText(tr("残り %1 手 ／ 初回正答率: %2%")
+                                           .arg(remaining)
+                                           .arg(m_session->drillAccuracyPercent()));
+        } else {
+            m_drillStatsLabel->setText(tr("手数: %1 ／ 初回正答率: %2%")
+                                           .arg(m_session->currentPly())
+                                           .arg(m_session->drillAccuracyPercent()));
+        }
         // 復習は 1 問 1 手で、間違えた問題は最後にもう一度出るので、やり直すは要らない
         m_restartBtn->setVisible(!reviewing);
         m_hintBtn->setEnabled(!m_inRefutation && m_session->acceptsLearnerMove() && m_session->hintLevel() < 2);
