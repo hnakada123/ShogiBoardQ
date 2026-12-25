@@ -235,6 +235,7 @@
 | 2026-12-18 | 棋譜解析の結果の表の読み筋の列を、その手を指す前の局面の読み筋（先頭が「最善手（指す前）」の列の手）にしたのに合わせて §9.6・§9.8・§9.9 を更新（見出しは「読み筋（指す前）」。行の値 `KifuAnalysisRow` は変えず、表のモデルが直前の行の読み筋を出す `KifuAnalysisListModel::bestLineRow()`・`bestLineText()`。「盤面」のボタン・選んだ手の説明の「最善の進行」・右クリックの「読み筋の最初の手を定跡に登録」も同じ行の読み筋を使う。行の局面（指した後）からの読み筋は、選んだ手の説明の「実戦の進行」に出す） |
 | 2026-12-21 | 簡体字中国語の画面の指し手の表記を中国語（簡体字）表記にしたのに合わせて第16章を更新（`NotationStyle::Notation::SimplifiedChinese`。「言語に合わせる」の簡体字中国語の画面で、日本語表記と同じ形の指し手の駒名を簡体字にする `KifuPresentation::kanji()`。棋譜欄・思考の表の読み筋・棋譜解析・定跡・分岐ツリー・詰将棋の画面で共通。繁体字中国語の画面は日本語表記のまま。対局開始ダイアログの人間の名前の既定値（"You" の訳）は保存せず、どの言語で保存した既定値も今の言語の訳で出す） |
 | 2026-12-21 | 繁体字中国語の画面の指し手の表記も中国語（繁体字）表記にしたのに合わせて第16章を更新（`NotationStyle::Notation::TraditionalChinese`。「言語に合わせる」の繁体字中国語の画面で「歩」を「步」にする。飛・銀・馬・龍は繁体字と同じ字なので変えない） |
+| 2026-12-25 | 2026-12-10 以後の作り替えに残っていた古い記述を今のコードに合わせて、第1章〜第18章を更新。合成ルートは共有の土台 `AppCoreServices` と6つのドメインモジュールの `wireInternal()`・`wireMenuActions()` と `wireCrossModule()` で説明する（§4.2〜§4.4・§10.1・§10.4・§14.2〜§14.7。`MenuActionsWiring`・`MainWindowComponents` は無い）。クラスの改名（`BoardSyncController`・`TsumeSearchUiController`・`MatchCommandController`・`NetworkEnginePlayer`・`AsyncMateQueryDriver`）、USI の停止待ちの状態の型（§7）、主画面の大きさを固定しないドックの配置（§10.5）、終局の3段階（§6・§12・§15）を直し、定跡学習の部品を §1.5・§10.3・§18 に足した |
 
 <!-- chapter-0-end -->
 
@@ -450,7 +451,7 @@ src/
 │   ├── shogiboard.cpp/.h           #   表示・局面編集に使う盤（Position を1つ持ち、変更をシグナルで知らせる）
 │   ├── usiposition.cpp/.h          #   エンジンに探索させる局面（UsiPosition。開始局面・指し手の列・直前の手）
 │   ├── usimove.h                   #   USI と1対1に対応する指し手（UsiMove）とマス（BoardSquare）
-│   ├── shogimove.cpp/.h            #   指した手の記録（UsiMove と、動かした駒・取った駒）
+│   ├── shogimove.h                 #   指した手の記録（UsiMove と、動かした駒・取った駒）
 │   ├── usiscore.h                  #   USI の評価値（score cp / score mate）
 │   ├── boardcoordinates.h          #   盤面表示の座標と USI の指し手の対応
 │   ├── boardconstants.h            #   盤の座標・サイズの定数（駒台は筋10・11、駒箱は筋12）
@@ -531,7 +532,15 @@ src/
 │   │   ├── josekitypes.h               # 定跡手の値型 JosekiMove
 │   │   ├── josekilines.cpp/.h          # 定跡を棋譜の変化に展開する・手順が定跡を外れた手を探す（JosekiLines）
 │   │   ├── josekiimport.cpp/.h         # 複数の棋譜ファイルから定跡に登録する手を集める（JosekiImport）
-│   │   └── josekimovepicker.cpp/.h     # 対局で指す定跡手を選ぶ（JosekiMovePicker）
+│   │   ├── josekimovepicker.cpp/.h     # 対局で指す定跡手を選ぶ（JosekiMovePicker）
+│   │   └── study/                      # 定跡学習の教材・出題・進捗（エンジンと画面に依存しない）
+│   │       ├── josekicoursetypes.h, josekicoursetext.cpp/.h # 教材の型と上限・文の言語と翻訳キー
+│   │       ├── josekicourseparser.cpp/.h, josekicoursecatalog.cpp/.h, josekicoursepackstorage.cpp/.h # 検査つきの読み込み・同梱と利用者のコースの探索・取り込みと書き出し
+│   │       ├── josekicourselibrary.cpp/.h  # コースごとの学習の状況と絞り込みの規則（JosekiCourseLibrary）
+│   │       ├── josekistudysource.h, josekibookstudysource.cpp/.h, josekireview.cpp/.h # 出題の元（コース・開いている定跡ファイル・復習）
+│   │       ├── josekistudysession.cpp/.h, josekirefutationreplay.cpp/.h # 解説とドリルの状態機械・反撃の再生
+│   │       ├── josekistudyprogressrepository.cpp/.h # 進捗と復習の期限（joseki_study.sqlite）
+│   │       └── josekiopeningdetector.cpp/.h # 棋譜の手順から戦型・囲いを判定する
 │   └── formats/                    #   形式ごとの変換器（テキストを読む。ファイルは KifuLoadParser が読んで渡す）
 │       ├── kiftextparser.cpp/.h        #   KIF・KI2 の読み取り（parseKif・parseKi2。行の分類・変化の区切り・開始局面を共有）
 │       ├── csatosfenconverter.cpp/.h   #   CSA の parse()（jkf・usen・usi の *tosfenconverter も形式ごとに parse() を1つ持つ）
@@ -565,14 +574,14 @@ src/
 │   ├── thinkinginfoformatter.cpp/.h #  info 行を思考の表・情報欄に出す値に整える
 │   ├── thinkinginforow.h           #   思考の表・検討の表の1行分の表示データ
 │   ├── enginesearchstatus.h        #   探索状況（探索中の手・深さ・ノード数・NPS・ハッシュ使用率）の値。info 1行ごとに1回送る
-│   ├── mateoracle.cpp/.h           #   詰みの問い合わせ（go mate）の部品 MateOracle と答え MateAnswer
-│   └── matequeryloop.cpp/.h        #   引き出し型の問い合わせ元（MateQuerySource）を MateOracle で回す
+│   └── mateoracle.cpp/.h           #   詰みの問い合わせ（go mate）の部品 MateOracle と答え MateAnswer
 │
 ├── analysis/                       # 検討・詰み探索・棋譜解析（GUI に依存しない。詰将棋の部品は tsume/）
 │   ├── analysissession.cpp/.h      #   検討・詰み探索のセッション（1つのエンジンで局面を調べる）
 │   ├── analysisoptions.h           #   検討・詰み探索の開始オプション
 │   ├── kifuanalysissession.cpp/.h  #   棋譜解析の実行（エンジン・動作状態のリースと局面の列の解析。画面は KifuAnalysisController）
 │   ├── engineanalysisrunner.cpp/.h #   局面の列を1つのエンジンで順に解析する実行器と1局面の結果（PlyAnalysis・PlyAnalysisCollector）。GUI の棋譜解析と CLI の analyze・analyze-kifu で共通
+│   ├── josekistudycoordinator.cpp/.h, josekideviationanalyzer.cpp/.h # 定跡学習の進行と、定跡外の手の短い解析
 │   └── matesearchposition.h        #   詰み探索に送る局面（途中局面は手順、開始局面は Position で攻方の手番に）
 │
 ├── tsume/                          # 詰将棋（GUI に依存しない）。common ← solver ← play、common ← solver ← gen の向きにだけ依存する（play と gen は互いに使わない）
@@ -673,7 +682,6 @@ src/
 │   ├── shogiview.cpp/.h            #   将棋盤描画ビュー（状態・入力・描画・クリック位置からマスへの変換）
 │   ├── boardchromewidget.cpp/.h    #   盤に重ねる対局者カード（先手・後手の PlayerCard）・編集終了ボタン・駒箱の先後切り替え
 │   ├── playercard.cpp/.h           #   対局者1人のカード（手番の札・名前・時計を子に持ち、place() で並べる）
-│   ├── shogiviewinteraction.cpp/.h #   ドラッグの状態
 │   ├── shogiviewhighlighting.cpp/.h #  ハイライト・矢印
 │   └── boardviewerwidget.cpp/.h    #   盤と縮小・拡大・回転・局面送り（読み筋・局面集・詰将棋・外観の見本で共通）
 │
@@ -696,7 +704,7 @@ src/
 │   ├── promotedialog.cpp/.h/.ui    #   成/不成選択ダイアログ（主画面と詰将棋画面で共通）
 │   ├── versiondialog.cpp/.h/.ui    #   バージョン情報ダイアログ
 │   ├── engine/                     #   エンジン登録・設定変更・オプション説明・enginedialogsettings.h
-│   ├── joseki/                     #   定跡手編集・定跡結合・定跡取り込み・定跡利用オプション
+│   ├── joseki/                     #   定跡手編集・定跡結合・定跡取り込み・定跡利用オプション、定跡学習（コース一覧 josekicoursedialog・josekicoursedetailpane、学習画面 josekistudydialog・josekistudypanels・josekidrillstrip・josekistudystatuspresenter）
 │   ├── kifu/                       #   棋譜保存・棋譜貼り付け・棋譜解析・読み筋盤・SFEN局面集
 │   ├── match/                      #   対局開始・対局者設定・CSA接続/待機・持将棋点数
 │   ├── p2p/                        #   P2P対局ウィンドウ・各タブパネル・確認・鍵管理ダイアログ
@@ -710,7 +718,6 @@ src/
 │
 ├── ui/                             # UI層（policy ← presenters ← controllers の向きにだけ依存する）
 │   ├── presenters/                 #   表示への反映
-│   │   ├── boardsyncpresenter.cpp/.h   # 表示中の手の局面に盤を合わせ、指し手のハイライトと手番を示す
 │   │   ├── kifudisplaypresenter.cpp/.h # 棋譜欄・分岐候補欄・分岐ツリーに、表示中の手と手順を映す
 │   │   ├── playerinfopresenter.cpp/.h  # 盤の対局者名の表示
 │   │   ├── timedisplaypresenter.cpp/.h # 時計の表示
@@ -723,13 +730,14 @@ src/
 │   │   └── kifuanalysisrowpresenter.cpp/.h # 棋譜解析の1局面の結果を結果の表の1行にする
 │   ├── controllers/                #   利用者操作の処理（実行時対局/解析/ファイル/画面操作と uisettingsmigrator）
 │   │   ├── boardmovecontroller.cpp/.h      # 主画面の BoardInputRoute。盤で指した手を動作状態に応じて処理する
+│   │   ├── boardsynccontroller.cpp/.h      # 表示中の手の局面に盤を合わせ、指し手のハイライトを示す
 │   │   ├── mainwindowactions.cpp/.h        # 新規・局面編集の開始/終了などモジュール横断操作
-│   │   ├── matchrecordsession.cpp/.h       # 全対局共通の棋譜受け手とアクティブ窓口操作
+│   │   ├── matchrecordsession.cpp/.h       # 全対局共通の棋譜の受け手
 │   │   ├── localgameuicontroller.cpp/.h, matchcommandcontroller.cpp/.h, sessionresetcoordinator.cpp/.h # ローカル対局操作・投了/中断コマンド・セッションリセット
 │   │   ├── mainwindowappearancecontroller.cpp/.h # 盤の拡大・縮小・反転とウィンドウの外観
 │   │   ├── considerationuicontroller.cpp/.h # 検討タブの操作を検討のセッションへ伝える
 │   │   ├── kifuanalysiscontroller.cpp/.h   # 棋譜解析の開始・中止と進行の表示
-│   │   ├── tsumesearchcontroller.cpp/.h, tsumesearchuicontroller.cpp/.h # 詰み探索の開始・中止・画面進行
+│   │   ├── tsumesearchuicontroller.cpp/.h  # 詰み探索の開始・中止・画面進行
 │   │   ├── branchtreeeditcontroller.cpp/.h # 分岐ツリーの編集と盤上の変化の記録
 │   │   ├── commentcontroller.cpp/.h        # 表示中の手のコメント・しおりの表示と編集（別の手へ移る前の未更新のコメントの確認）
 │   │   ├── josekiwindowcontroller.cpp/.h   # 定跡ウィンドウの表示・更新・着手・棋譜への展開
@@ -748,15 +756,15 @@ src/
 │   │   ├── csagameuicontroller.cpp/.h      # 通信対局の画面（接続ダイアログ・待機ダイアログ・結果・ステータスバー・盤の反転）
 │   │   ├── p2pgameuicontroller.cpp/.h, p2poffercontroller.cpp/.h, p2precordscontroller.cpp/.h # P2P対局の画面・申し出・記録操作
 │   │   ├── settingsresetcontroller.cpp/.h, uisettingsmigrator.cpp/.h # 設定の初期化と UI 列幅等の旧設定引き継ぎ
-│   │   ├── debugscreenshotshortcut.cpp/.h  # F12 でスクリーンショットを撮る（デバッグビルド専用）
-│   │   └── nyugyokudeclarationhandler.cpp/.h # 利用者の入玉宣言（確認・宣言・結果の表示。GameChannel 経由）
+│   │   ├── josekistudyuicontroller.cpp/.h, josekicoursepackcontroller.cpp/.h # 定跡学習を開く操作とステータスバーの戦型表示・「コース管理」（取り込み・書き出し・削除）
+│   │   └── debugscreenshotshortcut.cpp/.h  # F12 でスクリーンショットを撮る（デバッグビルド専用）
 │   ├── policy/                     #   動作状態からの規則
 │   │   ├── appcapabilities.h            # 動作状態と対局の文脈から決まる、アプリ全体の機能の可否と表示の規則の表（AppCapabilities）
 │   │   ├── uistatepolicymanager.cpp/.h  # 動作状態ごとのメニュー・ボタンの有効/無効（AppCapabilities の表から決める）
 │   │   └── operationpolicy.cpp/.h       # 盤の手の行き先・棋譜を移って・変えてよいか・人間が指せる手番か・対局が進行中か
 │   └── docks/                      #   ドック（docksettings も所有層に同梱）
 │       ├── dockregistry.cpp/.h          # ドックの表（DockSpec）から作成・規定の配置・状態の保存と復元
-│       ├── dockdragtracker.cpp/.h       # ドックをタイトルバーでつかんで動かすドラッグの始まりと終わりの知らせ
+│       ├── floatingdockwidget.cpp/.h    # 浮動時に独立したウィンドウにし、個別の固定のチェックを出すドック
 │       ├── docklayoutmanager.cpp/.h     # 名前付きレイアウト・起動時のレイアウト・ドックの固定
 │       └── docksettings.cpp/.h          # ドックの配置・名前付きレイアウトの設定
 │
@@ -780,7 +788,7 @@ src/
 │   ├── appactivitystate.cpp/.h     #   アプリがいま何をしているか（AppActivityState）と持ち主のリース（ActivityLease）
 │   ├── logcategories.cpp/.h        #   ログカテゴリ
 │   ├── errorbus.cpp/.h             #   エラー通知バス
-│   ├── recentfilelist.cpp/.h       #   最近使ったファイルの一覧（新しい順・重複なし・上限つき。定跡・局面集で共通）
+│   ├── recentfilelist.h            #   最近使ったファイルの一覧（新しい順・重複なし・上限つき。定跡・局面集で共通）
 │   ├── asynctaskrunner.h           #   世代番号・協調キャンセル・例外の封じ込めつきの単発のバックグラウンド実行
 │   ├── boundedcache.h, boundedfile.h #  上限つきのキャッシュと、上限つきでファイルを読む BoundedFile::read
 │   ├── executabledirectory.cpp/.h  #   実行ファイルの実体のフォルダ（翻訳・ライセンス文書・P2P対局の通信プロセスの置き場所）
@@ -818,7 +826,7 @@ src/
     ├── enginecatalog.cpp/.h        #   登録エンジンの名前解決
     ├── sfenvalidationjson.cpp/.h   #   SFEN の検査結果の JSON（validate-sfen）
     ├── matesearchrunner.cpp/.h     #   登録エンジンで詰み探索（MateOracle の1回の問い合わせ）
-    ├── tsumeverificationrunner.cpp/.h # 余詰の検査（TsumeVerificationJob を MateQueryLoop で回す）
+    ├── tsumeverificationrunner.cpp/.h # 余詰の検査（TsumeVerificationJob を AsyncMateQueryDriver で回す）
     ├── matchverificationservice.cpp/.h # P2P対局の証跡ファイルの検証（verify-match）
     ├── boardimagerenderer.cpp/.h   #   SFEN から盤面画像を描画（render-board。views/render のステートレス描画コア sbq_board_render を使う。cli で views/render を使うのはこれだけ）
     └── clistopwatcher.cpp/.h       #   長時間コマンドの停止要求の監視
@@ -1290,7 +1298,7 @@ ShogiBoardQは6種類の棋譜フォーマットを読み込める（局面だ�
 
 **KIF**: 最も広く使われる棋譜フォーマット。移動先は全角数字＋漢数字（`７六`）、移動元は括弧内に半角数字（`(77)`）で記す。同じマスへの移動は「同」と表記する。コメントは `*` で始まる行。ヘッダにはKIFフォーマット固有の情報（対局日、棋戦名、対局者名等）を含む。
 
-**KI2**: KIFの簡略版。移動元座標が省略されるため、パーサは現在の盤面を追跡し合法手から移動元を決める（`KifMoveGrammar::resolve()` → `Ki2MoveNotation::resolve()`）。KIF と KI2 は同じ読み取り（`KifTextParser`）で読み、KIF の手は「KI2 の手＋移動元 `(xy)`」として同じ文法で読む。複数の駒が同じマスに移動できる場合は「右」「左」「上」「引」「寄」「直」等の修飾語で区別する。
+**KI2**: KIFの簡略版。移動元座標が省略されるため、パーサは現在の盤面を追跡し合法手から移動元を決める（`KifMoveGrammar::parseMoveText()` → `Ki2MoveNotation::resolveMove()`）。KIF と KI2 は同じ読み取り（`KifTextParser`）で読み、KIF の手は「KI2 の手＋移動元 `(xy)`」として同じ文法で読む。複数の駒が同じマスに移動できる場合は「右」「左」「上」「引」「寄」「直」等の修飾語で区別する。
 
 **CSA**: コンピュータ将棋大会の標準フォーマット。駒は2文字コード（`FU`=歩, `KY`=香, `KE`=桂, `GI`=銀, `KI`=金, `KA`=角, `HI`=飛, `OU`=玉, `TO`=と, `NY`=成香, `NK`=成桂, `NG`=成銀, `UM`=馬, `RY`=龍）。初期配置は `PI` 行または `P1`〜`P9` 行で記述。終了コードは `%TORYO`（投了）、`%SENNICHITE`（千日手）等。ネットワーク対局（CSAプロトコル）でも使用される。
 
@@ -1584,10 +1592,10 @@ graph LR
 | エンジン対エンジン | 先手（下手）のエンジン | 後手（上手）のエンジン |
 | 検討・詰み探索（`AnalysisSession`） | 解析用 | — |
 | 棋譜解析（`KifuAnalysisSession`） | 解析用 | — |
-| CSA 通信対局（`CsaEnginePlayer` の `MatchEngineSeat`） | 対局用 | — |
-| P2P対局でエンジンが指すとき（`P2pEnginePlayer` の `MatchEngineSeat`） | 対局用 | — |
+| CSA 通信対局（`NetworkEnginePlayer` の `MatchEngineSeat`） | 対局用 | — |
+| P2P対局でエンジンが指すとき（`P2pEngineController` が持つ `NetworkEnginePlayer` の `MatchEngineSeat`） | 対局用 | — |
 
-どの用途も、エンジンは `EngineSlots::acquire(owner, slot, name)` で枠に作り、使う側は返された move-only の `EngineLease` を持っている間だけエンジンを使う（`engine()`。手放す `reset()`・破棄で枠を空け、持ち主には知らせない）。ほかの持ち主が同じ枠を取った・`destroyEngines()` で全部の枠を破棄したときは、前の持ち主に `engineRevoked(owner)` で知らせ、そのリースは空になる（枠に入っているかは `holds(engine)`）。リースを持つのは `AnalysisSession`・`KifuAnalysisSession`・`MatchEngineSeat`（対局で指すエンジン。`HumanVsEngineStrategy`・`EngineVsEngineStrategy`・`CsaEnginePlayer`・`P2pEnginePlayer` が持つ）。枠の部品は手番や時計を知らず、エンジンの知らせも中継しない。思考情報と通信ログの表示は `EngineDisplayPresenter` が枠のエンジンに結ぶ。
+どの用途も、エンジンは `EngineSlots::acquire(owner, slot, name)` で枠に作り、使う側は返された move-only の `EngineLease` を持っている間だけエンジンを使う（`engine()`。手放す `reset()`・破棄で枠を空け、持ち主には知らせない）。ほかの持ち主が同じ枠を取った・`destroyEngines()` で全部の枠を破棄したときは、前の持ち主に `engineRevoked(owner)` で知らせ、そのリースは空になる（枠に入っているかは `holds(engine)`）。リースを持つのは `AnalysisSession`・`KifuAnalysisSession`・`MatchEngineSeat`（対局で指すエンジン。`HumanVsEngineStrategy`・`EngineVsEngineStrategy`・`NetworkEnginePlayer` が持つ）。枠の部品は手番や時計を知らず、エンジンの知らせも中継しない。思考情報と通信ログの表示は `EngineDisplayPresenter` が枠のエンジンに結ぶ。
 
 **3. メニュー・ボタンの有効/無効**
 
@@ -1661,12 +1669,12 @@ sequenceDiagram
 #### フロー解説
 
 1. **ユーザー操作**: `ShogiView` がマウスクリックを受け、`clicked` シグナルで `BoardInteractionController` に盤の座標を通知する。駒をつまめるかは行き先（`BoardInputRoute::acceptsInput()`）に聞く。1回目のクリックで駒を選び、設定により `EngineMoveValidator` で合法な移動先を光らせる
-2. **着手要求**: 2回目のクリックで、移動元・移動先を行き先の `BoardInputRoute::submit()` に渡す。主画面の行き先 `BoardMoveController` が、動作状態（`AppActivityState`）に応じて処理を分ける。行き先は `OperationPolicy::boardInput()` の1か所で決まる。局面編集中は `PositionEditSession::applyEditMove()`、それ以外はクリックを盤の操作の `BoardInteractionController::moveFromClick()` で `UsiMove` にしてから、待機中は棋譜の変化として `BranchTreeEditController::recordMove()`、対局中は対局相手の窓口（`GameChannel::playMove()`。`GameChannels::active()` を `setActiveChannel()` で受け取る）へ渡す。通信対局・P2P対局の窓口は相手・サーバーへ送り（盤は確認を受けてから動かす。それまでは `BoardInteractionController::showSentMove()` で、表示だけを指した後にする）、ローカル対局は次のとおり
+2. **着手要求**: 2回目のクリックで、移動元・移動先を行き先の `BoardInputRoute::submit()` に渡す。主画面の行き先 `BoardMoveController` が、動作状態（`AppActivityState`）に応じて処理を分ける。行き先は `OperationPolicy::boardInput()` の1か所で決まる。局面編集中は `PositionEditSession::applyEditMove()`、それ以外はクリックを盤の操作の `BoardInteractionController::moveFromClick()` で `UsiMove` にしてから、待機中は棋譜の変化として `BranchTreeEditController::recordMove()`、対局中は対局相手の窓口（`GameChannel::playMove()`。窓口は `GameChannels::active()`）へ渡す。通信対局・P2P対局の窓口は相手・サーバーへ送り（盤は確認を受けてから動かす。それまでは `BoardInteractionController::showSentMove()` で、表示だけを指した後にする）、ローカル対局は次のとおり
 3. **合法手判定と適用**: ローカル対局では、`MatchCoordinator::isHumanSide()` が真の手番のときだけ `BoardInteractionController::moveFromClick()` が `EngineMoveValidator` で合法手かを判定し、クリックを `UsiMove` にする（詰将棋を解く画面も同じ関数）。成り・不成の両方が合法なら成りの選び方（盤の操作を作るときに合成ルートが渡す `PromoteDialog::ask()`）に従う。ローカル対局の窓口から `MatchCoordinator::playHumanMove(UsiMove)` が呼ばれ、エンジンの手と同じく司令塔が対局の盤 `GameBoard::applyMove()` で指し（合法手の確認はここだけ。棋譜の1行は `MoveRecord::play()` が作り、盤には `ShogiBoard::replacePosition()` で変わった所だけを知らせる）、結果は棋譜の1行（`RecordEntry`）で返る
 4. **一手の確定**: `MatchCoordinator::playHumanMove()` が指した手を対局者の組ごとの Strategy に渡すと、Strategy を通して `completeMove()` が、値メンバの `LiveMatchDriver::commitLocalMove()` で時計・考慮時間を確定し、行を `MatchRecordSink`（`MatchRecordSession::appendRecord()`）に書く。`MatchRecordSession` はライブ対局のセッション（`LiveGameSession`）経由で分岐ツリー（`KifuBranchTree`）に追記する
 5. **表示の同期**:
    - `ShogiView`: `ShogiBoard` の `dataChanged`／`standChanged`／`turnChanged` シグナルで、変わったマスと駒台、手番の表示を更新する。移動元・移動先のハイライトは `BoardInteractionController` が付ける
-   - 棋譜欄・分岐・盤・コメント・評価値グラフなど: 分岐ツリーが変わると `KifuNavigationState` が表示中の手を最新の手に進めて `changed()` を出し、`KifuDisplayPresenter`（棋譜欄・分岐候補欄・分岐ツリー）、`BoardSyncPresenter`（盤・ハイライト）などが各自で合わせる
+   - 棋譜欄・分岐・盤・コメント・評価値グラフなど: 分岐ツリーが変わると `KifuNavigationState` が表示中の手を最新の手に進めて `changed()` を出し、`KifuDisplayPresenter`（棋譜欄・分岐候補欄・分岐ツリー）、`BoardSyncController`（盤・ハイライト）などが各自で合わせる
    - `piecePlaced` シグナルでは、駒音を鳴らす（`PieceSoundPlayer`）
 6. **エンジン応答**: 対エンジンの対局では、`MatchCoordinator` がエンジンに `position` + `go` を送り（`requestEngineMove()`）、`bestmove` を `GameBoard::applyMove()` で指して一手を確定する。評価値グラフは `engineMovePlayed` シグナルで `EvaluationGraphPresenter::plotEngineScore()` が更新する
 
@@ -1680,7 +1688,7 @@ sequenceDiagram
     participant KLP as KifuLoadParser<br/>+ 変換器
     participant TREE as KifuBranchTree
     participant NAV as KifuNavigation<br/>State
-    participant VIEW as KifuDisplayPresenter<br/>BoardSyncPresenter ほか
+    participant VIEW as KifuDisplayPresenter<br/>BoardSyncController ほか
 
     User->>KFC: ファイル選択<br/>(chooseAndLoadKifuFile)
     KFC->>KLC: loadFileAsync(path)
@@ -1700,10 +1708,10 @@ sequenceDiagram
 
 Qt Widgetsアプリケーションでは、`QMainWindow` がメニューバー、ツールバー、ドックウィジェット、セントラルウィジェットの所有者であるため、UI操作の起点が自然とMainWindowに集中する。ShogiBoardQでは、部品の生成と配線を合成ルート（`MainWindowComposer`）に移し、以下の戦略で複雑さを管理している:
 
-- **Presenter クラス**: 状態から表示への反映を分離（`BoardSyncPresenter`, `KifuDisplayPresenter`, `PlayerInfoPresenter` 等）
+- **Presenter クラス**: 状態から表示への反映を分離（`KifuDisplayPresenter`, `PlayerInfoPresenter`, `EngineDisplayPresenter` 等）
 - **Controller クラス**: 利用者操作の処理を分離（`BoardMoveController`, `KifuAnalysisController`, `ConsiderationUiController` 等）
 - **Coordinator クラス**: 複数コンポーネントにまたがる流れを調整（`SessionResetCoordinator`, `CsaGameUiController` 等）
-- **Wiring**: メニュー・ツールバーの項目と処理する部品の接続だけを行う（`MenuActionsWiring`）
+- **ドメインモジュール**: 部品を所有し、モジュール内のシグナルとメニュー・ツールバーの項目を自分でつなぐ（`src/app/modules/`）
 - **合成ルート**: `MainWindowComposer` が起動時に部品を全部作ってから結ぶ（[composition-root.md](composition-root.md)）
 
 これらのパターンの詳細は[第4章](#第4章-設計パターンとコーディング規約)で解説する。
@@ -1842,19 +1850,19 @@ struct Deps {
 
 | 段階 | メソッド | ファイル |
 |---|---|---|
-| 1. モジュール・ドック生成 | `buildModules()`（`RecordModule` → `BoardModule` → `MatchModule` → `AnalysisModule` → `JosekiModule` → `ShellModule` とドック生成） | `mainwindowcomposer.cpp` + `app/modules/*module.cpp` |
-| 2. 仕上げ・内部/メニュー配線 | `finishModuleSetup()`（`MatchModule::setupUi()`・`ShellModule::setupControllers()`・各モジュールの `wireInternal()` / `wireMenuActions()`） | `mainwindowcomposer.cpp` + `app/modules/*module.cpp` |
-| 3. モジュール間配線・初期表示 | `wireCrossModule()` → `RecordModule::initializeDisplay()` → `ShellModule::finalizeUi()` | `mainwindowcomposer.cpp` |
+| 1. 生成 | `buildModules()`（共有の土台 `AppCoreServices` → `RecordModule` → `BoardModule` → `AnalysisModule` → `MatchModule` → `JosekiModule` → `ShellModule`。どれもコンストラクタだけで作り終え、ドックは `ShellModule` が作る） | `mainwindowcomposer.cpp` + `app/modules/*.cpp` |
+| 2. 接続 | `wireModules()`（各モジュールの `wireInternal()` → 各モジュールの `wireMenuActions()` → `wireUiPolicyProjections()` → `wireCrossModule()`） | `mainwindowcomposer.cpp` + `app/modules/*module.cpp` |
+| 3. 初期表示 | `RecordModule::initializeDisplay()` → `ShellModule::finalizeUi()` | `app/modules/*module.cpp` |
 
 `--automation` 指定時だけ、`startAutomationServer()`（`mainwindowcomposer_automation.cpp`）が自動化 API のサーバーを作り、`ShellModule` へ所有権を渡す。
 
-部品は 6 つのドメインモジュール（`src/app/modules/*module.h`）に `std::unique_ptr`（ウィジェットは `MainWindow` 親＋`QPointer`）として持ち、動作状態は `AppActivityState`（`src/common/appactivitystate.h`）に置く。どちらも `MainWindowComposer` が所有する。
+部品は、複数のモジュールが使う共有の土台 `AppCoreServices`（棋譜の文書・盤・時計・エンジンの枠・3つの司令塔・`GameChannels`・`OperationPolicy`・定跡のセッション）と 6 つのドメインモジュール（`src/app/modules/*module.h`）に `std::unique_ptr`（ウィジェットは `MainWindow` を親にする）として持つ。動作状態 `AppActivityState`（`src/common/appactivitystate.h`）は `AppCoreServices` の値メンバである。土台とモジュールは `MainWindowComposer` が所有する。
 
 #### 規則
 
-1. 新しい部品は該当するドメインモジュール（`RecordModule`・`BoardModule`・`MatchModule`・`AnalysisModule`・`JosekiModule`・`ShellModule`）にメンバを足し、起動時に1回だけ作る。非ウィジェットは `std::unique_ptr`（宣言の逆順 LIFO で破棄）、ウィジェットは `MainWindow` を親にして `QPointer` で保持する。
+1. 新しい部品は該当するドメインモジュール（`RecordModule`・`BoardModule`・`MatchModule`・`AnalysisModule`・`JosekiModule`・`ShellModule`）にメンバを足し、起動時に1回だけ作る（2つ以上のモジュールが使う GUI に依存しない部品は `AppCoreServices`）。非ウィジェットは `std::unique_ptr`（宣言の逆順 LIFO で破棄）、ウィジェットは `MainWindow` を親にして `QPointer` で保持する。
 2. 依存は部品のポインタで渡す。`std::function<X*()>` のゲッターや `ensure*` コールバックは使わない。
-3. 動作状態は `AppActivityState` に置き、部品は `&m_activity`（`AppActivityState*`）を受け取る。値のフィールドへのポインタは渡さず、部品のメンバに状態のコピーを持たない。状態を変える部品は `begin()` で `ActivityLease` を受け取る。
+3. 動作状態は `AppActivityState` に置き、部品は `&core.activity()`（`AppActivityState*`）を受け取る。値のフィールドへのポインタは渡さず、部品のメンバに状態のコピーを持たない。状態を変える部品は `begin()` で `ActivityLease` を受け取る。
 4. `std::function` は、上位へ問い合わせ・操作を委ねるコールバックにだけ使う（[4.3節](#43-シグナルと-stdfunction-コールバック)）。
 5. テストは `MainWindow::composer()` のモジュールアクセサ（`record()`・`board()`・`match()`・`analysis()`・`joseki()`・`shell()`）と `activity()` で部品と動作状態を読む。
 
@@ -1862,19 +1870,18 @@ struct Deps {
 
 #### 例: 依存する部品を先に作って渡す
 
-`MatchModule`・`AnalysisModule` は、共有の `EngineSlots` を受け取り、それを `Deps` に入れて司令塔と検討のセッションを作る。
+エンジンの枠 `EngineSlots` は `AppCoreServices` が最初に作り、同じ枠を司令塔と検討のセッションの `Deps` に入れる。
 
 ```cpp
-// src/app/modules/matchmodule.cpp（抜粋）
+// src/app/modules/appcoreservices.cpp（抜粋）
 MatchCoordinator::Deps md;
-md.gameBoard = gameBoard;
-md.clock = clock;
-md.activity = activity;
-md.document = document;
-md.engines = engines;
+md.gameBoard = m_gameBoard.get();
+md.clock = m_clock.get();
+md.activity = &m_activity;
+md.engines = m_engines.get();
 m_coordinator = std::make_unique<MatchCoordinator>(md);
 
-// src/app/modules/analysismodule.cpp（setupSessions、抜粋）
+// src/app/modules/analysismodule.cpp（createControllers、抜粋）
 AnalysisSession::Deps sd;
 sd.engines = engines;
 sd.activity = activity;
@@ -1884,7 +1891,7 @@ m_analysisSession = std::make_unique<AnalysisSession>(sd);
 
 #### 例外
 
-- 3つの司令塔（`MatchCoordinator`・`CsaGameCoordinator`・`P2pGameCoordinator`）は手順の受け手の `MatchRecordSession` より先に作るので、受け手だけは `MatchModule::setupUi()` で `GameChannels::setRecordSinkAll()` によって渡す（各窓口が自分の司令塔の `setRecordSink()` を呼ぶ）。
+- 3つの司令塔（`MatchCoordinator`・`CsaGameCoordinator`・`P2pGameCoordinator`）は手順の受け手の `MatchRecordSession` より先に作るので、受け手だけは `MatchModule` のコンストラクタで `GameChannels::setRecordSinkAll()` によって渡す（各窓口が自分の司令塔の `setRecordSink()` を呼ぶ）。
 - `AutomationServer` は `--automation` 指定時だけ `MainWindowComposer::startAutomationServer()` で作る。
 
 #### 部品の中で持つ下位部品
@@ -1892,14 +1899,14 @@ m_analysisSession = std::make_unique<AnalysisSession>(sd);
 部品が自分の中に持つ下位の部品は、部品自身が作ってよい。たとえば `ThinkingPanel`（思考ドックの中身）は2つのエンジン欄 `EngineInfoWidget` と思考の表 `ThinkingTableView` をコンストラクタで作る。`AnalysisModule` は `ThinkingPanel` を `EngineDisplayPresenter` の `Deps` に渡し、エンジン欄は `EngineDisplayPresenter` が `info1()`・`info2()` で読む:
 
 ```cpp
-// src/widgets/thinkingpanel.cpp
+// src/widgets/panels/thinkingpanel.cpp
 
 m_info1 = new EngineInfoWidget(this);
 m_view1 = new ThinkingTableView(AnalysisSettings::ThinkingTable::Match, this);
 ```
 
 ```cpp
-// src/app/modules/analysismodule.cpp（setupSessions）
+// src/app/modules/analysismodule.cpp（createControllers）
 ed.thinkingPanel = m_thinkingPanel;
 ```
 
@@ -1944,7 +1951,7 @@ protected:
 };
 ```
 
-受け手は対局の棋譜の UI 側の `MatchRecordSession`（`src/ui/controllers/matchrecordsession.h`）で、`MatchModule::setupUi()` が `m_channels->setRecordSinkAll(m_recordSession.get())` と、ローカル・CSA・P2P の3つの司令塔にまとめて渡す。司令塔は受け手を値メンバの `LiveMatchDriver` に持たせ、行はドライバが書く。シグナルの受け手は `MatchModule::wireInternal()` と `MainWindowComposer::wireCrossModule()` がつなぐ（終局の知らせはローカル対局の画面 `LocalGameUiController` が受ける）。
+受け手は対局の棋譜の UI 側の `MatchRecordSession`（`src/ui/controllers/matchrecordsession.h`）で、`MatchModule` のコンストラクタが `GameChannels::setRecordSinkAll(m_recordSession.get())` で、ローカル・CSA・P2P の3つの司令塔にまとめて渡す。司令塔は受け手を値メンバの `LiveMatchDriver` に持たせ、行はドライバが書く。シグナルの受け手は `MatchModule::wireInternal()` と `MainWindowComposer::wireCrossModule()` がつなぐ（終局の知らせはローカル対局の画面 `LocalGameUiController` が受ける）。
 
 ```cpp
 // src/app/mainwindowcomposer.cpp（wireCrossModule、抜粋）
@@ -1963,12 +1970,12 @@ connect(match, &MatchCoordinator::gameOverMessage, localUi, &LocalGameUiControll
 `std::function` は `Deps`（またはコンストラクタに渡す値の構造体）のメンバーにして、各モジュールが `std::bind` かラムダで組む。
 
 ```cpp
-// src/app/modules/recordmodule.cpp（setupControllers、抜粋）
+// src/app/modules/recordmodule.cpp（コンストラクタ、抜粋）
 // 利用者の操作で棋譜を移る前の確認をコンストラクタに渡す
 KifuNavigationController::Guards navGuards;
 navGuards.canBrowse = std::bind(&OperationPolicy::canBrowseRecord, policy);
 navGuards.leaveGuards.append(std::bind(&CommentController::confirmLeaveEditingMove, m_commentController.get()));
-m_kifuNavController = std::make_unique<KifuNavigationController>(m_navState.get(), std::move(navGuards));
+m_kifuNavController = std::make_unique<KifuNavigationController>(navState, std::move(navGuards));
 ```
 
 文書（`KifuDocument`）は UI の未確定の入力を知らない。対局情報欄のセル・コメント欄の未更新の本文は、合成ルートが UI 層の `PendingDocumentEditors`（`src/ui/controllers/pendingdocumenteditors.h`）に確定と問い合わせの関数を登録し（`add()`）、保存・書き出し・対局の開始の前に使う側が `commitAll()`・`hasPendingEdits()` を呼ぶ。
@@ -1982,90 +1989,51 @@ m_kifuNavController = std::make_unique<KifuNavigationController>(m_navState.get(
 
 `MatchCoordinator::Deps` は部品のポインタだけを持つ（[4.1節](#41-deps構造体パターン)）。上の層へのコールバックが要るのは、層をまたいで1つの問い合わせ・操作を委ねるときだけである。
 
-### 4.4 Wiringクラスパターン
+### 4.4 ドメインモジュールの接続
 
 #### 目的
 
-シグナル/スロット接続のコードはMainWindowに集中しがちである。接続の記述は、合成ルートの `connect*()`（`mainwindowcomposer_wire.cpp`）と、機能単位の Wiring に分けて MainWindow から外す。Wiring は接続だけを行い、表示や処理は持たない（命名の使い分けは [4.5節](#45-mvpパターン-presentercontrollercoordinator-の使い分け)）。
+シグナル/スロット接続のコードは MainWindow に集中しがちである。接続は、部品を持つドメインモジュール（`src/app/modules/`）と合成ルートの決まった関数に分けて書き、MainWindow には置かない。接続の関数は `connect()` だけを行い、表示や処理は持たない（命名の使い分けは [4.5節](#45-mvpパターン-presentercontrollercoordinator-の使い分け)）。
 
-#### Wiringの一覧
+#### 接続の置き場所
 
-| 名前 | ファイル | 責務 |
+| 関数 | ファイル | つなぐもの |
 |-------|---------|------|
-| `MenuActionsWiring` | `app/menuactionswiring.h` | メニュー/ツールバーの QAction を処理する部品のスロットへ接続する（ファイル・編集・対局などのメニューごとに関数を分ける） |
+| 部品のコンストラクタ | 各部品 | 部品が `Deps` で受け取った相手のシグナル → 自分のスロット |
+| `wireInternal()` | `app/modules/*module.cpp` | 同じモジュールの部品どうし（共有の土台 `AppCoreServices` の部品のシグナルも） |
+| `wireMenuActions(ui)` | `app/modules/*module.cpp` | メニュー・ツールバーの `QAction` → そのモジュールの部品のスロット |
+| `wireUiPolicyProjections()` | `app/mainwindowcomposer.cpp` | 動作状態からの規則（`UiStatePolicyManager`）→ 各パネルのボタンの有効・無効 |
+| `wireCrossModule()` | `app/mainwindowcomposer.cpp` | モジュールをまたぐ接続だけ |
 
-メニュー・ツールバーの項目の triggered・toggled は、すべて `MenuActionsWiring` がつなぐ。チェックできる項目（合法手の表示・ツールバー・駒音・ドックの固定・移動元）は、設定を持つ部品の今の値（`BoardInteractionController::legalMovesVisible()`・`MainWindowAppearanceController::isToolBarVisible()`・`PieceSoundPlayer::isEnabled()`・`DockLayoutManager::docksLocked()`・`LanguageController::notationOrigin()`）から始め、変えたらその部品に渡す（保存は部品が行う）。例外は、排他の組（言語・指し手の表記。組と選択の印を持つ `LanguageController`）と、項目を作る部品のメニュー（保存したレイアウトの一覧。`DockLayoutManager` を作るときにコンストラクタへメニューを渡す）の2つと、矢印の切り替え（`BoardArrowActions`）が正本の「盤に定跡手を表示」だけ。CSA通信対局のダイアログと画面への反映は `CsaGameUiController`（`ui/controllers/`）、結果を受ける部品のないダイアログの起動は `DialogLauncher`（`ui/controllers/dialoglauncher.h`）、盤の対局者名の表示は `PlayerInfoPresenter`、エンジンの表示（思考・検討・通信ログ・2つ目のエンジン欄・評価値グラフの系列名）は `EngineDisplayPresenter`（どちらも `ui/presenters/`）が自分でつなぐ。検討タブの操作は `ConsiderationUiController` が検討のセッションへ伝え、定跡ウィンドウ・メニューウィンドウは配線だけでなく表示も持つので、Controller（`JosekiWindowController`・`MenuWindowController`、`ui/controllers/`）にしている。
+チェックできる項目（合法手の表示・ツールバー・駒音・秒読み・移動元）は、設定を持つ部品の今の値（`BoardInteractionController::legalMovesVisible()`・`MainWindowAppearanceController::isToolBarVisible()`・`PieceSoundPlayer::isEnabled()`・`ByoyomiSoundPlayer::isEnabled()`・`LanguageController::notationOrigin()`）から始め、変えたらその部品に渡す（保存は部品が行う。モジュールの補助関数 `bindCheck()`）。モジュールがつながない項目は、排他の組（言語・指し手の表記。組と選択の印を持つ `LanguageController`）、項目を作る部品のメニュー（保存したレイアウトの一覧。`DockLayoutManager` を作るときにコンストラクタへメニューを渡す）、矢印の切り替え（`BoardArrowActions`）が正本の「盤に定跡手を表示」である。
 
-#### 典型的な構造
-
-```
-Wiring
-├── Deps 構造体（つなぎ先の部品。すべて必須・非所有）
-└── wire(Deps)（起動時に1回だけ呼び、connect() をまとめて実行する）
-```
-
-状態もスロットも持たない。接続先のスロットは、つなぎ先の部品が自分で持つ。
-
-#### 実例: MenuActionsWiring
-
-`MenuActionsWiring` はクラスではなく名前空間で、`wire()` がメニューごとの関数（`wireFileMenu()`・`wireEditMenu()`・`wireGameMenu()` など）を呼ぶ:
+#### 実例: モジュール内の接続とメニュー
 
 ```cpp
-// src/app/menuactionswiring.h
+// src/app/modules/recordmodule.cpp（抜粋）
 
-namespace MenuActionsWiring {
-
-/// つなぐ先（すべて必須、非所有）
-struct Deps {
-    Ui::MainWindow* ui = nullptr;
-    MainWindowActions* actions = nullptr;               ///< 新規・終了・局面編集の開始
-    DialogLauncher* dialogs = nullptr;
-    KifuFileController* kifuFiles = nullptr;           ///< 開く・保存・貼り付け・棋譜と局面のコピー
-    KifuClipboardController* clipboard = nullptr;      ///< コピー
-    MatchRecordSession* recordSession = nullptr;       ///< 投了・中断・即指し・入玉宣言
-    LocalGameUiController* localGameUi = nullptr;      ///< ローカル対局の開始・待った・再開
-    AnalysisSession* analysis = nullptr;               ///< 詰み探索の中止
-    // ... 通信対局・P2P対局・メニューウィンドウ・局面編集・棋譜解析・詰み探索・外観・画像・盤・駒音・秒読み音声・
-    //     設定の初期化・ドックの配置・言語と表記（すべてポインタ）
-};
-
-/// 起動時に1回だけ呼ぶ
-void wire(const Deps& deps);
-
-} // namespace MenuActionsWiring
-```
-
-```cpp
-// src/app/menuactionswiring.cpp（抜粋）
-
-void wireFileMenu(const Deps& d)
+void RecordModule::wireInternal(QStatusBar* statusBar)
 {
-    QObject::connect(ui->actionNewGame, &QAction::triggered, d.actions, &MainWindowActions::resetToInitialState);
-    QObject::connect(ui->actionOpenKifuFile, &QAction::triggered, d.kifuFiles, &KifuFileController::chooseAndLoadKifuFile);
-    QObject::connect(ui->actionSaveAs, &QAction::triggered, d.kifuFiles, &KifuFileController::saveKifuToFile);
-    QObject::connect(ui->actionQuit, &QAction::triggered, d.actions, &MainWindowActions::requestQuit);
+    KifuNavigationController* nav = m_kifuNavController.get();
+    nav->bindButtons(m_recordPane->stepButtons());
+    connect(m_recordPane, &RecordPane::mainRowChanged, nav, &KifuNavigationController::selectRecordRow);
+    connect(m_recordPane, &RecordPane::branchRowActivated, nav, &KifuNavigationController::selectBranchCandidateRow);
+    connect(m_branchTreeView, &BranchTreeView::nodeActivated, nav, &KifuNavigationController::selectBranchTreeNode);
+    // ...
 }
 
-void wireGameMenu(const Deps& d)
+void RecordModule::wireMenuActions(Ui::MainWindow& ui)
 {
-    QObject::connect(ui->actionStartGame, &QAction::triggered, localUi, &LocalGameUiController::startGameFromDialog);
-    QObject::connect(ui->actionResign, &QAction::triggered, recordSession, &MatchRecordSession::resign);
+    KifuFileController* files = m_kifuFileController.get();
+    connect(ui.actionOpenKifuFile, &QAction::triggered, files, &KifuFileController::chooseAndLoadKifuFile);
+    connect(ui.actionSaveAs, &QAction::triggered, files, &KifuFileController::saveKifuToFile);
+    // ...
 }
 ```
 
-合成ルートからは `connectAnalysisAndUi()` が `Deps` を組んで `MenuActionsWiring::wire(md)` を1回呼ぶ。
+#### 実例: モジュールをまたぐ接続
 
-#### 実例: 合成ルートの connect*()
-
-棋譜の移動・盤・対局・検討のように、複数の部品にまたがる接続は、合成ルートの `connectRecord()`・`connectBoard()`・`connectGame()`・`connectAnalysisAndUi()` に段階ごとに書く。たとえば `connectRecord()` は棋譜欄のボタンや行の選択を `KifuNavigationController` へつなぐ:
-
-```cpp
-// src/app/mainwindowcomposer_wire.cpp（connectRecord、抜粋）
-connect(pane, &RecordPane::mainRowChanged, nav, &KifuNavigationController::selectRecordRow);
-connect(pane, &RecordPane::branchRowActivated, nav, &KifuNavigationController::selectBranchCandidateRow);
-connect(tree, &BranchTreeView::nodeActivated, nav, &KifuNavigationController::selectBranchTreeNode);
-connect(chart, &EvaluationChartWidget::plyClicked, nav, &KifuNavigationController::selectPly);
-```
+評価値グラフ（`AnalysisModule`）のクリックで棋譜（`RecordModule`）を移る、対局（`MatchModule`）の評価値をグラフに足す、のような接続だけを `MainWindowComposer::wireCrossModule()` に書く（例は [4.3節](#43-シグナルと-stdfunction-コールバック)）。合成ルートは部品をモジュールのアクセサ（`m_match->coordinator()` など）で読み、判断は持たない。
 
 ### 4.5 MVPパターン: Presenter/Controller/Coordinator の使い分け
 
@@ -2075,7 +2043,7 @@ ShogiBoardQの `ui/` ディレクトリには3種類のクラスが存在する�
 
 | 種類 | 命名規則 | 責務 | 例 |
 |------|---------|------|-----|
-| **Presenter** | `*Presenter` | **Model→View の表示更新**。データを受け取り、ウィジェットの表示を更新する | `BoardSyncPresenter`, `KifuDisplayPresenter` |
+| **Presenter** | `*Presenter` | **Model→View の表示更新**。データを受け取り、ウィジェットの表示を更新する | `KifuDisplayPresenter`, `PlayerInfoPresenter` |
 | **Controller** | `*Controller` | **ユーザー操作のハンドリング**。UIイベントを受け取り、適切なアクションを実行する | `ConsiderationUiController`, `LanguageController` |
 | **Coordinator** | `*Coordinator` | **複数コンポーネントの調整**。複数のウィジェットやコントローラにまたがる操作を司る | `SessionResetCoordinator`, `CommentController` |
 
@@ -2092,29 +2060,6 @@ ShogiBoardQの `ui/` ディレクトリには3種類のクラスが存在する�
 ```
 
 #### Presenter の実例
-
-**BoardSyncPresenter** — 表示中の手（`KifuNavigationState`）が変わるたびに、盤をその局面に合わせ、指し手のハイライトを示す:
-
-```cpp
-// src/ui/presenters/boardsyncpresenter.h
-
-class BoardSyncPresenter : public QObject {
-    Q_OBJECT
-public:
-    struct Deps {
-        ShogiBoard* board = nullptr;                   ///< 盤（必須）
-        BoardInteractionController* bic = nullptr;     ///< ハイライトとクリック待ち（必須）
-
-        const KifuNavigationState* navState = nullptr; ///< 表示中の手（必須）
-    };
-
-    explicit BoardSyncPresenter(const Deps& deps, QObject* parent = nullptr);
-
-public slots:
-    /// 盤・手のハイライト・手番の表示を表示中の手に合わせる
-    void syncToCurrentNode();
-};
-```
 
 **KifuDisplayPresenter** — 表示中の手と手順を、棋譜欄・分岐候補欄・分岐ツリーに映す。状態の写しは持たず、毎回 `KifuNavigationState` から作る:
 
@@ -2138,8 +2083,6 @@ public:
 public slots:
     /// 表示中の手・手順・ツリーに合わせて描き直す
     void refresh();
-    /// 表示（表記・言語）だけを描き直す
-    void refreshLabels();
 };
 ```
 
@@ -2168,7 +2111,7 @@ private slots:
 };
 ```
 
-**EngineDisplayPresenter** — エンジンの表示の持ち主。枠 E1・E2 のエンジンを思考の表・情報欄・通信ログのモデルと結び（`UsiModelBinding`）、検討タブの実行の状態（`ConsiderationPanel::setRunState()`）・情報欄・検討の表への読み筋を検討のセッション（`AnalysisSession`）の知らせだけから決める。2つ目のエンジン欄と評価値グラフの系列名は文書の対局者（`KifuDocument::playersChanged`）から、検討・詰み探索ではそのエンジン（`AnalysisSession::engineNamesChanged`）から、通信対局・P2P対局は司令塔が知らせる自分のエンジン（`CsaGameCoordinator::matchEngineStarted`・`P2pGameCoordinator::matchEngineStarted` → `showMatchEngine()`。棋譜の対局者はサーバー・相手の伝えた名前）から決める。棋譜を作り直すときの表示の消去は `clearAll()`（文書の置き換えで呼ぶ。棋譜に結び付く表示だけを消し、通信ログと、結んでいるエンジンの名前は残す）、前の対局の通信ログ（USI・CSA）の消去は `clearEngineLogs()`（対局を始めるときの `LocalGameUiController::gameStarting`・`CsaGameUiController::gameStarting`・`P2pGameCoordinator::engineStarting` で呼ぶ。通信対局はログインとエンジンの起動の後に START で棋譜を作り直すので、棋譜の作り直しでは消さない）:
+**EngineDisplayPresenter** — エンジンの表示の持ち主。枠 E1・E2 のエンジンを思考の表・情報欄・通信ログのモデルと結び（`UsiModelBinding`）、検討タブの実行の状態（`ConsiderationPanel::setRunState()`）・情報欄・検討の表への読み筋を検討のセッション（`AnalysisSession`）の知らせだけから決める。2つ目のエンジン欄と評価値グラフの系列名は文書の対局者（`KifuDocument::playersChanged`）から、検討・詰み探索ではそのエンジン（`AnalysisSession::engineNamesChanged`）から、通信対局・P2P対局は司令塔が知らせる自分のエンジン（`CsaGameCoordinator::matchEngineStarted`・`P2pGameCoordinator::matchEngineStarted` → `showMatchEngine()`。棋譜の対局者はサーバー・相手の伝えた名前）から決める。棋譜を作り直すときの表示の消去は `clearAll()`（文書の置き換えで呼ぶ。棋譜に結び付く表示だけを消し、通信ログと、結んでいるエンジンの名前は残す）、前の対局の通信ログ（USI・CSA）の消去は `clearEngineLogs()`（対局を始めるときに司令塔が出し、3つの窓口をまとめた `GameChannels::engineStarting` で呼ぶ。通信対局はログインとエンジンの起動の後に START で棋譜を作り直すので、棋譜の作り直しでは消さない）:
 
 ```cpp
 // src/ui/presenters/enginedisplaypresenter.h（抜粋）
@@ -2195,6 +2138,28 @@ public:
 
 #### Controller の実例
 
+**BoardSyncController** — 表示中の手（`KifuNavigationState`）が変わるたびに、盤をその局面に合わせ、指し手のハイライトを示す:
+
+```cpp
+// src/ui/controllers/boardsynccontroller.h
+
+class BoardSyncController : public QObject {
+    Q_OBJECT
+public:
+    struct Deps {
+        KifuNavigationState* navState = nullptr;               ///< 表示中の手（必須）
+        ShogiBoard* board = nullptr;                           ///< 盤（必須）
+        BoardInteractionController* boardController = nullptr; ///< ハイライトとクリック待ち（必須）
+    };
+
+    explicit BoardSyncController(const Deps& deps, QObject* parent = nullptr);
+
+public slots:
+    /// 盤・手のハイライト・手番の表示を表示中の手に合わせる
+    void syncToCurrentNode();
+};
+```
+
 **ConsiderationUiController** — 検討タブの開始・中止・エンジン変更の操作を検討のセッションへ伝える
 **LanguageController** — 言語切替操作を処理
 **BoardMoveController** — 主画面の盤で指した手の行き先（`BoardInputRoute`）。動作状態に応じて受け付けるかと処理を決める
@@ -2211,7 +2176,7 @@ public:
 | データをウィジェットに反映したい | Presenter | `FooPresenter` |
 | ユーザー操作に反応したい | Controller | `FooController` |
 | 複数コンポーネントを同期したい | Coordinator | `FooCoordinator` |
-| シグナル/スロット接続を整理したい | Wiring | `FooWiring` |
+| シグナル/スロット接続を整理したい | ドメインモジュールの接続の関数（新しいクラスは作らない） | `wireInternal()`・`wireMenuActions()` |
 
 ### 4.6 ErrorBus: グローバルエラー通知
 
@@ -2259,7 +2224,7 @@ ErrorBus::instance().postMessage(ErrorBus::ErrorLevel::Error, error);
 
 ui・app の部品は `ErrorBus` に流さず、`NotificationPresenter::information`・`warning`・`critical` を題名付きで直接呼ぶ（`ErrorBus` を通すと題名が「Warning」などの決まった語になる。`tst_structural_kpi` の `uiAndAppUseNotificationPresenter` が検査する）。
 
-**エラーの受信**（`MainWindowComposer::connectAnalysisAndUi()` で接続）:
+**エラーの受信**（`ShellModule::wireInternal()` で接続）:
 
 ```cpp
 connect(&ErrorBus::instance(), &ErrorBus::messagePosted,
@@ -2485,7 +2450,7 @@ ShogiBoard（QObject）
 | | `hirate()` | 平手の開始局面（static） |
 | **盤** | `pieceAt(square)` / `setPieceAt(square, piece)` | マスの駒（盤外は `None`）／置き換え（持ち駒は増減しない） |
 | | `squares()` | 81マスの配列への const 参照 |
-| | `countOnBoard(piece)` / `kingSquare(side)` | 盤上の駒の数／玉のマス |
+| | `countOnBoard(piece)` | 盤上の駒の数 |
 | **持ち駒** | `handCount(piece)` / `setHandCount(piece, n)` | 枚数（駒の色が持ち主。成駒は元の駒として数える） |
 | | `addToHand(piece, n)` / `takeFromHand(piece)` | 増やす／1枚減らす（なければ false） |
 | | `handsEmpty()` / `pieceBox()` | 持ち駒がないか／盤上・持ち駒にない駒（駒箱） |
@@ -2508,10 +2473,10 @@ ShogiBoard（QObject）
 | | `trySetSfen(sfenStr, error)` | 同上。不正なら盤面を変えずに false を返す（通知しない） |
 | | `toSfen()` | 局面全体（盤・手番・持駒・手数）の SFEN を返す |
 | **盤面参照** | `pieceAt(square)` | 盤上のマスの駒を返す（盤外のマスは `Piece::None`） |
-| | `pieceCharacter(file, rank)` | 指定マスの駒を返す（筋10・11は先手・後手の駒台、12は駒箱の並び。`BoardCoordinates::pieceAt()`） |
-| | `isPieceAvailableOnStand(piece, file)` | 駒台・駒箱のその駒が1枚以上あるか（`BoardCoordinates::isAvailable()`） |
+| | `pieceAt(BoardLocation)` | 盤・駒台・駒箱の位置の駒を返す（`BoardCoordinates::pieceAt()`） |
+| | `isPieceAvailable(BoardLocation)` | 駒台・駒箱のその駒が1枚以上あるか（`BoardCoordinates::isAvailable()`。盤上は常に true） |
 | | `pieceStandCount(piece)` | 指定駒の駒台の枚数 |
-| | `pieceBox()` / `pieceBoxCount(piece)` | 盤上・両駒台にない駒（駒箱）を数える |
+| | `pieceBox()` | 盤上・両駒台にない駒（駒箱）を数える |
 | | `currentPlayer()` / `setCurrentPlayer(turn)` | 手番を返す／手番だけを変える（局面編集の手番変更など） |
 | | `moveNumber()` / `setMoveNumber(n)` | 次に指す手の手数 |
 `ShogiBoard` は局面の包みと変更の知らせだけを受け持ち、局面を変える規則は持たない。着手は `GameBoard`（`MoveRecord::play()`）が、局面編集の操作（駒の移動・右クリックの成・不成・先後の巡回・盤を空にする）は board の `PositionEditRules`（13章）が、どれも次の局面を `Position` で作り、`replacePosition()`（盤を空にするときは `setPosition()`）で渡す。
@@ -2540,7 +2505,7 @@ setSfen("lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1")
 
 `ShogiMove` は指した1手の記録である。指し手そのもの（移動元・移動先・成り・打つ駒）は `UsiMove` で持ち、指す前の局面で決まる「動かした駒」「取った駒」を添える。棋譜の1行（`RecordEntry`、`src/kifu/model/recordentry.h`）や手順（`RecordLine`）がこれを持つ。
 
-**ソース**: `src/core/shogimove.h`, `src/core/shogimove.cpp`（デバッグ出力だけ）、`src/core/usimove.h`
+**ソース**: `src/core/shogimove.h`、`src/core/usimove.h`
 
 #### フィールド
 
@@ -2644,7 +2609,7 @@ legalStatus(ctx, move)
         成る手を、それ以外なら成らない手を代表にする）
         ├── isPseudoLegal()   駒の動き・移動先の自駒・二歩・行き所のない駒・成れるか
         ├── doMove()          写した局面で指す
-        ├── ownKingInCheck()  自玉に相手の駒が利いていれば不合法（王手の放置・ピン）
+        ├── leavesOwnKingInCheck()  自玉に相手の駒が利いていれば不合法（王手の放置・ピン）
         ├── isPawnDropMate()  歩を打って王手し、相手に合法手がなければ打ち歩詰め
         └── undoMove()        局面を戻す
 ```
@@ -2667,7 +2632,7 @@ legalStatus(ctx, move)
 
 | チェック項目 | 実装箇所 | 説明 |
 |-------------|---------|------|
-| **王手の放置・ピン** | `LegalCore::ownKingInCheck()` | 指したあとの局面で自玉に相手の駒が利いていれば不合法 |
+| **王手の放置・ピン** | `LegalCore::leavesOwnKingInCheck()` | 指したあとの局面で自玉に相手の駒が利いていれば不合法 |
 | **二歩** | `detail::hasPawnOnFile()` | 同じ筋に自分の歩（成っていない歩）があれば歩を打てない |
 | **打ち歩詰め** | `LegalCore::isPawnDropMate()` | 歩を打って玉の正面から王手し、相手に合法手がなければ不合法 |
 | **行き所のない駒** | `detail::isDeadSquare()`（中は `PieceRules::isDeadSquare()`） | 歩・香は1段目、桂は1〜2段目（後手は逆）へ成らずに動けず、打てない |
@@ -2715,7 +2680,7 @@ struct TimeControl {
 | `setRemainingTimes(blackMs, whiteMs)` | 決まりと履歴を保ったまま、残り時間だけを合わせる（CSA通信対局の着手ごとの同期） |
 | `commitMove(player)` | 着手を確定する。消費時間を総消費へ加え、秒読みの再設定または加算を行い、次の手番の開始状態を履歴に積む |
 | `remainingMs(player)` / `byoyomiMs(player)` / `incrementMs(player)` | 残り時間と決まりの問い合わせ |
-| `timeString(player)` / `considerationAndTotalTime(player)` | 時計と棋譜の消費時間の表記 |
+| `timeString(player)` / `recordTime(player)` | 時計の表記／棋譜に書く1手の消費時間と累計（`RecordTime`） |
 | `pauseAndSnapshot()` / `restoreSnapshot()` | 中断・再開用に状態（決まり・残り時間・履歴）を保存・復元する |
 | `notifyTimeUpdated()` | 今の値で `timeUpdated` を出す（司令塔が着手の確定で通知を止めてまとめて値を変えた後に、表示を合わせる） |
 
@@ -2908,7 +2873,7 @@ game 層
 | **GameModeStrategy** | `gamemodestrategy.h`、`humanvshumanstrategy`・`humanvsenginestrategy`・`enginevsenginestrategy` の `.h/.cpp` | 対局モード別に、手番ごとに誰が指すかを決める。司令塔への依頼は `MatchStrategyHost` を通す |
 | **MatchSessionState** | `matchcoordinator.h` | 開始の設定（`MatchStartOptions`）・対局者（`MatchPlayers`）・終局状態を持つ（エンジンの先読みの局面は `UsiMatchHandler` だけが持つ） |
 | **EngineSlots** | `engine/engineslots.h/.cpp` | エンジンの枠 E1・E2 の生成・破棄（対局・検討・棋譜解析・CSA 通信対局で共有）。使う側には `acquire()` で move-only の `EngineLease` を渡し、枠をほかの持ち主に取られた前の持ち主には `engineRevoked` で知らせる |
-| **MatchEngineSeat** | `matchengineseat.h/.cpp` | 対局で指すエンジン1台。枠からエンジンを借り、持ち時間の出どころを渡して起動し、初期化・指し手・投了・入玉宣言勝ち・エラーを自分のシグナルで知らせる。終局は `finish(GameOverResult)` で、ローカル対局・通信対局・P2P対局で同じ手順（通信対局は `CsaEnginePlayer`、P2P対局は `P2pEnginePlayer` が持つ） |
+| **MatchEngineSeat** | `matchengineseat.h/.cpp` | 対局で指すエンジン1台。枠からエンジンを借り、持ち時間の出どころを渡して起動し、初期化・指し手・投了・入玉宣言勝ち・エラーを自分のシグナルで知らせる。終局は `finish(GameOverResult)` で、ローカル対局・通信対局・P2P対局で同じ手順（通信対局・P2P対局は、共通の `NetworkEnginePlayer` が持つ） |
 | **GameChannels・GameChannel** | `gamechannels.h/.cpp`・`gamechannel.h/.cpp` | 対局相手の窓口（ローカルの `LocalGameChannel`、CSA の `CsaGameChannel`、P2P の `P2pGameChannel`）と、その組。`active()` が進行中の対局の窓口で、盤の手・投了・中断・入玉宣言はここへ送る。`setRecordSinkAll()` で3つの司令塔に棋譜の受け手を渡す |
 | **GameBoard** | `gameboard.h/.cpp` | 対局の盤を持ち、指し手の合法性の検証と適用を行い、指した手を棋譜の1行（`MoveRecord::play()`）にする（「同」の基準は呼び出し側が手順から渡す） |
 | **GameStartOptionsBuilder** | `gamestartoptionsbuilder.h/.cpp` | 対局開始ダイアログの値と表示中の手順から、開始の計画（`GameStartPlan`）を作る。状態を持たない |
@@ -2925,7 +2890,7 @@ game 層
 
 ### 6.2 MatchCoordinator — 司令塔
 
-`MatchCoordinator` はローカル対局（人間・エンジン）の司令塔であり、game層の中核を成す。合成ルートが起動時（`MainWindowComposer::createMatchAndAnalysis()`）に一度だけ作り、作り直さない（[14.4節](#144-起動の手順)）。通信対局（CSA）はこのクラスを使わない（12.3節の `CsaGameCoordinator`）。
+`MatchCoordinator` はローカル対局（人間・エンジン）の司令塔であり、game層の中核を成す。合成ルートが起動時（`AppCoreServices` のコンストラクタ）に一度だけ作り、作り直さない（[14.4節](#144-起動の手順)）。通信対局（CSA）はこのクラスを使わない（12.3節の `CsaGameCoordinator`）。
 
 **ソース**: `src/game/matchcoordinator.h`, `src/game/matchcoordinator.cpp`
 
@@ -2991,7 +2956,7 @@ enum class MatchCause : int {
 
 ```cpp
 struct GameEndInfo {
-    Cause cause = Cause::Resignation;   // 終局原因
+    MatchCause cause = MatchCause::Resignation;   // 終局原因
     Turn  loser = Turn::Black;          // 敗者
 };
 ```
@@ -3017,7 +2982,7 @@ public:
 };
 ```
 
-受け手は `MatchRecordSession` で、`MainWindowComposer::createSessions()`（`src/app/mainwindowcomposer_create.cpp`）が `MatchRecordSession` を作った直後に `GameChannels::setRecordSinkAll()` で3つの司令塔に渡す（司令塔は値メンバの `LiveMatchDriver` に持たせる）。`MatchRecordSession` は行をライブ対局のセッション（`LiveGameSession`、分岐ツリー）に追記する。ローカル対局の棋譜は `LocalGameUiController::startGame()` が `MatchRecordSession::beginMatchRecord()` で始め、CSA・P2P の対局は司令塔が `LiveMatchDriver::beginMatch()` の中で `beginRecord()` を呼ぶ。
+受け手は `MatchRecordSession` で、`MatchModule`（`src/app/modules/matchmodule.cpp`）が作った直後に `GameChannels::setRecordSinkAll()` で3つの司令塔に渡す（司令塔は値メンバの `LiveMatchDriver` に持たせる）。`MatchRecordSession` は行をライブ対局のセッション（`LiveGameSession`、分岐ツリー）に追記する。ローカル対局の棋譜は `LocalGameUiController::startGame()` が `MatchRecordSession::beginMatchRecord()` で始め、CSA・P2P の対局は司令塔が `LiveMatchDriver::beginMatch()` の中で `beginRecord()` を呼ぶ。
 
 Strategy から司令塔への依頼は `MatchStrategyHost`（`src/game/gamemodestrategy.h`）を通す。司令塔はこのインターフェースを private に実装し、`strategyHost()` で Strategy に渡す。
 
@@ -3042,7 +3007,7 @@ struct Deps {
 };
 ```
 
-すべてのポインタは非所有（non-owning）であり、寿命は合成ルート（`MainWindowComposer`）側で管理される。`gameBoard`・`clock`・`activity` は値メンバの `LiveMatchDriver` に渡す。`activity` は合成ルートの `AppActivityState` を指し、`start()` と `resumeInterruptedGame()` で `LiveMatchDriver` が司令塔を持ち主として `begin(DuringGame)` のリースを受け取り、終局（`endGame()` が呼ぶ `LiveMatchDriver::finishMatch()`）で手放して `Idle` に戻す（[3.4節](#34-動作状態と対局者appactivitystate--matchplayers)）。
+すべてのポインタは非所有（non-owning）であり、寿命は合成ルート（`MainWindowComposer`）側で管理される。`gameBoard`・`clock`・`activity` は値メンバの `LiveMatchDriver` に渡す。`activity` は合成ルートの `AppActivityState` を指し、`start()` と `resumeInterruptedGame()` で `LiveMatchDriver` が司令塔を持ち主として `begin(DuringGame)` のリースを受け取り、終局（`endGame()` が呼ぶ `LiveMatchDriver::completeFinish()`）で手放して `Idle` に戻す（[3.4節](#34-動作状態と対局者appactivitystate--matchplayers)）。
 
 #### start() / beginPlay() — 対局の準備と開始
 
@@ -3078,7 +3043,7 @@ beginPlay()
 
 #### 主要シグナル
 
-接続先は `MainWindowComposer::connectGame()`（`src/app/mainwindowcomposer_wire.cpp`）が直接つなぐ。
+接続先は、ローカル対局の画面の処理（`LocalGameUiController`）を `MatchModule::wireInternal()`（`src/app/modules/matchmodule.cpp`）が、評価値グラフ・エンジンの表示・メニューの状態を `MainWindowComposer::wireCrossModule()` が直接つなぐ。評価値と自分のエンジンの知らせは、3つの窓口をまとめた `GameChannels` のシグナルで受ける。
 
 | シグナル | 接続先 | 用途 |
 |---------|-------|------|
@@ -3090,7 +3055,7 @@ beginPlay()
 | `gameInterrupted()` | LocalGameUiController::onGameInterrupted | 中断の行のノードを `attachInterruptedRecord()` で中断した対局に結びつける |
 | `resumeAvailabilityChanged()` | UiStatePolicyManager::refreshResumeAvailability | 「対局再開」の有効・無効を問い合わせ直す（`canResumeInterruptedGame()`） |
 
-盤・手番・指した手のハイライト・棋譜欄は、司令塔のシグナルではなく、盤の手番変化（`ShogiBoard::turnChanged`）と表示中の手の変化（`KifuNavigationState`）を受けた各部品が合わせる（6.7節）。検討・詰み探索の終了（`considerationModeEnded`・`tsumeSearchModeEnded`）は司令塔ではなく `AnalysisSession` のシグナルである。
+盤・手番・指した手のハイライト・棋譜欄は、司令塔のシグナルではなく、盤の手番変化（`ShogiBoard::turnChanged`）と表示中の手の変化（`KifuNavigationState`）を受けた各部品が合わせる（6.7節）。検討の終了（`considerationModeEnded`）は司令塔ではなく `AnalysisSession` のシグナルである。
 
 ### 6.3 対局開始シーケンス
 
@@ -3111,7 +3076,7 @@ sequenceDiagram
     GS->>GS: startGameFromDialog()<br/>（StartGameDialog、表示中の手順を GameStartRequest に）
     GS->>GSB: plan(request, &error)
     GSB-->>GS: GameStartPlan（開始局面の玉を検証済み）
-    GS->>GS: startGame(plan, beginSeries=true)<br/>（gameStarting で通信ログを消す）
+    GS->>GS: startGame(plan, beginSeries=true)
     GS->>SRC: prepareGameStart(plan.preparation)
     Note over SRC: 分岐ツリーを開始局面に整え、<br/>ログ・思考情報・評価値グラフを消し、<br/>LiveGameSession::startFromNode(node)
     GS->>GS: 盤の反転, ConsecutiveGameSeries::beginSeries(plan)
@@ -3140,7 +3105,7 @@ sequenceDiagram
     Note over MC: 初手がエンジン手番なら思考を依頼
 ```
 
-対局の開始は、対局ダイアログからの開始（`startGameFromDialog()` → `startGame(plan, true)`）・連続対局の次局（`startNextGame(plan)` → `startGame(plan, false)`）のどちらも `LocalGameUiController::startGame()` を通る。中断した対局の再開だけは `LocalGameUiController::resumeInterruptedGame()` から `MatchCoordinator::resumeInterruptedGame()` → `beginPlay()` へ進む（6.9節）。`startGame()` は「通信ログを消す知らせ（`gameStarting`） → 棋譜を整える → 棋譜の記録を始める（`MatchRecordSession::beginMatchRecord()`） → `MatchCoordinator::start()`（時計の決まりもここで入れる） → `beginPlay()`」の順に1つの関数で行う。
+対局の開始は、対局ダイアログからの開始（`startGameFromDialog()` → `startGame(plan, true)`）・連続対局の次局（`startNextGame(plan)` → `startGame(plan, false)`）のどちらも `LocalGameUiController::startGame()` を通る。中断した対局の再開だけは `LocalGameUiController::resumeInterruptedGame()` から `MatchCoordinator::resumeInterruptedGame()` → `beginPlay()` へ進む（6.9節）。`startGame()` は「棋譜を整える → 棋譜の記録を始める（`MatchRecordSession::beginMatchRecord()`） → `MatchCoordinator::start()`（通信ログを消す知らせ `engineStarting` を出し、時計の決まりもここで入れる） → `beginPlay()`」の順に1つの関数で行う。
 
 ### 6.4 GameStartOptionsBuilder — 対局開始の計画
 
@@ -3217,7 +3182,7 @@ struct MatchTimeSettings {
 
 `SessionResetCoordinator`（app 層）は、対局の開始前・新規・局面編集・棋譜の読み込み前に、棋譜（棋譜の文書 `KifuDocument`）とエンジン・解析の表示を作り直す処理を1か所にまとめる。棋譜の作り直しは文書の置き換え（`KifuDocument::startNew()`）で、対局情報・対局の記録・上書き保存先も一緒に消える。棋譜欄・分岐・盤・コメントは、ツリーと表示中の手が変わると各部品が自分で合わせるので、ここでは触らない。ここで消すのは、ツリーから作られない表示（評価値グラフと、通信ログ・思考情報・検討・解析結果などのエンジンの表示）だけである。エンジンの表示の消去は持ち主の `EngineDisplayPresenter::clearAll()` に任せる。`Deps` は `document`・`liveSession`・`kifuLoader`・`evalGraph`・`engineDisplay`・`pendingEditors`（対局の開始前に未確定の対局情報を確定する `PendingDocumentEditors`）の6つ。
 
-**ソース**: `src/app/sessionresetcoordinator.h`, `src/app/sessionresetcoordinator.cpp`
+**ソース**: `src/ui/controllers/sessionresetcoordinator.h`, `src/ui/controllers/sessionresetcoordinator.cpp`
 
 #### 呼び出し方
 
@@ -3226,7 +3191,7 @@ struct MatchTimeSettings {
 | `prepareGameStart(preparation)` | `LocalGameUiController::startGame()`・`MatchRecordSession::beginRecord()` | 対局を始める局面に棋譜を整え、ライブ対局を始める。始めたノードを返す |
 | `resetToNewRecord(sfen)` | 「新規」（`MainWindowActions::startNewRecord()`）、局面編集 | 読み込み途中の棋譜を捨て、ライブ対局を破棄して、局面 `sfen` だけの新しい棋譜にする（`KifuDocument::startNew()`） |
 
-評価値グラフとエンジンの表示（思考情報・検討・解析結果。`EngineDisplayPresenter::clearAll()`）は、文書の置き換え（`KifuDocument::replaced`。新規・読み込み・局面の反映・新しい棋譜での対局の開始）を受けて自分で消える。通信ログ（USI・CSA）は消さず、対局を始めるとき（`LocalGameUiController::gameStarting`・`CsaGameUiController::gameStarting`・`P2pGameCoordinator::engineStarting` → `EngineDisplayPresenter::clearEngineLogs()`）に消す。結んでいるエンジンの名前も残す（`EngineStatusModel::clearStatus()`）。`SessionResetCoordinator` が表示に触るのは、文書を置き換えずに現在局面から対局を続けるとき（評価値グラフを開始の手数で切り詰める）だけ。連続対局の次局（`LocalGameUiController::startNextGame()`）と通信対局・P2P対局の開始（司令塔が呼ぶ `MatchRecordSession::beginRecord()`）も `prepareGameStart()` を通る。
+評価値グラフとエンジンの表示（思考情報・検討・解析結果。`EngineDisplayPresenter::clearAll()`）は、文書の置き換え（`KifuDocument::replaced`。新規・読み込み・局面の反映・新しい棋譜での対局の開始）を受けて自分で消える。通信ログ（USI・CSA）は消さず、対局を始めるとき（`GameChannels::engineStarting` → `EngineDisplayPresenter::clearEngineLogs()`）に消す。結んでいるエンジンの名前も残す（`EngineStatusModel::clearStatus()`）。`SessionResetCoordinator` が表示に触るのは、文書を置き換えずに現在局面から対局を続けるとき（評価値グラフを開始の手数で切り詰める）だけ。連続対局の次局（`LocalGameUiController::startNextGame()`）と通信対局・P2P対局の開始（司令塔が呼ぶ `MatchRecordSession::beginRecord()`）も `prepareGameStart()` を通る。
 
 #### prepareGameStart() の処理フロー
 
@@ -3258,7 +3223,7 @@ prepareGameStart(preparation)
 
 ### 6.6 GameBoard — 対局の盤
 
-`GameBoard` は対局で使う盤（`ShogiBoard`）を持ち、`EngineMoveValidator` で指し手を確かめて盤に指す。指した手は棋譜の1行（`RecordEntry`）として返し、対局の手順への追加は呼び出し側（司令塔・通信対局・変化の記録）が行う。盤のクリックを手にする処理と成り・不成の尋ね方は、盤の操作（board の `BoardInteractionController::moveFromClick()`。13章）が持ち、主画面と詰将棋を解く画面で共通にする。盤と手番だけを使う部品（`BoardSyncPresenter`・`AutomationContext`・`TsumePlayDialog`）は `GameBoard` ではなく `ShogiBoard` を受け取る（局面編集の `PositionEditSession` は、編集する表示の盤 `ShogiView::board()` を使う）。
+`GameBoard` は対局で使う盤（`ShogiBoard`）を持ち、`EngineMoveValidator` で指し手を確かめて盤に指す。指した手は棋譜の1行（`RecordEntry`）として返し、対局の手順への追加は呼び出し側（司令塔・通信対局・変化の記録）が行う。盤のクリックを手にする処理と成り・不成の尋ね方は、盤の操作（board の `BoardInteractionController::moveFromClick()`。13章）が持ち、主画面と詰将棋を解く画面で共通にする。盤と手番だけを使う部品（`BoardSyncController`・`AutomationContext`・`TsumePlayDialog`）は `GameBoard` ではなく `ShogiBoard` を受け取る（局面編集の `PositionEditSession` は、編集する表示の盤 `ShogiView::board()` を使う）。
 
 **ソース**: `src/game/gameboard.h`, `src/game/gameboard.cpp`
 
@@ -3268,7 +3233,7 @@ prepareGameStart(preparation)
 
 「同」表記の基準（局面に至った手の移動先。開始局面は無効なマス）は、このクラスでは持たず、手順を持つ呼び出し側が指すたびに `previousTo` で渡す。
 対局は `MatchCoordinator` の非公開の `lastMoveDestination()`（`LiveMatchDriver::lastMoveDestination()` が手順の `destinationOf(currentPly())` を返す。`playHumanMove()` と `applyEngineMove()` が渡す）、
-通信対局は `CsaGameProgress::previousTo()`、分岐の編集（`BranchTreeEditController`）は親ノードの手の移動先を渡す。
+対局は手順の直前の手の移動先 `LiveMatchDriver::lastMoveDestination()`、分岐の編集（`BranchTreeEditController`）は親ノードの手の移動先を渡す。
 
 ```
 BoardInteractionController::moveFromClick(from, to)（盤を変えない。13章）
@@ -3364,7 +3329,7 @@ EvE ではエンジンの手を確定した後、`QTimer::singleShot(0, ...)` �
 
 ### 6.8 PromoteDialog::ask() — 成り/不成の選択
 
-成り/不成の問い合わせは `PromoteDialog::ask(parent)` 1つで行う。主画面の盤と詰将棋を解く画面（`TsumePlayDialog`）で共通である（関数1つだけだった `PromotionFlow` はこれにまとめて削除した）。
+成り/不成の問い合わせは `PromoteDialog::ask(parent)` 1つで行う。主画面の盤と詰将棋を解く画面（`TsumePlayDialog`）で共通である。
 
 **ソース**: `src/dialogs/promotedialog.h`, `src/dialogs/promotedialog.cpp`
 
@@ -3385,33 +3350,34 @@ public:
 
 ### 6.9 MatchRecordSession・LocalGameUiController — 対局の流れの UI 側
 
-対局の流れの UI 側は、app 層の2つのクラスに分かれる（2026-12-06 までは1つの `GameSession` だった）。
+対局の流れの UI 側は、`src/ui/controllers/` の3つのクラスに分かれる（2026-12-06 までは1つの `GameSession` だった）。
 
-- `MatchRecordSession` は、ローカル・CSA・P2P のどの対局でも使う部分を受け持つ。対局の棋譜の受け手（`MatchRecordSink`）で、3つの司令塔の棋譜を開始から終局・自動保存まで同じ1本の流れ（開始は `beginRecord()`・`beginMatchRecord()`、行は `appendRecord()`、終局は `finishRecord()`）で扱う。利用者の投了・中断・すぐ指させる・入玉宣言は、今の窓口（`GameChannels::active()` の `GameChannel`）へ送り、対局の種類で分岐しない。
+- `MatchRecordSession` は、ローカル・CSA・P2P のどの対局でも使う部分を受け持つ。対局の棋譜の受け手（`MatchRecordSink`）で、3つの司令塔の棋譜を開始から終局・自動保存まで同じ1本の流れ（開始は `beginRecord()`・`beginMatchRecord()`、行は `appendRecord()`、終局は `finishRecord()`）で扱う。
+- `MatchCommandController` は、利用者の投了・中断・すぐ指させる・入玉宣言と「新規」の後始末を、今の窓口（`GameChannels::active()` の `GameChannel`）へ送り、対局の種類で分岐しない。
 - `LocalGameUiController` は、ローカル対局だけの部分を受け持つ。対局開始のダイアログ・開始の手順・待った・中断した対局の再開・終局の知らせ・連続対局の次局で、司令塔（`MatchCoordinator`）の終局・中断の知らせを受けて後処理をする。
 
-どの司令塔も、棋譜を作ってから動作状態を対局中にし、終局では棋譜を確定してから待機に戻す。盤・棋譜欄・分岐ツリー・手番の表示は、棋譜（分岐ツリー）と表示中の手が変わると各部品が自分で合わせるので、どちらのクラスも表示を直接更新しない。
+どの司令塔も、棋譜を作ってから動作状態を対局中にし、終局では棋譜を確定してから待機に戻す。盤・棋譜欄・分岐ツリー・手番の表示は、棋譜（分岐ツリー）と表示中の手が変わると各部品が自分で合わせるので、どのクラスも表示を直接更新しない。
 
-**ソース**: `src/app/matchrecordsession.h/.cpp`、`src/app/localgameuicontroller.h/.cpp`
+**ソース**: `src/ui/controllers/matchrecordsession.h/.cpp`、`src/ui/controllers/localgameuicontroller.h/.cpp`
 
 #### 責務
 
 | クラス | 責務 | 内容 |
 |------|------|------|
-| `MatchRecordSession` | **利用者の操作（全対局）** | `resign()`・`breakOff()`・`makeEngineMoveNow()`・`declareNyugyoku()`。`GameChannels::active()`（動作状態が `DuringCsaGame`・`DuringCsaConnection` なら `CsaGameChannel`、`DuringGame` なら `LocalGameChannel`、`DuringP2pGame` なら `P2pGameChannel`、それ以外は nullptr）に頼む。入玉宣言は `NyugyokuDeclarationHandler::handleDeclaration(GameChannels::active())` に任せる |
+| `MatchCommandController` | **利用者の操作（全対局）** | `resign()`・`breakOff()`・`makeEngineMoveNow()`・`declareNyugyoku()`。`GameChannels::active()`（動作状態が `DuringCsaGame`・`DuringCsaConnection` なら `CsaGameChannel`、`DuringGame` なら `LocalGameChannel`、`DuringP2pGame` なら `P2pGameChannel`、それ以外は nullptr）に頼む。入玉宣言は確認のダイアログの後に `GameChannel::declareNyugyoku()` へ渡す（10.3節） |
 | `MatchRecordSession` | **棋譜の受け手** | `MatchRecordSink` の `beginRecord()`・`canAppendRecord()`・`appendRecord()`・`canUndoRecords()`・`undoRecords()`・`finishRecord()`。行は `LiveGameSession` に追記し、指し手の行なら `gameMoveRecorded(sfen, usiMove)` を出す（「盤の手を登録」の定跡の登録が受ける）。合成ルートが `GameChannels::setRecordSinkAll()` で3つの司令塔に渡す |
 | `MatchRecordSession` | **棋譜の開始** | `beginMatchRecord(players, timeControl, continuesRecord, autoSave)`（未確定の画面の入力を確定し（`PendingDocumentEditors::commitAll()`）、棋譜の文書に対局者を記録し、持ち時間・開始日時を書いた対局情報を作る `KifuDocument::beginMatch()`、続ける対局なら分岐の最初の手のメモ、自動保存の指定を覚える）。通信対局・P2P対局の司令塔が対局の開始で呼ぶ `beginRecord(MatchRecordStart)` は、ローカル対局の新しい棋譜と同じく `SessionResetCoordinator::prepareGameStart()` で棋譜を作り直して（前の表示は文書の置き換えで消える）ライブ対局を始め、知らせの対局者・持ち時間で `beginMatchRecord()` を呼ぶ。再開局面の既存手順は `LiveMatchDriver::beginMatch()` が、着手・終局の行は司令塔が `appendRecord()` で書く |
 | `MatchRecordSession` | **終局** | 司令塔が終局の行の後で呼ぶ `finishRecord(autoSave)`（ライブ対局のセッションの確定（中断も。再開は中断の行を除いて記録し直す）、終局時刻の記録 `KifuDocument::recordMatchEnd()`、`autoSave` で `MatchAutoSave::isActive()` なら `KifuFileController::autoSaveKifu(dir, extension)`） |
-| `MatchRecordSession` | **後始末** | 「新規」の `abandonChannels()`（`GameChannels::abandonAll()` で通信対局・ローカル対局・P2P対局を止める） |
-| `LocalGameUiController` | **対局の開始** | `startGameFromDialog()`（ダイアログ → `GameStartOptionsBuilder::plan()`。定跡を使う対局なら開いている定跡の写しを入れる）と `startGame(plan, beginSeries)`（`gameStarting` を出す → 棋譜を整える → `MatchRecordSession::beginMatchRecord()` → `MatchCoordinator::start()`（時計の決まりもここで入る）→ 時計の表示 → `beginPlay()`）。連続対局の次局は `startNextGame(plan)` |
+| `MatchCommandController` | **後始末** | 「新規」の `abandonChannels()`（`GameChannels::abandonAll()` で通信対局・ローカル対局・P2P対局を止める） |
+| `LocalGameUiController` | **対局の開始** | `startGameFromDialog()`（ダイアログ → `GameStartOptionsBuilder::plan()`。定跡を使う対局なら開いている定跡の写しを入れる）と `startGame(plan, beginSeries)`（棋譜を整える → `MatchRecordSession::beginMatchRecord()` → `MatchCoordinator::start()`（時計の決まりもここで入る）→ 時計の表示 → `beginPlay()`）。連続対局の次局は `startNextGame(plan)` |
 | `LocalGameUiController` | **待った・終局後処理** | `undoTwoMoves()`、`onGameEnded()`（中断なら連続対局をやめる）・`showGameOverMessage()`・`onGameEndProcessed()`（連続対局の次局の予約） |
 | `LocalGameUiController` | **中断と再開・後始末** | `onGameInterrupted()`・`discardInterruptedGame()`・`resumeInterruptedGame()`。「新規」の `abandonLocalGame()`（連続対局と中断した対局を捨てる） |
 
-「新規」（`MainWindowActions::startNewRecord()`）は、検討を止め、`MatchRecordSession::abandonChannels()`・`LocalGameUiController::abandonLocalGame()` を呼び、対局・棋譜解析のエンジンを `EngineSlots::destroyEngines(false)` で止めてから、平手の新しい棋譜にする（`SessionResetCoordinator::resetToNewRecord()`）。
+「新規」（`MainWindowActions::startNewRecord()`）は、検討を止め、`MatchCommandController::abandonChannels()`・`LocalGameUiController::abandonLocalGame()` を呼び、対局・棋譜解析のエンジンを `EngineSlots::destroyEngines(false)` で止めてから、平手の新しい棋譜にする（`SessionResetCoordinator::resetToNewRecord()`）。
 
 #### シグナル接続
 
-`MainWindowComposer::connectGame()` が司令塔のシグナルを `LocalGameUiController` へつなぐ。棋譜の確定はシグナルではなく、司令塔（の `LiveMatchDriver::finishMatch()`）が受け手の `MatchRecordSession` を呼ぶ。
+`MatchModule::wireInternal()` が司令塔のシグナルを `LocalGameUiController` へつなぐ。棋譜の確定はシグナルではなく、司令塔（の `LiveMatchDriver::completeFinish()`）が受け手の `MatchRecordSession` を呼ぶ。
 
 ```
 MatchCoordinator::endGame()（終局の行を書いた後）
@@ -3434,22 +3400,22 @@ MatchCoordinator::gameInterrupted
                   （resumeAvailabilityChanged → UiStatePolicyManager::refreshResumeAvailability で「対局再開」が有効になる）
 ```
 
-終局の行（「投了」など）は司令塔が `MatchRecordSink::appendRecord()` で書くので、受け手で終局の行を組み立て直さない。動作状態を待機に戻すのは司令塔の `endGame()`（`LiveMatchDriver::finishMatch()`）で、メニュー・ボタンの切替は `UiStatePolicyManager` が動作状態の変化を受けて行う。
+終局の行（「投了」など）は司令塔が `MatchRecordSink::appendRecord()` で書くので、受け手で終局の行を組み立て直さない。動作状態を待機に戻すのは司令塔の `endGame()`（`LiveMatchDriver::completeFinish()`）で、メニュー・ボタンの切替は `UiStatePolicyManager` が動作状態の変化を受けて行う。
 
 #### 依存（Deps）
 
-どちらもコールバックを持たず、`Deps` 構造体で部品のポインタを受け取る（`MainWindowComposer::createSessions()` が作るときに渡す）。
+どちらもコールバックを持たず、`Deps` 構造体で部品のポインタを受け取る（`MatchModule` のコンストラクタが作るときに渡す）。
 
 | クラス | フィールド | 用途 |
 |------|-----------|------|
-| `MatchRecordSession` | `channels` | 対局相手の窓口の組（`GameChannels`）。投了・中断・すぐ指させる・入玉宣言・「新規」の後始末の送り先 |
-| | `reset` / `liveSession` / `document` | 棋譜と表示の作り直し（`beginRecord()`）・対局の手順の書き先（分岐ツリー）・棋譜の文書（対局者・持ち時間・開始と終了の日時・対局情報） |
-| | `kifuFileController` / `parentWidget` / `nyugyoku` / `pendingEditors` | 終局の自動保存・投了の案内の親・利用者の入玉宣言（`NyugyokuDeclarationHandler`）・未確定の画面の入力（`PendingDocumentEditors`） |
+| `MatchCommandController` | `channels` / `document` / `parentWidget` | 対局相手の窓口の組（`GameChannels`。投了・中断・すぐ指させる・入玉宣言・「新規」の後始末の送り先）・駒落ちの呼び方の判定・投了と入玉宣言のダイアログの親 |
+| `MatchRecordSession` | `reset` / `liveSession` / `document` | 棋譜と表示の作り直し（`beginRecord()`）・対局の手順の書き先（分岐ツリー）・棋譜の文書（対局者・持ち時間・開始と終了の日時・対局情報） |
+| | `kifuFileController` / `pendingEditors` | 終局の自動保存・未確定の画面の入力（`PendingDocumentEditors`） |
 | `LocalGameUiController` | `match` / `recordSession` / `consecutive` / `reset` | 対局の司令塔・棋譜の受け手・連続対局・棋譜と表示の作り直し |
 | | `navState` / `liveSession` / `document` | 表示中の手（現在局面からの開始・再開）・対局の手順の書き先・棋譜の文書 |
 | | `timePresenter` / `kifuFileController` / `shogiView` / `appearance` / `josekiBook` | 時計の表示・未保存の棋譜の確認・手前に表示している側・「人を手前に表示する」の盤の反転・対局で使う定跡（開いている定跡） |
 
-3つの窓口（`LocalGameChannel`（司令塔）・`CsaGameChannel`（通信対局の司令塔）・`P2pGameChannel`（P2P対局の司令塔））は、合成ルートが `createMatchAndAnalysis()` で `GameChannels` に入れて作り、`MatchRecordSession` と `OperationPolicy` に渡す。
+3つの窓口（`LocalGameChannel`（司令塔）・`CsaGameChannel`（通信対局の司令塔）・`P2pGameChannel`（P2P対局の司令塔））は、`AppCoreServices` が `GameChannels` に入れて作り、`MatchCommandController` と `OperationPolicy` に渡す。
 
 #### 中断と再開
 
@@ -3584,7 +3550,7 @@ engine層は、外部の USI（Universal Shogi Interface）対応エンジンと
 
 ### 7.1 3層アーキテクチャ
 
-engine層は **単一責任原則（SRP）** に基づき、プロセス・プロトコル・表示の整形を別のクラスに分ける。プロセスとプロトコル処理は `UsiEngineSession`（GUI と自動化・CLI で共用する接続）が束ね、`Usi` はそれと `ThinkingInfoFormatter`・`UsiMatchHandler` を持つ。プロトコルの状態遷移は、QObject・タイマー・プロセスを持たない値の状態機械 `UsiProtocolMachine` だけが決め、`UsiEngineSession` はその返す効果（送るコマンド・タイマー・知らせ）を実行するだけである。engine層は game層を知らない（`Usi` は `GameBoard` を持たず、対局の持ち時間は engine 層の `MatchTimeSource`（`src/engine/matchtimesource.h`）を `setMatchTimeSource()` で受け取って読むだけ。ローカル対局は対局時計の `ClockTimeSource`、通信対局はサーバーの残り時間を返す `CsaEnginePlayer`、P2P対局は双方の署名した手順と残り時間から作る `P2pEnginePlayer`、時計のない場合は `FixedTimeSource`）。また表示のモデルにも触れない。思考の表・情報欄・通信ログのモデルへの反映は、ui層の `UsiModelBinding` が `Usi` の窓口のシグナルを受けて行う（7.10節）。
+engine層は **単一責任原則（SRP）** に基づき、プロセス・プロトコル・表示の整形を別のクラスに分ける。プロセスとプロトコル処理は `UsiEngineSession`（GUI と自動化・CLI で共用する接続）が束ね、`Usi` はそれと `ThinkingInfoFormatter`・`UsiMatchHandler` を持つ。プロトコルの状態遷移は、QObject・タイマー・プロセスを持たない値の状態機械 `UsiProtocolMachine` だけが決め、`UsiEngineSession` はその返す効果（送るコマンド・タイマー・知らせ）を実行するだけである。engine層は game層を知らない（`Usi` は `GameBoard` を持たず、対局の持ち時間は engine 層の `MatchTimeSource`（`src/engine/matchtimesource.h`）を `setMatchTimeSource()` で受け取って読むだけ。ローカル対局は対局時計の `ClockTimeSource`、通信対局とP2P対局は、司令塔が渡した関数で残り時間を求める `CallbackTimeSource`（`NetworkEnginePlayer` が持つ）、時計のない場合は `FixedTimeSource`）。また表示のモデルにも触れない。思考の表・情報欄・通信ログのモデルへの反映は、ui層の `UsiModelBinding` が `Usi` の窓口のシグナルを受けて行う（7.10節）。
 
 ```
 ┌─────────────────────────────────────────────────────┐
@@ -3620,7 +3586,7 @@ engine層は **単一責任原則（SRP）** に基づき、プロセス・プ�
 | `ThinkingInfoFormatter` | `src/engine/thinkinginfoformatter.h/.cpp` | 解析済みの info（`UsiInfo`）を思考の表の行（`ThinkingInfoRow`）と情報欄の探索状況（`EngineSearchStatus`）にする。漢字読み筋の生成を含む。表示する側には触れない |
 | `UsiEngineSession` | `src/engine/usienginesession.h/.cpp` | プロセスと状態機械を束ね、状態機械の返す効果を順に実行して（`executeEffects()`）シグナルで知らせる。起動・初期化（usi〜readyok）・探索の依頼・終局の手順（`finishGame()`）・終了を行う。GUI の `Usi` と自動化・CLI が共用する。詰みの問い合わせ（`MateOracle`）は、CLI・詰将棋の検査と生成ではこれを1つ持ち、GUI の詰み探索では `Usi` のものを借りる |
 | `MateOracle` | `src/engine/mateoracle.h/.cpp` | 詰みの問い合わせ（go mate）の部品（GUI の詰み探索・CLI・詰将棋で1つ。go mate に bestmove で答えたエンジンの答えは `Unknown`）。`UsiEngineSession` を持つか借り、`ask(position, limitMs)`（打ち切りは `UsiSearchRequest::mate`）・`askWithin(position, deadlineMs)`（`go mate infinite` を期限まで待ち、stop は送らない）に `answered(MateAnswer)`・`timedOut` で答える。詰将棋の局面生成・詰み判定（`TsumeMateEngineClient`）・CLI の詰み探索と余詰検査が使う |
-| `MateQueryLoop` | `src/engine/matequeryloop.h/.cpp` | 引き出し型の問い合わせ元（`MateQuerySource`：`nextQuery()`・`submit(answer, elapsedMs)`・`isDone()`）を `MateOracle` で最後まで回す。エンジンが go mate に対応していなければ `unsupported` で止まる |
+| `AsyncMateQueryDriver` | `src/tsume/solver/asyncmatebackend.h/.cpp` | 引き出し型の問い合わせ元 `MateQuerySource`（`matequeryloop.h`。`nextQuery()`・`submit()`・`isDone()`）を、外部エンジンか内蔵の証明数探索の答え `IAsyncMateBackend` で最後まで回す（tsume 層。同期版は `matebackend.h` の `SyncMateQueryDriver`） |
 | `UsiMatchHandler` | `src/engine/usimatchhandler.h/.cpp` | 対局の position/go/bestmove、先読み（ponder）、定跡手、持ち時間の間に bestmove が届かないときの通知 |
 
 #### シグナル伝搬の流れ
@@ -3636,7 +3602,7 @@ EngineProcessManager::onReadyReadStdout()
 UsiEngineSession::onDataReceived()      UsiModelBinding::onLineReceived()
     │ UsiProtocolMachine::onLineReceived() │ （通信ログの行「◀ E1: ...」を知らせる）
     │ が状態を進め、効果の列を返す          ▼
-    │ → executeEffects()                EngineStatusModel::appendLogLine() → logLineAppended
+    │ → executeEffects()                EngineStatusModel::enqueueLogLine() → logLinesAppended
     │
     ├─ "bestmove" → UsiLineParser::parseBestMove()
     │              UsiEffectEmitBestMove → emit bestMoveReceived(UsiBestMove)
@@ -3653,9 +3619,9 @@ UsiEngineSession::onDataReceived()      UsiModelBinding::onLineReceived()
     │                   │ emit searchStatusUpdated(EngineSearchStatus)（情報欄の値。info 1行に1回）
     │                   ▼
     │              UsiModelBinding
-    │                   ├─ ShogiEngineThinkingModel::prependRow()
-    │                   ├─ ShogiEngineThinkingModel::updateByMultipv()
-    │                   └─ EngineStatusModel::updateStatus()
+    │                   ├─ ShogiEngineThinkingModel::enqueuePrependRow()
+    │                   ├─ ShogiEngineThinkingModel::enqueueMultipvUpdate()
+    │                   └─ EngineStatusModel::enqueueStatusUpdate()
     │
     ├─ "readyok" → handleReadyOk()  → UsiEffectEmitReady → emit ready()
     └─ "usiok"   → handleUsiOk()    → setoption・isready を送る
@@ -3675,13 +3641,13 @@ stateDiagram-v2
     Handshaking --> Handshaking : usiok受信\nsetoption → isready 送信
     Handshaking --> Ready : readyok受信\n（usinewgame と保留の操作を送る）
 
-    Ready --> Searching : StartQueuedSearch\n→ startResolvedSearch()\nposition + go
+    Ready --> Searching : UsiEffectStartQueuedSearch\n→ startSearch()\nposition + go
     Searching --> Ready : bestmove / checkmate 受信
     Searching --> Searching : info行受信\n（思考情報更新）
     Searching --> Searching : sendPonderHit()\n（先読みが的中。本探索に切り替え）
     Searching --> Stopping : stop() / cancelSearch()\n次の探索の依頼
     Stopping --> Ready : bestmove / checkmate 受信
-    Ready --> Syncing : requestReadySync()\nrecoverAfterTimeout()
+    Ready --> Syncing : recoverAfterTimeout()
     Syncing --> Ready : readyok受信
 
     LaunchFailed --> Failed : deliverLaunchFailure()\n（次のイベントループで errorOccurred）
@@ -3691,7 +3657,7 @@ stateDiagram-v2
     Failed --> Idle : quit()
 ```
 
-探索の種類は `UsiSearchMode`（`Main`・`Ponder`・`Mate`）で区別する（`Searching`・`Stopping` の中だけで意味を持ち、`searchMode()` で読む）。先読み（`go ponder`）は `UsiSearchMode::Ponder` で、`sendPonderHit()` が `Main` に切り替える。詰み探索（`go mate`）は `UsiSearchMode::Mate` で、結果は bestmove ではなく checkmate で届く。停止待ちの `UsiStateStopping` は止めた理由 `Reason`（`UserStop`＝結果を知らせる、`AbandonForNext`＝結果を捨てて次の探索を始める、`CancelOnly`＝結果を捨てて待機に戻る、`Recovering`＝結果を捨てて復旧の `Syncing` に進む）を持つ。待つ時間は、どの状態でもただ1つのタイマー（`UsiEffectArmTimer`。`UsiEngineSession::m_phaseTimer`）で数える。
+探索の種類は `UsiSearchMode`（`Main`・`Ponder`・`Mate`）で区別する（`Searching`・`Stopping` の中だけで意味を持ち、`searchMode()` で読む）。先読み（`go ponder`）は `UsiSearchMode::Ponder` で、`sendPonderHit()` が `Main` に切り替える。詰み探索（`go mate`）は `UsiSearchMode::Mate` で、結果は bestmove ではなく checkmate で届く。停止待ちは止めた理由ごとに状態の型が分かれる（`UsiStateStoppingUser`＝結果を知らせる、`UsiStateStoppingForNext`＝結果を捨てて次の探索を始める、`UsiStateStoppingCancel`＝結果を捨てて待機に戻る、`UsiStateStoppingRecover`＝結果を捨てて復旧の `Syncing` に進む。上の図では `Stopping` にまとめた）。待つ時間は、どの状態でもただ1つのタイマー（`UsiEffectArmTimer`。`UsiEngineSession::m_phaseTimer`）で数える。
 
 #### 非同期初期化シーケンス
 
@@ -3701,7 +3667,7 @@ stateDiagram-v2
 `usi` → `usiok` → `setoption` → `isready` → `readyok` → `usinewgame` の順に進める。
 各応答はQtシグナルで受信し、起動・usiok・readyok にはそれぞれ既定5秒のタイマーを設ける（`UsiEngineSession::setInitializationTimeoutMs()` で延ばせる）。
 成功は `UsiEffectEmitReady` → `UsiEngineSession::ready` → `Usi::engineInitialized`、失敗は `UsiEngineSession::errorOccurred` → `Usi::errorOccurred` で通知する。
-初期化中の要求（setoption・USI コンソールの入力・探索の依頼）は、起動待ち・初期化中の状態が持つ保留（`UsiPendingInitOps`）に入り、readyok の後に順に送る。探索の依頼は最後の1つだけを覚えて、その後で始める。
+初期化中の要求（setoption・USI コンソールの入力・探索の依頼）は、起動待ち・初期化中の状態が持つ保留（`UsiInitPending`）に入り、readyok の後に順に送る。探索の依頼は最後の1つだけを覚えて、その後で始める。
 キャンセル（`cancelCurrentOperation()`）時は保留要求とタイマーを破棄し、遅れて届いた結果も知らせない（初期化中ならプロセスも止める）。
 
 #### 探索の切り替え（UsiEngineSession::search）
@@ -3709,8 +3675,8 @@ stateDiagram-v2
 探索は最後に頼まれたものだけを行う。エンジンに探索を重ねて頼まない（position・go を探索中に送らない）。
 
 - 局面が空の依頼は受け付けない（`search()` が false を返し、何も送らない。局面を送らない go は前の局面を探索してしまうため）。局面を作れない呼び出し元（`RecordLine::usiPosition()`・`KifuNavigationState::currentUsiPosition()` は `std::optional` を返す）がそれぞれ失敗として扱う。
-- 探索中に次を頼まれたら、`UsiProtocolMachine::requestSearch()` が stop を送らせて `Stopping`（`AbandonForNext`）にし（停止待ちなら送らない）、その結果と info は知らせずに捨てる。結果が届いて待機に戻ったら（`searchEnded`）、覚えている最後の依頼を始める（`UsiEffectStartQueuedSearch`）。stop に `UsiSearchRequest::kStopReplyMs` 答えなければ `errorOccurred`。
-- 依頼のオプション（`UsiSearchRequest::options`。検討の候補手の数など）は、前の探索を止めた後、position の前に送る。go の時間を送るときに決める依頼（`goAtStart`。対局では停止を待つ間も時計が進む）もある。
+- 探索中に次を頼まれたら、`UsiProtocolMachine::requestSearch()` が stop を送らせて `UsiStateStoppingForNext` にし（停止待ちなら送らない）、その結果と info は知らせずに捨てる。結果が届いて待機に戻ったら（`searchEnded`）、覚えている最後の依頼を始める（`UsiEffectStartQueuedSearch`）。stop に `UsiSearchRequest::kStopReplyMs` 答えなければ `errorOccurred`。
+- 依頼のオプション（`UsiSearchRequest::options`。検討の候補手の数など）は、前の探索を止めた後、position の前に送る。go の時間を送るときに決める依頼（`UsiEngineSession::searchDeferred(resolver)`。対局では停止を待つ間も時計が進むので、始める直前に依頼の中身を作らせる）もある。
 - `stop()` は最後に頼んだ探索をできるだけ早く終わらせ、結果は届く（まだ始めていなければ、始めてすぐ stop を送る）。`cancelSearch()` は取りやめ、結果は知らせない。
 
 検討のやり直し（`AnalysisSession`）・先読みの外れ（`UsiMatchHandler`）・詰みの問い合わせ（`MateOracle`）は、どれもこの入口に頼み直すだけで、止めて待つ状態を自分では持たない。
@@ -3764,12 +3730,15 @@ onReadyReadStdout()
 using UsiState = std::variant<
     UsiStateIdle,            // プロセスがない（終了した・終了させた）
     UsiStateLaunchFailed,    // 起動に失敗し、次のイベントループで知らせるのを待つ
-    UsiStateStartingProcess, // プロセスの起動を待っている（初期化後に送る保留 UsiPendingInitOps を持つ）
+    UsiStateStartingProcess, // プロセスの起動を待っている（初期化後に送る保留 UsiInitPending を持つ）
     UsiStateHandshaking,     // usi〜usiok〜setoption〜isready〜readyok（Step: WaitingUsiOk / WaitingReadyOk）
     UsiStateReady,           // 探索していない
-    UsiStateSyncing,         // isready を送り readyok を待つ（Purpose: Explicit / Recovery）
+    UsiStateSyncing,         // isready を送り readyok を待つ（ソフト復旧）
     UsiStateSearching,       // go を送り、結果（bestmove・checkmate）を待っている
-    UsiStateStopping,        // stop を送り、結果を待っている（Reason: UserStop / AbandonForNext / CancelOnly / Recovering）
+    UsiStateStoppingUser,    // stop を送り、結果を待っている（結果は知らせる）
+    UsiStateStoppingForNext, // 同じ（結果を捨てて、次の探索を始める）
+    UsiStateStoppingCancel,  // 同じ（結果を捨てて、待機に戻る）
+    UsiStateStoppingRecover, // 同じ（結果を捨てて、復旧の Syncing に進む）
     UsiStateFailed>;         // 失敗した（UsiErrorKind と文）
 
 enum class UsiSearchMode { Main, Ponder, Mate };   // Searching / Stopping の探索の種類
@@ -3780,14 +3749,14 @@ using UsiEffect = std::variant<
     UsiEffectStopProcess,          // プロセスを止める
     UsiEffectArmTimer,             // ただ1つのタイマーを掛け直す（0 以下で止める）
     UsiEffectEmitBestMove, UsiEffectEmitCheckmate, UsiEffectEmitInfo, /* … ほかの知らせ … */
-    UsiEffectStartQueuedSearch>;   // 覚えている探索を始める（goAtStart を評価してから startResolvedSearch）
+    UsiEffectStartQueuedSearch>;   // 覚えている探索を始める（時間を後で決める依頼は、ここで中身を作らせる）
 ```
 
-`UsiEngineSession::search(request)` は `requestSearch()` に渡し、待機中ならすぐ、初期化中・停止待ちなら後で `UsiEffectStartQueuedSearch` を受けて始める（局面が空なら何も送らず false）。始めるとき `startResolvedSearch()` が、`go` の種類（`UsiGo::Kind`）から `UsiSearchMode` を決めて `Searching` に入る。`sendPonderHit()` は `Ponder` → `Main` に切り替える（予想手が的中した場合）。`stop()` は `Searching` から `Stopping`（`UserStop`）にする。bestmove・checkmate の受信で `Ready` に戻り、結果の知らせの後に `searchEnded` を出す。`cancelSearch()`・`cancelCurrentOperation()`・次の探索の依頼は、止めた理由を `CancelOnly`・`AbandonForNext` にして、遅れて届く結果と info を捨てる（探索の世代の番号は持たず、停止待ちの状態の理由で決める）。対局の終局は `finishGame(result)` が、探索中なら stop → `gameover <result>` → プロセスの停止を1回の遷移で行う。
+`UsiEngineSession::search(request)` は `requestSearch()` に渡し、待機中ならすぐ、初期化中・停止待ちなら後で `UsiEffectStartQueuedSearch` を受けて始める（局面が空なら何も送らず false）。始めるとき `UsiProtocolMachine::startSearch()` が、`go` の種類（`UsiGo::Kind`）から `UsiSearchMode` を決めて `Searching` に入る。`sendPonderHit()` は `Ponder` → `Main` に切り替える（予想手が的中した場合）。`stop()` は `Searching` から `UsiStateStoppingUser` にする。bestmove・checkmate の受信で `Ready` に戻り、結果の知らせの後に `searchEnded` を出す。`cancelSearch()`・`cancelCurrentOperation()`・次の探索の依頼は、`UsiStateStoppingCancel`・`UsiStateStoppingForNext` にして、遅れて届く結果と info を捨てる（探索の世代の番号は持たず、停止待ちの状態の理由で決める）。対局の終局は `finishGame(result)` が、探索中なら stop → `gameover <result>` → プロセスの停止を1回の遷移で行う。
 
 #### 主要コマンド送信メソッド
 
-go に載せる内容は `UsiGo`（`src/engine/usigotime.h`）で表す。時計から `UsiGoTime`（btime・wtime・byoyomi・binc・winc）を求める計算は `UsiGoTimeCalculator::compute()` にある。対局の時計の残り（1人分ずつ `UsiClockSide`: 残り・加算を足してあるか・まだ引いていない経過時間）から USI の btime/wtime の意味（その側の次の手番の加算を含まない残り）への換算は `UsiGoTimeCalculator::fromClock()` だけで、ローカル対局の `ClockTimeSource`、通信対局の `CsaGameProgress::engineTiming()`、P2P対局の `P2pEnginePlayer` が使う。加算を足してある残りは加算を、まだ引いていない経過時間はその時間を引く。先読みする側の残りに足してある加算は指し終えた手番の分なので引かない。
+go に載せる内容は `UsiGo`（`src/engine/usigotime.h`）で表す。時計から `UsiGoTime`（btime・wtime・byoyomi・binc・winc）を求める計算は `UsiGoTimeCalculator::compute()` にある。対局の時計の残り（1人分ずつ `UsiClockSide`: 残り・加算を足してあるか・まだ引いていない経過時間）から USI の btime/wtime の意味（その側の次の手番の加算を含まない残り）への換算は `UsiGoTimeCalculator::fromClock()` だけで、ローカル対局の `ClockTimeSource`、通信対局の `CsaGameProgress::engineTiming()`、P2P対局の `P2pEngineController::timingSnapshot()` が使う。加算を足してある残りは加算を、まだ引いていない経過時間はその時間を引く。先読みする側の残りに足してある加算は指し終えた手番の分なので引かない。
 
 | メソッド（`UsiEngineSession`） | 生成されるコマンド |
 |---------|------------------|
@@ -3799,7 +3768,7 @@ go に載せる内容は `UsiGo`（`src/engine/usigotime.h`）で表す。時計
 | └ `UsiGo::mate(timeMs)` | `go mate X` / `go mate infinite`（0 以下） |
 | `stop()` / `cancelSearch()` | `stop`（`Searching` のときだけ。停止待ちの間はもう一度は送らない） |
 | `sendPonderHit()` | `ponderhit`（先読み中のときだけ） |
-| `requestReadySync()` | `isready`（待機中のときだけ。成否は `readySynced(bool)`） |
+| `recoverAfterTimeoutAsync()` | 探索中なら `stop`、続けて `isready`（プロセスを止めずに復旧する。成否は `recoveryFinished(bool)`） |
 | `sendGameOver(result)` / `finishGame(result)` | `gameover win` / `gameover lose` / `gameover draw`（`finishGame` は探索中なら先に `stop`、後でプロセスを止める） |
 | `sendSetOption(name, value)` | `setoption name X value Y`（初期化中なら readyok の後に送る） |
 | `sendConsoleCommand(command)` | 利用者が USI コンソールに入力した文字列をそのまま送る |
@@ -3812,7 +3781,7 @@ go に載せる内容は `UsiGo`（`src/engine/usigotime.h`）で表す。時計
 onLineReceived(line, nowMs)
   │
   ├── bestmove 行 → handleBestMove()
-  │     ├── 結果を捨てる停止待ち（AbandonForNext・CancelOnly・Recovering）→ 破棄して
+  │     ├── 結果を捨てる停止待ち（StoppingForNext・StoppingCancel・StoppingRecover）→ 破棄して
   │     │     Ready（Recovering は Syncing）へ。searchEnded だけ出し、覚えている次の探索を始める
   │     ├── UsiLineParser::parseBestMove() が失敗 → Failed・errorOccurred
   │     └── 探索の文脈を添えて Ready へ、emit bestMoveReceived(UsiBestMove) → searchEnded
@@ -3844,7 +3813,7 @@ onLineReceived(line, nowMs)
 次の探索を頼むだけで、`UsiEngineSession` が先読みを stop で回収し、その結果を捨ててから `go` を送る（go の時間は送るときの残り時間で決める）。定跡手を指すときは `cancelSearch()` で先読みを止める。待ったで局面が戻ったときは `forgetPonder()` で先読みの局面を捨てる（`MatchCoordinator::undoTwoPlies()` が両方のエンジンの席 `MatchEngineSeat::forgetPonder()` に呼ぶ）。
 bestmove の手が局面に指せないときも `moveReady` は出し（先読みはしない）、対局の側が反則手として扱う。
 持ち時間は時間の出どころ（`setTimeSource(MatchTimeSource*)`。無ければ時間の決まりのない対局として扱う）だけから読む。思考を始めるときに `MatchTimeSource::snapshot(side, pondering)` が返す `MatchSearchTiming`（`input`（`UsiGoTimeInput`）・`timeoutMs`・`expired`。`UsiMatchHandler::SearchTiming` はその別名）で `go` を送り、その手に使える残り時間を期限に使う。無制限対局には30分の安全上限を設ける（`timeoutMs`）。bestmove を受けたら `MatchTimeSource::finishTurn()` で手番の時間を精算する（時間切れなら false）。
-`cancelCurrentOperation()` は保留中の要求を捨て、探索中なら `CancelOnly` で止めて、取消済みの結果の採用を防ぐ。
+`cancelCurrentOperation()` は保留中の要求を捨て、探索中なら `UsiStateStoppingCancel` で止めて、取消済みの結果の採用を防ぐ。
 
 #### 経過時間の計測
 
@@ -3854,7 +3823,7 @@ bestmove の手が局面に指せないときも `moveReady` は出し（先読�
 
 **ソース**: `src/engine/usi.h`, `src/engine/usi.cpp`
 
-`Usi` クラスは GUI からエンジン1台を使う窓口である。対局（`HumanVsEngineStrategy`・`EngineVsEngineStrategy`）・通信対局（`CsaEnginePlayer`）・P2P対局（`P2pEnginePlayer`）は `MatchEngineSeat` 経由で（エンジンは `EngineSlots` が作る）、検討・詰み探索（`AnalysisSession`）は直接使い、棋譜解析（`KifuAnalysisSession`）は CLI と共通の局面の列の実行器 `EngineAnalysisRunner` に `session()`（`UsiEngineSession`）を貸す（思考情報・通信ログの表示は `Usi` が結んだまま）。思考タブを使わない詰みの問い合わせ（詰将棋の局面生成 `TsumeshogiGenerator`・`TsumeRetrogradeGenerator`、詰み判定 `TsumeMateEngineClient`、CLI の `MateSearchRunner`・`TsumeVerificationRunner`）は `Usi` を使わず、`MateOracle`（`UsiEngineSession` を持つ）で頼む。`Usi` は内部のコンポーネント（7.1節の表）を持ち、要求の受け付けとシグナルの中継を行う。思考の表・通信ログのモデルには触れない。
+`Usi` クラスは GUI からエンジン1台を使う窓口である。対局（`HumanVsEngineStrategy`・`EngineVsEngineStrategy`）・通信対局とP2P対局（`NetworkEnginePlayer`）は `MatchEngineSeat` 経由で（エンジンは `EngineSlots` が作る）、検討・詰み探索（`AnalysisSession`）は直接使い、棋譜解析（`KifuAnalysisSession`）は CLI と共通の局面の列の実行器 `EngineAnalysisRunner` に `session()`（`UsiEngineSession`）を貸す（思考情報・通信ログの表示は `Usi` が結んだまま）。思考タブを使わない詰みの問い合わせ（詰将棋の局面生成 `TsumeshogiGenerator`・`TsumeRetrogradeGenerator`、詰み判定 `TsumeMateEngineClient`、CLI の `MateSearchRunner`・`TsumeVerificationRunner`）は `Usi` を使わず、`MateOracle`（`UsiEngineSession` を持つ）で頼む。`Usi` は内部のコンポーネント（7.1節の表）を持ち、要求の受け付けとシグナルの中継を行う。思考の表・通信ログのモデルには触れない。
 
 #### コンストラクタと依存関係
 
@@ -3862,7 +3831,7 @@ bestmove の手が局面に指せないときも `moveReady` は出し（先読�
 explicit Usi(QObject* parent = nullptr);
 ```
 
-コンストラクタで `UsiEngineSession`（`EngineProcessManager`・`UsiProtocolMachine` を持つ）・`UsiMatchHandler`・`ThinkingInfoFormatter` を作り、`connect()` でシグナルを接続する。対局の持ち時間の出どころは `setMatchTimeSource(MatchTimeSource*)` で後から渡す（非所有。`MatchEngineSeat::start()` が `MatchEngineSeat::Params::timeSource` を渡す: ローカル対局では司令塔の対局時計の `ClockTimeSource`、通信対局では `CsaEnginePlayer`、P2P対局では `P2pEnginePlayer`）。ログの識別（`E1`・`E2` と手番）は `setLogIdentity()` で設定する。
+コンストラクタで `UsiEngineSession`（`EngineProcessManager`・`UsiProtocolMachine` を持つ）・`UsiMatchHandler`・`ThinkingInfoFormatter` を作り、`connect()` でシグナルを接続する。対局の持ち時間の出どころは `setMatchTimeSource(MatchTimeSource*)` で後から渡す（非所有。`MatchEngineSeat::start()` が `MatchEngineSeat::Params::timeSource` を渡す: ローカル対局では司令塔の対局時計の `ClockTimeSource`、通信対局・P2P対局では `NetworkEnginePlayer` が持つ `CallbackTimeSource`）。ログの識別（`E1`・`E2` と手番）は `setLogIdentity()` で設定する。
 
 表示する側は、次の3つの窓口からシグナルを受ける。
 
@@ -3883,7 +3852,7 @@ explicit Usi(QObject* parent = nullptr);
 | `requestImmediateMove()` | 対局中の「すぐ指させる」（定跡手を待っていればすぐ指す。準備中に頼まれた探索は始めてすぐ stop を送る） |
 | `finishGame(result)` | 対局の終局の手順（探索中なら stop → `gameover` → quit。思考情報は残す。`MatchEngineSeat::finish()` が呼ぶ） |
 | `startConsideration(position, byoyomiMs, multiPV)` | 検討。MultiPV を送って position + go infinite、時間が来たら stop（局面が空なら何もせず false） |
-| `sendSetOptionCommand(name, value)` / `sendConsoleCommand(command)` | setoption の送信 / USI コンソールの入力をそのまま送る。任意の文字列を送れるのは後者だけ |
+| `sendConsoleCommand(command)` | USI コンソールの入力をそのまま送る。任意の文字列を送れるのはこれだけ（setoption は `UsiEngineSession::sendSetOption(name, value)`） |
 | `quit(clearThinking)` | プロセスを止める |
 | `cancelCurrentOperation()` | 保留中の要求と取消済みの結果を捨てる |
 
@@ -3921,11 +3890,11 @@ UsiMatchHandler → Usi
 
 | シグナル | 用途 | 主な接続先 |
 |---------|------|----------|
-| `engineInitialized()` | 初期化（usi〜readyok）の完了 | MatchEngineSeat（→ 対局の Strategy・CsaEnginePlayer・P2pEnginePlayer）。棋譜解析の実行器は `UsiEngineSession::ready` を受ける |
-| `matchMoveReady(UsiMatchMove)` | 対局の思考で指し手が決まった（指した側・指し手・考えた時間・評価値） | MatchEngineSeat::moveReady（→ HumanVsEngineStrategy・EngineVsEngineStrategy・CsaEnginePlayer・P2pEnginePlayer） |
-| `resigned(Turn)` | 対局の探索に投了で答えた | MatchEngineSeat（→ MatchCoordinator・CsaEnginePlayer・P2pEnginePlayer） |
-| `declaredWin(Turn)` | 対局の探索に入玉宣言勝ちで答えた | MatchEngineSeat（→ MatchCoordinator・CsaEnginePlayer・P2pEnginePlayer） |
-| `errorOccurred(message)` | エンジンエラー | MatchEngineSeat（対局のエンジン。→ MatchCoordinator・CsaEnginePlayer・P2pEnginePlayer）、AnalysisSession。棋譜解析の実行器は `UsiEngineSession::errorOccurred` を受ける |
+| `engineInitialized()` | 初期化（usi〜readyok）の完了 | MatchEngineSeat（→ 対局の Strategy・NetworkEnginePlayer）。棋譜解析の実行器は `UsiEngineSession::ready` を受ける |
+| `matchMoveReady(UsiMatchMove)` | 対局の思考で指し手が決まった（指した側・指し手・考えた時間・評価値） | MatchEngineSeat::moveReady（→ HumanVsEngineStrategy・EngineVsEngineStrategy・NetworkEnginePlayer） |
+| `resigned(Turn)` | 対局の探索に投了で答えた | MatchEngineSeat（→ MatchCoordinator・NetworkEnginePlayer） |
+| `declaredWin(Turn)` | 対局の探索に入玉宣言勝ちで答えた | MatchEngineSeat（→ MatchCoordinator・NetworkEnginePlayer） |
+| `errorOccurred(message)` | エンジンエラー | MatchEngineSeat（対局のエンジン。→ MatchCoordinator・NetworkEnginePlayer）、AnalysisSession。棋譜解析の実行器は `UsiEngineSession::errorOccurred` を受ける |
 
 検討・棋譜解析・詰み探索の結果は、`session()` の `bestMoveReceived(UsiBestMove)`・`checkmateReceived(UsiCheckmate)`・`infoReceived(UsiInfo)` で受ける（`AnalysisSession`・`EngineAnalysisRunner`）。`thinking()` の `thinkingInfoUpdated(ThinkingInfoRow)` は思考の表への表示に使い、棋譜解析の結果（読み筋の漢字表記を含む）はこれに頼らない。
 
@@ -3966,7 +3935,7 @@ processInfo(info)
   ├── 2. 探索手（currmove、無ければ読み筋の最初の手）の表示を作る
   │
   ├── 3. EngineSearchStatus を作って searchStatusUpdated を発行
-  │     （UsiModelBinding が EngineStatusModel::updateStatus() で前の値に重ねる）
+  │     （UsiModelBinding が EngineStatusModel::enqueueStatusUpdate() で前の値に重ねる）
   │     ├── searchedMove → 探索手（表記の設定に合わせた表示。手ごとに作った表示を覚えておく）
   │     ├── depth・seldepth → 深さ
   │     ├── nodes・nps   → ノード数・NPS
@@ -3984,7 +3953,7 @@ processInfo(info)
 
 #### 通信ログの整形
 
-送信・受信・エラーの各ログは、`UsiModelBinding` がエンジンタグ付きのフォーマットで整形して `EngineStatusModel::appendLogLine()` に渡す。モデルは行を溜めず、`logLineAppended` で `UsiLogPanel` に知らせる。
+送信・受信・エラーの各ログは、`UsiModelBinding` がエンジンタグ付きのフォーマットで整形して `EngineStatusModel::enqueueLogLine()` に渡す。モデルは短い間だけ行をまとめ、`logLinesAppended` で `UsiLogPanel` に知らせる。
 
 ```
 ▶ E1: position startpos moves 7g7f     （送信：▶）
@@ -4005,7 +3974,7 @@ processInfo(info)
 | `parseInfo()` | `info ...` | `UsiInfo` |
 | `parseOption()` | `option name <name> type <type> ...` | `EngineOption`（`services/engineoption.h`。値は既定値。登録・保存・設定ダイアログと同じ型） |
 | `parseIdName()` / `parseIdAuthor()` | `id name ...` / `id author ...` | `QString` |
-| `isBestMoveLine()` / `parseBestMove()` | `bestmove <move> [ponder <move>]` | `UsiBestMove` |
+| `parseBestMove()` | `bestmove <move> [ponder <move>]` | `UsiBestMove` |
 | `parseCheckmate()` | `checkmate <pv...>` / `nomate` / `notimplemented` / `timeout` / `unknown` | `UsiCheckmate` |
 
 別の種類の行には `std::nullopt` を返す。
@@ -4025,10 +3994,10 @@ processInfo(info)
 | `pv` | `pv`（USI 形式の指し手の `QStringList`。行末まで） | 空 |
 | `string` | `string`（行末までの本文。中の `pv` などは読まない） | 空 |
 
-`score mate +` / `score mate -` のように手数を省く場合は `value` = 0、`mateCountKnown` = false、勝ち負けは `mateWin`（`+` が true）で、`mateText()` は `"+"` / `"-"` を返す。
+`score mate +` / `score mate -` のように手数を省く場合は `value` = 0、`mateCountKnown` = false、勝ち負けは `mateWin`（`+` が true）に入る（表示の文字は models の `ScoreText`）。
 数でない値や知らない語は飛ばす。先頭の語が `info` でない行は `std::nullopt` になる。
 
-`UsiScore` は評価値の値型で、表示用の文字列は作らない。エンジンが出す手番側から見た値を先手から見た値にするのは `blackView(Turn 見ている側)` だけで（評価値グラフの点・棋譜解析の結果の表・CLI の analyze-kifu の `score_cp_black`）、先手から見た値を局面の手番側から見た値に戻すのは `viewedBy(Turn)`（定跡への登録）。相手側から見た値は `negated()`、グラフや並べ替えに使う数は `chartValue()`（詰みは ±`kMateValue` = 31111）で得る。
+`UsiScore` は評価値の値型で、表示用の文字列は作らない。エンジンが出す手番側から見た値を先手から見た値にするのは `blackView(Turn 見ている側)` だけで（評価値グラフの点・棋譜解析の結果の表・CLI の analyze-kifu の `score_cp_black`）、先手から見た値を局面の手番側から見た値に戻すのは `viewedBy(Turn)`（定跡への登録）。相手側から見た値は `negated()` で得る。詰みを数に直す必要があるときは、使う側が自分の目的に合わせて決める（定跡への登録は `JosekiBookSession::valueOf()` の ±(32000−手数)）。
 
 #### UsiBestMove と UsiCheckmate
 
@@ -4063,7 +4032,7 @@ KifuPresentation::pv（日本語表記）:
 
 **ソース**: `src/models/shogienginethinkingmodel.h`, `src/models/shogienginethinkingmodel.cpp`
 
-`QAbstractTableModel` の派生で、行は `ShogiInfoRecord` の値（`QList<ShogiInfoRecord>`）で持つ。思考タブ・検討タブの `ThinkingTableView`（`src/widgets/thinkingtableview.h`）にバインドされる。指定行は `recordAt(row)` で読む（返すポインタは行を足す・消すまで有効）。
+`QAbstractTableModel` の派生で、行は `ShogiInfoRecord` の値（`QList<ShogiInfoRecord>`）で持つ。思考タブ・検討タブの `ThinkingTableView`（`src/widgets/panels/thinkingtableview.h`）にバインドされる。指定行は `recordAt(row)` で読む（返すポインタは行を足す・消すまで有効）。
 
 #### 列構成（6列）
 
@@ -4086,8 +4055,8 @@ KifuPresentation::pv（日本語表記）:
 
 | モード | メソッド | 用途 |
 |--------|---------|------|
-| 通常モード | `prependRow(row, maxRows)` | 思考タブ：新しい情報を先頭に追加（時系列の逆順表示）。先頭と同じ内容なら足さず、`maxRows`（`UsiModelBinding` は 500）を超えた古い行は消す |
-| MultiPVモード | `updateByMultipv(row, maxMultiPV)` | 検討タブ：multipv 番号に基づいて行を更新/挿入 |
+| 通常モード | `enqueuePrependRow(row, maxRows)` | 思考タブ：新しい情報を先頭に追加（時系列の逆順表示）。先頭と同じ内容なら足さず、`maxRows`（`UsiModelBinding` は 500）を超えた古い行は消す |
+| MultiPVモード | `enqueueMultipvUpdate(row, maxMultiPV)`（すぐ反映するのは `updateByMultipv()`） | 検討タブ：multipv 番号に基づいて行を更新/挿入 |
 
 どちらも、表に出す読み筋の無い行（`PvText::isDisplayable()` が偽）は `UsiModelBinding::onThinkingRow()` が表に出さない（詰み探索の中間結果など）。ほかに `trimToMaxRows()`・`clear()` を持つ。
 
@@ -4131,7 +4100,7 @@ updateByMultipv(row, maxMultiPV)
 
 #### EngineRegistrationDialog — エンジン登録ダイアログ
 
-**ソース**: `src/dialogs/engineregistrationdialog.h/.cpp`（画面）、`src/engine/engineregistrationhandler.h/.cpp`（登録の処理）
+**ソース**: `src/dialogs/engine/engineregistrationdialog.h/.cpp`（画面）、`src/engine/engineregistrationhandler.h/.cpp`（登録の処理）
 
 エンジンの追加・削除・並べ替え・設定変更を行うダイアログ。登録の処理は `EngineRegistrationHandler` に任せ、エンジンとの通信は `UsiEngineSession::probeAsync()`（起動して usi〜usiok だけ行う）で非同期に行う。
 
@@ -4161,8 +4130,8 @@ updateByMultipv(row, maxMultiPV)
   │           └── 報告された id name・id author・option 行を UsiEngineSession の reported*() から取り出し、
   │               プロセスを止めて registerEngine() へ（id name が無ければ失敗）
   │
-  ├── 4. parseEngineOptionsFromUsiOutput()
-  │     └── option行を解析し EngineOption リストを構築
+  ├── 4. collectValidatedOptions()
+  │     └── 接続が解析した option の報告を確かめ、EngineOption リストを構築
   │
   ├── 5. EngineProfileStore::saveEngines()
   │     └── 登録一覧（RegisteredEngines）に足して保存（登録名は RegisteredEngines::uniqueName。
@@ -4196,7 +4165,7 @@ USI プロトコルの `option` コマンドで報告される情報を格納す
 
 登録ハンドラは登録一覧を `RegisteredEngines` の値で持ち（`engines()`）、検索（`findByPath`）と登録名の規則（`uniqueName`）は GUI・CLI・自動化 API と同じ関数を使う。登録したエンジンの設定ダイアログは `ChangeEngineSettingsDialog::showFor(engine, parent)` で開く（エンジンを選ぶ部品 `EngineSelector` の「設定」を受けるダイアログ・検討タブも同じ）。
 
-エンジン情報とオプション値は `QSettings`（INI ファイル）に配列で保存される。配列やグループを開いたまま読み書きするため、ほかの設定のような宣言の表（§12.5）は使わない。この保存形式を知るのは `EngineProfileStore`（`src/services/engineprofilestore.h`）だけで、登録ダイアログ（`EngineRegistrationHandler`）・設定ダイアログ（`EngineSettingsOptionHandler`）・エンジンの起動（`UsiEngineSession`）はその関数（`saveEngines()`・`loadOptions()`・`saveOptions()`・`removeEngine()`・`launchOptions()` など）を使い、設定ファイルを開かない。登録一覧を読むときは `EngineSelectionSettings::loadEngines()` を使う。
+エンジン情報とオプション値は `QSettings`（INI ファイル）に配列で保存される。配列やグループを開いたまま読み書きするため、ほかの設定のような宣言の表（§12.5）は使わない。この保存形式を知るのは `EngineProfileStore`（`src/services/engineprofilestore.h`）だけで、登録ダイアログ（`EngineRegistrationHandler`）・設定ダイアログ（`EngineSettingsOptionHandler`）・エンジンの起動（`UsiEngineSession`）はその関数（`saveEngines()`・`loadOptions()`・`saveOptions()`・`removeEngine()`・`launchOptions()` など）を使い、設定ファイルを開かない。登録一覧を読むときは `RegisteredEngines::load()` を使う。
 
 ```
 [Engines]
@@ -4224,16 +4193,16 @@ YaneuraOu\3\type=check
 
 **ソース**: `src/models/enginestatusmodel.h/.cpp`, `src/ui/presenters/usimodelbinding.h/.cpp`
 
-`EngineStatusModel` はエンジン1台の情報欄の値（エンジン名・探索状況・予想手）を持ち、通信ログの行を知らせるモデルである。探索状況は `EngineSearchStatus`（`src/engine/enginesearchstatus.h`）の数値のまま持ち、書式（3桁区切り・百分率）は表示する側の `EngineInfoWidget` が決める。通信ログの行は溜めず、届くたびに `logLineAppended` で `UsiLogPanel` に知らせる。
+`EngineStatusModel` はエンジン1台の情報欄の値（エンジン名・探索状況・予想手）を持ち、通信ログの行を知らせるモデルである。探索状況は `EngineSearchStatus`（`src/engine/enginesearchstatus.h`）の数値のまま持ち、書式（3桁区切り・百分率）は表示する側の `EngineInfoWidget` が決める。探索状況と通信ログの行は、短い間に届いた分をまとめて1回で知らせる（`flushPending()`。通信ログは `logLinesAppended` で `UsiLogPanel` へ）。
 
 #### 値とシグナル
 
 | 値・操作 | シグナル | 説明 |
 |-----------|------------|------|
 | `engineName()` / `setEngineName()` | `engineNameChanged` | エンジン名 |
-| `status()` / `updateStatus()`・`setStatus()` | `statusChanged` | 探索状況（探索中の手・深さ・ノード数・NPS・ハッシュ使用率）。`updateStatus()` は info に含まれた項目だけを前の値に重ねる（`EngineSearchStatus::merge`） |
+| `status()` / `enqueueStatusUpdate()`・`setStatus()` | `statusChanged` | 探索状況（探索中の手・深さ・ノード数・NPS・ハッシュ使用率）。`enqueueStatusUpdate()` は info に含まれた項目だけを前の値に重ねる（`EngineSearchStatus::merge`） |
 | `predictedMove()` / `setPredictedMove()` | `statusChanged` | 予想手（相手の手の予想。表記済み） |
-| `appendLogLine(line)` | `logLineAppended(line)` | 通信ログの1行 |
+| `enqueueLogLine(line)` | `logLinesAppended(lines)` | 通信ログの行（まとめて知らせる） |
 
 #### UsiModelBinding — エンジンとモデルを結ぶ
 
@@ -4241,10 +4210,10 @@ YaneuraOu\3\type=check
 
 | 受けるシグナル | 反映先 |
 |----------------|--------|
-| `ThinkingInfoFormatter::thinkingInfoUpdated` | 思考の表 `prependRow()`、検討の表 `updateByMultipv()` |
+| `ThinkingInfoFormatter::thinkingInfoUpdated` | 思考の表 `enqueuePrependRow()`、検討の表 `enqueueMultipvUpdate()` |
 | `ThinkingInfoFormatter::clearThinkingInfoRequested` | 思考の表 `clear()` |
-| `ThinkingInfoFormatter::searchStatusUpdated` | `EngineStatusModel::updateStatus()` |
-| `EngineProcessManager::commandSent`・`dataReceived`・`stderrReceived` | `appendLogLine()`（`▶`・`◀`・`⚠` とエンジンタグを付ける） |
+| `ThinkingInfoFormatter::searchStatusUpdated` | `EngineStatusModel::enqueueStatusUpdate()` |
+| `EngineProcessManager::commandSent`・`dataReceived`・`stderrReceived` | `enqueueLogLine()`（`▶`・`◀`・`⚠` とエンジンタグを付ける） |
 | `UsiEngineSession::bestMoveReceived` | 予想手の表示（指した後の局面の表記で `setPredictedMove()`） |
 
 #### 更新の流れ
@@ -4254,7 +4223,7 @@ ThinkingInfoFormatter           UsiModelBinding              EngineStatusModel
   │                                │                            │
   │ emit searchStatusUpdated(...)  │                            │
   │ ─────────────────────────────▶ │                            │
-  │                                │ updateStatus(status)       │
+  │                                │ enqueueStatusUpdate(status)│
   │                                │ ──────────────────────────▶│
   │                                │                            │ emit statusChanged()
   │                                │                            │ ──────────▶ EngineInfoWidget が書式を付けて表示
@@ -4262,14 +4231,14 @@ ThinkingInfoFormatter           UsiModelBinding              EngineStatusModel
 
 各 setter は値が実際に変わった場合だけシグナルを出す（変更検出パターン）。`clear()` はエンジン名・探索状況・予想手を消し、表示の消去（`EngineDisplayPresenter`）で使う。
 
-`appendLogLine()` は通信ログの1行を知らせる。`UsiModelBinding` が送受信コマンドにエンジンタグ（`▶ E1:`, `◀ E1:`）を付与した文字列を渡す。
+`enqueueLogLine()` は通信ログの1行を受け取る。`UsiModelBinding` が送受信コマンドにエンジンタグ（`▶ E1:`, `◀ E1:`）を付与した文字列を渡す。
 
 ### 7.11 クラス関係図
 
 ```
                 ┌─────────────────────────────────────┐
                 │ MatchEngineSeat（対局の Strategy・  │
-                │ CsaEnginePlayer・P2pEnginePlayer）、│
+                │ NetworkEnginePlayer）、             │
                 │ AnalysisSession、EngineAnalysisRunner│
                 └─────────────────┬───────────────────┘
                                   │ シグナル/スロット
@@ -4506,7 +4475,7 @@ struct BranchLine {
 
 **ソース**: `src/kifu/model/recordline.h`（ヘッダオンリー）
 
-1本の手順（開始局面と、指した手の行の並び）を表す値。末尾に終局行（投了など）を1つ持てる（`moveCount()` は終局行を数えない）。棋譜の読み込みで作る本譜・変化（8.4 の `KifParseResult`）、分岐ツリーで表示中の手順のスナップショット（検討・詰み探索・棋譜解析・定跡のマージ・読み筋の表示・書き出しに渡す）、対局中の手順（司令塔の `MatchCoordinator::record()`、通信対局の `CsaGameProgress::record`）のすべてに使う。局面列や指し手列を別々の一覧から探さずに、この値から取る。手順の型はこれ1つで、読み込み用の別の型は無い。
+1本の手順（開始局面と、指した手の行の並び）を表す値。末尾に終局行（投了など）を1つ持てる（`moveCount()` は終局行を数えない）。棋譜の読み込みで作る本譜・変化（8.4 の `KifParseResult`）、分岐ツリーで表示中の手順のスナップショット（検討・詰み探索・棋譜解析・定跡のマージ・読み筋の表示・書き出しに渡す）、対局中の手順（司令塔の `MatchCoordinator::record()`、通信対局の `CsaGameCoordinator::record()`）のすべてに使う。局面列や指し手列を別々の一覧から探さずに、この値から取る。手順の型はこれ1つで、読み込み用の別の型は無い。
 
 ```cpp
 struct RecordLine {
@@ -4517,7 +4486,6 @@ struct RecordLine {
     QList<RecordEntry> entries; // entries[i] は i+1 手目（指した手と、その手の後の局面）。末尾は終局行のことがある
     int currentPly = 0;         // 表示中の手数（0 は開始局面）
 
-    static RecordLine fromPositions(const QStringList& sfens, const QList<ShogiMove>& moves); // 局面列と指し手列から作る
     bool isEmpty() const;                         // 開始局面が無いか
     bool endsWithTerminal() const;                // 終局行で終わるか
     const RecordEntry* terminal() const;          // 終局行（なければ nullptr）
@@ -4554,7 +4522,7 @@ position コマンド・局面の文字列の読み方は `UsiPosition::split(te
 | `KifuBranchTree::toRecordLine(nodes, currentPly)` | 任意のノード列（static） |
 | `KifuBranchTree::exportLine(lineIndex)` | ライン（終局行と開始局面のコメント・しおりを含む。書き出し・CLI 用。CLI の棋譜変換の本譜は `exportLine(0)`） |
 | `MatchCoordinator::record()` | ローカル対局で指した手順 |
-| `CsaGameProgress::record` | 通信対局で指した手順 |
+| `CsaGameCoordinator::record()` | 通信対局で指した手順（`LiveMatchDriver::record()`） |
 
 棋譜の正本は分岐ツリーとそのカーソル（8.10）である。対局を始めるときは表示中の手順を `MatchStartOptions::recordLine` で司令塔に渡し、司令塔はその `currentPly` までを対局の手順にする（[指し手データ・棋譜データ構造](move-and-record-data-structures.md) の 4.4）。
 
@@ -4664,7 +4632,6 @@ struct KifuParseOutcome {
     bool success = false;
     KifParseResult record;
     QString initialSfen;               // 開始局面（record.mainline.startSfen と同じ）
-    QString teaiLabel;                 // 手合割の名前（局面図なら "BOD"、USI・CSA は「平手」「局面指定」）
     QList<KifGameInfoItem> gameInfo;   // 対局情報（書かれた順）
     QString warning;                   // 警告（失敗したときは理由）
     QString positionOnly;              // 指し手のない局面だけの棋譜（USI・SFEN・BOD）の局面
@@ -4701,7 +4668,7 @@ struct KifuParseOutcome {
 | 対局者 | 最後に始めた対局の対局者（`players()`。`MatchPlayers`）。対局の持ち時間と開始・終了の日時は対局情報にだけ書き、別には持たない |
 | ファイルの紐づけ | 上書き保存先（`filePath()`）と、保存した時点の状態 |
 
-合成ルートは `createRecordAndModels()` で分岐ツリーの直後に文書を作る（`MainWindowComponents::document`）。
+合成ルートは、共有の土台 `AppCoreServices` で起動時に1つ作る（分岐ツリーは文書が持つ）。
 
 #### 置き換えの操作
 
@@ -4730,7 +4697,7 @@ struct KifuParseOutcome {
 - 画面で入力中の編集（対局情報欄のセル・コメント欄の未更新の本文）は、文書ではなく ui 層の `PendingDocumentEditors`（`src/ui/controllers/pendingdocumenteditors.h`。合成ルートが値メンバ `m_pendingEditors` として持つ）が受け持つ（kifu 層から ui 層へのフックを持たない）。合成ルートが `add(owner, commit, hasPending)` で `GameInfoPane`（`commitPendingEditor`・`hasPendingEditor`）と `CommentController`（`commitPendingComment`・`hasPendingComment`）を1つずつ足す。保存・書き出し・コピー・対局の開始の前に `commitAll()` で確定し（`KifuFileController`・`KifuClipboardController`・`MatchRecordSession`・`SessionResetCoordinator`）、未保存かの確認（`KifuFileController::hasUnsavedChanges()`）は `isModified()` に `hasPendingEdits()` を合わせる。`isModified()` と `header()` は文書の値だけを読み、未確定の編集を確定しない
 - `editHeader(items)` は利用者が対局情報欄で編集した内容を受け取る（`GameInfoPane::gameInfoEdited` から）
 - `headerPlayerName(side)` は対局情報の対局者名（先手・後手。駒落ちは下手・上手。なければ省略名）。対局していないときの盤と読み筋盤の対局者名（`PlayerInfoPresenter::boardName()`）と棋譜解析の対局者名（`KifuAnalysisController`）に使う
-- `usesHandicapNames()` は対局者を下手・上手と呼ぶか（駒落ちで、対局情報の見出しが下手・上手のとき）。司令塔の終局の知らせと入玉宣言の判定（`MatchCoordinator::usesHandicapNames()`）・利用者の入玉宣言の確認（`NyugyokuDeclarationHandler`。ローカル対局・通信対局で共通）・BOD のコピーが使う
+- `usesHandicapNames()` は対局者を下手・上手と呼ぶか（駒落ちで、対局情報の見出しが下手・上手のとき）。司令塔の終局の知らせと入玉宣言の判定（`MatchCoordinator::usesHandicapNames()`）・利用者の入玉宣言の確認（`MatchCommandController`。どの対局でも共通）・BOD のコピーが使う
 
 #### 未保存の判定
 
@@ -4762,7 +4729,7 @@ KifuDocument::setComment(node, comment)
 
 #### シグナルと画面とのつなぎ
 
-`MainWindowComposer::connectRecord()`（`src/app/mainwindowcomposer_wire.cpp`）がつなぐ。対局情報欄（`GameInfoPane`）は文書の対局情報を編集する画面で、対局情報を自分では作らない。
+`RecordModule::wireInternal()`（`src/app/modules/recordmodule.cpp`）がつなぐ。対局情報欄（`GameInfoPane`）は文書の対局情報を編集する画面で、対局情報を自分では作らない。
 
 | シグナル | つなぎ先 | 内容 |
 |---------|---------|------|
@@ -4857,7 +4824,7 @@ KifuLoadParser::parseFile() / parseText()             ← 別スレッド（QtCo
   │   parseText: 形式を KifuFormats::detect() で判定
   │   → どちらも parseContent(content, format) が形式ごとの parse() を表（KifuFormatRegistry::codecFor()）から選んで呼ぶ
   │     （KIF・KI2 は KifTextParser、BOD は KifTextParser::parseBod()。結果の KifuParseOutcome を写す）
-  │   → KifuLoadResult { format, initialSfen, teaiLabel, gameInfo, record: KifParseResult（本譜 + 変化）, positionOnly, ... }
+  │   → KifuLoadResult { format, startKind, gameInfo, record: KifParseResult（本譜 + 変化）, positionOnly, ... }
   ▼
 onLoadFinished() → applyLoadResult(result)            ← メインスレッド
   │
@@ -4886,7 +4853,7 @@ onLoadFinished() → applyLoadResult(result)            ← メインスレッ�
 
 ### 8.8 KifuSaveDialogs / KifuSaveFile — 保存
 
-**ソース**: `src/dialogs/kifusavedialogs.h/.cpp`（ダイアログ）、`src/kifu/kifusavefile.h/.cpp`（保存形式と文字コードの判定・書き込み・既定のファイル名）、`src/kifu/kifufilefilter.h/.cpp`（保存ダイアログの絞り込み）
+**ソース**: `src/dialogs/kifu/kifusavedialogs.h/.cpp`（ダイアログ）、`src/kifu/kifusavefile.h/.cpp`（保存形式と文字コードの判定・書き込み・既定のファイル名）、`src/kifu/kifufilefilter.h/.cpp`（保存ダイアログの絞り込み）
 
 保存は、ダイアログを出す部分（dialogs 層）と、ファイルに書く部分（kifu 層）に分かれている。ファイルに書く部分はダイアログを出さないので、GUI・自動化 API・CLI で共通に使う。
 
@@ -4982,7 +4949,7 @@ GUI では `KifuExport::metadataOf()` が書き出すたびに文書（対局情
 
 #### KifuFileController — 開く・保存・貼り付け・コピー
 
-開いている棋譜の文書（`KifuDocument`）とファイルをつなぐ ui 層のクラス。読み込み（ファイル・貼り付け・局面）と保存（名前を付けて・上書き・自動）と、棋譜・局面のクリップボードへのコピーを受け持つ。メニュー項目は `MenuActionsWiring`（`wireFileMenu`・`wireEditMenu`）がつなぐ。
+開いている棋譜の文書（`KifuDocument`）とファイルをつなぐ ui 層のクラス。読み込み（ファイル・貼り付け・局面）と保存（名前を付けて・上書き・自動）と、棋譜・局面のクリップボードへのコピーを受け持つ。メニュー項目は `RecordModule::wireMenuActions()` がつなぐ（クリップボードへのコピーは `KifuClipboardController`）。
 
 ```cpp
 struct Deps {
@@ -5080,7 +5047,7 @@ KifuNavigationState
 | 変更 | `setCurrentNode(node)` / `setCurrentNode(node, lineEnd)` | 移って経路を記憶する |
 | 変更 | `resetToNode(node)` / `goToRoot()` | 選択を忘れて移る |
 
-`KifuNavigationState` は変わったときだけ `changed()` を1回出す（ツリーを作り直して表示中の手が無くなったときは開始局面へ戻る）。カーソルを動かすのは `KifuNavigationController`（`ui/controllers/`。ボタン・棋譜欄・分岐候補欄・分岐ツリー・評価値グラフからの移動。`goToPly()`・`goToNode()`・`goToPlyOnLine()` など）、`LiveGameSession`（対局中の最新手への追従）、`LocalGameUiController`（中断した対局の再開）、`BranchTreeEditController`（分岐の編集）などである。表示の更新は `changed()` を受けた部品が自分で行う。`KifuDisplayPresenter`（棋譜欄・分岐候補欄・分岐ツリー）、`BoardSyncPresenter`（盤と手番）、`CommentController`（コメント欄）、`EvaluationGraphPresenter`（評価値グラフ）、`AnalysisSession`（検討の追従）、`JosekiWindowController`（定跡ウィンドウ）が接続している。
+`KifuNavigationState` は変わったときだけ `changed()` を1回出す（ツリーを作り直して表示中の手が無くなったときは開始局面へ戻る）。カーソルを動かすのは `KifuNavigationController`（`ui/controllers/`。ボタン・棋譜欄・分岐候補欄・分岐ツリー・評価値グラフからの移動。`goToPly()`・`goToNode()`・`goToPlyOnLine()` など）、`LiveGameSession`（対局中の最新手への追従）、`LocalGameUiController`（中断した対局の再開）、`BranchTreeEditController`（分岐の編集）などである。表示の更新は `changed()` を受けた部品が自分で行う。`KifuDisplayPresenter`（棋譜欄・分岐候補欄・分岐ツリー）、`BoardSyncController`（盤と手番）、`CommentController`（コメント欄）、`EvaluationGraphPresenter`（評価値グラフ）、`AnalysisSession`（検討の追従）、`JosekiWindowController`（定跡ウィンドウ）が接続している。
 
 ### 8.11 フォーマット変換器一覧
 
@@ -5106,7 +5073,7 @@ KifuNavigationState
 static KifuParseOutcome parse(QStringView text, const ParseOptions& options = {});
 ```
 
-`KifuLoadParser::parseContent()` は形式ごとの読み書きの表（`KifuFormatRegistry::codecFor(format)`。形式ごとに読む関数 `parser`・書き出す関数 `exporter`・終局の行を書けるか `writesTerminal` の組 `Codec`）でこの `parse()` を選び、結果（8.4 の `KifuParseOutcome`）を `KifuLoadResult` に写す（貼り付けも同じ経路で、一時ファイルは作らない）。BOD（局面図だけのテキスト）は `KifTextParser::parseBod()` が読む。そのほかに公開している関数は、USEN の開始局面を読む `UsenToSfenConverter::initialSfenOf()` だけである（USEN の符号の復号は `UsenCodec::decodeMoves()`・`decodePosition()` が受け持つ）。USEN は対局情報を持たない。指し手のない USI・SFEN は `UsiToSfenConverter::parse()` が局面を `positionOnly` に入れる。CSA の手合割の名前（「平手」「局面指定」）も CSA の変換器が決める。
+`KifuLoadParser::parseContent()` は形式ごとの読み書きの表（`KifuFormatRegistry::codecFor(format)`。形式ごとに読む関数 `parser`・書き出す関数 `exporter`・終局の行を書けるか `writesTerminal` の組 `Codec`）でこの `parse()` を選び、結果（8.4 の `KifuParseOutcome`）を `KifuLoadResult` に写す（貼り付けも同じ経路で、一時ファイルは作らない）。BOD（局面図だけのテキスト）は `KifTextParser::parseBod()` が読む。そのほかに公開している関数は、USEN の開始局面を読む `UsenToSfenConverter::initialSfenOf()` だけである（USEN の符号の復号は `UsenCodec::decodeLines()`・`decodePosition()` が受け持つ）。USEN は対局情報を持たない。指し手のない USI・SFEN は `UsiToSfenConverter::parse()` が局面を `positionOnly` に入れる。CSA の手合割の名前（「平手」「局面指定」）も CSA の変換器が決める。
 
 形式ごとの部品:
 
@@ -5142,7 +5109,7 @@ static KifuParseOutcome parse(QStringView text, const ParseOptions& options = {}
 
 `KifTextParser::parse(text, Dialect::Kif / Dialect::Ki2, options)` が両形式を読む。行の分類（ヘッダ・局面図・コメント `*`・しおり `&`）、「変化：N手」での区切り（分岐元は `KifParseResult::latestBranchPoint()`）、開始局面（BOD の局面図、なければ手合割と手番の行）、指し手の文法は共通である。行の形も、手数で始まる KIF の行と、手番の印で始まる KI2 の行をどちらの形式でも読む。形式（`Dialect`）で違うのは、KI2 の「まで77手で先手の勝ち」の結果の行を読むか、対局情報の終わり（最初の指し手の行）の見分け方、警告の見出し（`KIF:`・`KI2:`）だけである。
 
-指し手の文字列は `KifMoveGrammar::parseMoveText()` で `MoveText`（移動先・「同」・駒・修飾語・成／不成・打・移動元 `from`）に分ける。KIF の手は「KI2 の手＋移動元の `(xy)`」なので同じ文法で読む。`KifMoveGrammar::resolve()` は、移動元か「打」が書いてあればそのとおりの手にし（反則手を書いた棋譜も読めるよう、局面とは照らさない）、どちらもなければ次の「KI2形式の移動元推測」で決める。
+指し手の文字列は `KifMoveGrammar::parseMoveText()` で `MoveText`（移動先・「同」・駒・修飾語・成／不成・打・移動元 `from`）に分ける。KIF の手は「KI2 の手＋移動元の `(xy)`」なので同じ文法で読む。`Ki2MoveNotation::resolveMove()` は、移動元か「打」が書いてあればそのとおりの手にし（反則手を書いた棋譜も読めるよう、局面とは照らさない）、どちらもなければ次の「KI2形式の移動元推測」で決める。
 
 #### KI2形式の移動元推測
 
@@ -5172,7 +5139,7 @@ KI2 の文字列を作る。本譜と変化の指し手の行は同じループ�
 | `detectFile(filePath)` | ファイルの形式。拡張子で決まらないときは内容から判定する |
 | `fromPath(path)` | 拡張子から形式を求める |
 | `fromName(name)` / `name(format)` | 形式の名前（`"kif"` など。CLI・自動化 API の引数）との変換 |
-| `isSavable(format)` / `savableNames()` | 棋譜ファイルとして保存できる形式か、その名前の一覧（CLI の `input_format`・`output_format` と自動化 API の `kifu.get` の選択肢。MCP は `specs.json` の選択肢で受ける） |
+| `savableNames()` | 棋譜ファイルとして保存できる形式の名前の一覧（CLI の `input_format`・`output_format` と自動化 API の `kifu.get` の選択肢。MCP は `specs.json` の選択肢で受ける） |
 | `saveTargets()` / `saveTargetForPath(path)` | 保存できる拡張子の表（拡張子・形式・文字コード `KifuEncoding`・保存ダイアログの見出し。並びは保存ダイアログの順で、UTF-8 の `.kifu` が先頭）と、保存先の拡張子の行 |
 | `readableSuffixes(format)` / `writableSuffixes()` | 開ける拡張子（JKF の `.json` を含む）・変換で書く拡張子。開くダイアログの絞り込み（`KifuFileFilter::forOpening()`）もこの表から作る |
 
@@ -5182,9 +5149,9 @@ KI2 の文字列を作る。本譜と変化の指し手の行は同じループ�
 
 #### KifuTextDecoder
 
-**ソース**: `src/kifu/model/kifutextdecoder.h/.cpp`
+**ソース**: `src/kifu/text/kifutextdecoder.h/.cpp`
 
-棋譜ファイルの文字コードを決めて読み込む名前空間（判別の `decodeAuto()`、`readAllLinesAuto()`・`readAllTextAuto()`・`splitLines()`）。文字コードは形式によらず、BOM → 先頭のコメントの行の宣言（KIF・KI2 の `#KIF version=2.0 encoding=Shift_JIS`、CSA の `'CSA encoding=UTF-8`・`'encoding=…`。値は UTF-8 と Shift_JIS だけを読み、宣言どおりに読めるときだけ従う）→ UTF-8・CP932・EUC-JP の判別の順で決める。`KifuLoadParser::parseFile()` と形式の判定 `KifuFormats::detectFile()` が全形式で使う。Shift_JIS の変換は `ShiftJisCodec`（`src/kifu/model/shiftjiscodec.h`）が受け持つ。
+棋譜ファイルの文字コードを決めて読み込む名前空間（判別の `decodeAuto()`、`readAllTextAuto()`・`splitLines()`）。文字コードは形式によらず、BOM → 先頭のコメントの行の宣言（KIF・KI2 の `#KIF version=2.0 encoding=Shift_JIS`、CSA の `'CSA encoding=UTF-8`・`'encoding=…`。値は UTF-8 と Shift_JIS だけを読み、宣言どおりに読めるときだけ従う）→ UTF-8・CP932・EUC-JP の判別の順で決める。`KifuLoadParser::parseFile()` と形式の判定 `KifuFormats::detectFile()` が全形式で使う。Shift_JIS の変換は `ShiftJisCodec`（`src/kifu/text/shiftjiscodec.h`）が受け持つ。
 
 #### ShogiInfoRecord
 
@@ -5201,7 +5168,7 @@ USIエンジンの思考情報（時間・深さ・ノード数・評価値・�
 
 analysis層（`src/analysis/`）は、USIエンジンを用いた局面・棋譜の解析機能を提供するレイヤーである。**検討（Consideration）**・**棋譜解析（KifuAnalysis）**・**詰将棋探索（TsumeSearch）** の3つのモードを持ち、それぞれ異なるユースケースに対応する。
 
-analysis層にはダイアログを知らない部分（`AnalysisSession`・`KifuAnalysisSession`・局面の列の実行器 `EngineAnalysisRunner`・詰将棋の生成など）を置く。ダイアログを出してモードを始める部分は `src/ui/controllers/` の `ConsiderationUiController`（検討タブの操作）・`KifuAnalysisController`（棋譜解析）・`TsumeSearchController`（詰み探索）、1局面の結果を表の1行にする部分（`AnalysisResultHandler`）は `src/ui/presenters/`、結果のドックの中身（`AnalysisResultsPanel`）は `src/widgets/`、結果のモデル（`KifuAnalysisListModel`）は `src/models/` にある。
+analysis層にはダイアログを知らない部分（`AnalysisSession`・`KifuAnalysisSession`・局面の列の実行器 `EngineAnalysisRunner`・詰将棋の生成など）を置く。ダイアログを出してモードを始める部分は `src/ui/controllers/` の `ConsiderationUiController`（検討タブの操作）・`KifuAnalysisController`（棋譜解析）・`TsumeSearchUiController`（詰み探索）、1局面の結果を表の1行にする部分（`KifuAnalysisRowPresenter`）は `src/ui/presenters/`、結果のドックの中身（`AnalysisResultsPanel`）は `src/widgets/`、結果のモデル（`KifuAnalysisListModel`）は `src/models/` にある。
 
 ### 9.1 3モードの比較
 
@@ -5214,7 +5181,7 @@ analysis層にはダイアログを知らない部分（`AnalysisSession`・`Kif
 | **結果表示** | 検討タブにリアルタイム表示、盤面に矢印オーバーレイ | 結果一覧テーブル（ドックウィジェット）、評価値グラフ | 詰みの有無のメッセージ（思考情報は E1 の表示にも出る） |
 | **送る局面** | 表示中の局面（開始局面からの手順。`KifuNavigationState::currentUsiPosition()`） | 範囲の各局面（開始局面からの手順。`RecordLine::usiPositions()`） | 途中局面は開始局面からの手順、開始局面は攻方の手番（`MateSearchPosition::forLine()`） |
 | **MultiPV** | 対応（複数候補手を同時表示、検討中に変更可） | 送らない（エンジン設定で MultiPV を2以上にしていても、結果は最善の読み筋（multipv 1）で決める） | 非対応（1手順のみ） |
-| **開始・操作** | `ConsiderationUiController` | `KifuAnalysisController` + `KifuAnalysisSession` | `TsumeSearchController` |
+| **開始・操作** | `ConsiderationUiController` | `KifuAnalysisController` + `KifuAnalysisSession` | `TsumeSearchUiController` |
 | **結果の表示部品** | `ConsiderationPanel`（`EngineDisplayPresenter` が状態を設定）・`CandidateArrowPresenter` | `AnalysisResultsPanel` | なし（結果はメッセージで知らせる） |
 
 ### 9.2 全体構成
@@ -5225,7 +5192,7 @@ analysis層にはダイアログを知らない部分（`AnalysisSession`・`Kif
 │                                                                         │
 │  ConsiderationUiController   検討タブの操作（開始・中止・条件の変更）    │
 │  EngineDisplayPresenter      検討タブの実行の状態・情報欄・検討の表      │
-│  TsumeSearchController       詰み探索の条件ダイアログと開始              │
+│  TsumeSearchUiController       詰み探索の条件ダイアログと開始              │
 │        │                                                                │
 │        └── AnalysisSession::start(AnalysisOptions)                       │
 │                                                                         │
@@ -5253,7 +5220,7 @@ analysis層にはダイアログを知らない部分（`AnalysisSession`・`Kif
 
 **ソース**: `src/analysis/kifuanalysissession.h/.cpp`（棋譜解析の実行）、`src/analysis/engineanalysisrunner.h/.cpp`（局面の列の実行器。CLI と共通）
 
-棋譜解析の実行は、検討・詰み探索の `AnalysisSession` と同じく、画面を知らない analysis 層の `KifuAnalysisSession` が受け持つ。合成ルートが起動時に1つ作り（`MainWindowComponents::kifuAnalysisSession`）、`KifuAnalysisController`（9.6）が条件ダイアログの値で `start()` を呼び、知らせを画面に反映する。
+棋譜解析の実行は、検討・詰み探索の `AnalysisSession` と同じく、画面を知らない analysis 層の `KifuAnalysisSession` が受け持つ。`AnalysisModule` が起動時に1つ作り、`KifuAnalysisController`（9.6）が条件ダイアログの値で `start()` を呼び、知らせを画面に反映する。
 
 `KifuAnalysisSession` が持つもの:
 - 枠 E1 のエンジンのリース（`EngineLease`。思考情報・通信ログは E1 の表示に出る。テストでは `Deps::engine` で渡したエンジンを使う）
@@ -5395,9 +5362,9 @@ struct AnalysisOptions {
 
 ### 9.5 ConsiderationUiController — 検討モードのUI制御
 
-**ソース**: `src/ui/controllers/considerationuicontroller.h`, `src/ui/controllers/considerationuicontroller.cpp`, `src/widgets/considerationpanel.h`, `src/services/analysissettings.h`（`ConsiderationSettings`）, `src/ui/presenters/enginedisplaypresenter.h`
+**ソース**: `src/ui/controllers/considerationuicontroller.h`, `src/ui/controllers/considerationuicontroller.cpp`, `src/widgets/panels/considerationpanel.h`, `src/services/analysissettings.h`（`ConsiderationSettings`）, `src/ui/presenters/enginedisplaypresenter.h`
 
-検討タブ（`ConsiderationPanel`）の操作を検討のセッション（`AnalysisSession`）へ伝えるだけのコントローラである。検討の表示（ボタン・経過時間・情報欄・検討の表）と矢印には触れない。合成ルートが起動時に1つだけ作る（ほかの部品から呼ばれないので部品の一覧 `MainWindowComponents` には置かず、`m_ownedUiControllers` を親にする）。
+検討タブ（`ConsiderationPanel`）の操作を検討のセッション（`AnalysisSession`）へ伝えるだけのコントローラである。検討の表示（ボタン・経過時間・情報欄・検討の表）と矢印には触れない。`AnalysisModule` が起動時に1つだけ作る。
 
 検討の状態は次の3か所に分けて持つ。
 
@@ -5470,9 +5437,9 @@ CandidateArrowPresenter::refresh()
 
 **ソース**: `src/ui/controllers/kifuanalysiscontroller.h/.cpp`、`src/analysis/kifuanalysissession.h/.cpp`（解析の実行）、`src/ui/presenters/kifuanalysisrowpresenter.h/.cpp`（結果の表の1行）
 
-棋譜解析の画面を受け持つコントローラである。条件ダイアログを出して解析の実行（`KifuAnalysisSession`。9.3）に始めさせ、その知らせを結果のモデル・評価値グラフ・棋譜欄に反映し、完了を結果の表に知らせる。エンジンと動作状態「棋譜解析中」は実行が持つ（検討の `ConsiderationUiController` と `AnalysisSession` と同じ形）。評価値グラフの点は、局面の結果を受けたときではなく次の局面の解析を始めたとき（`plyStarted`）か解析を終えたときに足す（`m_pendingPlot`）。合成ルートが起動時に1つ作り（`MainWindowComponents::kifuAnalysis`）、メニュー「棋譜解析」は `MenuActionsWiring` が `showDialogAndStart()` へ、「解析中止」は `stop()` へつなぐ。
+棋譜解析の画面を受け持つコントローラである。条件ダイアログを出して解析の実行（`KifuAnalysisSession`。9.3）に始めさせ、その知らせを結果のモデル・評価値グラフ・棋譜欄に反映し、完了を結果の表に知らせる。エンジンと動作状態「棋譜解析中」は実行が持つ（検討の `ConsiderationUiController` と `AnalysisSession` と同じ形）。評価値グラフの点は、局面の結果を受けたときではなく次の局面の解析を始めたとき（`plyStarted`）か解析を終えたときに足す（`m_pendingPlot`）。`AnalysisModule` が起動時に1つ作り、`wireMenuActions()` でメニュー「棋譜解析」を `showDialogAndStart()` へ、「解析中止」を `stop()` へつなぐ。
 
-- **`KifuAnalysisSession`**（analysis 層）: 解析の依頼（`KifuAnalysisRequest`：手順 `RecordLine`・範囲と思考時間 `KifuAnalysisRequest::Options`・エンジンのパスと名前・解析する手順の末尾の手 `lineEndNodeId`）と、枠 E1 のエンジン・動作状態のリース、局面の列の実行器を持つ（9.3）
+- **`KifuAnalysisSession`**（analysis 層）: 解析の依頼（`KifuAnalysisRequest`：手順 `RecordLine`・範囲と思考時間 `KifuAnalysisRequest::Options`・エンジンのパスと名前）と、枠 E1 のエンジン・動作状態のリース、局面の列の実行器を持つ（9.3）
 - **`KifuAnalysisRowPresenter`**（ui/presenters）: 1局面の結果（`PlyAnalysis`）を `append()` で結果の表の1行にし、先手から見た評価値（`PlyAnalysis::blackScore`。向きは直さない）を返す（評価値グラフの点に使う）。候補手は前の行の読み筋の最初の手で、前の行の局面に至った手と同じマスへの手は `KifMoveText::format` が「同　」と書く
 
 #### Deps 構造体（主要メンバー）
@@ -5484,12 +5451,12 @@ CandidateArrowPresenter::refresh()
 | `analysisModel` | `KifuAnalysisListModel*` | 必須 | 結果蓄積用モデル |
 | `resultsPanel` | `AnalysisResultsPanel*` | 任意 | 結果の表（無ければ自分で作る）。初めて解析するときに `setModel(analysisModel)` で1度だけモデルを結ぶ |
 | `resultsDock` | `QDockWidget*` | 任意 | 結果の表のドック。解析を始めたときに表示して前に出す |
-| `navState` | `const KifuNavigationState*` | — | 解析する手順（表示中の手順）とその末尾の手（`KifuAnalysisRequest::lineEndNodeId`）、分岐がある手（`KifuAnalysisRequest::branchPlies`。結果の表で棋譜欄と同じ印を付ける） |
+| `navState` | `const KifuNavigationState*` | — | 解析する手順（表示中の手順）とその末尾の手（`KifuAnalysisController::LineInfo::lineEndNodeId`）、分岐がある手（同じく `branchPlies`。結果の表で棋譜欄と同じ印を付ける） |
 | `pvBoards` | `PvBoardController*` | — | 結果の行のダブルクリックで読み筋盤を開く（`showPvBoard()`。対局者名・盤の向きは思考の表と同じ規則） |
 | `navController` | `KifuNavigationController*` | — | 解析中・結果の行を選んだ手へ棋譜を移す（`goToPlyOnLine`） |
 | `evalGraph` | `EvaluationGraphPresenter*` | — | 評価値グラフの点（解析した局面の評価値を足す） |
 
-エラーは `NotificationPresenter::warning`（題名は「棋譜解析」）で知らせる（コールバックは持たない）。評価値グラフの解析の点のクリック（`EvaluationChartWidget::analysisPlyClicked`）は、合成ルートの `connectRecord()` が `KifuNavigationController::goToPlyOnLine` に直接つなぎ、棋譜が移ると `syncResultSelection()` が結果の行を合わせる。
+エラーは `NotificationPresenter::warning`（題名は「棋譜解析」）で知らせる（コールバックは持たない）。評価値グラフの解析の点のクリック（`EvaluationChartWidget::analysisPlyClicked`）は、`MainWindowComposer::wireCrossModule()` が `KifuNavigationController::selectPlyOnLine` に直接つなぎ、棋譜が移ると `syncResultSelection()` が結果の行を合わせる。
 
 #### 棋譜解析の全体シーケンス
 
@@ -5551,16 +5518,16 @@ showDialogAndStart()
 
 結果テーブルの「盤面」列（列5）をクリックすると、`AnalysisResultsPanel` が、その行の読み筋の列に出している読み筋を持つ行（`KifuAnalysisListModel::bestLineRow()`。指す前の局面を解析した直前の行）を `boardRequested` で知らせ、`KifuAnalysisController::onResultRowDoubleClicked()` が、知らされた行の読み筋と、その局面に至った手で `PvBoardController::showPvBoard()` から `PvBoardDialog`（`src/dialogs/`）を開く（思考・検討の表と同じ開き方。読み筋の列に読み筋の無い行は開かない）。このダイアログは、その局面のSFENから読み筋の指し手を順に再生できるミニ盤面ビューアである。
 
-### 9.7 TsumeSearchController — 詰将棋探索
+### 9.7 TsumeSearchUiController — 詰将棋探索
 
-**ソース**: `src/ui/controllers/tsumesearchcontroller.h`, `src/ui/controllers/tsumesearchcontroller.cpp`
+**ソース**: `src/ui/controllers/tsumesearchuicontroller.h`, `src/ui/controllers/tsumesearchuicontroller.cpp`
 
-詰将棋探索モードのコントローラである。現在の局面を `go mate` コマンドで解析し、詰み手順を探索する。探索そのものは検討と同じ `AnalysisSession` が行う。メニュー「詰み探索」は `MenuActionsWiring` が `showDialogAndStart()` へつなぐ。
+詰将棋探索モードのコントローラである。現在の局面を `go mate` コマンドで解析し、詰み手順を探索する。探索そのものは検討と同じ `AnalysisSession` が行う。メニュー「詰み探索」は `AnalysisModule::wireMenuActions()` が `startTsumeSearch()` へつなぐ。
 
 #### 探索開始フロー
 
 ```
-showDialogAndStart()
+startTsumeSearch()
   │
   ├── 1. 探索する局面（UsiPosition）の構築
   │     └── positionForMate()
@@ -5598,7 +5565,7 @@ showDialogAndStart()
 
 #### 探索する局面の構築戦略
 
-`TsumeSearchController::Deps` は `parentWidget`・`navState`（`KifuNavigationState`。表示中の手順と局面）・`session`（`AnalysisSession`）を持つ。`positionForMate()` は `MateSearchPosition::forLine(line, currentSfen)`（`src/analysis/matesearchposition.h`）で、次の2つの方式から選ぶ。
+`TsumeSearchUiController::Deps` は `parentWidget`・`navState`（`KifuNavigationState`。表示中の手順と局面）・`analysisSession`（`AnalysisSession`）を持つ。`positionForMate()` は `MateSearchPosition::forLine(line, currentSfen)`（`src/analysis/matesearchposition.h`）で、次の2つの方式から選ぶ。
 
 1. **moves形式（途中局面）**: `line.currentPly > 0` のとき、`RecordLine::usiPosition(ply)` で開始局面からの指し手列の局面にする（送るのは `"position startpos moves 7g7f 3c3d ..."`、平手以外の開始局面は `"position sfen ... moves ..."`）。エンジンが局面の履歴情報（千日手判定等）を利用できる。
 
@@ -5606,9 +5573,9 @@ showDialogAndStart()
 
 ### 9.8 AnalysisResultsPanel — 解析結果の表示
 
-**ソース**: `src/widgets/analysisresultspanel.h`, `src/widgets/analysisresultspanel.cpp`（まとめは `kifuanalysissummaryview`、選んだ手の説明は `kifuanalysisdetailview`、判定・損失・形勢の列の描き方は `kifuanalysisdelegates`、配色と判定の札は `kifuanalysisstyle`、判定の基準と用語は dialogs の `kifuanalysishelpdialog`）
+**ソース**: `src/widgets/panels/analysisresultspanel.h`, `src/widgets/panels/analysisresultspanel.cpp`（まとめは `kifuanalysissummaryview`、選んだ手の説明は `kifuanalysisdetailview`、判定・損失・形勢の列の描き方は `kifuanalysisdelegates`、配色と判定の札は `kifuanalysisstyle`、判定の基準と用語は dialogs の `kifuanalysishelpdialog`）
 
-棋譜解析結果を表示するドックの中身である。`QWidget` の派生で、部品はコンストラクタで作る。先手・後手のまとめ、表に出す手の絞り込み、結果の表、選んだ手の説明、列幅管理、自動スクロール、フォントサイズ調整を担当する。合成ルートが作った `AnalysisResultsPanel` を、`DockRegistry`（`ui/docks/dockregistry.h`）がそのままドックに入れる。結果のモデルは `setModel(KifuAnalysisListModel*)` で1度だけ結ぶ（同じモデルなら何もしない）。自分の入ったドックは知らず、表示もしない。解析を始めたときにドックを出して前に出すのは `KifuAnalysisController`（`Deps::resultsDock`）である。「判定の基準」とまとめの「?」は `helpRequested` を出し、`KifuAnalysisController::showHelp()` が `KifuAnalysisHelpDialog`（モーダルでない。評価値・形勢のものさし・損失の例・判定の札・まとめの数値の説明。基準の数値は `KifuAnalysisRow`・`KifuAnalysisListModel` の定数から作る）を開く。
+棋譜解析結果を表示するドックの中身である。`QWidget` の派生で、部品はコンストラクタで作る。先手・後手のまとめ、表に出す手の絞り込み、結果の表、選んだ手の説明、列幅管理、自動スクロール、フォントサイズ調整を担当する。合成ルートが作った `AnalysisResultsPanel` を、`DockRegistry`（`ui/docks/dockregistry.h`）がそのままドックに入れる。結果のモデルは `setModel(KifuAnalysisListModel*)` で1度だけ結ぶ（同じモデルなら何もしない）。自分の入ったドックは知らず、表示もしない。解析を始めたときにドックを出して前に出すのは `KifuAnalysisController` である。「判定の基準」とまとめの「?」は `helpRequested` を出し、`KifuAnalysisController::showHelp()` が `KifuAnalysisHelpDialog`（モーダルでない。評価値・形勢のものさし・損失の例・判定の札・まとめの数値の説明。基準の数値は `KifuAnalysisRow`・`KifuAnalysisListModel` の定数から作る）を開く。
 
 #### UIコンポーネント構成
 
@@ -5627,7 +5594,7 @@ QDockWidget
               ├── KifuAnalysisSummaryView（先手・後手の一致率・平均損失・判定の数の札と、損失の大きかった手2つ）
               ├── 絞り込みの帯（表示する手: すべての手／判定のついた手／最善手と違う手、手番: 両方／先手／後手、絞り込み中の札と解除）
               └── QSplitter（縦。境目は AnalysisSettings::kifuAnalysisSplitterState に保存）
-                    ├── PvTableView（読み筋の表。TableHeaderView を見出しに使う）
+                    ├── PvTableView（読み筋の表）
                     │     ├── QualityColumn: KifuAnalysisVerdictDelegate（判定の札）
                     │     ├── LossColumn: KifuAnalysisLossDelegate（損失の棒と点数）
                     │     ├── EvaluationColumn: KifuAnalysisBalanceDelegate（中央から有利な側へ伸びる棒・形勢の言葉・評価値）
@@ -5640,7 +5607,7 @@ QDockWidget
 
 #### 表に出す手の絞り込み
 
-条件は models の `KifuAnalysisFilter`（どの手か `Moves{All, Judged, NotBest, Quality}` × 手番 `Side{Both, Black, White}`）。表の行を `setRowHidden` で隠すだけなので、行の番号はモデルの行のまま（`rowSelected`・`boardRequested`・`selectRow` の番号を読み替えない）。まとめの判定の数の札を押すとその手番のその判定だけ（`KifuAnalysisFilter::onlyQuality`）、損失の大きかった手を押すと、隠れていれば絞り込みを解いてその行を選ぶ（選んだ行は `rowSelected` で知らせ、棋譜がその手へ移る）。行を足したときは足した行だけに条件を当てる。
+条件は models の `KifuAnalysisFilter`（どの手か `Moves{All, Judged, NotBest, Quality}` × 手番 `Side{Both, Black, White}`）。表との間に `KifuAnalysisFilterProxyModel` を挟んで絞り込み、外とやり取りする行の番号はいつも元のモデルの行にする（`rowSelected`・`boardRequested`・`selectRow` の番号はパネルが読み替える）。まとめの判定の数の札を押すとその手番のその判定だけ（`KifuAnalysisFilter::onlyQuality`）、損失の大きかった手を押すと、隠れていれば絞り込みを解いてその行を選ぶ（選んだ行は `rowSelected` で知らせ、棋譜がその手へ移る）。行を足したときは足した行だけに条件を当てる。
 
 #### 選んだ手の説明
 
@@ -5733,7 +5700,7 @@ analysis層の機能は、エンジンの使い方が2つに分かれている�
 ```
 検討モード / 詰将棋探索
   │
-  └── ConsiderationUiController / TsumeSearchController
+  └── ConsiderationUiController / TsumeSearchUiController
         → AnalysisSession::start(AnalysisOptions)
                           │
                           └── EngineSlots の枠 E1 に Usi を作って起動
@@ -5754,7 +5721,7 @@ analysis層の機能は、エンジンの使い方が2つに分かれている�
 
 ### 9.11 詰みの問い合わせ（MateOracle）と詰将棋の生成
 
-**ソース**: `src/engine/mateoracle.h/.cpp`、`src/engine/matequeryloop.h/.cpp`、`src/tsume/solver/tsumecertificationpipeline.h/.cpp`、`src/tsume/solver/tsumeverificationjob.h/.cpp`、`src/tsume/solver/tsumemateengineclient.h/.cpp`、`src/tsume/solver/tsumelocalsolver.h/.cpp`、`src/tsume/gen/tsumeshogigenerator.h/.cpp`、`src/tsume/gen/tsumeretrogradegenerator.h/.cpp`、`src/tsume/gen/tsumeretrogradebeam.h/.cpp`、`src/tsume/gen/tsumeretrogradescreener.h/.cpp`、`src/tsume/gen/tsumeretrogradeops.h/.cpp`
+**ソース**: `src/engine/mateoracle.h/.cpp`、`src/tsume/solver/matequeryloop.h/.cpp`、`src/tsume/solver/tsumecertificationpipeline.h/.cpp`、`src/tsume/solver/tsumeverificationjob.h/.cpp`、`src/tsume/solver/tsumemateengineclient.h/.cpp`、`src/tsume/solver/tsumelocalsolver.h/.cpp`、`src/tsume/gen/tsumeshogigenerator.h/.cpp`、`src/tsume/gen/tsumeretrogradegenerator.h/.cpp`、`src/tsume/gen/tsumeretrogradebeam.h/.cpp`、`src/tsume/gen/tsumeretrogradescreener.h/.cpp`、`src/tsume/gen/tsumeretrogradeops.h/.cpp`
 
 詰将棋の部品は analysis 層から独立した tsume 層（`src/tsume/`）にあり、共通の探索・検証の `solver/`、詰将棋対局・問題一覧の `play/`、局面生成の `gen/` に分かれる（`play/` と `gen/` は `solver/` だけを使い、互いに参照しない。1.5節）。
 
@@ -5763,8 +5730,8 @@ analysis層の機能は、エンジンの使い方が2つに分かれている�
 | 使う部品 | 問い合わせ方 |
 |---|---|
 | `MateSearchRunner`（CLI の詰み探索。`src/cli/`） | `ask()` を1回。答えの種類は `kindName()` で `mate`・`nomate`・`unknown`・`notimplemented` にする |
-| `TsumeVerificationRunner`（CLI の余詰検査。`src/cli/`） | `TsumeVerificationJob` を `MateQueryLoop` で回す（詰みエンジンの設定は `TsumeMateEngineClient::requiredOptions()`） |
-| `TsumeshogiGenerator`（詰将棋の生成・ランダム配置） | 候補ごとに `TsumeCertificationPipeline`（`Policy::candidate()`）を `MateQueryLoop` で回す（内蔵の証明数探索を使うときは `TsumeMateEngineClient`）。生成器は候補の待ち行列・問い合わせの中継・結果の集計（重複の除外・上限・進捗）だけを行う。条件の範囲・既定値・目標手数の奇数の規則は services の `TsumeshogiSettings::GeneratorLimits`（手数 1〜301 の奇数など）と設定の宣言（`BoundedSetting`）だけで決め、生成ダイアログの欄・CLI の `generate-tsume` の引数・`Settings::normalized()`（`start()` が渡された条件を収める）が使う |
+| `TsumeVerificationRunner`（CLI の余詰検査。`src/cli/`） | `TsumeVerificationJob` を `AsyncMateQueryDriver` で回す（詰みエンジンの設定は `TsumeMateEngineClient::requiredOptions()`） |
+| `TsumeshogiGenerator`（詰将棋の生成・ランダム配置） | 候補ごとに `TsumeCertificationPipeline`（`Policy::candidate()`）を `AsyncMateQueryDriver` で回す（内蔵の証明数探索を使うときは `TsumeMateEngineClient`）。生成器は候補の待ち行列・問い合わせの中継・結果の集計（重複の除外・上限・進捗）だけを行う。条件の範囲・既定値・目標手数の奇数の規則は services の `TsumeshogiSettings::GeneratorLimits`（手数 1〜301 の奇数など）と設定の宣言（`BoundedSetting`）だけで決め、生成ダイアログの欄・CLI の `generate-tsume` の引数・`Settings::normalized()`（`start()` が渡された条件を収める）が使う |
 | `TsumeRetrogradeGenerator`（詰将棋の生成・逆算/編集） | エンジンとの接続は `TsumeMateEngineClient`（`MateOracle` を持ち、期限までに答えなければまず `MateOracle::recoverAfterTimeout()` でプロセスを残したまま立て直し、だめなら起動し直す。答えのない期限切れが続いたら1手詰の局面で生きているかを確かめ、答えなければ生成を中止する）。成長フェーズは内蔵探索の事前選別（`TsumeRetrogradeScreener::screen()`。探索は `TsumeLocalSolver`）と `ask()`・成長キャッシュ（`m_fastCache`）で進め、目標手数到達後の厳密証明（`TsumeCertificationPipeline`。`certifierPolicy()` の `Policy::strict()`）は置換表をリセットしたうえで `go mate infinite` を期限まで待つ問い合わせ（自然終了のみ確定）と厳密キャッシュ（`m_strictCache`。`TsumeMateCache`）を使う。GUI の逆算・編集モードと CLI の `grow-tsume` が共用し、チェックポイントの原子的保存・再開や除外ファイルに対応する |
 | `TsumeAnalysisService`（詰将棋対局・問題一覧の判定。`src/tsume/play/`） | 外部エンジン1台の `TsumeMateEngineClient` と内蔵探索を共有し、`TsumeMateEngineClient::ask()` で `go mate infinite` を期限まで待つ（stop は送らない） |
 
@@ -5777,11 +5744,11 @@ analysis層の機能は、エンジンの使い方が2つに分かれている�
 <!-- chapter-10-start -->
 ## 第10章 UI層：プレゼンテーション
 
-`src/ui/` 配下には、MainWindow からビジネスロジックを分離するためのクラス群が、表示への反映（`presenters/`）・利用者操作の処理（`controllers/`）・動作状態からの規則（`policy/`）・ドック（`docks/`）のディレクトリに分けて配置されている。本章ではそれぞれの役割分担と、各クラスの責務を解説する。シグナルの接続は、メニュー・ツールバーの `QAction` をつなぐ `MenuActionsWiring`（`src/app/`）と、合成ルート `MainWindowComposer` の `connect*()` が受け持つ（10.4 節）。
+`src/ui/` 配下には、MainWindow からビジネスロジックを分離するためのクラス群が、表示への反映（`presenters/`）・利用者操作の処理（`controllers/`）・動作状態からの規則（`policy/`）・ドック（`docks/`）のディレクトリに分けて配置されている。本章ではそれぞれの役割分担と、各クラスの責務を解説する。シグナルの接続は、部品を持つドメインモジュール（`src/app/modules/`）の `wireInternal()`・`wireMenuActions()` と、合成ルート `MainWindowComposer` の `wireCrossModule()` が受け持つ（10.4 節）。
 
 ### 10.1 3カテゴリと接続の役割分担
 
-UI層は **Presenters**（データ→表示変換）、**Controllers**（UIイベント処理）、**Coordinators**（複数オブジェクト間の調整。専用のディレクトリは持たず、`controllers/`・`policy/`・`docks/` と下の層にある）の3カテゴリと、**Wiring**（シグナル/スロット接続の一括管理。`src/app/` と合成ルート）で構成される。
+UI層は **Presenters**（データ→表示変換）、**Controllers**（UIイベント処理）、**Coordinators**（複数オブジェクト間の調整。専用のディレクトリは持たず、`controllers/`・`policy/`・`docks/` と下の層にある）の3カテゴリで構成され、シグナル/スロットの接続は app 層のドメインモジュールと合成ルートがまとめて行う。
 
 ```mermaid
 graph TB
@@ -5790,26 +5757,26 @@ graph TB
 
         subgraph Presenters["Presenters（11種）"]
             direction LR
-            P1[BoardSyncPresenter]
-            P2[KifuDisplayPresenter]
-            P3[PlayerInfoPresenter]
-            P4[TimeDisplayPresenter]
+            P1[KifuDisplayPresenter]
+            P2[PlayerInfoPresenter]
+            P3[TimeDisplayPresenter]
+            P4[EngineDisplayPresenter]
             P5["... 他7種"]
         end
 
-        subgraph Controllers["Controllers（26種）"]
+        subgraph Controllers["Controllers（41種）"]
             direction LR
             C1[BoardMoveController]
-            C2[ConsiderationUiController]
+            C2[BoardSyncController]
             C3[KifuAnalysisController]
             C4[PvBoardController]
-            C5["... 他22種"]
+            C5["... 他37種"]
         end
 
-        subgraph Wiring["Wiring"]
+        subgraph Wiring["接続（app 層）"]
             direction LR
-            W1[MenuActionsWiring]
-            W2["MainWindowComposer::connect*()"]
+            W1["各モジュールの wireInternal()<br/>wireMenuActions()"]
+            W2["MainWindowComposer::<br/>wireCrossModule()"]
         end
 
         subgraph Coordinators["Coordinators（複数オブジェクトの調整）"]
@@ -5846,7 +5813,7 @@ graph TB
 |---------|------|------|----------------|
 | **Presenters** | Model のデータを View に反映する | Model → View | `syncToCurrentNode()`, `refresh()` |
 | **Controllers** | UI イベントを受け取り、Model の状態を変更する | View → Model | `playMove()`, `onPvRowClicked()` |
-| **Wiring** | シグナル/スロット接続を一括で行う | 横断的 | `MenuActionsWiring::wire()`, `connectRecord()` |
+| **接続** | シグナル/スロット接続をまとめて行う | 横断的 | `wireInternal()`, `wireMenuActions()`, `wireCrossModule()` |
 | **Coordinators** | 複数オブジェクト間の複雑な調整を行う | 横断的 | `startGame()`, `loadFileAsync()` |
 
 ### 10.2 Presenters — データの表示変換
@@ -5859,7 +5826,6 @@ Presenters は「Model → View」の単方向データフローを担当する�
 
 | Presenter | ソース | 責務 |
 |-----------|--------|------|
-| `BoardSyncPresenter` | `boardsyncpresenter.h` | 盤面表示の同期。表示中の手の局面を盤に合わせ、その手をハイライトする |
 | `KifuDisplayPresenter` | `kifudisplaypresenter.h` | 棋譜欄・分岐候補欄・分岐ツリーに、表示中の手と手順を映す |
 | `PlayerInfoPresenter` | `playerinfopresenter.h` | 盤の対局者名を出す（対局中は対局者、対局していなければ対局情報の名前） |
 | `TimeDisplayPresenter` | `timedisplaypresenter.h` | 対局時計の表示。残り時間の表示と、秒読み時の緊急表示を行う |
@@ -5873,30 +5839,6 @@ Presenters は「Model → View」の単方向データフローを担当する�
 
 棋譜解析結果のドックの中身（`AnalysisResultsPanel`）、思考タブの表（`ThinkingTableView`）とその基底の読み筋の表（`PvTableView`）・`ThinkingPanel` は、部品として `src/widgets/` にある。
 
-#### BoardSyncPresenter — 盤面同期
-
-**ソース**: `src/ui/presenters/boardsyncpresenter.h`, `src/ui/presenters/boardsyncpresenter.cpp`
-
-表示中の手が変わるたびに、盤をその局面に合わせ、直前の手をハイライトするプレゼンターである。コンストラクタで `Deps` 構造体（`board`・`bic`・`navState`）を受け取り、`KifuNavigationState::changed` を `syncToCurrentNode()` につなぐ。局面は棋譜の正本（分岐ツリー）の表示中のノードが持つ。対局中も、対局の手順は `LiveGameSession` が分岐ツリーに積んでいくので同じ経路で描ける。
-
-| メソッド | 説明 |
-|---------|------|
-| `syncToCurrentNode()` | 表示中のノードの局面が盤の局面と違うときだけ `ShogiBoard::setSfen()` で入れ替える（対局中は対局の盤が先に最新の手を指しているので入れ替えない）。選びかけた駒の選択を取り消し、ノードが実際の指し手ならその移動元・移動先をハイライトし、そうでなければ（開始局面・終局行）ハイライトを消す |
-
-手番の表示は盤のビューが盤の手番（`ShogiBoard::turnChanged`）から作るので、このクラスは手番を扱わない。
-
-```
-データフロー:
-
-KifuNavigationState::changed
-  → BoardSyncPresenter::syncToCurrentNode()
-       ├── node->sfen() → ShogiBoard::setSfen()   （違うときだけ）
-       ├── BoardInteractionController::cancelPendingClick()
-       └── ノードの指し手（ShogiMove）から移動元/移動先を求める
-             （BoardCoordinates::fromSquare()・toSquare()。駒打ちは駒台のマスが移動元）
-             → BoardInteractionController::showMoveHighlights(from, to)
-```
-
 #### KifuDisplayPresenter — 棋譜リスト表示
 
 **ソース**: `src/ui/presenters/kifudisplaypresenter.h`, `src/ui/presenters/kifudisplaypresenter.cpp`
@@ -5906,7 +5848,6 @@ KifuNavigationState::changed
 | メソッド | 説明 |
 |---------|------|
 | `refresh()` | 棋譜欄の手順（対局中は対局の最新の手まで、それ以外は選んでいる手順の終わりまで）、分岐候補欄の候補と選択を合わせ、分岐ツリーの図に表示中の手を `setCurrentNode(nodeId)` で伝える |
-| `refreshLabels()` | 表記や言語が変わったときに、モデルの文字列と分岐ツリーの図の手の表記（`BranchTreeView::refreshLabels()`）を描き直す |
 
 ```
 選択変更のデータフロー:
@@ -5917,7 +5858,7 @@ KifuNavigationState::changed
         → 移る前の確認を通し、KifuNavigationState の表示中の手を動かす
            → KifuNavigationState::changed
               ├── KifuDisplayPresenter::refresh()  … 棋譜欄・分岐候補欄・分岐ツリー
-              ├── BoardSyncPresenter::syncToCurrentNode()  … 盤とハイライト
+              ├── BoardSyncController::syncToCurrentNode()  … 盤とハイライト
               ├── CommentController::showCurrentComment()  … コメント表示
               └── EvaluationGraphPresenter::showCurrentPly()  … 評価値グラフの縦線
 ```
@@ -5971,7 +5912,7 @@ ShogiClock::timeUpdated()（tick・状態の変化・ShogiClock::notifyTimeUpdat
 
 | メソッド | 説明 |
 |---------|------|
-| `plotEngineScore(side, ply, score)` | エンジンが指した手の評価値を足す（`MatchCoordinator::engineMovePlayed` からつなぐ。通信対局の自分のエンジンの評価値も `CsaGameUiController` が自分の側で呼ぶ）。先手の手は1つ目の系列、後手の手は2つ目の系列に置く。`score` は指した側から見た値で、先手から見た値への直しは `EvaluationSeries` が行う |
+| `plotEngineScore(side, ply, score)` | エンジンが指した手の評価値を足す（3つの対局をまとめた `GameChannels::engineMovePlayed` からつなぐ）。先手の手は1つ目の系列、後手の手は2つ目の系列に置く。`score` は指した側から見た値で、先手から見た値への直しは `EvaluationSeries` が行う |
 | `beginAnalysis(engineName, lineEndNodeId)` | 棋譜解析を始める（点を消し、1つ目の系列名を解析のエンジン名にし、解析する手順（末尾の手）とその名前を付ける。`KifuAnalysisController` から）。分岐ツリーの形が変わるたび（`nodeAppended`・`childrenReordered`・`subtreeRemoved`・`reset`）に手順の名前を付け直す |
 | `plotAnalysisScore(ply, blackScore)` | 棋譜解析の ply 手目の評価値（先手から見た値）を1つ目の系列に足す |
 | `showCurrentPly()` | 縦線を表示中の手の手数に合わせる（`KifuNavigationState::changed` から）。対局中の手は評価値の点を足すときに描くので動かさない |
@@ -6006,26 +5947,31 @@ Controllers は「View → Model」方向のイベント処理を担当する。
 | Controller | ソース | 責務 | 主な操作対象 |
 |-----------|--------|------|------------|
 | `BoardMoveController` | `boardmovecontroller.h` | 盤上で指した手を、動作状態に合わせて処理する（局面編集・棋譜の変化の記録・通信対局・対局） | `BoardInteractionController`, `GameBoard`, `MatchCoordinator` |
+| `BoardSyncController` | `boardsynccontroller.h` | 盤面表示の同期。表示中の手の局面を盤に合わせ、その手をハイライトする | `KifuNavigationState`, `ShogiBoard`, `BoardInteractionController` |
 | `ConsiderationUiController` | `considerationuicontroller.h` | 検討タブの操作（開始・中止・エンジン設定・条件の変更）を検討のセッションへ伝える。表示には触れない | `ConsiderationPanel`, `AnalysisSession` |
 | `KifuAnalysisController` | `kifuanalysiscontroller.h` | 棋譜解析の条件ダイアログ、解析の進み具合の表示、結果の行の選択（第9章） | `KifuAnalysisSession`, `AnalysisResultsPanel`, `EvaluationGraphPresenter` |
-| `TsumeSearchController` | `tsumesearchcontroller.h` | 詰み探索の条件ダイアログと探索の開始（第9章） | `AnalysisSession` |
+| `TsumeSearchUiController` | `tsumesearchuicontroller.h` | 詰み探索の条件ダイアログと探索の開始（第9章） | `AnalysisSession` |
 | `LanguageController` | `languagecontroller.h` | 表示言語・棋譜表記の切り替えと再起動の案内 | `QAction`（言語・表記メニュー） |
 | `PvBoardController` | `pvboardcontroller.h` | 読み筋行クリック時のPV盤面ダイアログ表示（棋譜解析の結果の行も `showPvBoard()` で開く） | `ShogiEngineThinkingModel`, `PvBoardDialog` |
 | `UsiCommandController` | `usicommandcontroller.h` | 手動USIコマンドの送信 | `EngineSlots`, `UsiLogPanel` |
-| `NyugyokuDeclarationHandler` | `nyugyokudeclarationhandler.h` | 利用者の入玉宣言（確認・宣言・結果の表示）をローカル対局・通信対局で同じ手順で行う | `GameChannel`, `KifuDocument` |
+| `MatchCommandController` | `matchcommandcontroller.h` | 投了・中断・すぐ指させる・入玉宣言（確認・宣言・結果の表示）を、どの対局でも同じ手順で今の窓口へ送る | `GameChannels`, `KifuDocument` |
 | `JosekiWindowController` | `josekiwindowcontroller.h` | 定跡ウィンドウの生成・更新と、定跡手から着手への変換・棋譜への展開 | `JosekiWindow`, `KifuNavigationState`, `BoardMoveController` |
 | `JosekiBookController` | `josekibookcontroller.h` | 定跡ウィンドウからの定跡の操作（ファイル・定跡手・マージ・ドロップ・閉じるときの確認） | `JosekiWindow`, `JosekiBookSession`, `KifuNavigationState` |
 | `MenuWindowController` | `menuwindowcontroller.h` | メニューバーの項目を集めてメニューウィンドウを作る | `MenuWindow`, `QMenuBar` |
 | `BranchTreeEditController` | `branchtreeeditcontroller.h` | 分岐ツリーの右クリックメニューからの分岐の編集と、対局外の盤上の着手の記録 | `KifuBranchTree`, `BranchTreeView` |
 | `ImageExportController` | `imageexportcontroller.h` | 盤と評価値グラフの画像のコピー・保存 | `ShogiView`, `EvaluationChartWidget` |
-| `MainWindowAppearanceController` | `mainwindowappearancecontroller.h` | 盤の拡大・縮小・反転、ツールバー、ウィンドウの横幅（ドックのドラッグの間の扱いを含む） | `ShogiView`, `TimeDisplayPresenter` |
+| `MainWindowAppearanceController` | `mainwindowappearancecontroller.h` | 盤を中央に置き、盤の拡大・縮小・反転とツールバーを受け持つ | `ShogiView`, `TimeDisplayPresenter` |
 | `SettingsResetController` | `settingsresetcontroller.h` | 全設定の初期化と終了確認 | `SettingsCommon` |
+| `JosekiTreeWindowController` | `josekitreewindowcontroller.h` | 定跡ツリーのウィンドウ（構築は `JosekiTreeBuildCoordinator`、開閉と選択の状態は `JosekiTreeBrowseState`） | `JosekiTreeWindow`, `JosekiBookSession` |
+| `JosekiRegistrationController` | `josekiregistrationcontroller.h` | 読み筋の最初の手・盤で指した手・対局で指された手の定跡への登録 | `JosekiBookSession` |
+| `JosekiStudyUiController` | `josekistudyuicontroller.h` | 定跡学習（コース一覧・学習画面）を開く操作、ステータスバーの戦型の表示、学習中の局面を主画面の対局と検討へ渡す処理 | `JosekiCourseDialog`, `JosekiStudyDialog` |
+| `JosekiCoursePackController` | `josekicoursepackcontroller.h` | 定跡学習の「コース管理」（取り込み・書き出し・削除・フォルダを開く） | `JosekiCoursePackStorage` |
 
 #### BoardMoveController — 盤面操作
 
 **ソース**: `src/ui/controllers/boardmovecontroller.h`, `src/ui/controllers/boardmovecontroller.cpp`
 
-主画面の盤で指した手の行き先（`BoardInputRoute`、`src/board/boardinputroute.h`）。`BoardInteractionController`（`src/board/` 配下の低レベル盤面操作クラス）が決めた移動元・移動先を、今の動作状態（`AppActivityState`）に合わせて処理する。コンストラクタで `BoardInteractionController::setInputRoute(this)` により行き先になり、`AppActivityState::changed` を `BoardInteractionController::cancelPendingClick()` につなぐ（動作状態が変わったら、つまんでいた駒を戻す）。盤のクリック（`ShogiView::clicked`・`rightClicked`）を `BoardInteractionController` につなぐのは `MainWindowComposer::connectBoard()` である。
+主画面の盤で指した手の行き先（`BoardInputRoute`、`src/board/boardinputroute.h`）。`BoardInteractionController`（`src/board/` 配下の低レベル盤面操作クラス）が決めた移動元・移動先を、今の動作状態（`AppActivityState`）に合わせて処理する。コンストラクタで `BoardInteractionController::setInputRoute(this)` により行き先になり、`AppActivityState::changed` を `BoardInteractionController::cancelPendingClick()` につなぐ（動作状態が変わったら、つまんでいた駒を戻す）。盤のクリック（`ShogiView::clicked`・`rightClicked`）を `BoardInteractionController` につなぐのは `BoardModule::wireInternal()` である。
 
 | `BoardInputRoute` の関数 | `BoardMoveController` での中身 |
 |---|---|
@@ -6048,7 +5994,7 @@ playUsiMove(move)                   ← playMove()、JosekiWindowController（�
   ├── Variation → BranchTreeEditController::recordMove()
   │     （指した手を表示中の手の次の手＝変化として棋譜に記録する）
   └── Game（対局で人間の手番。ローカル・通信）
-       → 対局中の窓口（setActiveChannel で受け取った GameChannels::active()）の GameChannel::playMove(move)
+       → 対局中の窓口（GameChannels::active()）の GameChannel::playMove(move)
        ├── LocalGameChannel → MatchCoordinator::playHumanMove(move): 合法手なら GameBoard::applyMove で指し、Strategy へ
        │     （考慮時間の確定・棋譜への追記・千日手と最大手数の判定・エンジンへの手番渡しは司令塔が行う）。Played
        ├── CsaGameChannel → CsaGameCoordinator::sendHumanMove(move): 合法手ならサーバーへ送る
@@ -6062,11 +6008,35 @@ playUsiMove(move)                   ← playMove()、JosekiWindowController（�
 
 どの場合も、手を受け付けたかを戻り値で返す。盤で指した手・受け付けなかった手は、`onMoveApplied()` で盤の操作（つまんだ駒の表示）を戻す。通信対局・P2P対局で送った手（`Sent`）は、確認が届くまでの間につまんだ駒を移動元へ戻すと、確認が届いたときに駒が移動元から移動先へ跳んで見えるので、`showSentMove()` で指した後の表示にしておく。表示は盤の局面が変わったとき（確認を受けて指した）にやめ、確認が届かないまま終わったとき（終局・切断。`cancelPendingClick()`）は駒と直前の手の表示を元に戻す。対局者カードの手番の印も、この表示の局面の手番にする。駒音と時計も駒を置いた時点に合わせる: 司令塔が送ったときに `GameBoard::notifyPiecePlaced()` で駒音を知らせ、表示の時計の自分の側を止める（相手の時計は確認を受けてから進める）。クリックは1回だけ `UsiMove` にし、その後の処理は `playUsiMove()` にまとまっている。定跡ウィンドウの手（`JosekiWindowController`）は成り・不成まで決まっているので `playUsiMove()` を直接呼び（盤の座標を経由しない。局面編集中は指さない）、盤で指した手と同じに扱われる。
 
+#### BoardSyncController — 盤面同期
+
+**ソース**: `src/ui/controllers/boardsynccontroller.h`, `src/ui/controllers/boardsynccontroller.cpp`
+
+表示中の手が変わるたびに、盤をその局面に合わせ、直前の手をハイライトするクラスである。`Deps` は `navState`・`board`・`boardController`。`KifuNavigationState::changed` を `syncToCurrentNode()` につなぐのは `BoardModule::wireInternal()` である。局面は棋譜の正本（分岐ツリー）の表示中のノードが持つ。対局中も、対局の手順は `LiveGameSession` が分岐ツリーに積んでいくので同じ経路で描ける。
+
+| メソッド | 説明 |
+|---------|------|
+| `syncToCurrentNode()` | 表示中のノードの局面が盤の局面と違うときだけ `ShogiBoard::setSfen()` で入れ替える（対局中は対局の盤が先に最新の手を指しているので入れ替えない）。選びかけた駒の選択を取り消し、ノードが実際の指し手ならその移動元・移動先をハイライトし、そうでなければ（開始局面・終局行）ハイライトを消す |
+
+手番の表示は盤のビューが盤の手番（`ShogiBoard::turnChanged`）から作るので、このクラスは手番を扱わない。
+
+```
+データフロー:
+
+KifuNavigationState::changed
+  → BoardSyncController::syncToCurrentNode()
+       ├── node->sfen() → ShogiBoard::setSfen()   （違うときだけ）
+       ├── BoardInteractionController::cancelPendingClick()
+       └── ノードの指し手（ShogiMove）から移動元/移動先を求める
+             （BoardCoordinates::fromSquare()・toSquare()。駒打ちは駒台のマスが移動元）
+             → BoardInteractionController::showMoveHighlights(from, to)
+```
+
 #### PvBoardController — 読み筋クリック処理
 
 **ソース**: `src/ui/controllers/pvboardcontroller.h`, `src/ui/controllers/pvboardcontroller.cpp`
 
-`ThinkingPanel`（思考タブ）や検討タブの読み筋（PV）行の「盤面」ボタンを押した際の処理を担当する。読み筋盤を開く処理 `showPvBoard(pv, lastUsiMove)` は棋譜解析の結果の行（`KifuAnalysisController`）も使い、対局者名と盤の向きの規則をここ1か所で決める（対局者名は本体の盤と同じ `PlayerInfoPresenter::boardName()`。そのため `Deps` に文書 `document` と動作状態 `activity` を持つ。盤の向きと大きさは本体の盤 `shogiView` から写す）。クリックされた行から読み筋データを取得し、`PvBoardDialog`（ミニ盤面ビューア）を表示する。`ThinkingPanel::pvRowClicked`・`ConsiderationPanel::pvRowClicked` を `onPvRowClicked()` につなぐのは `MainWindowComposer::connectAnalysisAndUi()` である。
+`ThinkingPanel`（思考タブ）や検討タブの読み筋（PV）行の「盤面」ボタンを押した際の処理を担当する。読み筋盤を開く処理 `showPvBoard(pv, lastUsiMove)` は棋譜解析の結果の行（`KifuAnalysisController`）も使い、対局者名と盤の向きの規則をここ1か所で決める（対局者名は本体の盤と同じ `PlayerInfoPresenter::boardName()`。そのため `Deps` に文書 `document` と動作状態 `activity` を持つ。盤の向きと大きさは本体の盤 `shogiView` から写す）。クリックされた行から読み筋データを取得し、`PvBoardDialog`（ミニ盤面ビューア）を表示する。`ThinkingPanel::pvRowClicked`・`ConsiderationPanel::pvRowClicked` を `onPvRowClicked()` につなぐのは `AnalysisModule::wireInternal()` である。
 
 ```
 onPvRowClicked(ShogiEngineThinkingModel* model, row)
@@ -6089,97 +6059,75 @@ onPvRowClicked(ShogiEngineThinkingModel* model, row)
 | Controller | 説明 |
 |-----------|------|
 | `ConsiderationUiController` | 検討タブの操作（開始 `startConsideration()`・中止・エンジン変更・エンジン設定・候補手の数）を検討のセッション（`AnalysisSession`）へ伝える。検討タブの表示（ボタン・経過時間）は `EngineDisplayPresenter`、盤の候補手の矢印は `CandidateArrowPresenter` が受け持つ（第9章） |
-| `KifuAnalysisController`・`TsumeSearchController` | 棋譜解析と詰み探索の条件ダイアログを出して始める（第9章）。メニューの項目は `MenuActionsWiring` がつなぐ |
+| `KifuAnalysisController`・`TsumeSearchUiController` | 棋譜解析と詰み探索の条件ダイアログを出して始める（第9章）。メニューの項目は `AnalysisModule::wireMenuActions()` がつなぐ |
 | `LanguageController` | 言語メニュー（システム・日本語・英語・簡体字・繁体字）と棋譜表記のメニューを処理し、言語を変えたら再起動を案内する |
 | `UsiCommandController` | `UsiLogPanel` の手動コマンド入力欄からのUSIコマンドを、エンジンの枠（`EngineSlots` の E1・E2）のエンジンに送る。エンジン未起動時は通信ログにエラーを表示する |
-| `NyugyokuDeclarationHandler` | 利用者の入玉宣言を行う（`handleDeclaration(GameChannel*)`。`MatchRecordSession::declareNyugyoku()` が `GameChannels::active()` を渡す。コンストラクタは親ウィジェットと `const KifuDocument*`）。対局中でなければ警告、人間の手番でなければ案内を出す。窓口が宣言を受け付けるか（`acceptsDeclaration()`。ローカル対局は対局の条件の持将棋ルール `MatchStartOptions::jishogiRule` が選ばれているときだけ）を確かめる。確認（宣言する側は `KifuDocument::usesHandicapNames()` で下手・上手とも呼ぶ）の後で `GameChannel::declareNyugyoku()` で宣言し、判定結果が返れば（ローカル対局は `MatchCoordinator::declareNyugyoku(declarer)` が盤面から対局の持将棋ルールで判定して終局する）ダイアログで知らせる。通信対局はサーバーが判定して終局を知らせる |
+| `MatchCommandController` | 投了・中断・すぐ指させると、「新規」の窓口の後始末を、今の窓口 `GameChannels::active()` へ送る。利用者の入玉宣言は `declareNyugyoku()` で行う。対局中でなければ警告、人間の手番でなければ案内を出す。窓口が宣言を受け付けるか（`acceptsDeclaration()`。ローカル対局は対局の条件の持将棋ルール `MatchStartOptions::jishogiRule` が選ばれているときだけ）を確かめる。確認（宣言する側は `KifuDocument::usesHandicapNames()` で下手・上手とも呼ぶ）の後で `GameChannel::declareNyugyoku()` で宣言し、判定結果が返れば（ローカル対局は `MatchCoordinator::declareNyugyoku(declarer)` が盤面から対局の持将棋ルールで判定して終局する）ダイアログで知らせる。通信対局はサーバーが判定して終局を知らせる |
 | `JosekiWindowController` | 定跡ウィンドウ（`JosekiWindow`）を作ってドックに載せ、ドックが前面にある間だけ局面に合わせて更新する。定跡手を選ぶと（定跡ウィンドウの `josekiMoveSelected`）、人間が今指せるかを確かめ、USI 文字列を `UsiMove::parse()` で `UsiMove` にし、成りの選択を出さずに `BoardMoveController::playUsiMove()` で指す。指せないとき（表を作った後で終局・手番交代した・読めない手・合法でない手）は自分で `NotificationPresenter` で知らせる（定跡ウィンドウはメッセージボックスを出さない）。人間の手番かどうかは `OperationPolicy` に聞き、その判定を定跡ウィンドウに渡す（`setHumanCanPlayProvider`。表の「着手」のボタンを出すかに使い、押したときに指せなくなっていればボタンを消す）。「棋譜に展開...」では条件のダイアログ（`JosekiExpandDialog`）を出して展開する。定跡の表示（「■ 停止」）と「盤の手を登録」の checkable な `QAction` を持ち（表示は設定に保存する）、「盤に定跡手を表示」（`BoardArrowActions::joseki()`）と合わせて定跡ウィンドウ・盤の矢印・盤の手の登録に渡す |
 | `JosekiBookController` | 定跡ウィンドウの意図のシグナル（新規・開く・保存・履歴・マージ・ドロップ・定跡手の追加/編集/削除）を受けて、ダイアログを出して処理する。ファイルの操作（開く・新規・保存・別名保存・履歴・未保存の確認）、定跡手の追加・編集・削除、マージ（現在の棋譜・棋譜ファイル・複数の棋譜・別の定跡ファイル）を、どれもこのクラスが自分で行う（ダイアログの親は定跡ウィンドウ。2026-12-06 までは `JosekiFileController`・`JosekiEditController`・`JosekiMergeController` に分けていた）。「現在の棋譜から」は表示中の手順（`KifuNavigationState::currentRecordLine()`）を渡す。ドロップは定跡ファイル（.db）1つなら開き、それ以外は複数の棋譜から登録するダイアログに並べる（ドロップの処理の後で）。ドックを閉じるときとアプリを閉じるときに未保存の変更を確かめ（ドックを閉じて「破棄」なら保存した内容に戻す）、未保存の間はドックの題名に「*」を付ける。`JosekiWindowController` が作る |
 | `MenuWindowController` | メニューバーの項目をカテゴリごとに集めて `MenuWindow` を作る（初回だけ）。押されたボタンは `MenuWindow` がその `QAction` を実行する |
 | `BranchTreeEditController` | 分岐ツリーの右クリックメニューで分岐を編集する（本譜にする・並べ替え・削除）。対局していないときの盤上の着手を、現在の手の次の手（変化）として記録する |
 | `ImageExportController` | メニューの「盤面の画像」「評価値グラフの画像」のコピー・保存（`copyBoardToClipboard()`・`saveBoardImage()` など） |
-| `MainWindowAppearanceController` | 盤の拡大・縮小・反転（`flipBoard()`）、ツールバーの表示、ウィンドウ幅の調整（配置に必要な最小の幅に固定する。ドックのドラッグの間は大きさを変えず、盤の領域を縮めてよいことにしてドロップ先を出す。10.5 節の「ドックのドラッグと主画面の大きさ」） |
+| `MainWindowAppearanceController` | 盤の拡大・縮小・反転（`flipBoard()`）、ツールバーの表示、盤を置く中央の部品の大きさ（10.5 節の「主画面の大きさとドックの配置」） |
 | `SettingsResetController` | 確認のうえ全設定を初期化してアプリを終える |
 
-### 10.4 Wiring — シグナル/スロット接続の一括管理
+### 10.4 接続 — シグナル/スロット接続の一括管理
 
 #### なぜ接続を専用の場所にまとめるのか
 
 ShogiBoardQ では多数のシグナル/スロット接続が必要であり、これを MainWindow の1メソッドに記述すると以下の問題が生じる。
 
 1. **可読性**: 数十〜数百行の `connect()` 文が並ぶと、どの接続がどの機能に関係するのか把握しにくい
-2. **ライフサイクル**: 機能ごとに接続の生成・解除タイミングが異なる（例: CSA対局中のみ有効な接続）
-3. **テスト性**: 接続ロジックが独立したクラスにあれば、依存オブジェクトのモック差し替えが容易になる
-4. **MainWindow の肥大化防止**: CLAUDE.md の設計原則「MainWindow should stay lean」に従う
+2. **変更の範囲**: 1つの機能の部品を足す・外すたびに、全機能の接続を書いた関数を直すことになる
+3. **MainWindow の肥大化防止**: CLAUDE.md の設計原則「MainWindow should stay lean」に従う
 
-そのため接続は、部品を作った後に合成ルートが機能単位でまとめて行う。
+そのため接続は、部品を全部作った後に、部品を持つドメインモジュールが自分の分を行い、モジュールをまたぐ分だけを合成ルートが行う（[4.4節](#44-ドメインモジュールの接続)）。
 
 #### 接続の置き場所
 
-| 場所 | ソース | 接続する対象 |
-|------|--------|------------|
-| `MenuActionsWiring` | `src/app/menuactionswiring.h/.cpp` | メニュー/ツールバーの `QAction` → 担当クラスのスロット |
-| `MainWindowComposer::connectRecord()` | `src/app/mainwindowcomposer_wire.cpp` | 棋譜欄・分岐ツリー・評価値グラフのボタン → `KifuNavigationController`、コメント・読み込みの通知 |
-| `MainWindowComposer::connectBoard()` | 同上 | 盤のクリック → `BoardInteractionController`、局面編集の開始・終了 → 棋譜の作り直し、駒音 |
-| `MainWindowComposer::connectGame()` | 同上 | `MatchCoordinator` → 時計の表示・評価値グラフ・終局の処理・連続対局 |
-| `MainWindowComposer::connectAnalysisAndUi()` | 同上 | 検討タブ・思考タブ・読み筋のクリック・USIコマンド・メニュー・通知 |
+順序は `MainWindowComposer::wireModules()`（`src/app/mainwindowcomposer.cpp`）の1か所で決まる。
 
-コンストラクタで済む接続は、各部品が自分でつなぐ（例: `BoardSyncPresenter` は `KifuNavigationState::changed` を、`BoardMoveController` は `BoardInteractionController` の行き先になって `AppActivityState::changed` を、`CsaGameUiController` は `CsaGameCoordinator` のシグナルを自分のコンストラクタでつなぐ）。部品の生成と接続の順序は `docs/dev/composition-root.md` を参照。
+| 場所 | 接続する対象 |
+|------|------------|
+| `RecordModule::wireInternal()` | 棋譜欄・分岐ツリー → `KifuNavigationController`・`BranchTreeEditController`、コメント・しおり、対局情報欄と文書、未確定の入力の登録（`PendingDocumentEditors::add()`） |
+| `BoardModule::wireInternal()` | 盤のクリック → `BoardInteractionController`、`GameBoard::piecePlaced` → 駒音、`KifuNavigationState::changed` → `BoardSyncController` |
+| `AnalysisModule::wireInternal()` | 読み筋のクリック → `PvBoardController`、USI コマンド → `UsiCommandController` |
+| `MatchModule::wireInternal()` | `MatchCoordinator` の終局・中断と連続対局の次局 → `LocalGameUiController`、通信対局のエラー → `CsaGameUiController`、P2P対局のウィンドウの投了・中断 → `MatchCommandController` |
+| `ShellModule::wireInternal()` | `ErrorBus` → `NotificationPresenter` など、ウィンドウ全体の知らせ |
+| 各モジュールの `wireMenuActions()` | メニュー/ツールバーの `QAction` → 担当クラスのスロット |
+| `MainWindowComposer::wireUiPolicyProjections()` | `UiStatePolicyManager` の `navigationEnabledChanged`・`considerationStartEnabledChanged`・`recordEditEnabledChanged` → 各パネル、評価値グラフの局面送りのボタン |
+| `MainWindowComposer::wireCrossModule()` | 評価値グラフのクリック → 棋譜の移動、文書の置き換え → グラフとエンジンの表示の消去、読み込みのエラー・警告、局面編集の開始・終了 → 棋譜の作り直し、`GameChannels`・`MatchCoordinator` → 評価値グラフ・エンジンの表示・メニュー、CSA の通信ログ、定跡への登録 |
 
-#### 共通パターン
+コンストラクタで済む接続は、各部品が自分でつなぐ（例: `KifuDisplayPresenter` は `KifuNavigationState::changed` を、`BoardMoveController` は `BoardInteractionController` の行き先になって `AppActivityState::changed` を、`CsaGameUiController` は `CsaGameCoordinator` のシグナルを自分のコンストラクタでつなぐ）。部品の生成と接続の順序は `docs/dev/composition-root.md` を参照。
 
-`MenuActionsWiring` は、メニューごとの関数（`wireFileMenu()` など）に分けた名前空間で、`Deps` に渡された部品のスロットへ `QAction` をつなぐだけを行う。
+#### メニュー/ツールバーの接続
 
-```cpp
-namespace MenuActionsWiring {
-
-/// つなぐ先（すべて必須、非所有）
-struct Deps {
-    Ui::MainWindow* ui = nullptr;
-    MainWindowActions* actions = nullptr;               ///< 新規・終了・局面編集の開始
-    DialogLauncher* dialogs = nullptr;
-    KifuFileController* kifuFiles = nullptr;           ///< 開く・保存・貼り付け
-    // ...
-};
-
-/// 起動時に1回だけ呼ぶ
-void wire(const Deps& deps);
-
-} // namespace MenuActionsWiring
-```
-
-#### MenuActionsWiring — メニュー/ツールバー接続
-
-**ソース**: `src/app/menuactionswiring.h`, `src/app/menuactionswiring.cpp`
-
-`Ui::MainWindow` が持つ全ての `QAction`（ファイル操作、対局、盤操作、解析、表示など）を、担当するクラスのスロットに接続する。`MainWindowComposer::connectAnalysisAndUi()` が起動時に1回だけ `wire()` を呼ぶ。項目の triggered・toggled はすべてここでつなぎ、チェックできる項目は `bindCheck()`（設定を持つ部品の今の値から始め、`toggled` を部品のスロットへつなぐ。メニューではアイコンの代わりにチェックの印を出す）で結ぶ。ここでつながないのは、排他の組（言語・指し手の表記。`LanguageController`）と、保存したレイアウトの一覧（項目を作る `DockLayoutManager`。合成ルートが作るときにメニューを渡す）と、「盤に定跡手を表示」（正本の `BoardArrowActions` が toggled をつなぐ）だけ。
+`Ui::MainWindow` が持つ `QAction` は、担当する部品を持つモジュールの `wireMenuActions(Ui::MainWindow&)` が起動時に1回だけつなぐ。
 
 ```
-wire()
-  ├── wireFileMenu     → MainWindowActions（新規・終了）、KifuFileController（開く・保存・上書き）、
-  │                      ImageExportController（盤・評価値グラフの画像）
-  ├── wireEditMenu     → KifuClipboardController（棋譜・局面のコピー）、KifuFileController（貼り付け、局面集）、
-  │                      ImageExportController（画像のコピー）、MainWindowActions（局面編集の開始）、
-  │                      PositionEditSession（局面編集の終了・全駒を駒箱へ・平手・詰将棋・手番の入れ替え）
-  ├── wireDisplayMenu  → MainWindowAppearanceController（盤の拡大・縮小・反転、ツールバー）、
-  │                      DialogLauncher（盤の外観・文字の大きさ）、MenuWindowController（メニューウィンドウ）、
-  │                      BoardInteractionController（合法手の表示）、
-  │                      DockLayoutManager（既定の配置に戻す・名前を付けて保存・ドックの固定）
-  ├── wireGameMenu     → LocalGameUiController（対局開始・待った・再開）、
-  │                      MatchRecordSession（投了・即指し・中断・入玉宣言。今の窓口 GameChannels::active() へ）、
-  │                      CsaGameUiController（CSA通信対局）、P2pGameUiController（P2P対局。含むビルドだけ）、DialogLauncher（詰将棋の対局と生成・持将棋）、
-  │                      KifuAnalysisController（棋譜解析と中止）、
-  │                      TsumeSearchController（詰み探索）、AnalysisSession（詰み探索の中止）
-  ├── wireSettingsMenu → DialogLauncher（エンジン設定・駒音と秒読みの設定）、PieceSoundPlayer（駒音）・ByoyomiSoundPlayer（秒読み）、
-  │                      SettingsResetController、LanguageController（移動元・棋譜表記の読み方）
-  └── wireHelpMenu     → DialogLauncher（バージョン情報・Webサイト）、QApplication::aboutQt
+wireMenuActions()
+  ├── RecordModule   → KifuFileController（開く・保存・上書き・貼り付け・局面集）、
+  │                    KifuClipboardController（棋譜・局面のコピー）
+  ├── BoardModule    → PositionEditSession（局面編集の終了・全駒を駒箱へ・平手・詰将棋・手番の入れ替え）、
+  │                    BoardInteractionController（合法手の表示）、PieceSoundPlayer（駒音）・ByoyomiSoundPlayer（秒読み）
+  ├── AnalysisModule → KifuAnalysisController（棋譜解析と中止）、TsumeSearchUiController（詰み探索）、
+  │                    AnalysisSession（詰み探索の中止）
+  ├── MatchModule    → LocalGameUiController（対局開始・待った・再開）、
+  │                    MatchCommandController（投了・即指し・中断・入玉宣言。今の窓口 GameChannels::active() へ）、
+  │                    CsaGameUiController（CSA通信対局）、P2pGameUiController（P2P対局。含むビルドだけ）
+  ├── JosekiModule   → JosekiStudyUiController（定跡学習）
+  └── ShellModule    → MainWindowActions（新規・終了・局面編集の開始）、ImageExportController（画像のコピーと保存）、
+                       MainWindowAppearanceController（盤の拡大・縮小・反転、ツールバー）、
+                       DialogLauncher（エンジン設定・外観・文字の大きさ・駒音と秒読みの設定・詰将棋・持将棋・バージョン情報）、
+                       MenuWindowController、DockRegistry・DockLayoutManager（配置を戻す・名前を付けて保存・固定）、
+                       LanguageController（移動元・表記）、SettingsResetController
 ```
 
 #### 検討モードの配線（ConsiderationUiController）
 
 **ソース**: `src/ui/controllers/considerationuicontroller.h`, `src/ui/controllers/considerationuicontroller.cpp`
 
-検討モードの UI は Wiring クラスを持たない。検討タブの操作を受けるのは `ConsiderationUiController`（10.3 節）で、検討タブからの接続は自分のコンストラクタで行う。検討の表示は `EngineDisplayPresenter`（10.2 節）が `AnalysisSession` のシグナルを自分でつなぐ。検討そのもの（エンジンの起動・局面の送り直し）は `AnalysisSession`（第9章）が持つ。`MainWindowComposer::connectAnalysisAndUi()` がつなぐのは知らせの表示と矢印の描き直しだけである。
+検討タブの操作を受けるのは `ConsiderationUiController`（10.3 節）で、検討タブからの接続は自分のコンストラクタで行う。検討の表示は `EngineDisplayPresenter`（10.2 節）が `AnalysisSession` のシグナルを自分でつなぐ。検討そのもの（エンジンの起動・局面の送り直し）は `AnalysisSession`（第9章）が持つ。`MainWindowComposer::wireCrossModule()` がつなぐのは知らせの表示と矢印の描き直しだけである。
 
 ```
 ConsiderationUiController のコンストラクタ
@@ -6198,7 +6146,7 @@ EngineDisplayPresenter のコンストラクタ
   ├── AnalysisSession::considerationResultsCleared  → 検討の表を消す
   └── AnalysisSession::engineNamesChanged           → 検討タブ・思考タブのエンジン名、評価値グラフの系列名
 
-MainWindowComposer::connectAnalysisAndUi()
+MainWindowComposer::wireCrossModule()
   ├── AnalysisSession::messageRequested → NotificationPresenter::showInformation（結果やエラーの知らせ）
   └── CandidateArrowPresenter::displayStateChanged → ThinkingPanel::setArrowDisplayState（検討中か・先読みの説明）
 （矢印を出すかの切り替えは、CandidateArrowPresenter が BoardArrowActions の QAction::toggled を自分で受ける）
@@ -6208,14 +6156,17 @@ MainWindowComposer::connectAnalysisAndUi()
 
 #### CSA通信対局の配線
 
-CSA 通信対局の接続は Wiring クラスを持たず、ローカル対局と同じく合成ルートの `MainWindowComposer::connectGame()` が `CsaGameCoordinator` のシグナルを実際の受け手へ直接つなぐ（中継シグナルを持たない）。開始・手番・終局の画面への反映（待機ダイアログ・結果のダイアログ・ステータスバー・盤の反転）だけは `CsaGameUiController`（10.5 節）が自分のコンストラクタでつなぐ。
+CSA 通信対局の接続は、ローカル対局と同じく `MatchModule::wireInternal()` と `MainWindowComposer::wireCrossModule()` が行う。評価値と自分のエンジンの知らせは、3つの窓口をまとめた `GameChannels` のシグナルで受ける。開始・手番・終局の画面への反映（待機ダイアログ・結果のダイアログ・ステータスバー・盤の反転）だけは `CsaGameUiController`（10.5 節）が自分のコンストラクタでつなぐ。
 
-棋譜はシグナルではなく、司令塔が棋譜の受け手（`MatchRecordSink`。ローカル対局と同じ `MatchRecordSession`。合成ルートが `GameChannels::setRecordSinkAll()` で渡す）へ書く。動作状態（`DuringCsaGame`）も司令塔が持ち、棋譜を作ってから対局中にし、終局では棋譜を確定してから待機に戻すので、シグナルをつないだ順に頼らない。着手のハイライトはローカル対局と同じく、棋譜の表示中の手が変わったのを受けて `BoardSyncPresenter` が出す。
+棋譜はシグナルではなく、司令塔が棋譜の受け手（`MatchRecordSink`。ローカル対局と同じ `MatchRecordSession`。合成ルートが `GameChannels::setRecordSinkAll()` で渡す）へ書く。動作状態（`DuringCsaGame`）も司令塔が持ち、棋譜を作ってから対局中にし、終局では棋譜を確定してから待機に戻すので、シグナルをつないだ順に頼らない。着手のハイライトはローカル対局と同じく、棋譜の表示中の手が変わったのを受けて `BoardSyncController` が出す。
 
 ```
-MainWindowComposer::connectGame()
-  ├── engineMovePlayed       → EvaluationGraphPresenter::plotEngineScore（ローカル対局の司令塔と同じ形）
-  ├── errorOccurred          → NotificationPresenter::displayErrorMessage
+MatchModule::wireInternal()
+  └── CsaGameCoordinator::errorOccurred → CsaGameUiController::showError
+
+MainWindowComposer::wireCrossModule()
+  ├── GameChannels::engineMovePlayed   → EvaluationGraphPresenter::plotEngineScore（どの対局も同じ）
+  ├── GameChannels::matchEngineStarted → EngineDisplayPresenter::showMatchEngine
   ├── connectionStateChanged / csaCommLogAppended → CsaLogPanel（CSA ログ）
   └── CsaLogPanel::csaRawCommandRequested   → CsaGameCoordinator::sendRawCommand
   （盤の手は BoardMoveController が対局中の窓口 CsaGameChannel::playMove → sendHumanMove で渡す。シグナルではない）
@@ -6224,13 +6175,13 @@ CsaGameUiController のコンストラクタ
   └── gameStarted / gameEnded / logMessage → 自身のスロット（画面の切り替え）
 ```
 
-通信対局の指し手も `GameBoard` が盤に指すので、駒音（`PieceSoundPlayer`）はローカル対局と同じ `GameBoard::piecePlaced` で受ける（`connectBoard()`）。人間が盤で指した手は、サーバーへ送ったときに鳴らす（確認を待たない）。
+通信対局の指し手も `GameBoard` が盤に指すので、駒音（`PieceSoundPlayer`）はローカル対局と同じ `GameBoard::piecePlaced` で受ける（`BoardModule::wireInternal()`）。人間が盤で指した手は、サーバーへ送ったときに鳴らす（確認を待たない）。
 
 #### 対局者情報の配線（PlayerInfoPresenter）
 
 **ソース**: `src/ui/presenters/playerinfopresenter.h`, `src/ui/presenters/playerinfopresenter.cpp`
 
-対局者情報には Wiring クラスがない。`PlayerInfoPresenter`（10.2 節）は棋譜の文書（`KifuDocument`）の対局者と対局情報を読み、知らせの受け手として直接つながる。エンジン名の表示（2つ目のエンジン欄・評価値グラフの系列名）は `EngineDisplayPresenter` が `KifuDocument::playersChanged`・`AnalysisSession::engineNamesChanged` を自分でつなぐ。対局情報ドック（`GameInfoPane`）は合成ルートが作り、文書の対局情報を編集する画面としてつなぐ（8.5 節）。
+`PlayerInfoPresenter`（10.2 節）は棋譜の文書（`KifuDocument`）の対局者と対局情報を読み、知らせの受け手として直接つながる。エンジン名の表示（2つ目のエンジン欄・評価値グラフの系列名）は `EngineDisplayPresenter` が `KifuDocument::playersChanged`・`AnalysisSession::engineNamesChanged` を自分でつなぐ。対局情報ドック（`GameInfoPane`）は合成ルートが作り、文書の対局情報を編集する画面としてつなぐ（8.5 節）。
 
 | 接続 | つなぐ場所 |
 |------|-----------|
@@ -6240,10 +6191,10 @@ CsaGameUiController のコンストラクタ
 
 | 接続 | 説明 |
 |------|------|
-| 棋譜をたどる操作 | `connectRecord()` が、棋譜欄・評価値グラフのナビゲーションボタン、`RecordPane::mainRowChanged`・`branchRowActivated`、`BranchTreeView::nodeActivated`、`EvaluationChartWidget::plyClicked` を `KifuNavigationController` の `select*()` へつなぐ。表示の更新は `KifuNavigationState::changed` を受けた `KifuDisplayPresenter`・`BoardSyncPresenter`・`CommentController` などが各自で行う |
+| 棋譜をたどる操作 | `RecordModule::wireInternal()` が棋譜欄のナビゲーションボタン、`RecordPane::mainRowChanged`・`branchRowActivated`、`BranchTreeView::nodeActivated` を、合成ルートが評価値グラフのボタンと `EvaluationChartWidget::plyClicked` を `KifuNavigationController` へつなぐ。表示の更新は `KifuNavigationState::changed` を受けた `KifuDisplayPresenter`・`BoardSyncController`・`CommentController` などが各自で行う |
 | 分岐の編集 | 分岐ツリー（`BranchTreeView::nodeContextMenuAboutToShow(nodeId, menu)`）と分岐候補欄の右クリックを `BranchTreeEditController` へつなぐ。棋譜の文書の `commentChanged` を `BranchTreeView::refreshNode` へつなぎ、図のコメントの印と説明を合わせる |
 | 読み筋のクリック | `ThinkingPanel`・`ConsiderationPanel` の `pvRowClicked` を `PvBoardController::onPvRowClicked` へ、`pvDialogClosed` を各表の選択解除へつなぐ |
-| 時計・評価値 | 時計は `TimeDisplayPresenter` がコンストラクタで `ShogiClock::timeUpdated` を自分でつなぐ。`connectGame()` が `MatchCoordinator::engineMovePlayed`・`movesUndone` を `EvaluationGraphPresenter` へつなぐ |
+| 時計・評価値 | 時計は `TimeDisplayPresenter` がコンストラクタで `ShogiClock::timeUpdated` を自分でつなぐ。`wireCrossModule()` が `GameChannels::engineMovePlayed`・`MatchCoordinator::movesUndone` を `EvaluationGraphPresenter` へつなぐ |
 
 ### 10.5 Coordinators — 複数オブジェクト間の調整
 
@@ -6260,14 +6211,14 @@ Coordinators は、複数のオブジェクトをまたぐ複雑な処理フロ�
 | `CsaGameUiController` | `csagameuicontroller.h` | CSA 通信対局のダイアログ（`openGameDialog()`。1つを使い回し、OK なら未保存を確かめて始める）、対局の開始（待機ダイアログ）と、進行の画面への反映（棋譜・自動保存は `MatchRecordSession`） |
 | `CommentController` | `commentcontroller.h` | 棋譜コメントとしおりの表示・編集（14.5.3） |
 | `UiStatePolicyManager` | `uistatepolicymanager.h` | 動作状態（`AppActivityState`）ごとのメニュー・ボタンの有効・無効・非表示 |
-| `DockRegistry` | `dockregistry.h` | ドックの表（`DockSpec`）から12個のドックを作り、規定の場所に置き、浮動・表示・位置を保存・復元する |
-| `DockLayoutManager` | `docklayoutmanager.h` | 名前付きレイアウトの保存・復元・削除、起動時のレイアウト、ドックの固定（作ったときに保存した状態にする。メニューの項目は `MenuActionsWiring` がつなぎ、保存したレイアウトの一覧の項目はコンストラクタで受け取ったメニューに自分で作る） |
+| `DockRegistry` | `dockregistry.h` | ドックの表（`DockSpec`）から13個のドックを作り、規定の場所に置き、浮動・表示・位置を保存・復元する |
+| `DockLayoutManager` | `docklayoutmanager.h` | 名前付きレイアウトの保存・復元・削除、起動時のレイアウト、ドックの固定（作ったときに保存した状態にする。メニューの項目は `ShellModule::wireMenuActions()` がつなぎ、保存したレイアウトの一覧の項目はコンストラクタで受け取ったメニューに自分で作る） |
 
 #### DialogLauncher — ダイアログ統合窓口
 
 **ソース**: `src/ui/controllers/dialoglauncher.h`, `src/ui/controllers/dialoglauncher.cpp`
 
-メニューから開くダイアログのうち、結果を受ける部品のないもの（設定・情報・詰将棋）の起動窓口である。依存（`Deps`）は `MainWindowComposer` が起動時に作って渡す。結果を使う部品があるダイアログは、その部品が自分で開いて受ける。対局開始は `LocalGameUiController`、CSA 通信対局は `CsaGameUiController::openGameDialog()`、棋譜の貼り付けと局面集は `KifuFileController`、検討・詰み探索・棋譜解析の条件ダイアログは、それぞれ `ConsiderationUiController`・`TsumeSearchController`・`KifuAnalysisController` が出す。メニューウィンドウはダイアログではなくドックなので、`MenuWindowController::toggleWindow()`（ドックの `toggleViewAction()` で出し入れし、出したら前面に出す）が受ける。
+メニューから開くダイアログのうち、結果を受ける部品のないもの（設定・情報・詰将棋）の起動窓口である。依存（`Deps`）は `MainWindowComposer` が起動時に作って渡す。結果を使う部品があるダイアログは、その部品が自分で開いて受ける。対局開始は `LocalGameUiController`、CSA 通信対局は `CsaGameUiController::openGameDialog()`、棋譜の貼り付けと局面集は `KifuFileController`、検討・詰み探索・棋譜解析の条件ダイアログは、それぞれ `ConsiderationUiController`・`TsumeSearchUiController`・`KifuAnalysisController` が出す。メニューウィンドウはダイアログではなくドックなので、`MenuWindowController::toggleWindow()`（ドックの `toggleViewAction()` で出し入れし、出したら前面に出す）が受ける。
 
 **管理するダイアログ群:**
 
@@ -6276,7 +6227,7 @@ Coordinators は、複数のオブジェクトをまたぐ複雑な処理フロ�
 | バージョン情報 | `displayVersionInformation()` | `VersionDialog` をモーダルで開く |
 | Webサイト | `openProjectWebsite()` | プロジェクトのWebサイトを開く |
 | エンジン設定 | `displayEngineSettingsDialog()` | USIエンジンの設定ダイアログ |
-| 持将棋スコア | `displayJishogiScoreDialog()` | `JishogiScoreDialog::showFor(position, parent)`（`src/dialogs/jishogiscoredialog.h`）で、表示中の局面の点数を `JishogiCalculator::calculate()` で数え、先後の王手を `EngineMoveValidator::isInCheck()` で調べて、ダイアログをモーダルで開く。ダイアログは先手・後手の2列の表で、宣言点数（敵陣の駒＋持ち駒）・総点数（盤上の全駒＋持ち駒）・玉が敵陣にいるか・敵陣に玉以外の駒が10枚以上あるか（枚数つき）・王手がかかっていないか・24点法と27点法の判定を出す。A-/A+（`GameSettings::jishogiScoreFontSize`）と「結果をコピー」もある |
+| 持将棋スコア | `displayJishogiScoreDialog()` | `JishogiScoreDialog::showFor(position, parent)`（`src/dialogs/match/jishogiscoredialog.h`）で、表示中の局面の点数を `JishogiCalculator::calculate()` で数え、先後の王手を `EngineMoveValidator::isInCheck()` で調べて、ダイアログをモーダルで開く。ダイアログは先手・後手の2列の表で、宣言点数（敵陣の駒＋持ち駒）・総点数（盤上の全駒＋持ち駒）・玉が敵陣にいるか・敵陣に玉以外の駒が10枚以上あるか（枚数つき）・王手がかかっていないか・24点法と27点法の判定を出す。A-/A+（`GameSettings::jishogiScoreFontSize`）と「結果をコピー」もある |
 | 詰将棋の生成・対局 | `displayTsumeshogiGeneratorDialog()`・`displayTsumePlayDialog()` | 詰将棋の生成と対局のダイアログ |
 | 駒音・盤の外観・文字の大きさ | `displayPieceSoundSettingsDialog()`・`displayBoardAppearanceDialog()`・`displayFontSettingsDialog()` | 各設定ダイアログ（盤の外観は開いたまま盤を見比べられるモードレス） |
 
@@ -6286,7 +6237,7 @@ Coordinators は、複数のオブジェクトをまたぐ複雑な処理フロ�
 
 **ソース**: `src/kifu/kifuloader.h`, `src/kifu/kifuloader.cpp`
 
-棋譜を読み、棋譜の文書（`KifuDocument`。棋譜の正本 `KifuBranchTree` と対局情報）を置き換える Coordinator である。読む処理（`KifuLoadParser`）はワーカースレッドで行い、結果をメインスレッドで文書に載せる。表示（棋譜欄・分岐・盤）は、ツリーが変わると表示中の手（`KifuNavigationState`）が開始局面へ戻り、それを受けた `KifuDisplayPresenter`・`BoardSyncPresenter` が各自で合わせる。
+棋譜を読み、棋譜の文書（`KifuDocument`。棋譜の正本 `KifuBranchTree` と対局情報）を置き換える Coordinator である。読む処理（`KifuLoadParser`）はワーカースレッドで行い、結果をメインスレッドで文書に載せる。表示（棋譜欄・分岐・盤）は、ツリーが変わると表示中の手（`KifuNavigationState`）が開始局面へ戻り、それを受けた `KifuDisplayPresenter`・`BoardSyncController` が各自で合わせる。
 
 ```
 KifuFileController::chooseAndLoadKifuFile() など（画面からの読み込み）
@@ -6299,7 +6250,6 @@ KifuFileController::chooseAndLoadKifuFile() など（画面からの読み込み
               （KifuBranchTreeBuilder::buildFromKifParseResult() でツリーを作り直し、対局情報を置き換える）
               → headerReset(items) → GameInfoPane::setGameInfo()・PlayerInfoPresenter（盤の対局者名）
        → loadFinished(success) → KifuFileController::onAsyncLoadFinished() → finishLoad()（上書き保存先・未保存の状態）
-                               → UiStatePolicyManager::enableNavigationIfAllowed()
 ```
 
 同期版（`loadFile()`・`loadText()`・`loadPositionFromSfen()`）は自動化 API とテストが使い、失敗時は `errorOccurred` を出してから `false` を返す。`loadPositionFromSfen()` は position コマンドと同じ読み方（`UsiPosition::parse()`）で局面を確かめ、読めないか、棋譜の開始局面と同じ規則（`KifuLoadParser::startPositionProblem()`。盤と持駒として成り立つか。玉の無い図と手番でない側に王手がかかった図は受け付ける）に合わなければ棋譜を置き換えない。自動化 API の `position.set` も同じ規則で、局面集・詰将棋問題一覧のファイルの行だけは、検討・詰み探索に使う局面なのでより厳しい `SfenValidator` で読む。読み込み中に別の読み込みを始めると、前の処理は取り消す（`cancelLoad()`）。
@@ -6337,9 +6287,10 @@ KifuFileController::chooseAndLoadKifuFile() など（画面からの読み込み
 | `EvalChart` | `EvalChartDock` | 下 | する | `EvalChartDock` |
 | `Menu` | `MenuWindowDock` | 右 | しない | `MenuWindowDock` |
 | `Joseki` | `JosekiWindowDock` | 下 | しない | `JosekiWindowDock` |
+| `JosekiTree` | `JosekiTreeDock` | 下 | しない | `JosekiTreeDock` |
 | `AnalysisResults` | `AnalysisResultsDock` | 下 | しない | `KifuAnalysisResultsDock` |
 
-表の1行（`DockSpec`）は、objectName・題名（「表示」メニューの項目も同じ）・規定の場所（`area`）・規定で表示するか（`defaultVisible`）・規定の配置で前面に出すか（`raised`）・中身を `LayoutBoundaryWidget` で包むか（`layoutBoundary`）・中身の描き直しをドックとウィンドウまで広げないか（`opaqueContent`）・最小の高さ（`minimumHeight`）・規定の幅（`defaultWidth`）・状態を保存する設定のグループ（`settingsGroup`）を持つ。
+表の1行（`DockSpec`）は、objectName・題名（「表示」メニューの項目も同じ）・規定の場所（`area`）・規定で表示するか（`defaultVisible`）・規定の配置で前面に出すか（`raised`）・最小の高さ（`minimumHeight`）・規定の幅（`defaultWidth`）・状態を保存する設定のグループ（`settingsGroup`）を持つ。
 
 | メソッド | 説明 |
 |---------|------|
@@ -6352,23 +6303,21 @@ KifuFileController::chooseAndLoadKifuFile() など（画面からの読み込み
 
 | シグナル | 説明 |
 |---------|------|
-| `dockDragStarted(dock)` | ドックをタイトルバーでつかんだドラッグが始まる。Qt がドックを引き出してドロップ先を探し始める前に出す（`dock` は、まだ始まる前の状態）。ドッキングできるドラッグだけ |
-| `dockDragFinished()` | そのドラッグが終わった（ドッキングを始めたか、浮動のまま置いた） |
+| `dockLockRequested(dock, locked)` | 浮動しているドックのタイトルバーの「ドックを固定」が切り替えられた |
+| `layoutReset()` | `resetToDefault()` で規定の配置へ戻し終えた（`DockLayoutManager` が固定の状態を付け直す） |
 
-#### ドックのドラッグと主画面の大きさ
+ドックは `FloatingDockWidget`（`src/ui/docks/floatingdockwidget.h`）で、浮動している間は本体の前面に固定しない独立したウィンドウにし、個別の固定のチェックを付けたタイトルバーを出す。固定しているか（`isLocked()`）の正本もここにある。
 
-**ソース**: `src/ui/docks/dockdragtracker.h`, `src/ui/controllers/mainwindowappearancecontroller.cpp`
+#### 主画面の大きさとドックの配置
 
-主画面の横幅は、盤とドックの配置に必要な最小の幅に固定している（`MainWindowAppearanceController::updateWindowSize()`。高さは利用者が決め、配置に足りないときだけ必要な高さにする）。一方 Qt は、ドックをドラッグしている間、「そのドックを入れた配置の最小の大きさが、今のウィンドウに収まる場所」だけをドロップ先にする（`QMainWindowLayout::hover`。幅も高さも）。何もしなければ、棋譜のドックを切り離した後は、盤の横へドラッグで戻せず（幅が足りない）、高さが配置にちょうどの主画面では下段・上端にも入れられない。そこで、ドラッグの間だけ次のようにする。
+**ソース**: `src/ui/controllers/mainwindowappearancecontroller.cpp`
 
-1. **ドラッグの始まりと終わりを求める**（`DockDragTracker`）。`QDockWidget` は知らせないので、`DockRegistry` のドックが、受けたマウスのイベントを `QDockWidget` に渡す前と後に渡し、Qt と同じ条件（タイトルバーで左ボタンを押し、`QApplication::startDragDistance()` を超えて動かす）で始まりを決める。終わりは、X11 ではボタンを離したとき、Wayland では始まりのイベントの処理から戻ったとき（Qt はドラッグの全体を OS のドラッグ＆ドロップとして、そのイベントの処理の中で行う）。Ctrl を押したドラッグと固定中のドックはドッキングしないので知らせない。ボタンを離したのにドックへ届かなかった場合に備えて、ドラッグの間はボタンの状態も見る。
-2. **ドラッグの間はウィンドウの大きさを変えない**（`beginDockDrag()`〜`endDockDrag()`）。Qt は、ドラッグが終わるまでウィンドウの大きさの変更を配置に反映しない（`QMainWindowLayout::setGeometry` が何もしない）ので、収まっているドックを引き出す途中で縮めると、中身が元の幅のまま残って右側が切れる。浮動のドックのために広げるのもやめた: Wayland（KWin）は、大きさの変わったウィンドウを動かし、その移動を進行中のドラッグの位置の知らせに反映しないので、ドロップ先がカーソルとずれる（以前は、つかんだときにドックの分だけ広げていた）。
-3. **ドラッグの間は、盤の領域を縮めてよいことにする**。盤の領域（セントラルウィジェット）はふだん盤の大きさに固定している。ドラッグの間だけ最小の大きさを外す（大きさの方針を `Ignored` にする。最大は盤の大きさのまま）と、Qt は盤の領域を縮めた配置でドロップ先を出せる（その間、盤はドロップ先の枠に隠れて欠けて見える）。ドックが入ったら、盤の領域を元に戻し、ウィンドウを必要な大きさへ広げる。どのドックも盤より小さいので、盤の横・下段のタブ・上下の段に入れられる。入らないのは、盤を縮めても足りない並べ方だけ（幅の広いドックを、狭い主画面でほかのドックの横に並べる。左右の列にドックがあるときに上下の段を足して、列のドックと段の合計がウィンドウの高さを超える。後者は主画面を縦に広げれば入る）。
-4. **ドラッグの間はドックのアニメーションを切る**（`QMainWindow::setAnimated(false)`。終わったら戻す）。はめ込むアニメーションの間、Qt の配置は「ドックは入ったが、まだ浮動のウィンドウ」という途中の状態になり、必要な大きさが一時的に小さく出る。切っておけば、離した時点ではめ込みが終わっている。
-5. **決めた大きさと違う大きさにされたら合わせ直す**。macOS では、画面より高いウィンドウの幅を変えると（上端に入れたドックを盤の横へ移した直後など）、OS がウィンドウを最大化（ズーム）と報告し、画面に収まる高さに縮めて幅も前の値に戻す。macOS の最大化は幅を固定したまま高さだけを画面に合わせるものなので、macOS では最大化でも横幅の固定を続け、ここで合わせ直す（`fillsScreen()`。固定をやめると、右のドックがウィンドウの外に出て見えなくなる）。Wayland では、ウィンドウが自分で変えた大きさを、コンポジターが前の大きさで戻すことがある（前面・後ろの切り替えなどの知らせが、行き違いで前の大きさを運んでくる）。大きさを譲らない環境と押し合いにならないよう、続けて合わせ直す回数を限る（`kMaxSizeCorrections`）。
-6. **ドラッグの知らせをメインウィンドウだけに受けさせる**（`DockDragTracker::eventFilter`）。Wayland では、Qt はメインウィンドウが受けた OS のドラッグ＆ドロップの知らせ（`DragEnter`・`DragMove`）からドロップ先を決める。ドロップを受け付ける子の部品（`QGraphicsView` は既定で受け付ける。分岐ツリー・評価値グラフ）が `DragEnter` を先に受けると、その部品の上ではドロップ先が出ず、ドッキングできない。ドラッグの間は子の部品に受けさせず、Qt が親へ順に渡してメインウィンドウが受けるようにする。
+主画面の大きさは固定せず、ドックのドラッグ・ドッキング・境目の移動は Qt 標準の動作に任せる。盤を置く中央の部品だけを次のようにする。
 
-対象は、Qt が描くタイトルバーのドラッグ（Linux の X11・Wayland の全部と、Windows・macOS の収まっているドック）と、OS が描くタイトルバーのドラッグ（Windows・macOS の浮動のドック）。後者はマウスのイベントがドックに届かないので、ウィンドウの枠のマウスのイベント（`NonClientAreaMouseButtonPress` など）から求める: Qt はタイトルバーを押した時点でドラッグを始め、ウィンドウが動くたびにドロップ先を探すので、押した時点で始まりを知らせ、Qt がドラッグを終えるイベント（macOS はボタンを離した知らせ、Windows は動かし終えた後の最初のマウスの移動）で終わりを知らせる。テストは `tst_dock_drag`。
+- 最小の大きさを盤の大きさに合わせ（`fitCentralToBoard()`）、ウィンドウを小さくしても盤が欠けないようにする。盤を拡大・縮小したら合わせ直し、マスの大きさを `AppSettings::squareSize` に保存する
+- 縦方向のサイズポリシーを `QSizePolicy::Fixed` にし、主画面を縦に広げた分は盤の上下の余白ではなく下段のドック（思考など）が使うようにする
+
+Qt は、入れた配置が今の主画面に収まる所だけをドッキングのドロップ先にする。縦に長いドック（棋譜）を下段に重ねるには、主画面にその高さの余地が要る。テストは `tst_dock_drag`。
 
 #### DockLayoutManager — ドックレイアウト管理
 
@@ -6382,10 +6331,10 @@ KifuFileController::chooseAndLoadKifuFile() など（画面からの読み込み
 | `restoreLayout(name)` | 名前付きレイアウトを復元 |
 | `setAsStartupLayout(name)` | 起動時に自動適用するレイアウトを設定 |
 | `setDocksLocked(locked)` | ドックの移動・リサイズを禁止/許可 |
-| コンストラクタの `savedLayoutsMenu` | 保存したレイアウトの一覧のメニューを受け取り、項目を作ってつなぐ（合成ルートの `createDocks()` が `m_ui.menuSavedLayouts` を渡す） |
+| コンストラクタの `savedLayoutsMenu` | 保存したレイアウトの一覧のメニューを受け取り、項目を作ってつなぐ（`ShellModule::createDocks()` が `ui.menuSavedLayouts` を渡す） |
 | `docksLocked()` | ドックを固定しているか（「ドックを固定」のチェックの初期値） |
 
-規定の配置に戻す（「ドックの配置を初期化」）のとドックの状態の保存（終了時）は、`DockRegistry::resetToDefault()`・`saveStates()` を直接呼ぶ（`MenuActionsWiring`・`MainWindowComposer`）。
+規定の配置に戻す（「ドックの配置を初期化」）のとドックの状態の保存（終了時）は、`DockRegistry::resetToDefault()`・`saveStates()` を直接呼ぶ（`ShellModule`・`MainWindowComposer`）。
 
 ### 10.6 UI層全体のデータフロー
 
@@ -6397,7 +6346,7 @@ KifuFileController::chooseAndLoadKifuFile() など（画面からの読み込み
   ▼ [View層]
 ShogiView::clicked(point) シグナル
   │
-  ▼ [MainWindowComposer::connectBoard() が接続]
+  ▼ [BoardModule::wireInternal() が接続]
 BoardInteractionController::onLeftClick(point)
   │  （つまめるかは BoardInputRoute::acceptsInput() に聞く。1回目で駒を選び、2回目で移動先を決める）
   ▼
@@ -6423,7 +6372,7 @@ BoardInputRoute::submit(from, to)
               └── LiveGameSession::appendRecord() が分岐ツリーに追記し、表示中の手を足した手へ移す
                     └── KifuNavigationState::changed
                           ├── KifuDisplayPresenter::refresh() が RecordPane（棋譜欄）などに棋譜行を追加
-                          ├── BoardSyncPresenter::syncToCurrentNode() が移動元・移動先をハイライト
+                          ├── BoardSyncController::syncToCurrentNode() が移動元・移動先をハイライト
                           └── CommentController / EvaluationGraphPresenter などが各自で表示を合わせる
 ```
 
@@ -6434,13 +6383,13 @@ BoardInputRoute::submit(from, to)
 <!-- chapter-11-start -->
 ## 第11章 views/widgets/dialogs層：Qt UI部品
 
-本章では、ユーザーが直接目にする Qt ウィジェット群を解説する。第10章で扱った Presenter / Controller / Wiring 層が「何を表示するか」のロジックを担うのに対し、本章のクラスは「どう描画し、どう入力を受けるか」という **ビュー実体** にあたる。
+本章では、ユーザーが直接目にする Qt ウィジェット群を解説する。第10章で扱った Presenter / Controller が「何を表示するか」のロジックを担うのに対し、本章のクラスは「どう描画し、どう入力を受けるか」という **ビュー実体** にあたる。
 
 ### 11.1 ShogiView — 将棋盤の描画エンジン
 
 `src/views/shogiview.h` / `shogiview.cpp`（状態・入力・マスの位置・描画）
 
-盤・マス・駒台のセル・座標の文字・対局者カードの位置は値の型 `BoardGeometry`（`boardgeometry.h/.cpp`）、マウス操作とドラッグは `ShogiViewInteraction`（`shogiviewinteraction.h/.cpp`）、ハイライトと矢印は `ShogiViewHighlighting`（`shogiviewhighlighting.h/.cpp`）に分けている。駒の描画は `PiecePainter`、盤・駒台の木肌と縁は `BoardSurfacePainter`、局面によらない部分（背景・木肌・罫線・星・駒台）の画像は `BoardStaticLayer`（`boardstaticlayer.h/.cpp`）が受け持つ。
+盤・マス・駒台のセル・座標の文字・対局者カードの位置は値の型 `BoardGeometry`（`boardgeometry.h/.cpp`）、マウス操作とドラッグは `ShogiView` 自身、描画は `BoardRenderer`（`render/boardrenderer.h/.cpp`。`ShogiView::buildRenderState()` が作る値 `BoardRenderState` だけから描くので、CLI の盤面画像と共通）、ハイライトと矢印の保持は `ShogiViewHighlighting`（`shogiviewhighlighting.h/.cpp`）に分けている。駒の描画は `PiecePainter`、盤・駒台の木肌と縁は `BoardSurfacePainter`、局面によらない部分（背景・木肌・罫線・星・駒台）の画像は `BoardStaticLayer`（`boardstaticlayer.h/.cpp`）が受け持つ。
 
 #### 11.1.1 概要
 
@@ -6466,13 +6415,13 @@ ShogiView は QWidget を直接継承した **カスタムペイントウィジ�
 ```
 レイヤー 0〜3 : BoardStaticLayer::draw() — 背景・盤の木肌と縁・影・罫線・星・駒台の木肌を
                1枚の画像に描いて貼る（大きさ・配色・端数倍率の位相が同じなら、前に描いた画像を使い回す）
-             : drawPieceBoxBackground()   — 局面編集中の駒箱
-レイヤー 4   : ShogiViewHighlighting::drawHighlights() — ハイライト（選択/移動可能マス）
-レイヤー 5   : drawPieces()              — 盤上の駒
-レイヤー 6   : drawStandPieces() / drawPieceBoxPieces() — 駒台の駒と枚数（局面編集中は駒箱の駒も）
-レイヤー 6.5 : ShogiViewHighlighting::drawArrows() — 候補手の矢印（駒台からの始点も駒の上に重ねる）
+             : BoardRenderer             — 局面編集中の駒箱
+レイヤー 4   : BoardRenderer — ハイライト（選択/移動可能マス）
+レイヤー 5   : BoardRenderer             — 盤上の駒
+レイヤー 6   : BoardRenderer             — 駒台の駒と枚数（局面編集中は駒箱の駒も）
+レイヤー 6.5 : BoardRenderer             — 候補手の矢印（駒台からの始点も駒の上に重ねる）
 レイヤー 7   : BoardStaticLayer::drawCoordinates() — 段・筋ラベル（詰将棋問題一覧のプレビューも同じ関数）
-レイヤー 8   : ShogiViewInteraction::drawDraggingPiece() — ドラッグ中の駒（最前面）
+レイヤー 8   : BoardRenderer             — ドラッグ中の駒（最前面）
 ```
 
 ハイライト（レイヤー 4）が駒（レイヤー 5）より先に描画される点に注意。これにより、ハイライトの上に駒が重なり、移動先マスが半透明の色で示される設計になっている。
@@ -6487,10 +6436,10 @@ ShogiView は QWidget を直接継承した **カスタムペイントウィジ�
 1マスのアスペクト比は実物の将棋盤に基づく。
 
 ```cpp
-// src/views/boardgeometry.h
+// src/views/render/boardgeometry.h
 static constexpr double kSquareAspectRatio = 34.8 / 31.7;  // ≈ 1.098（縦/横）
 
-// src/core/boardsquaresize.h（マスの幅の範囲。盤の描画・設定の宣言・CLI の盤面画像で共通）
+// src/services/boardsquaresize.h（マスの幅の範囲。盤の描画・設定の宣言・CLI の盤面画像で共通）
 namespace BoardSquareSize {
 inline constexpr int kMin = 20;
 inline constexpr int kMax = 150;
@@ -6507,13 +6456,13 @@ ShogiView は設定を読まず、既定の大きさ（`BoardSquareSize::kDefaul
 | `fieldSize()`・`viewSize()` | 1マスの大きさ（縦長）、ウィジェット全体の大きさ（盤・駒台・座標の帯・影・外側の余白） |
 | `board()`・`surface()` | 盤のマス目の範囲、盤の木肌（四辺の座標の帯を含む。反転しても位置は変わらない） |
 | `square(file, rank)`・`squareAt(pos)` | 盤のマス（反転を含む）、点がある盤のマス（盤の外なら `QPoint()`） |
-| `fileLabel(file)`・`rankLabel(rank)`・`coordinateBand()`・`labelPixelSize()` | 筋・段の文字の帯（反転すると上下・左右が替わる）、帯の幅、筋・段の文字の大きさ（1つだけ） |
+| `fileLabel(file)`・`rankLabel(rank)`・`labelPixelSize()` | 筋・段の文字の帯（反転すると上下・左右が替わる）、筋・段の文字の大きさ（1つだけ） |
 | `stand(Turn)`・`standCell(Piece)`・`standPieces(Turn)` | 駒台、駒（成駒は生駒）を置くセル、駒台に並ぶ8つの生駒 |
 | `standSurface(area)`・`standPieceArea(cell)` | 駒台・駒箱の木肌、セルの中で駒を描く範囲 |
 | `playerCard(Turn, cardHeight, areaHeight)`・`standGap()` | 対局者カード（駒台の外側）、駒台とカード・駒箱の間 |
 | `pieceBoxLabel(box)`・`pieceBoxSideSelector(box)`・`pieceBoxCell(box, rank)` | 駒箱の見出し・先後の切り替え・セル（static） |
 
-駒台は2列4段で、先手の駒台（反転していないとき）は左の列が上から飛・金・桂・歩、右の列が王・角・銀・香。後手の駒台と反転したときの駒台は、その並びを180度回したもの。クリック位置から盤・駒台（筋10・11）・駒箱（筋12）のマスを求めるのは `ShogiView::clickedSquare()`（盤は `BoardGeometry::squareAt()`、駒台は `standCell()` のセルで判定する）。
+駒台は2列4段で、先手の駒台（反転していないとき）は左の列が上から飛・金・桂・歩、右の列が王・角・銀・香。後手の駒台と反転したときの駒台は、その並びを180度回したもの。クリック位置から盤・駒台・駒箱の位置（`BoardLocation`）を求めるのは `ShogiView::locationAt()`（盤は `BoardGeometry::squareAt()`、駒台は `standCell()` のセルで判定する）。
 
 #### 11.1.4 主要メソッド
 
@@ -6521,13 +6470,13 @@ ShogiView は設定を読まず、既定の大きさ（`BoardSquareSize::kDefaul
 |---------|------|
 | `setBoard(ShogiBoard*)` | モデル（局面）を差し替え、別の盤なら全体を描き直す（同じ盤なら何もしない。局面の変化は盤の通知で変わったマスだけを描き直す。駒の画像は作ったとき・駒のセットと反転が変わったときに読み直す） |
 | `setSquareSize(int)` | マスの幅を変えて盤の位置を計算し直す（範囲 `BoardSquareSize` の外は端に寄せる。CLI の盤面画像・外観の見本・読み筋盤なども同じ入口） |
-| `highlighting()->setHighlights(layer, squares) / clearHighlights()` | 層のマスの置き換え・全層の消去（`ShogiViewHighlighting`。変わったマスだけ描き直す） |
+| `highlighting()->setHighlights(layer, locations)` | 層のマスの置き換え（空なら消去。（`ShogiViewHighlighting`。変わったマスだけ描き直す） |
 | `highlighting()->setArrows(arrows)`・`arrows()` | 矢印（`ShogiViewHighlighting::Arrow`）の置き換え・読み出し（ShogiView は転送しない） |
 | `setPieceBoxSide(Turn)`・`pieceBoxSide()` | 駒箱の駒をどちらの駒として出すか（表示だけ。正本は `PositionEditSession`） |
 | `setFlipMode(bool)` | 反転表示の切り替え |
 | `setPositionEditMode(bool)` | 局面編集モードの ON/OFF |
 | `chrome()` | 対局者カード・時計・手番の札（`BoardChromeWidget`）。名前・時計は `view->chrome()->card(Turn::Black)->setName()`・`setClockText()`、手番・時計の警告は `view->chrome()->setActiveSide(Turn)`・`setUrgency()` を直接呼ぶ |
-| `clickedSquare(QPoint)` | ウィジェット座標からマス（盤・駒台・駒箱）を求める |
+| `locationAt(QPoint)` | ウィジェット座標から位置 `BoardLocation`（盤・駒台・駒箱）を求める |
 | `boardGeometry()` | 盤・駒台・座標の文字の位置（`BoardGeometry`。11.1.3） |
 | `enlargeBoard() / reduceBoard()` | 盤の拡大/縮小（±1px。メニュー・ボタン・Ctrl+ホイール（`wheelEvent()`）の操作はすべてここを通る。つまんでいる駒を放してから変え、変わると `fieldSizeChanged` で知らせる。主画面は `MainWindowAppearanceController`、読み筋盤などは `BoardViewerWidget` がこの知らせでウィンドウを合わせる） |
 | `toImage(qreal)` | 現在の盤面を QImage として出力 |
@@ -6545,8 +6494,8 @@ ShogiView は設定を読まず、既定の大きさ（`BoardSquareSize::kDefaul
 対局者カード（先手・後手の `PlayerCard`。`card(Turn)`）、局面編集の「編集終了」ボタン（`setEditExitButtonVisible(bool)`。押すと `editExitRequested`。`ShogiView::setEditExitButtonVisible()` が中継し、`PositionEditSession` が出し入れする）、駒箱の先後切り替え（`placePieceBoxSelector()`・`setPieceBoxSide()`・`pieceBoxSideClicked`）は、`BoardChromeWidget` が持つ。駒箱の先後の正本は局面編集の `PositionEditSession`（`pieceBoxSide()`）で、`pieceBoxSideClicked` を受けて覚え、盤（`ShogiView::setPieceBoxSide()`）とボタンの印に表示させる。
 
 - ShogiView の子として盤と同じ大きさで重ね、部品のある範囲だけをマスク（`setMask`）で残す。それ以外のクリック・描画は下の ShogiView に届くので、盤の入力はそのまま。
-- ShogiView は盤の位置（`BoardGeometry`）を `setBoardGeometry(std::optional<BoardGeometry>)` で渡すだけ（盤が無ければ `std::nullopt` で、カードを隠す）。カードの位置は `BoardGeometry::playerCard()`（駒台の外側）で決まり、ShogiView は駒箱をカードの下に置く。対局者名の大きさ（マスの高さに対する比）は `setNameFontScale()`。
-- `PlayerCard`（`src/views/playercard.h`。QFrame）は1側1枚で、上から手番の札（`turnBadge()`）・名前（`ElideLabel`、2行分。`nameLabel()`）・時計（`QLabel`。`clockLabel()`。太さ DemiBold は作るときに付け、大きさは配置のたびに枠に合わせる）を子に持つ。QLayout は使わず `place(rect, Metrics)` で並べるので、隠れている間も位置は同じ。手番でない側にも札の場所を取っておき、手番が替わっても名前と時計は動かない。名前は `setName()`（▲▼△▽ の印は外し、盤の向き `setFlipped()` に合わせて付け直す）、時計は `setClockText()`、配色は `applyColors(colors, active, clockColor, showBadge)`。スタイルシートは色の組ごとに覚えて使い回す。オブジェクト名（`blackPlayerCard`・`blackNameLabel`・`blackClockLabel`・`turnLabelBlack` など）は変えていない。
+- ShogiView は盤の位置（`BoardGeometry`）を `setBoardGeometry(std::optional<BoardGeometry>)` で渡すだけ（盤が無ければ `std::nullopt` で、カードを隠す）。カードの位置は `BoardGeometry::playerCard()`（駒台の外側）で決まり、ShogiView は駒箱をカードの下に置く。対局者名の大きさ（マスの高さに対する比）は `BoardGeometry::kNameFontScale`。
+- `PlayerCard`（`src/views/playercard.h`。QFrame）は1側1枚で、上から手番の札・名前（`ElideLabel`、2行分。`nameLabel()`）・時計（`QLabel`。`clockLabel()`。太さ DemiBold は作るときに付け、大きさは配置のたびに枠に合わせる）を子に持つ。QLayout は使わず `place(rect, Metrics)` で並べるので、隠れている間も位置は同じ。手番でない側にも札の場所を取っておき、手番が替わっても名前と時計は動かない。名前は `setName()`（▲▼△▽ の印は外し、盤の向き `setFlipped()` に合わせて付け直す）、時計は `setClockText()`、配色は `applyColors(colors, active, clockColor, showBadge)`。スタイルシートは色の組ごとに覚えて使い回す。オブジェクト名（`blackPlayerCard`・`blackNameLabel`・`blackClockLabel`・`turnLabelBlack` など）は変えていない。
 - 手番（`setActiveSide(Turn)`。ShogiView は `ShogiBoard::turnChanged` を `BoardChromeWidget::setActiveSide` に直接つなぐ）・時計の警告（`setUrgency()`）の状態は `BoardChromeWidget` にあり、`BoardAppearance::colorsChanged` を自分で受けて両方のカードの `applyColors()` を呼ぶ。手番の札は盤が置かれているときだけ出す。
 - ShogiView には名前・時計・手番を転送する関数を持たせない。呼び出し側は `view->chrome()->card(Turn)->…`・`view->chrome()->…` を直接呼ぶ。部品は ShogiView の子孫なので `findChild` と `grab()`（盤面画像の書き出し）にも含まれる。
 
@@ -6566,7 +6515,7 @@ Urgency::Warn5  → 強い警告色（残5秒・秒読み）
 |---------|-----------|---------|------|
 | RecordPane | QWidget | 棋譜ドック（既定は右側） | 棋譜一覧（QTableView。指し手・消費時間・しおり・コメントの列と、列の表示の切り替え）＋分岐候補一覧（折りたたみ可）＋ナビゲーションボタン＋文字サイズ・しおり編集のボタン。コメントの編集欄は持たない（棋譜コメントのドック） |
 | ThinkingPanel | QWidget | 思考ドック | 対局・棋譜解析のエンジン2つ分の情報帯（`EngineInfoWidget`）と思考の表（`ThinkingTableView`）、文字の大きさのボタン、対局中の候補手の矢印のチェック（渡された `BoardArrowActions` の手番側・先読み側の `QAction`（必須）に `ActionBinding::bindCheckable()` で結ぶだけ）。2つ目のエンジンは `setSecondEngineVisible()` で出す。情報帯は表のすぐ上に続けて置き、2つの表は1つの列幅を使う（片方の `userColumnWidthChanged` をもう片方の `reloadColumnWidths` に結ぶ）。読み筋の「盤面」ボタンは `pvRowClicked(ShogiEngineThinkingModel*, int)` で通知する |
-| PvTableView | IncrementalTableView | 思考の表・棋譜解析の結果の表 | 読み筋の表。数値の列の右寄せ3桁区切り、「盤面」ボタン（クリックか Enter で `boardRequested(int)`）、読み筋の描き方、行の高さと文字の大きさ（`setFontPointSize()`）を受け持つ。列の役割は `Columns`（`numeric`・`board`・`pv`）で渡し、列幅は使う側が決める |
+| PvTableView | QTableView | 思考の表・棋譜解析の結果の表 | 読み筋の表。数値の列の右寄せ3桁区切り、「盤面」ボタン（クリックか Enter で `boardRequested(int)`）、読み筋の描き方、行の高さと文字の大きさ（`setFontPointSize()`）を受け持つ。列の役割は `Columns`（`numeric`・`board`・`pv`）で渡し、列幅は使う側が決める |
 | ThinkingTableView | PvTableView | 思考ドック・検討ドック | 思考の表。対局のエンジン2つと検討タブで共用し、列幅（保存と復元）を受け持つ。「盤面」ボタンは `pvRowClicked(ShogiEngineThinkingModel*, int)` で知らせる |
 | ConsiderationPanel | QWidget | 検討ドック | 検討タブの操作（エンジン選択・時間・MultiPV・矢印の表示・開始/中止）と表を作る。矢印のチェックは渡された `BoardArrowActions::consideration()`（必須）に `ActionBinding::bindCheckable()` で結ぶだけ。設定は `ConsiderationSettings` を正本として持ち（`settings()`・`setSettings()`・`settingsChanged`）、開始/中止のボタンと経過時間は実行の状態 `RunState`（`Idle`・`Running`・`Waiting`。`EngineDisplayPresenter` が `setRunState()` で設定する）で決まる |
 | UsiLogPanel / CsaLogPanel / CommentEditorPanel | LogPanel / LogPanel / QWidget | USI通信ログ・CSA通信ログ・棋譜コメントの各ドック | 各ドックの中身。通信ログの2つは共通の基底 `LogPanel`（ログ・文字の大きさ・折り返し・最新へ・全てコピー・消去・コマンドの欄）の派生で、操作列に足す部品（エンジン名・接続状態）とコマンドの送り先だけを決める。`CsaLogPanel` は CSA通信対局の待機ダイアログ（`CsaWaitingDialog`）のログ窓にもそのまま入れる。同じ設定を使うパネル（ドックと待機ダイアログ）は、文字の大きさと折り返しを変えたら互いに合わせる（`LogPanel` が生きているパネルの一覧を持ち、設定のキーが同じパネルに伝える） |
@@ -6579,7 +6528,7 @@ Urgency::Warn5  → 強い警告色（残5秒・秒読み）
 | MenuWindow | QWidget | メニューのドック（棋譜ドックとタブにまとめる。`src/widgets/`） | メニュー項目をボタン形式で表示（タブ付き、お気に入り、カスタマイズモード）。作るのは `MenuWindowController` |
 | MenuButtonWidget | QWidget | MenuWindow 内 | QAction をアイコン＋テキストで表示するカスタムボタン、D&D対応 |
 
-ドックのパネル（RecordPane・ThinkingPanel・GameInfoPane・ConsiderationPanel・UsiLogPanel・CsaLogPanel・CommentEditorPanel・AnalysisResultsPanel・BranchTreeView）は、どれも `QWidget` の派生で、部品をコンストラクタで作りきる。外から後で中身を作らせる公開の関数（以前の `buildUi()` など）や、中身を返す関数（以前の `containerWidget()` など）は持たない。`DockRegistry::createAll()` はパネルそのものをドックに入れる。
+ドックのパネル（RecordPane・ThinkingPanel・GameInfoPane・ConsiderationPanel・UsiLogPanel・CsaLogPanel・CommentEditorPanel・AnalysisResultsPanel・BranchTreeView）は、どれも `QWidget` の派生で、部品をコンストラクタで作りきる。外から後で中身を作らせる公開の関数や、中身を返す関数は持たない。`DockRegistry::createAll()` はパネルそのものをドックに入れる。
 
 #### 汎用部品
 
@@ -6636,12 +6585,12 @@ Urgency::Warn5  → 強い警告色（残5秒・秒読み）
 | `StartGameDialog`（`PlayerSetupWidget` が使う。内蔵の項目を「人間」にする） | `GameSettings::StartGame::player1`・`player2` の `engineName`（以前の版の `engineNumber`・`enginePath` も読む） | `PlayerSetupWidget::engineSettingsRequested(engine)` を出し、ダイアログが開く |
 | `ConsiderationPanel`（検討タブ） | `considerationSelection()` | `engineSettingsRequested(engine)` を出し、`ConsiderationUiController::onEngineSettingsRequested()` が開く |
 
-`KifuAnalysisDialog`・`TsumeShogiSearchDialog` は選んだエンジンを `engine()`（`std::optional<EngineEntry>`）で返す。`KifuAnalysisController`・`TsumeSearchController` はそこからパスと名前を取る。
+`KifuAnalysisDialog`・`TsumeShogiSearchDialog` は選んだエンジンを `engine()`（`std::optional<EngineEntry>`）で返す。`KifuAnalysisController`・`TsumeSearchUiController` はそこからパスと名前を取る。
 テストは `tests/tst_engineselector.cpp`（名前での保存と復元、以前の版の番号、未登録、内蔵の項目と絞り込み、詰将棋問題一覧の以前の版の保存値、「設定」と読み直し）。
 
 #### PlayerSetupWidget・TimeControlPanel・TimeControlEditor — 対局開始ダイアログの対局者と持ち時間の欄
 
-**ソース**: `src/dialogs/playersetupwidget.h/.cpp`, `src/widgets/timecontrolpanel.h/.cpp`, `src/widgets/timecontroleditor.h/.cpp`
+**ソース**: `src/dialogs/match/playersetupwidget.h/.cpp`, `src/widgets/timecontrolpanel.h/.cpp`, `src/widgets/timecontroleditor.h/.cpp`
 
 対局開始ダイアログ（`StartGameDialog`）は、上段に先手／下手と後手／上手の対局者のカード（`frameFirstPlayer`・`frameSecondPlayer`。見出しは ▲・△ の印と、人間かエンジンかの札 `labelFirstPlayerKind`・`labelSecondPlayerKind`（役割 `HumanPill`・`EnginePill`））を並べ、その間に先後の入れ替え（`pushButtonSwapSides`）を置く。中段は左に持ち時間のカード（`frameTime`）、右に対局条件のカード（`frameConditions`。開始局面・最大手数・持将棋・人を手前に表示・連続対局）、下段に棋譜の保存（`frameKifuSave`）。スクロールの外、決定ボタンの上に、始める条件をまとめた帯（`labelStartSummary`。役割 `InfoBanner`。対局者名とエンジン名は HTML を逃がして入れる）を置く。`.ui` には入れ物のカードだけを置き、対局者の欄と持ち時間の欄はダイアログがコードで入れる。部品の objectName は以前の `.ui` と同じで、末尾に番号（1=先手／下手、2=後手／上手）が付く（`comboBoxPlayer1`・`lineEditHumanName1`・`pushButtonEngineSettings1`・`stackedWidgetPlayer1`・`basicTimeHour1`・`basicTimeMinutes1`・`byoyomiSec1`・`addEachMoveSec1` など）。
 
@@ -6828,7 +6777,6 @@ src/widgets/collapsiblegroupbox.h / .cpp
 
 - `contentLayout()` でコンテンツエリアの QVBoxLayout を取得し、任意のウィジェットを追加
 - `setExpanded(bool)` で状態制御（`maximumHeight` を 200ms のアニメーションで変える）
-- `expandedChanged(bool)` シグナルで外部に通知
 
 #### 11.5.2 ElideLabel
 
@@ -6854,7 +6802,7 @@ Qt 標準のツールチップは OS やテーマに依存して見た目が不�
 
 - **GlobalToolTip**: QFrame ベースの軽量ポップアップ。`showText(QPoint, QString)` でグローバル座標にプレーンテキストを表示。XSS 対策としてラベルを `Qt::PlainText` にし、文字を HTML として読ませずにそのまま出す（エスケープはしない。`plainToolTip()` で包んだ文字は渡さない）
 - **plainToolTip()**（`src/style/plaintooltip.h`）: Qt 標準のツールチップ（`setToolTip()`・`Qt::ToolTipRole`）は、タグらしいものがあると HTML として描く（`<img>` でローカルのファイルを読ませることもできる。セキュリティ監査 S12）。棋譜のコメント・対局情報・定跡ファイルのコメント・エンジン名・対局者名など外から来た文字列は、`plainToolTip(text)` で包んでから出す。文字はエスケープし、`<qt style='white-space:pre-wrap'>` で空白と改行もそのまま出す（空なら空で、ツールチップを出さない）。区切り線で分ける段は `plainToolTip(QStringList)`（分岐ツリーの手の説明とコメント）。自動化 API の部品の一覧は、ツールチップを利用者に見える文字 `shownToolTipText()` で返す。使うのは棋譜欄・対局情報・定跡ウィンドウ・思考の表のモデルと、分岐ツリー・メニューウィンドウのボタン・エンジンを選ぶコンボ・エンジン情報欄・`ElideLabel`
-- **AppToolTipFilter**: QObject のイベントフィルタ。`QEvent::ToolTip` を横取りして GlobalToolTip に差し替える。`installOn(QWidget*)` はルートと、その下のメニューバー・ツールバー・メニュー・ツールボタンに装着する（ほかの子ウィジェットや後から足した子には付かない）。アプリでは `MainWindowAppearanceController::installAppToolTips()` がツールバーのボタンに装着している
+- **AppToolTipFilter**: QObject のイベントフィルタ。`QEvent::ToolTip` を横取りして GlobalToolTip に差し替える。対象の部品に `installEventFilter` で付ける。アプリでは `MainWindowAppearanceController::installAppToolTips()` がツールバーのボタンに装着している
 
 #### 11.5.4 LongLongSpinBox
 
@@ -6917,7 +6865,7 @@ network層はCSA（Computer Shogi Association）プロトコルによるネッ�
 │  │  LineSocketTransport│   │  ゲームシステムとの橋渡し     │      │
 │  │  ＋CsaProtocolSession│   │  CSA↔USI形式変換（CsaMove-  │      │
 │  │  （状態機械・手番） │   │  Converter）・LiveMatchDriver│      │
-│  │                     │   │  ・CsaEnginePlayer          │      │
+│  │                     │   │  ・NetworkEnginePlayer      │      │
 │  └──────────┬──────────┘   └──────────┬──────────────────┘      │
 │             │ signals                  │ signals                │
 │             └──────────┬───────────────┘                        │
@@ -6941,9 +6889,9 @@ network層はCSA（Computer Shogi Association）プロトコルによるネッ�
 
 ### 12.2 CsaClient — CSAプロトコルクライアント
 
-**ソース**: `src/network/csaclient.h/.cpp`
+**ソース**: `src/network/csa/csaclient.h/.cpp`
 
-CSAサーバー（[shogi-server](https://github.com/TadaoYamaoka/shogi-server)）との通信を担当するクラス。CSAプロトコル1.2.1を実装する。行の読み書き（TCP/TLS の接続と改行での区切り）は `LineSocketTransport`（`src/network/linesockettransport.h`）、プロトコルの状態遷移は、ソケット・タイマー・シグナルを持たない値の状態機械 `CsaProtocolSession`（`src/network/csaprotocolsession.h`）に任せ、`CsaClient` はその2つを結んで、タイマー（ログアウトの待ち・キープアライブ）と翻訳したエラーの文とシグナルだけを受け持つ薄いファサードである。
+CSAサーバー（[shogi-server](https://github.com/TadaoYamaoka/shogi-server)）との通信を担当するクラス。CSAプロトコル1.2.1を実装する。行の読み書き（TCP/TLS の接続と改行での区切り）は `LineSocketTransport`（`src/network/csa/linesockettransport.h`）、プロトコルの状態遷移は、ソケット・タイマー・シグナルを持たない値の状態機械 `CsaProtocolSession`（`src/network/csa/csaprotocolsession.h`）に任せ、`CsaClient` はその2つを結んで、タイマー（ログアウトの待ち・キープアライブ）と翻訳したエラーの文とシグナルだけを受け持つ薄いファサードである。
 
 #### 責務
 
@@ -6956,7 +6904,7 @@ CSAサーバー（[shogi-server](https://github.com/TadaoYamaoka/shogi-server)�
 
 #### ConnectionState — 接続状態
 
-接続状態は `Csa::ConnectionState`（`src/network/csatypes.h`。`CsaClient::ConnectionState` はその別名）の8つで、CSAプロトコルの各フェーズに対応する。状態機械の中では、段階ごとに要るものだけを持つ `std::variant` の段階（`DisconnectedPhase`・`ConnectingPhase`・`ConnectedPhase`・`WaitingPhase`・`LoggingOutPhase`・`GameReadyPhase`・`InGamePhase`）で持ち、外へはこの8つで見せる（`LoggedIn`・`WaitingForGame`・`GameOver` は `WaitingPhase` の中の区別）。
+接続状態は `Csa::ConnectionState`（`src/network/csa/csatypes.h`。`CsaClient::ConnectionState` はその別名）の8つで、CSAプロトコルの各フェーズに対応する。状態機械の中では、段階ごとに要るものだけを持つ `std::variant` の段階（`DisconnectedPhase`・`ConnectingPhase`・`ConnectedPhase`・`WaitingPhase`・`LoggingOutPhase`・`GameReadyPhase`・`InGamePhase`）で持ち、外へはこの8つで見せる（`LoggedIn`・`WaitingForGame`・`GameOver` は `WaitingPhase` の中の区別）。
 
 | 状態 | 説明 |
 |------|------|
@@ -7008,7 +6956,7 @@ LineSocketTransport::lineReceived → CsaClient::onTransportLineReceived(line)
 
 #### Game_Summary解析
 
-Game_Summaryはセクション構造を持つ複合メッセージで、読み取り器 `CsaGameSummaryReader`（`src/network/csagamesummaryreader.h`）が、いまどの階層を読んでいるかを1つの列挙型で持って読む。ソケットも接続の状態も持たないので、行を渡すだけで単体で試せる。
+Game_Summaryはセクション構造を持つ複合メッセージで、読み取り器 `CsaGameSummaryReader`（`src/network/csa/csagamesummaryreader.h`）が、いまどの階層を読んでいるかを1つの列挙型で持って読む。ソケットも接続の状態も持たないので、行を渡すだけで単体で試せる。
 
 ```
 BEGIN Game_Summary
@@ -7031,7 +6979,7 @@ END Game_Summary
 
 #### CsaGameSummary 構造体
 
-サーバーから受信した対局条件を保持する値（`src/network/csagamesummary.h`。既定値は宣言に書き、`= {}` で作り直す）。
+サーバーから受信した対局条件を保持する値（`src/network/csa/csagamesummary.h`。既定値は宣言に書き、`= {}` で作り直す）。
 
 | フィールド | 型 | 説明 |
 |-----------|-----|------|
@@ -7109,13 +7057,13 @@ CsaClientが発行するシグナルはすべて `CsaGameCoordinator` のスロ�
 
 #### ログインの規則（CsaLogin）
 
-**ソース**: `src/network/csalogin.h/.cpp`
+**ソース**: `src/network/csa/csalogin.h/.cpp`
 
 ID・パスワードの規則（CSA サーバープロトコル 3.1。ID は英数字・`_`・`-` で32文字以内、パスワードは空白を含まない32文字以内の7ビット ASCII）と、shogi-server のゲーム名の形（`名前-持時間-秒読み`、末尾の `F` はフィッシャー）を持つ。`CsaLogin::check(Credentials)` が最初に見つけた問題を `Issue`（`MissingHost`・`MissingId`・`MissingPassword`・`Whitespace`・`InvalidId`・`InvalidPassword`・`InvalidGameName`）で返し、接続ダイアログ（`CsaGameDialog`）はそれを文に直すだけである。LOGIN に送るパスワード欄（`ゲーム名[-b|-w],パスワード`）は `CsaLogin::passwordField()` が作る。
 
 ### 12.3 CsaGameCoordinator — CSA通信対局コーディネータ
 
-**ソース**: `src/network/csagamecoordinator.h/.cpp`（盤・時計・棋譜・動作状態の共通の手順は値メンバの `LiveMatchDriver`（`src/game/livematchdriver.h`）、自分の手を指すエンジンは `CsaEnginePlayer`（`src/network/csaengineplayer.h`）、持ち時間と消費時間は値 `CsaGameProgress`）
+**ソース**: `src/network/csa/csagamecoordinator.h/.cpp`（盤・時計・棋譜・動作状態の共通の手順は値メンバの `LiveMatchDriver`（`src/game/livematchdriver.h`）、自分の手を指すエンジンは P2P対局と共通の `NetworkEnginePlayer`（`src/network/networkengineplayer.h`）、持ち時間と消費時間は値 `CsaGameProgress`）
 
 CsaClientとゲームシステム（GameBoard, ShogiClock等）の橋渡し役。CSA通信対局の全体フローを制御する。
 
@@ -7124,11 +7072,11 @@ CsaClientとゲームシステム（GameBoard, ShogiClock等）の橋渡し役�
 - CsaClient のシグナルを受け取り、ゲームシステムに反映
 - CSA形式 ↔ USI形式の指し手変換（`CsaMoveConverter::toUsi()` / `toCsa()`）
 - 盤面への指し手適用（`applyConfirmedMove()` が `toUsi()` で得た指し手を、サーバーの消費時間と残り時間を添えて `LiveMatchDriver::commitMirrorMove()` に渡す。駆動器が盤に指し、表示用の時計を合わせ、棋譜の行を書き、ローカル対局と同じ経路の `piecePlaced` を出す。人間が盤で指した自分の手は、送ったとき（`LiveMatchDriver::notifyMoveSent()`）に出している）
-- 対局の手順を `LiveMatchDriver` の手順（`record()`。`RecordLine`）1つに積み、確定した棋譜行を棋譜の受け手（`MatchRecordSink`。ローカル対局と同じ `MatchRecordSession`）へ書く。対局の開始では `LiveMatchDriver::beginMatch()` が `beginRecord(recordStart())`（サーバーの開始局面・対局者名・持ち時間と、接続ダイアログの自動保存）で新しい棋譜を作らせてから再開局面の既存手順（`StartParams::initialRecord`）を書き、終局では `LiveMatchDriver::finishMatch()` が終局の行の後で `finishRecord(true)` を呼ぶ
+- 対局の手順を `LiveMatchDriver` の手順（`record()`。`RecordLine`）1つに積み、確定した棋譜行を棋譜の受け手（`MatchRecordSink`。ローカル対局と同じ `MatchRecordSession`）へ書く。対局の開始では `LiveMatchDriver::beginMatch()` が `beginRecord(recordStart())`（サーバーの開始局面・対局者名・持ち時間と、接続ダイアログの自動保存）で新しい棋譜を作らせてから再開局面の既存手順（`StartParams::initialRecord`）を書き、終局では `LiveMatchDriver::appendEndingRecord()` が終局の行を書いた後で `completeFinish()` が `finishRecord()` を呼ぶ（自動保存は中断でないときだけ）
 - 動作状態。接続してから通信対局を続ける間（`sessionContinues()`: ログアウト・失敗・予定の対局数を終えるまで。終局の後にサーバーが切っても再接続を待つ間は続ける）は `DuringCsaConnection` のリースを持ち（`updateActivity()`。`publishGameState()` のたびに合わせる）、対局の間は `LiveMatchDriver::beginMatch()` が棋譜を作った後で `DuringCsaGame` に取り直す（`MatchCoordinator::start()` と同じ手順）。終局（棋譜の確定の後）で接続中に戻すか手放し、`stopGame()` で手放す。局と局の間の「中断」（`CsaGameChannel::breakOff()`）は `stopGame()` でログアウトする
 - GUI側の時計制御（サーバーの権威的な消費時間でGUI時計を補正。表示用の `ShogiClock` はサーバーの残り時間の写しで（`LiveMatchDriver::ClockMode::Mirror`）、計算には使わない）
-- USIエンジンの起動・思考管理（エンジン vs サーバー対局時。`CsaEnginePlayer` がローカル対局と同じ `MatchEngineSeat` を持つ。エンジンはローカルの対局・検討と同じ `EngineSlots` の枠 E1 に置く）
-- 自分のエンジンの時間の出どころ（`CsaEnginePlayer` が `MatchTimeSource` を継承する。司令塔は起動のときに `CsaEnginePlayer::start()` に関数（`TimingProvider`）を渡し、その関数が `CsaGameProgress::engineTiming(pondering, 手番側の経過時間, margin)` でサーバーの残り時間・決まり・遅延・余裕から go の時間を作る（自分の手をサーバーが確認するまで残り時間は手番の初めのままなので、手番側の経過時間を引く。先読みでは今の手の消費になる）。手番側の経過時間は司令塔の `elapsedThisTurn()` が、手番（`CsaGameProgress::sideToMove()`）が変わるたびに始める自分の `QElapsedTimer` から返す。投了の消費時間もこの値で、表示用の時計を読まない）
+- USIエンジンの起動・思考管理（エンジン vs サーバー対局時。`NetworkEnginePlayer` がローカル対局と同じ `MatchEngineSeat` を持つ。エンジンはローカルの対局・検討と同じ `EngineSlots` の枠 E1 に置く）
+- 自分のエンジンの時間の出どころ（`NetworkEnginePlayer` が持つ `CallbackTimeSource`。司令塔は起動のときに `NetworkEnginePlayer::start()` の `LaunchConfig::timingSnapshot` に関数を渡し、その関数が `CsaGameProgress::engineTiming(pondering, 手番側の経過時間, margin)` でサーバーの残り時間・決まり・遅延・余裕から go の時間を作る（自分の手をサーバーが確認するまで残り時間は手番の初めのままなので、手番側の経過時間を引く。先読みでは今の手の消費になる）。手番側の経過時間は司令塔の `elapsedThisTurn()` が、手番（`CsaGameProgress::sideToMove()`）が変わるたびに始める自分の `QElapsedTimer` から返す。投了の消費時間もこの値で、表示用の時計を読まない）
 - 対局結果の日本語変換と表示
 
 1局の進行に入らない次の仕事は、小さな部品と値に出してある（司令塔はそれを呼んでログの文と終局の手順を書く）。
@@ -7136,10 +7084,10 @@ CsaClientとゲームシステム（GameBoard, ShogiClock等）の橋渡し役�
 | 部品・値 | 受け持つこと |
 |------|------|
 | `CsaGameSummary::unsupportedReason()`・`conditionLines()` | 対局条件を受け入れるかの判断（将棋以外の Format・エンジンで指すのに時間無制限なら REJECT）と、ログに出す持時間・最大手数・宣言ルール・プロトコルの注意の文 |
-| `CsaVerdictWait`（`src/network/csaverdictwait.h`） | 解釈できない指し手行の後の、サーバーの裁定（#ILLEGAL_MOVE と勝敗）の待ち（仕様 3.4）。待ち始めた理由を持ち、届かなければ `timedOut` で知らせる |
-| `CsaGameSeries`（`src/network/csagameseries.h`） | 1つの接続（再接続を含む）で続ける対局の数（`moreGamesWanted()`）と、終局後にサーバーが切ったときの再接続の待ち（`scheduleReconnect()`・`reconnectDue`） |
+| `CsaVerdictWait`（`src/network/csa/csaverdictwait.h`） | 解釈できない指し手行の後の、サーバーの裁定（#ILLEGAL_MOVE と勝敗）の待ち（仕様 3.4）。待ち始めた理由を持ち、届かなければ `timedOut` で知らせる |
+| `CsaGameSeries`（`src/network/csa/csagameseries.h`） | 1つの接続（再接続を含む）で続ける対局の数（`moreGamesWanted()`）と、終局後にサーバーが切ったときの再接続の待ち（`scheduleReconnect()`・`reconnectDue`） |
 
-LOGIN のパスワードを通信ログで伏せるのは `CsaProtocolSession::redactSensitiveCommand()` だけ（送る行 `SendLine` に、送る文とログに出す文を分けて持つ）で、司令塔は届いた文をそのまま通信ログへ出す。「すぐ指させる」は `CsaEnginePlayer::moveNow()`（ローカル対局と同じ `Usi::requestImmediateMove()` に届く）。
+LOGIN のパスワードを通信ログで伏せるのは `CsaProtocolSession::redactSensitiveCommand()` だけ（送る行 `SendLine` に、送る文とログに出す文を分けて持つ）で、司令塔は届いた文をそのまま通信ログへ出す。「すぐ指させる」は `NetworkEnginePlayer::moveNow()`（ローカル対局と同じ `Usi::requestImmediateMove()` に届く）。
 
 自分の手番は持たない。いまの手番は `CsaClient::isMyTurn()` と確認待ち（`awaitingMoveConfirmation()`）から `turnState()`（`MyTurn`・`AwaitingConfirmation`・`OpponentTurn`）として求め、`isMyTurn()` はその `MyTurn` を返す。
 
@@ -7150,7 +7098,7 @@ CsaGameCoordinatorは2種類の対局形態をサポートする。
 | PlayerType | 説明 |
 |-----------|------|
 | `Human` | 人間がGUI経由で指す。`BoardMoveController` が盤のクリックを `UsiMove` にして（`BoardInteractionController::moveFromClick()`）対局中の窓口（`CsaGameChannel::playMove()`）に渡し、`sendHumanMove(const UsiMove&)` が合法手か（`isLegal()`）を確かめてから `CsaMoveConverter::toCsa()` でCSA形式にしてサーバーへ送る（盤は確認を受けてから指す） |
-| `Engine` | USIエンジンが自動応答。`startEngineThinking()` で `CsaEnginePlayer::requestMove()` にエンジンの思考を頼み→結果（`onEngineMoveReady()`）を `toCsa()` でCSA変換→送信 |
+| `Engine` | USIエンジンが自動応答。`startEngineThinking()` で `NetworkEnginePlayer::requestMove()` にエンジンの思考を頼み→結果（`onEngineMoveReady()`）を `toCsa()` でCSA変換→送信 |
 
 #### GameState — 対局状態
 
@@ -7214,7 +7162,7 @@ sequenceDiagram
     Note over Server,Client: 対局終了
     Server-->>Client: #RESIGN / #WIN
     Client-->>Coord: gameEnded(Win, Resign)
-    Coord->>Sink: appendRecord(終局行) / finishRecord(true)（LiveMatchDriver::finishMatch の中）
+    Coord->>Sink: appendRecord(終局行) / finishRecord(autoSave)（LiveMatchDriver::appendEndingRecord・completeFinish の中）
     Coord->>Coord: 動作状態を接続中に戻すか手放す
     Coord-->>UI: gameEnded(Win, Resign)
 ```
@@ -7231,7 +7179,7 @@ CSA通信対局では、サーバーが権威的な消費時間（`T` に続く�
 
 #### 指し手形式の変換
 
-指し手形式の変換は `CsaMoveConverter`（`src/network/csamoveconverter.h/.cpp`）の名前空間関数が受け持つ。盤は局面の値（`Position`。対局の盤なら `board->position()`）で受け取り、読むだけで動かさない。
+指し手形式の変換は `CsaMoveConverter`（`src/network/csa/csamoveconverter.h/.cpp`）の名前空間関数が受け持つ。盤は局面の値（`Position`。対局の盤なら `board->position()`）で受け取り、読むだけで動かさない。
 
 | 関数 | 変換元 → 変換先 | 例 |
 |------|----------------|-----|
@@ -7253,13 +7201,13 @@ struct Deps {
 };
 ```
 
-棋譜の受け手は `setRecordSink(MatchRecordSink*)` で受け取る（司令塔は受け手より先に作るので、合成ルートが `createSessions()` で渡す。`MatchCoordinator` と同じ）。盤のビュー・棋譜欄・ハイライトの部品は持たない。盤への着手は `GameBoard`、棋譜行は棋譜の受け手へ書き（盤のハイライトは棋譜の表示中の手から `BoardSyncPresenter` が出す）、通信ログは `csaCommLogAppended`、自分のエンジンの評価値は `engineMovePlayed(side, ply, score)`（`MatchCoordinator` と同じ形。合成ルートが `EvaluationGraphPresenter::plotEngineScore` につなぐ）で知らせる。エンジンで指すときは、`CsaEnginePlayer`（`m_engine`）がローカル対局と同じ `MatchEngineSeat` で枠 E1 にエンジンを借りて起動する（`Params::timeSource` に `CsaEnginePlayer` 自身を渡す）。終局は `CsaEnginePlayer::finish()` → `MatchEngineSeat::finish()`（勝ち・負け・引き分け。探索・先読みを止めて gameover と quit）で、ローカル対局と同じ手順で知らせ、接続を終えるときに `CsaEnginePlayer::release()` で枠を空ける。通信対局の最中にほかの処理が枠を取ったときは、エンジンの異常と同じく `errorOccurred` → `onEngineError()` で知らせる。同じ接続の次の対局条件（`onGameSummaryReceived()`）は、エンジンが思考を頼める状態（`isReady()`）でなければ起動し直し、起動して初期化している間（`isInitializing()`）は readyok を待ってから同意する（`onEngineInitialized()`）。それ以外はすぐ同意する。思考の依頼は `CsaEnginePlayer::requestMove(const UsiPosition&)`（→ `Usi::requestMatchMove()`）で、時間は渡さない（エンジンが `MatchTimeSource` として `CsaEnginePlayer` から読む）。指し手は `MatchEngineSeat::moveReady` → `CsaEnginePlayer::moveReady` → `onEngineMoveReady(UsiMatchMove)`、投了・入玉宣言勝ちは `CsaEnginePlayer::resigned`・`declaredWin` で届く。思考情報・USI通信ログのモデルは枠が持つ。
+棋譜の受け手は `setRecordSink(MatchRecordSink*)` で受け取る（司令塔は受け手より先に作るので、`MatchModule` のコンストラクタが渡す。`MatchCoordinator` と同じ）。盤のビュー・棋譜欄・ハイライトの部品は持たない。盤への着手は `GameBoard`、棋譜行は棋譜の受け手へ書き（盤のハイライトは棋譜の表示中の手から `BoardSyncController` が出す）、通信ログは `csaCommLogAppended`、自分のエンジンの評価値は `engineMovePlayed(side, ply, score)`（`MatchCoordinator` と同じ形。合成ルートが `EvaluationGraphPresenter::plotEngineScore` につなぐ）で知らせる。エンジンで指すときは、`NetworkEnginePlayer`（`m_engine`）がローカル対局と同じ `MatchEngineSeat` で枠 E1 にエンジンを借りて起動する（`Params::timeSource` に自分の `CallbackTimeSource` を渡す）。終局は `NetworkEnginePlayer::finishMatch()` → `MatchEngineSeat::finishMatch()`（勝ち・負け・引き分け。探索・先読みを止めて gameover と quit）で、ローカル対局と同じ手順で知らせ、接続を終えるときに `NetworkEnginePlayer::release()` で枠を空ける。通信対局の最中にほかの処理が枠を取ったときは、エンジンの異常と同じく `errorOccurred` → `onEngineError()` で知らせる。同じ接続の次の対局条件（`onGameSummaryReceived()`）は、エンジンが思考を頼める状態（`isReady()`）でなければ起動し直し、起動して初期化している間（`isInitializing()`）は readyok を待ってから同意する（`onEngineInitialized()`）。それ以外はすぐ同意する。思考の依頼は `NetworkEnginePlayer::requestMove(const UsiPosition&)`（→ `Usi::requestMatchMove()`）で、時間は渡さない（エンジンが `NetworkEnginePlayer` の `CallbackTimeSource` から読む）。指し手は `MatchEngineSeat::moveReady` → `NetworkEnginePlayer::moveReady` → `onEngineMoveReady(UsiMatchMove)`、投了・入玉宣言勝ちは `NetworkEnginePlayer::resigned`・`declaredWin` で届く。思考情報・USI通信ログのモデルは枠が持つ。
 
 ### 12.4 CsaGameUiController — CSA通信対局の画面への反映
 
 **ソース**: `src/ui/controllers/csagameuicontroller.h/.cpp`
 
-CSA通信対局の開始（待機ダイアログ）と、`CsaGameCoordinator` の進行を盤の向き・ステータスバー・結果のダイアログへ反映するクラス（表示だけ）。通信の手順も棋譜も動作状態も持たない。棋譜（対局者・持ち時間・開始と終了の日時・着手の行・自動保存）はローカル対局と同じく司令塔が `MatchRecordSession` に書き（6.9 節）、動作状態 `DuringCsaGame` も司令塔が持つ。評価値グラフ・通信ログ・エラー・盤の手の接続は合成ルートの `connectGame()` が行う（10.5 節）。
+CSA通信対局の開始（待機ダイアログ）と、`CsaGameCoordinator` の進行を盤の向き・ステータスバー・結果のダイアログへ反映するクラス（表示だけ）。通信の手順も棋譜も動作状態も持たない。棋譜（対局者・持ち時間・開始と終了の日時・着手の行・自動保存）はローカル対局と同じく司令塔が `MatchRecordSession` に書き（6.9 節）、動作状態 `DuringCsaGame` も司令塔が持つ。評価値グラフ・通信ログ・エラー・盤の手の接続は合成ルートが行う（10.4 節）。
 
 #### 役割
 
@@ -7300,7 +7248,6 @@ csaLog=10
 engineSettings=12
 
 [UI]
-lastSelectedTabIndex=0
 toolbarVisible=true
 
 [EvalChart]
@@ -7346,7 +7293,7 @@ layout1=@ByteArray(<QMainWindow::saveState() のバイト列>)
 | `KifuAnalysis` | 棋譜解析設定 | 思考時間、エンジン名、解析範囲 |
 | `GameSettings` | 対局開始ダイアログ | 対局者・持ち時間・開始局面・最大手数など前回の対局条件 |
 | `CsaGameSettings` | CSA通信対局ダイアログ | 対局者、接続先、接続の維持・連続対局・自動保存などの詳細設定 |
-| `*Dock` | ドック状態 | 全12個のドックのフローティング、ジオメトリ、表示状態（グループ名は `DockRegistry` の表の `settingsGroup`） |
+| `*Dock` | ドック状態 | 全13個のドックのフローティング、ジオメトリ、表示状態（グループ名は `DockRegistry` の表の `settingsGroup`） |
 | `CustomDockLayouts` | カスタムレイアウト | 名前付きレイアウトの保存 |
 | `MenuWindow` | メニューウィンドウ | お気に入り、ボタンサイズ、選んだタブ（ドックの大きさは `DockRegistry` が保存する） |
 | `Engines`・エンジン名 | エンジン登録情報 | 登録一覧とUSIオプション（§7.9。宣言の表を使わない） |
@@ -7360,8 +7307,6 @@ layout1=@ByteArray(<QMainWindow::saveState() のバイト列>)
 namespace AnalysisSettings {
 /// USI通信ログタブのフォントサイズ（デフォルト: 10）
 inline const Setting<int> usiLogFontSize{"FontSize/usiLog", 10};
-/// 読み筋表示ウィンドウのサイズ（デフォルト: 620x720）
-inline const Setting<QSize> pvBoardDialogSize{"SizeRelated/pvBoardDialogSize", QSize(620, 720)};
 }
 ```
 
@@ -7380,8 +7325,8 @@ AnalysisSettings::usiLogFontSize.remove();               // 保存値を消す
 
 | 型 | 保存の形 | 例 |
 |---|---|---|
-| `BoundedSetting<T>(キー, 既定値, 最小, 最大)` | 1つのキー。読みも書きも `qBound` で範囲に収める | `AppSettings::pieceSoundVolume`（0〜100）、`AppearanceSettings::appearancePieceFilter`、`AnalysisSettings::usiLogCommandTarget`（0〜2） |
-| `StructSetting<T>({SettingField<T>::of(キー, &T::メンバ), ...}, 整える関数)` | メンバごとに1つのキー。保存していない項目は `T{}` の既定値のまま | `AppSettings::pieceSoundTone`（`PieceSoundTone::clamped`）、`TsumeshogiSettings::playPreferences`・`collectionPreferences`、`AnalysisSettings::evalChart`・`consideration`（検討の条件。エンジンの名前は保存しない） |
+| `BoundedSetting<T>(キー, 既定値, 最小, 最大)` | 1つのキー。読みも書きも `qBound` で範囲に収める | `SoundSettings::pieceSoundVolume`（0〜100）、`AppearanceSettings::appearancePieceFilter`、`AnalysisSettings::usiLogCommandTarget`（0〜2） |
+| `StructSetting<T>({SettingField<T>::of(キー, &T::メンバ), ...}, 整える関数)` | メンバごとに1つのキー。保存していない項目は `T{}` の既定値のまま | `SoundSettings::pieceSoundTone`（`PieceSoundTone::clamped`）、`TsumeshogiSettings::playPreferences`・`collectionPreferences`、`AnalysisSettings::evalChart`・`consideration`（検討の条件。エンジンの名前は保存しない） |
 | `ListSetting<T>(配列のキー, 要素のキー)` | QSettings の配列。配列のキーは実行時に作ってもよい | `JosekiSettings::josekiWindowColumnWidths`、思考・検討の表の列幅（`ColumnWidthMemory` が読み書きする） |
 | `StructListSetting<T>(配列のキー, {項目...})` | 構造体の配列 | `NetworkSettings::csaServerHistory`（`CsaServerHistoryEntry`。最大 `kCsaServerHistoryLimit` = 10 件） |
 
@@ -7389,7 +7334,7 @@ AnalysisSettings::usiLogFontSize.remove();               // 保存値を消す
 // src/services/appsettings.h
 inline const BoundedSetting<int> pieceSoundVolume{"Sound/pieceSoundVolume", 30, 0, 100};
 // 使う側（範囲外なら 0〜100 に収めて保存）
-AppSettings::pieceSoundVolume.set(percent);
+SoundSettings::pieceSoundVolume.set(percent);
 ```
 
 #### 関数として書く項目
@@ -7402,7 +7347,7 @@ AppSettings::pieceSoundVolume.set(percent);
 |------|--------|------------|
 | `SettingsMigrator::migrateAll()` | `src/services/settingsmigrator.h/.cpp` | エンジンごとのオプションのグループ（`EngineProfileStore::migrateLegacyOptionGroups()`）、通信対局の以前の版のパスワードの削除、対局情報の項目名の列幅1つ（`GameInfo/keyColumnWidth`）を `GameSettings::gameInfoColumnWidths()` の配列へ、小さい保存サイズを捨てる `GameSettings::jishogiScoreDialogSize`、開始局面の番号を名前へ（`startingPosition()` を `setStartingPosition()` で書き直す）、偶数の目標手数を奇数に直す `TsumeshogiSettings::upgradeLegacyGeneratorTargetMoves()`、以前の版が解く画面の設定に書いた問題集のファイル（`TsumePlay/file`）を `TsumeshogiSettings::collectionPreferences` へ |
 | `AppearanceSettings::migrateLegacy()` | `src/style/appearancesettings.h/.cpp` | 廃止した駒のセットを標準のセットへ、駒台の木目を分ける前の保存（将棋盤の木目を駒台にも写す）、以前の版の外観ダイアログのタブの番号を今の ID へ |
-| `UiSettingsMigrator::migrateAll()` | `src/models/uisettingsmigrator.h/.cpp` | 列の数が変わった表の列幅。思考・検討の表（上下限の列に 0 を入れる。2つ目のエンジンの表を別に保存していた版の保存は、対局の表が未保存のときだけ引き継いで消す）・棋譜解析の結果の表（以前の版の8列の保存から指し手と候補手の列だけ残す）・定跡ウィンドウ（比率より前の列だけ残す）。列の番号はモデルの列の enum（`ShogiEngineThinkingModel::ColumnCount`・`KifuAnalysisListModel::MoveColumn`・`JosekiTableModel::ColumnCount` など）で照らすので、services ではなく models 層に置く |
+| `UiSettingsMigrator::migrateAll()` | `src/ui/controllers/uisettingsmigrator.h/.cpp` | 列の数が変わった表の列幅。思考・検討の表（上下限の列に 0 を入れる。2つ目のエンジンの表を別に保存していた版の保存は、対局の表が未保存のときだけ引き継いで消す）・棋譜解析の結果の表（以前の版の8列の保存から指し手と候補手の列だけ残す）・定跡ウィンドウ（比率より前の列だけ残す）。列の番号はモデルの列の enum（`ShogiEngineThinkingModel::ColumnCount`・`KifuAnalysisListModel::MoveColumn`・`JosekiTableModel::ColumnCount` など）で照らすので、services ではなく models 層に置く |
 
 列幅は、表の見出しに付けた `ColumnWidthMemory`（widgets）が、利用者がドラッグした列だけを覚えて保存する（規則は1つ: 0 は自動、正の値は利用者が決めた幅。思考・検討の表は `AnalysisSettings::ThinkingTable` の `Match`（対局の2つのエンジンの表で1つ）・`Consideration` ごと）。補助ダイアログの文字の大きさと大きさは、関数ではなく `appsettings.h` に宣言を1行ずつ書く（`AppSettings::promotionDialogFontSize`・`promotionDialogSize`・`messageBoxFontSize`・`bookmarkDialogFontSize` など。キーは `DialogAppearance/<id>/fontSize`（既定値 0）・`DialogAppearance/<id>/size`（既定値 `QSize()`）。既定値 0 は、未保存ならダイアログの元の大きさから始めるという意味）。
 
@@ -7535,7 +7480,7 @@ ShogiClock::setCurrentPlayer(initialTurn.value_or(盤の手番))
 
 局面送りの6つの操作は、このクラスが `QAction` の組として1つだけ持つ（`enum Step { First, Back10, Prev, Next, Fwd10, Last }`、`action(Step)`）。各 `QAction` の `triggered` を対応スロットにつなぎ、どのスロットも、まず `confirmLeave()` で確認を通す。
 
-`bindButtons(const StepButtons*)` は、ボタンの列（widgets の `StepButtons`。`Step` と同じ順の6つ）の各ボタンの `clicked` を `QAction::trigger` に、`QAction::enabledChanged` をボタンの `setEnabled` につなぎ、ボタンの説明（ツールチップ・読み上げ名）を `QAction` の文にする。合成ルートは棋譜欄と評価値グラフの2組のボタンを同じ `QAction` に結ぶので、有効・無効を2組に中継しなくても揃う。ボタンは `StepButtons` が1か所で作り、記号は向きで決まる（棋譜欄は縦の ▲▼、評価値グラフは横の ◀▶）。有効・無効は `setStepActionsEnabled(bool)` で6つまとめて切り替え（`UiStatePolicyManager` の `WidgetNavigation`）、`stepActionsEnabled()` で読む。
+`bindButtons(const StepButtons*)` は、ボタンの列（widgets の `StepButtons`。`Step` と同じ順の6つ）の各ボタンの `clicked` を `QAction::trigger` に、`QAction::enabledChanged` をボタンの `setEnabled` につなぎ、ボタンの説明（ツールチップ・読み上げ名）を `QAction` の文にする。合成ルートは棋譜欄と評価値グラフの2組のボタンを同じ `QAction` に結ぶので、有効・無効を2組に中継しなくても揃う。ボタンは `StepButtons` が1か所で作り、記号は向きで決まる（棋譜欄は縦の ▲▼、評価値グラフは横の ◀▶）。有効・無効は `setStepActionsEnabled(bool)` で6つまとめて切り替え（`UiStatePolicyManager::navigationEnabledChanged` を受ける）。
 
 | 操作（`Step`） | スロット | 動作 |
 |-------|---------|------|
@@ -7616,16 +7561,16 @@ selectBranchTreeNode(nodeId):
 
 変わるたびに `changed()` を1回だけ出す。
 
-### 13.3 KifuDisplayPresenter と BoardSyncPresenter — 表示への反映
+### 13.3 KifuDisplayPresenter と BoardSyncController — 表示への反映
 
-**ソース**: `src/ui/presenters/kifudisplaypresenter.h/.cpp`, `src/ui/presenters/boardsyncpresenter.h/.cpp`
+**ソース**: `src/ui/presenters/kifudisplaypresenter.h/.cpp`, `src/ui/controllers/boardsynccontroller.h/.cpp`
 
 `KifuNavigationState::changed()` を受けて表示を合わせる側のクラス。ナビゲーション層は表示を知らない。
 
 | クラス | 受け取るもの | 合わせるもの |
 |--------|------------|-------------|
 | `KifuDisplayPresenter` | `KifuNavigationState::changed()`、`LiveGameSession::activeChanged` | 棋譜欄（`KifuRecordListModel`。対局中は最新の手まで）・分岐候補欄（`KifuBranchListModel`）・分岐ツリーの図（`BranchTreeView`。表示中の手を `setCurrentNode()` で伝える。構造の変更は図が自分で受ける）。選択の変更は `QSignalBlocker` で止め、表示に合わせた変更を利用者の操作として扱わない |
-| `BoardSyncPresenter` | `KifuNavigationState::changed()` | 盤を表示中の手の局面に合わせ（違うときだけ入れ替える）、ノードの指し手から直前手のハイライト（`BoardInteractionController::showMoveHighlights()`）を作る。手番の表示は盤のビューが盤の手番から作る |
+| `BoardSyncController` | `KifuNavigationState::changed()` | 盤を表示中の手の局面に合わせ（違うときだけ入れ替える）、ノードの指し手から直前手のハイライト（`BoardInteractionController::showMoveHighlights()`）を作る。手番の表示は盤のビューが盤の手番から作る |
 | `EvaluationGraphPresenter` | 同上 | 評価値グラフの縦線（`showCurrentPly`） |
 | `CommentController` | 同上 | 棋譜コメント欄（`showCurrentComment`） |
 | `JosekiWindowController` | 同上 | 定跡ウィンドウ（`updateJosekiWindow`） |
@@ -7655,7 +7600,7 @@ flowchart TD
 
     subgraph "表示への反映（changed() を受ける）"
         D1["KifuDisplayPresenter<br/>棋譜欄・分岐候補・分岐ツリー"]
-        D2["BoardSyncPresenter<br/>盤面とハイライト"]
+        D2["BoardSyncController<br/>盤面とハイライト"]
         D3["EvaluationGraphPresenter<br/>縦線"]
         D4["CommentController /<br/>JosekiWindowController /<br/>AnalysisSession"]
     end
@@ -7672,7 +7617,7 @@ flowchart TD
     C --> D4
 ```
 
-**ポイント**: どの操作も最後は `KifuNavigationState::changed()` に集まり、受け手が同じ状態から自分の表示を作り直す。接続は合成ルートの `connectRecord()`・`connectBoard()`・`connectAnalysisAndUi()`（`mainwindowcomposer_wire.cpp`）にある。確認でやめた操作は `navigationRejected()` で棋譜欄などの強調を表示中の手に戻す。
+**ポイント**: どの操作も最後は `KifuNavigationState::changed()` に集まり、受け手が同じ状態から自分の表示を作り直す。接続は `RecordModule::wireInternal()`・`BoardModule::wireInternal()` と合成ルートの `wireCrossModule()` にある。確認でやめた操作は `navigationRejected()` で棋譜欄などの強調を表示中の手に戻す。
 
 ### 13.5 BoardInteractionController — 盤面操作コントローラ
 
@@ -7704,12 +7649,12 @@ public:
   1. 行き先が受け付けるか（acceptsInput()）。受け付けなければ無視
   2. 駒台の枚数0チェック
   3. startDrag() でドラッグ開始
-  4. selectPieceAndHighlight() で選択マスを Selection の層に出す
+  4. 選択マスを Selection の層に出す
      （局面編集中でなければ相手の駒台は選ばない。設定により合法な移動先を LegalDestinations の層に出す）
-  5. m_waitingSecondClick = true
+  5. m_state = StateSelected{移動元}
 
 2ndクリック（onLeftClick）:
-  1. m_waitingSecondClick = false
+  1. m_state = StateIdle
   2. 同一マスクリック → キャンセル（finalizeDrag）
   3. 異なるマス → 合法な移動先の表示を消し、行き先の submit(from, to) に渡す
   4. 行き先から戻ったら endDrag() でドラッグを終える（行き先が成り・不成を尋ねている間は保つ）
@@ -7729,7 +7674,7 @@ moveFromClick(from, to)（行き先が submit() の中で呼ぶ。盤は変え�
 
 | 層 | 意味 | 出す関数 |
 |-----------|------|-----------|
-| `Selection` | 現在選択中の駒（橙系） | `selectPieceAndHighlight()`。`clearSelectionHighlight()` で消す |
+| `Selection` | 現在選択中の駒（橙系） | `onLeftClick()`（1回目のクリック）。`clearSelectionHighlight()` で消す |
 | `LastMoveFrom` | 直前の着手の移動元（黄緑系。駒打ちでは出さない） | `showMoveHighlights()` |
 | `LastMoveTo` | 直前の着手の移動先（橙系） | `showMoveHighlights()` |
 | `LegalDestinations` | 選択中の駒の動かせるマス（青の縁取り。`setLegalMovesVisible()` で表示を切り替える。局面編集中は出さない） | `refreshLegalMoveHighlights()` |
@@ -7755,9 +7700,9 @@ onMoveApplied(from, to, success):
 
 **ソース**: `src/board/positioneditsession.h/.cpp`
 
-局面編集の開始・終了、編集中の盤の操作、編集中の着手を1か所で受け持つ。「編集中か」（`isEditing()`）は動作状態が `AppActivityState::DuringPositionEdit` かの1つだけで決まり、盤の描き方（`ShogiView::setPositionEditMode()`）と「編集終了」ボタン（`ShogiView::setEditExitButtonVisible()`）はこのクラスが動作状態に合わせて切り替える。依存（`Deps`）は `view`（盤と手番は `view->board()` の `ShogiBoard`）・`board`（`BoardInteractionController`）・`navState`・`activity` と編集メニューの項目（`EditActions`）で、合成ルートは `MainWindowComponents::positionEdit` として持つ。
+局面編集の開始・終了、編集中の盤の操作、編集中の着手を1か所で受け持つ。「編集中か」（`isEditing()`）は動作状態が `AppActivityState::DuringPositionEdit` かの1つだけで決まり、盤の描き方（`ShogiView::setPositionEditMode()`）と「編集終了」ボタン（`ShogiView::setEditExitButtonVisible()`）はこのクラスが動作状態に合わせて切り替える。依存（`Deps`）は `view`（盤と手番は `view->board()` の `ShogiBoard`）・`board`（`BoardInteractionController`）・`currentSfen`（表示中の局面を返す関数）・`activity` で、`BoardModule` が持つ。
 
-メニューの「局面編集」は `MainWindowActions::beginPositionEditing()` が未保存の棋譜を確認し、中断した対局を捨ててから `begin()` を呼ぶ。終了はメニューの「局面編集の終了」（`MenuActionsWiring`）と盤の「編集終了」ボタン（`BoardChromeWidget::editExitRequested`。コンストラクタでつなぐ）から `finish()` を呼ぶ。
+メニューの「局面編集」は `MainWindowActions::beginPositionEditing()` が未保存の棋譜を確認し、中断した対局を捨ててから `begin()` を呼ぶ。終了はメニューの「局面編集の終了」（`BoardModule::wireMenuActions()`）と盤の「編集終了」ボタン（`BoardChromeWidget::editExitRequested`。コンストラクタでつなぐ）から `finish()` を呼ぶ。
 
 #### 編集開始 — begin()
 
@@ -7783,7 +7728,7 @@ finish():
   5. editingFinished(sfen) シグナル
 ```
 
-`editingStarted(const QString& sfen)`・`editingFinished(const QString& sfen)` は `MainWindowActions::resetRecordForEditedPosition(const QString& sfen)` につながり、渡された局面だけの棋譜（分岐ツリー）に作り直す（盤から SFEN を作り直さない）。`editingStarted` は評価値グラフも消す（`EvaluationGraphPresenter::clear`）。接続は `MainWindowComposer::connectBoard()` にある。
+`editingStarted(const QString& sfen)`・`editingFinished(const QString& sfen)` は `MainWindowActions::resetRecordForEditedPosition(const QString& sfen)` につながり、渡された局面だけの棋譜（分岐ツリー）に作り直す（盤から SFEN を作り直さない）。評価値グラフは文書の置き換え（`KifuDocument::replaced`）で消える。接続は `MainWindowComposer::wireCrossModule()` にある。
 
 #### 編集メニュー
 
@@ -7794,7 +7739,7 @@ finish():
 | `setTsumePosition()` | 「詰将棋初期配置」（`actionSetTsumePosition`） | 詰将棋の見本のSFENを盤に設定し、手番を先手にする |
 | `toggleSideToMove()` | 「手番切替」（`actionChangeTurn`） | 配置はそのままで、先手 ⇔ 後手をトグル |
 
-どれも編集中でなければ何もしない。メニューの項目は、ほかの項目と同じく `MenuActionsWiring`（`wireEditMenu()`）がつなぐ。
+どれも編集中でなければ何もしない。メニューの項目は `BoardModule::wireMenuActions()` がつなぐ。
 
 #### PositionEditRules — 局面編集の規則
 
@@ -7836,7 +7781,7 @@ bool applyEditMove(from, to):
 
 **ソース**: `src/ui/controllers/imageexportcontroller.h/.cpp`, `src/style/imagefilewriter.h/.cpp`
 
-盤・評価値グラフの画像をクリップボードまたはファイルに保存する。メニューの「盤面の画像」「評価値グラフの画像」は `ImageExportController` のスロット（`copyBoardToClipboard()`・`copyEvalGraphToClipboard()`・`saveBoardImage()`・`saveEvalGraphImage()`）が受け、部品を選んで static 関数 `copyToClipboard()`・`saveImage()` に渡す（2026-12-06 までは静的ユーティリティ `WidgetImageExporter` だった）。画像をファイルに書く手順（形式の名前の正規化・JPEG/WebP の品質・エラーの文）は、style 層の名前空間 `ImageFileWriter` に1つだけあり、決まった場所への PNG の保存（`ScreenshotService`）と CLI の盤面画像（`BoardImageRenderer`）も使う。
+盤・評価値グラフの画像をクリップボードまたはファイルに保存する。メニューの「盤面の画像」「評価値グラフの画像」は `ImageExportController` のスロット（`copyBoardToClipboard()`・`copyEvalGraphToClipboard()`・`saveBoardImage()`・`saveEvalGraphImage()`）が受け、部品を選んで static 関数 `copyToClipboard()`・`saveImage()` に渡す。画像をファイルに書く手順（形式の名前の正規化・JPEG/WebP の品質・エラーの文）は、style 層の名前空間 `ImageFileWriter` に1つだけあり、決まった場所への PNG の保存（`ScreenshotService`）と CLI の盤面画像（`BoardImageRenderer`）も使う。
 
 #### copyToClipboard()
 
@@ -7949,7 +7894,7 @@ MainWindow のメンバは `ui`・`m_composer`・`m_skipCloseConfirmation`（自
 
 #### AppActivityState — 動作状態
 
-`AppActivityState`（`src/common/appactivitystate.h`）は、部品どうしで共有する動作状態（`Idle`・`DuringGame`・`DuringAnalysis`・`DuringCsaGame`・`DuringTsumeSearch`・`DuringConsideration`・`DuringPositionEdit`・`DuringCsaConnection`・`DuringP2pConnection`・`DuringP2pGame`）の唯一の置き場である。合成ルートの値メンバ `m_activity` に持つ。合成ルートが持ち、部品は組み立て時に `AppActivityState*` を受け取って使うときに読む。部品のメンバに状態のコピーを持たない。
+`AppActivityState`（`src/common/appactivitystate.h`）は、部品どうしで共有する動作状態（`Idle`・`DuringGame`・`DuringAnalysis`・`DuringCsaGame`・`DuringTsumeSearch`・`DuringConsideration`・`DuringPositionEdit`・`DuringCsaConnection`・`DuringP2pConnection`・`DuringP2pGame`）の唯一の置き場である。共有の土台 `AppCoreServices` が値メンバに持ち、部品は組み立て時に `AppActivityState*` を受け取って使うときに読む。部品のメンバに状態のコピーを持たない。
 
 状態を変えられるのは、`begin(動作, 持ち主)` が返す move-only の `ActivityLease` を持つ部品だけである。リースを手放す（`reset()`・破棄）と `Idle` に戻るが、別の部品が別の動作を始めた後は何もしない。取り上げられた前の持ち主には `revoked(owner)` が次のイベントループで届く（エンジンの枠の `EngineLease`・`engineRevoked` と同じ形）。値が変わると `changed()` を出す。
 
@@ -7957,18 +7902,19 @@ MainWindow のメンバは `ui`・`m_composer`・`m_skipCloseConfirmation`（自
 
 開始局面・表示中の局面・表示中の手数は `AppActivityState` に持たない。棋譜の正本は分岐ツリー（`KifuBranchTree`）で、表示中の手は `KifuNavigationState`（`currentNode()`・`currentPly()`・`currentSfen()`）が持つ。対局中の手順は司令塔（`MatchCoordinator::record()`、`RecordLine`）が持つ。手番は `ShogiBoard` だけが持つ。盤の手前に表示している側は `ShogiView::flipMode()` から求める。
 
-#### 6 つのドメインモジュール（`src/app/modules/`）
+#### 共有の土台と 6 つのドメインモジュール（`src/app/modules/`）
 
-`MainWindowComposer` は起動時に作る部品を 6 つのドメインモジュール（`RecordModule`・`BoardModule`・`MatchModule`・`AnalysisModule`・`JosekiModule`・`ShellModule`）に分割して `std::unique_ptr` で所有する。各モジュール内部でも非ウィジェット部品は依存の低い順に `std::unique_ptr` で宣言し、C++ の逆順破棄（LIFO）で安全に解放する。ウィジェット・ドックの中身は `MainWindow`（またはドック）を親にして `QPointer` で参照する。
+`MainWindowComposer` は起動時に作る部品を、共有の土台 `AppCoreServices` と 6 つのドメインモジュール（`RecordModule`・`BoardModule`・`MatchModule`・`AnalysisModule`・`JosekiModule`・`ShellModule`）に分けて `std::unique_ptr` で所有する。モジュールは単一のコンストラクタで部品を作り終え、非ウィジェットの部品を依存の低い順に `std::unique_ptr` で宣言して、C++ の逆順破棄（LIFO）で安全に解放する。ウィジェット・ドックの中身は `MainWindow`（またはドック）を親にする。
 
-| モジュール | 主な所有部品 |
+| 置き場 | 主な所有部品 |
 |---------|-----------|
-| `RecordModule`（棋譜の正本・モデル・棋譜のパネル・ファイル） | `KifuDocument`・`KifuNavigationState`・`LiveGameSession`・`KifuNavigationController`・`KifuRecordListModel`・`KifuBranchListModel`・`RecordPane`・`BranchTreeView`・`CommentEditorPanel`・`GameInfoPane`・`KifuDisplayPresenter`・`BranchTreeEditController`・`CommentController`・`KifuLoader`・`KifuFileController`・`KifuClipboardController` |
-| `BoardModule`（盤・時計・盤の操作・矢印・音・盤同期） | `GameBoard`・`ShogiView`・`BoardInteractionController`・`BoardMoveController`・`PositionEditSession`・`ShogiClock`・`TimeDisplayPresenter`・`BoardArrowActions`・`PlayerInfoPresenter`・`CandidateArrowPresenter`・`PieceSoundPlayer`・`ByoyomiSoundPlayer` |
-| `MatchModule`（対局の司令塔・窓口・規則・作り直し） | `MatchCoordinator`・`ConsecutiveGameSeries`・`CsaGameCoordinator`・`P2pGameCoordinator`（P2P 有効ビルド）・`GameChannels`・`OperationPolicy`・`SessionResetCoordinator`・`MatchRecordSession`・`LocalGameUiController`・`CsaGameUiController`・`P2pGameUiController`（`EngineSlots` は `MainWindowComposer` が所有し共有） |
-| `AnalysisModule`（検討・棋譜解析・詰み探索・思考・評価値グラフ・通信ログ） | `ThinkingPanel`・`ConsiderationPanel`・`UsiLogPanel`・`CsaLogPanel`・`EvaluationChartWidget`・`AnalysisResultsPanel`・思考/ログ/解析モデル群・`AnalysisSession`・`KifuAnalysisSession`・`EvaluationGraphPresenter`・`EngineDisplayPresenter`・`PvBoardController`・`ConsiderationUiController`・`KifuAnalysisController` |
-| `JosekiModule`（定跡） | `JosekiBookSession`・`JosekiWindowController`・`JosekiTreeWindowController`・`JosekiRegistrationController` |
-| `ShellModule`（ウィンドウ・ドック・メニュー・規則・知らせ・自動化） | `MainWindowAppearanceController`・`NotificationPresenter`・`MenuWindowController`・`DockRegistry`（13 個のドック）・`DockLayoutManager`・`UiStatePolicyManager`・`LanguageController`・`MainWindowActions`・`DialogLauncher`・`ImageExportController`・`SettingsResetController`・`AutomationServer`（`--automation` 指定時のみ） |
+| `AppCoreServices`（複数のモジュールが使う、画面に依存しない部品） | `AppActivityState`・`PendingDocumentEditors`・`EngineSlots`・`KifuDocument`・`KifuNavigationState`・`LiveGameSession`・`GameBoard`・`ShogiClock`・`JosekiBookSession`・`MatchCoordinator`・`ConsecutiveGameSeries`・`CsaGameCoordinator`・`P2pGameCoordinator`（P2P 有効ビルド）・`GameChannels`・`OperationPolicy` |
+| `RecordModule`（棋譜の表示と操作・ファイル） | `KifuRecordListModel`・`KifuBranchListModel`・`RecordPane`・`CommentEditorPanel`・`BranchTreeView`・`GameInfoPane`・`KifuDisplayPresenter`・`CommentController`・`KifuLoader`・`KifuNavigationController`・`BranchTreeEditController`・`KifuFileController`・`KifuClipboardController` |
+| `BoardModule`（盤・時計の表示・盤の操作・矢印の切り替え・音） | `ShogiView`・`TimeDisplayPresenter`・`MainWindowAppearanceController`・`BoardInteractionController`・`BoardArrowActions`・`PieceSoundPlayer`・`ByoyomiSoundPlayer`・`PositionEditSession`・`BoardMoveController`・`PlayerInfoPresenter`・`BoardSyncController` |
+| `AnalysisModule`（検討・棋譜解析・詰み探索・思考・評価値グラフ・通信ログ） | `ThinkingPanel`・`ConsiderationPanel`・`UsiLogPanel`・`CsaLogPanel`・`EvaluationChartWidget`・`AnalysisResultsPanel` とそのモデル・`AnalysisSession`・`KifuAnalysisSession`・`EvaluationGraphPresenter`・`EngineDisplayPresenter`・`PvBoardController`・`ConsiderationUiController`・`KifuAnalysisController`・`UsiCommandController`・`TsumeSearchUiController` |
+| `MatchModule`（対局の画面の操作と棋譜の受け手） | `SessionResetCoordinator`・`MatchRecordSession`・`MatchCommandController`・`LocalGameUiController`・`CsaGameUiController`・`P2pGameUiController`（P2P 有効ビルド） |
+| `JosekiModule`（定跡・定跡学習） | `JosekiWindowController`・`JosekiTreeWindowController`・`JosekiRegistrationController`・`JosekiStudyUiController` |
+| `ShellModule`（ドック・メニュー・規則・知らせ・自動化） | `NotificationPresenter`・`MenuWindowController`・`DockRegistry`（13 個のドック）・`DockLayoutManager`・`UiStatePolicyManager`・`LanguageController`・`DialogLauncher`・`ImageExportController`・`SettingsResetController`・`CandidateArrowPresenter`・`MainWindowActions`・`AutomationServer`（`--automation` 指定時のみ） |
 
 起動時に作らないのは `AutomationServer`（`--automation` 指定時だけ）だけである。CSA 通信対局の司令塔 `CsaGameCoordinator` も、ほかの部品と同じく起動時に作る（接続は対局を始めるときに行う）。
 
@@ -7979,8 +7925,8 @@ MainWindow のメンバは `ui`・`m_composer`・`m_skipCloseConfirmation`（自
 `MainWindowComposer` は部品を依存する部品より後に作り、依存はコンストラクタの `Deps` で渡す。共通の規則は [4.2節](#42-合成ルートでの組み立て) を参照。
 
 - **依存はポインタで渡す**: 部品は `Deps` 構造体で、ほかの部品のポインタを受け取る。たとえば `LocalGameUiController::Deps` は `match`・`recordSession`・`consecutive`・`reset`・`navState`・`liveSession`・`document` などをポインタで持つ。生成前の部品を指すための `std::function<X*()>` のゲッターは使わない。
-- **状態は AppActivityState を指す**: 動作状態を使う部品は `&m_activity`（`AppActivityState*`）を受け取り（`AutomationContext`・`MatchCoordinator`・`GameChannels`・`AnalysisSession`・`UiStatePolicyManager`・`OperationPolicy`・`BoardMoveController`・`CsaGameUiController` など）、使うときに読む。棋譜に付く状態（対局者・上書き保存先・対局情報）を使う部品は棋譜の文書 `KifuDocument*` を受け取る（`MatchRecordSession`・`LocalGameUiController`・`KifuFileController`・`PlayerInfoPresenter`・`PvBoardController`・`KifuAnalysisController`・`MatchCoordinator`・`AutomationContext` など。読むだけの部品は `const`）。
-- **作った後に渡すもの**: 3つの司令塔（`MatchCoordinator`・`CsaGameCoordinator`・`P2pGameCoordinator`）は棋譜の受け手の `MatchRecordSession` より先に作るので、受け手だけ `createSessions()` で `GameChannels::setRecordSinkAll()` によって渡す。ほかに、`KifuNavigationController` はコンストラクタの `Guards`（移ってよい状態か `OperationPolicy::canBrowseRecord()` と、未更新のコメントの確認 `CommentController::confirmLeaveEditingMove()`）で、できあがった部品の関数を受け取る（成りの選び方は盤の操作 `BoardInteractionController` を作るときに渡す）。合成ルートは判断を持たず、部品の関数を結ぶだけにする。盤の操作の行き先（`BoardInteractionController::setInputRoute()`）は、`BoardMoveController` が自分のコンストラクタで自分を渡す。
+- **状態は AppActivityState を指す**: 動作状態を使う部品は `&core.activity()`（`AppActivityState*`）を受け取り（`AutomationContext`・`MatchCoordinator`・`GameChannels`・`AnalysisSession`・`UiStatePolicyManager`・`OperationPolicy`・`BoardMoveController`・`CsaGameUiController` など）、使うときに読む。棋譜に付く状態（対局者・上書き保存先・対局情報）を使う部品は棋譜の文書 `KifuDocument*` を受け取る（`MatchRecordSession`・`LocalGameUiController`・`KifuFileController`・`PlayerInfoPresenter`・`PvBoardController`・`KifuAnalysisController`・`MatchCoordinator`・`AutomationContext` など。読むだけの部品は `const`）。
+- **作った後に渡すもの**: 3つの司令塔（`MatchCoordinator`・`CsaGameCoordinator`・`P2pGameCoordinator`）は棋譜の受け手の `MatchRecordSession` より先に作るので、受け手だけ `MatchModule` のコンストラクタで `GameChannels::setRecordSinkAll()` によって渡す。ほかに、`KifuNavigationController` はコンストラクタの `Guards`（移ってよい状態か `OperationPolicy::canBrowseRecord()` と、未更新のコメントの確認 `CommentController::confirmLeaveEditingMove()`）で、できあがった部品の関数を受け取る（成りの選び方は盤の操作 `BoardInteractionController` を作るときに渡す）。合成ルートは判断を持たず、部品の関数を結ぶだけにする。盤の操作の行き先（`BoardInteractionController::setInputRoute()`）は、`BoardMoveController` が自分のコンストラクタで自分を渡す。
 - **`std::function` はフックだけ**: 上位へ問い合わせ・操作を委ねるフック（未確定の編集の確定 `PendingDocumentEditors::add()` の `commit`・`hasPending`、棋譜を移る前の確認 `KifuNavigationController::Guards` など）と、層の境界をまたぐ関数（`AutomationContext` のお気に入りの取得・設定）にだけ使う。対局の文脈（人間が指すか・再開できるか）は関数で渡さず、`OperationPolicy` が `GameChannels` から読んで `AppCapabilities::Context` にする（`UiStatePolicyManager::Deps::policy`・`JosekiWindowController::Deps::operationPolicy`）。司令塔（`MatchCoordinator`）はフックを持たず、シグナルと棋譜の受け手（`MatchRecordSink`）で上位に知らせる（[4.3節](#43-シグナルと-stdfunction-コールバック)）。
 
 二重ポインタ（`T**`）で相手の変数に書き込む形は使わない。結果を使う部品があるダイアログ（CSA 通信対局の接続ダイアログ、局面集ビューア）は、その部品（`CsaGameUiController`・`KifuFileController`）が開いて持つ。
@@ -7997,28 +7943,32 @@ MainWindow のメンバは `ui`・`m_composer`・`m_skipCloseConfirmation`（自
 MainWindow::MainWindow()
  ├─ m_composer = MainWindowComposer(*this, *ui)
  └─ m_composer->compose()
-     │  1) 生成（mainwindowcomposer_create.cpp）
-     ├─ createRecordAndModels()        // 棋譜の正本（分岐ツリー・KifuNavigationState・ライブ対局・ナビゲーション）、各モデル、ui->setupUi()
-     ├─ createBoard()                  // GameBoard と ShogiView、時計と時間表示、外観コントローラ、盤の操作（BoardInteractionController）
-     ├─ createPanels()                 // 棋譜欄・ドックの中身（思考・検討・通信ログ・コメント・分岐ツリー）・評価値グラフ・対局情報、棋譜の表示と編集
-     ├─ createMatchAndAnalysis()       // エンジンの枠・司令塔・検討・棋譜解析・通信対局と P2P 対局の司令塔、窓口の組（GameChannels）、OperationPolicy、盤の着手（BoardMoveController）、局面編集
-     ├─ createPresentersAndDocks()     // 評価値グラフ・エンジンの表示（EngineDisplayPresenter。評価値グラフの後）・候補手の矢印・対局者情報、メニューウィンドウ・定跡ウィンドウ・棋譜解析結果、ドックの生成と配置（createDocks()）
-     ├─ createSessions()               // UI 状態ポリシー・通知・駒音と秒読み、棋譜の読み込み・保存・コピー、MatchRecordSession（setRecordSinkAll）、LocalGameUiController、CsaGameUiController、P2pGameUiController
-     ├─ createControllers()            // 言語・読み筋クリック・検討・棋譜解析・詰み探索・MainWindowActions・DialogLauncher など
+     ├─ m_ui.setupUi(&m_window)、MainWindowActionPolicy::apply(m_ui)、setDockNestingEnabled(true)
      │
-     │  2) シグナル接続（mainwindowcomposer_wire.cpp）
-     ├─ connectRecord()                // 棋譜を移る操作・分岐の編集・コメント・読み込みと書き出し
-     ├─ connectBoard()                 // 盤のクリック・駒音・局面編集の開始と終了
-     ├─ connectGame()                  // 司令塔と連続対局のシグナル（時計・評価値・終局・中断・次局）
-     ├─ connectAnalysisAndUi()         // 検討・矢印・読み筋クリック・USI コマンド、メニュー・ツールバー（MenuActionsWiring::wire）、通知
+     │  1) 生成 buildModules()。各コンストラクタが部品を作り終える
+     ├─ AppCoreServices       // エンジンの枠・棋譜の文書・対局の盤と時計・定跡のセッション・3つの司令塔・GameChannels・OperationPolicy
+     ├─ RecordModule          // 棋譜のモデルとパネル、棋譜の移動・編集・読み込み・保存
+     ├─ BoardModule           // 盤のビュー、盤の操作、局面編集、駒音と秒読み、対局者名と時計の表示
+     ├─ AnalysisModule        // 検討・棋譜解析のセッションとパネル、エンジンの表示、評価値グラフ
+     ├─ MatchModule           // MatchRecordSession（setRecordSinkAll）、対局の画面の処理
+     ├─ JosekiModule          // 定跡ウィンドウ・定跡ツリー・定跡学習
+     ├─ ShellModule           // メニューウィンドウ、ドックの生成と配置、UI 状態ポリシー、言語、ダイアログ
+     ├─ attachDocks() / attachResultsDock()   // できたドックを、出し入れする部品へ渡す
      │
-     │  3) 初期表示（mainwindowcomposer.cpp）
-     └─ finalizeUi()                   // 盤・棋譜欄・対局者名の描画、ウィンドウの大きさとドックの配置の復元、名前・時計のフォント、ツールチップ
+     │  2) 接続 wireModules()
+     ├─ 各モジュールの wireInternal(statusbar など)
+     ├─ 各モジュールの wireMenuActions(m_ui)
+     ├─ wireUiPolicyProjections()   // 動作状態ごとのパネルのボタンの有効・無効
+     ├─ wireCrossModule()           // モジュールをまたぐ接続
+     │
+     │  3) 初期表示
+     ├─ RecordModule::initializeDisplay()
+     └─ ShellModule::finalizeUi(m_window)   // ウィンドウの大きさとドックの配置の復元など
 ```
 
-**司令塔（MatchCoordinator）の生成と接続**: 司令塔は `createMatchAndAnalysis()` で、エンジンの枠（`EngineSlots`）を作った後に `MatchCoordinator::Deps`（`gameBoard`・`clock`・`activity`・`engines`）を渡して1回だけ作る。検討・詰み探索の `AnalysisSession`、棋譜解析の `KifuAnalysisSession`、通信対局の `CsaGameCoordinator`、P2P対局の `P2pGameCoordinator` も同じエンジンの枠を受け取る。3つの司令塔の窓口（`LocalGameChannel`・`CsaGameChannel`・`P2pGameChannel`）は、同じ段で `GameChannels` にまとめる。
+**司令塔（MatchCoordinator）の生成と接続**: 司令塔は `AppCoreServices` のコンストラクタで、エンジンの枠（`EngineSlots`）を作った後に `MatchCoordinator::Deps`（`gameBoard`・`clock`・`activity`・`engines`）を渡して1回だけ作る。検討・詰み探索の `AnalysisSession`、棋譜解析の `KifuAnalysisSession`、通信対局の `CsaGameCoordinator`、P2P対局の `P2pGameCoordinator` も同じエンジンの枠を受け取る。3つの司令塔の窓口（`LocalGameChannel`・`CsaGameChannel`・`P2pGameChannel`）は、同じところで `GameChannels` にまとめる。
 
-- `createSessions()` が `GameChannels::setRecordSinkAll()` で3つの司令塔に棋譜の受け手（`MatchRecordSession`）を渡す。`connectGame()` が司令塔のシグナルを `LocalGameUiController` などへ直接つなぐ（評価値 `engineMovePlayed`、待った `movesUndone`、再開できるか `resumeAvailabilityChanged`、終局 `gameEnded`・`gameOverMessage`・`gameEndProcessed`、中断 `gameInterrupted`、連続対局 `nextGameReady`）。時計の表示は `TimeDisplayPresenter` が `ShogiClock::timeUpdated` を自分でつなぐ。通信対局も `connectGame()` が `CsaGameCoordinator` の評価値 `engineMovePlayed`・自分のエンジン `matchEngineStarted`・エラー `errorOccurred`・通信ログをつなぐ。盤の手はシグナルではなく、`BoardMoveController` が作るときに受け取る窓口の組（`BoardMoveController::Deps::channels`）の今の窓口（`GameChannels::active()`）へ渡す。通信対局の棋譜はシグナルではなく司令塔が受け手に書き、動作状態も司令塔が持つので、接続の順に頼らない。検討のシグナルは `connectAnalysisAndUi()` がつなぐ。
+- `MatchModule` のコンストラクタが `GameChannels::setRecordSinkAll()` で3つの司令塔に棋譜の受け手（`MatchRecordSession`）を渡す。`MatchModule::wireInternal()` が司令塔の終局 `gameEnded`・`gameOverMessage`・`gameEndProcessed`、中断 `gameInterrupted`、連続対局 `nextGameReady` を `LocalGameUiController` へつなぎ、`wireCrossModule()` が評価値 `GameChannels::engineMovePlayed`・自分のエンジン `matchEngineStarted`、待った `movesUndone`、再開できるか `resumeAvailabilityChanged`、CSA の通信ログをつなぐ。時計の表示は `TimeDisplayPresenter` が `ShogiClock::timeUpdated` を自分でつなぐ。盤の手はシグナルではなく、`BoardMoveController` が作るときに受け取る窓口の組（`BoardMoveController::Deps::channels`）の今の窓口（`GameChannels::active()`）へ渡す。通信対局の棋譜はシグナルではなく司令塔が受け手に書き、動作状態も司令塔が持つので、接続の順に頼らない。
 - 終局の知らせは、終局の行の追記（`MatchRecordSink::appendRecord()`）→ 棋譜の確定（`MatchRecordSink::finishRecord()`：ライブ対局のセッションの確定・終局時刻の記録・棋譜の自動保存）→ アイドルへの遷移 → `gameEnded`（`LocalGameUiController::onGameEnded()`。中断なら連続対局をやめる）→ `gameOverMessage` → `gameEndProcessed`（連続対局の次局）の順に出る。
 - `tests/tst_wiring_contracts.cpp` は本体の部品で、対局の開始と終局が実際の受け手に届くこと（UI 状態・対局者・時計・棋譜の行）と、着手と待ったで司令塔の手順・棋譜・表示中の局面がそろうことを確かめる。
 
@@ -8046,32 +7996,31 @@ MainWindow::MainWindow()
 
 #### 14.5.2 DockRegistry（ドックの作成）
 
-**ファイル**: `src/ui/docks/dockregistry.h/.cpp`、`src/app/mainwindowcomposer_create.cpp`（`createDocks()`）
+**ファイル**: `src/ui/docks/dockregistry.h/.cpp`、`src/app/modules/shellmodule.cpp`（`createDocks()`）
 
-12 個のドック（棋譜、対局情報、思考、検討、USI 通信ログ、CSA 通信ログ、棋譜コメント、分岐ツリー、評価値グラフ、メニュー、定跡、棋譜解析）の名前・規定の配置・状態の保存は `DockRegistry` の表で決まる（表の中身は 10.5 節の「DockRegistry — ドックの表」）。ドックの中身（`RecordPane`・`ThinkingPanel`・`ConsiderationPanel`・`UsiLogPanel`・`CsaLogPanel`・`CommentEditorPanel`・`BranchTreeView`・`AnalysisResultsPanel` など）は、どれもコンストラクタで部品を作りきる `QWidget` で、合成ルートが先に作る。メニューウィンドウと定跡ウィンドウも、`MenuWindowController`・`JosekiWindowController` がコンストラクタで作る。`DockRegistry::createAll()` はパネルそのものをドックに入れるだけである。棋譜解析の結果のドックを解析の開始時に出すのは `KifuAnalysisController`（`Deps::resultsDock`）である。
+13 個のドック（棋譜、対局情報、思考、検討、USI 通信ログ、CSA 通信ログ、棋譜コメント、分岐ツリー、評価値グラフ、メニュー、定跡、定跡ツリー、棋譜解析）の名前・規定の配置・状態の保存は `DockRegistry` の表で決まる（表の中身は 10.5 節の「DockRegistry — ドックの表」）。ドックの中身（`RecordPane`・`ThinkingPanel`・`ConsiderationPanel`・`UsiLogPanel`・`CsaLogPanel`・`CommentEditorPanel`・`BranchTreeView`・`AnalysisResultsPanel` など）は、どれもコンストラクタで部品を作りきる `QWidget` で、先に作ったモジュールが持つ。メニューウィンドウと定跡ウィンドウも、`MenuWindowController`・`JosekiWindowController` がコンストラクタで作る。`DockRegistry::createAll()` はパネルそのものをドックに入れるだけである。棋譜解析の結果のドックを解析の開始時に出すのは `KifuAnalysisController` である。
 
-`MainWindowComposer::createPresentersAndDocks()` の最後に呼ぶ `createDocks()` は、中身の部品を `DockId` の順に `DockRegistry::Contents` に詰めて渡すだけである。
+`ShellModule` のコンストラクタが呼ぶ `createDocks()` は、中身の部品を `DockId` の順に `DockRegistry::Contents` に詰めて渡すだけである。
 
 ```cpp
-using Id = DockRegistry::DockId;
+// src/app/modules/shellmodule.cpp（createDocks、抜粋）
 DockRegistry::Contents contents{};
-put(Id::Record, m_c.record.recordPane);
-put(Id::GameInfo, m_c.record.gameInfoPane);
+using Id = DockRegistry::DockId;
+put(Id::Record, record.recordPane());
+put(Id::GameInfo, record.gameInfoPane());
 // ...
-put(Id::Menu, m_c.shell.menuWindowController->menuWindow());
-put(Id::Joseki, m_c.joseki.windowController->josekiWindow());
-put(Id::AnalysisResults, m_c.analysis.analysisResults);
-m_c.shell.dockRegistry = new DockRegistry(&m_window, m_ui.Display, &m_ownedPresenters);
-DockRegistry* docks = m_c.shell.dockRegistry;
-docks->createAll(contents);
-// メニューウィンドウの分類に、ドックの表示の切り替えも入れる
-m_c.shell.menuWindowController->collectCategoriesFromMenuBar();
-// ...（メニューウィンドウ・定跡ウィンドウのドックをつなぐ）
+put(Id::Joseki, joseki.windowController()->josekiWindow());
+put(Id::JosekiTree, joseki.treeController()->treeWindow());
+put(Id::AnalysisResults, analysis.analysisResults());
+
+m_dockRegistry = std::make_unique<DockRegistry>(&window, ui.Display);
+m_dockRegistry->createAll(contents);
+m_menuWindowController->attachDock(m_dockRegistry->dock(Id::Menu));
 // 保存したレイアウトの一覧のメニューは、作るときに渡す
-m_c.shell.dockLayoutManager = new DockLayoutManager(&m_window, docks, m_ui.menuSavedLayouts, &m_ownedPresenters);
+m_dockLayoutManager = std::make_unique<DockLayoutManager>(&window, m_dockRegistry.get(), ui.menuSavedLayouts);
 ```
 
-ドックを使う部品には `m_c.shell.dockRegistry->dock(DockRegistry::DockId::AnalysisResults)` のように1つずつ渡す（`KifuAnalysisController::Deps::resultsDock`。メニューウィンドウは `MenuWindowController::attachDock()`）。
+ドックを使う部品には1つずつ渡す。メニューウィンドウは `MenuWindowController::attachDock()`、定跡ウィンドウと定跡ツリーは `JosekiModule::attachDocks()`、棋譜解析の結果は `AnalysisModule::attachResultsDock()` で受け取る（後の2つは `buildModules()` の最後で渡す）。
 
 #### 14.5.3 CommentController
 
@@ -8091,14 +8040,14 @@ m_c.shell.dockLayoutManager = new DockLayoutManager(&m_window, docks, m_ui.menuS
 
 ### 14.6 操作の受け口（MainWindowActions）
 
-MainWindow はスロットを持たない。メニュー・盤・棋譜欄の操作は、処理する部品のスロットへ直接つなぐ。メニュー・ツールバーの項目のつなぎ込みは `MenuActionsWiring::wire()`（`src/app/menuactionswiring.h`）が起動時に1回だけ行う（例外は、言語・指し手の表記の排他の組（`LanguageController`）と、保存したレイアウトの一覧（`DockLayoutManager`）と、「盤に定跡手を表示」（`BoardArrowActions`）だけ）。たとえば待ったは `LocalGameUiController` のスロットへ、投了は `MatchRecordSession` のスロットへ、棋譜の保存は `KifuFileController` へ、ダイアログの表示は `DialogLauncher` へ直接つなぐ。
+MainWindow はスロットを持たない。メニュー・盤・棋譜欄の操作は、処理する部品のスロットへ直接つなぐ。メニュー・ツールバーの項目のつなぎ込みは、部品を持つモジュールの `wireMenuActions()` が起動時に1回だけ行う（例外は、言語・指し手の表記の排他の組（`LanguageController`）と、保存したレイアウトの一覧（`DockLayoutManager`）と、「盤に定跡手を表示」（`BoardArrowActions`）だけ）。たとえば待ったは `LocalGameUiController` のスロットへ、投了は `MatchCommandController` のスロットへ、棋譜の保存は `KifuFileController` へ、ダイアログの表示は `DialogLauncher` へ直接つなぐ。
 
-1つの部品では完結しないものだけ、`MainWindowActions`（`src/app/mainwindowactions.h`）のスロットが受ける。部品は `MainWindowActions::Deps` でポインタとして受け取る（すべて非所有）。
+1つの部品では完結しないものだけ、`MainWindowActions`（`src/ui/controllers/mainwindowactions.h`）のスロットが受ける。部品は `MainWindowActions::Deps` でポインタとして受け取る（すべて非所有）。
 
 | スロット | 接続元 | 処理 |
 |---------|--------|------|
 | `resetToInitialState()` | メニュー「新規」 | 未保存の棋譜を確認 → `startNewRecord()` |
-| `startNewRecord()` | 「新規」・テスト | 検討・詰み探索を止め（`AnalysisSession::stop()`）、対局の後始末（`MatchRecordSession::abandonChannels()` で通信対局・P2P対局を含む全窓口を、`LocalGameUiController::abandonLocalGame()` で終局の状態・連続対局・中断した対局を）、対局・棋譜解析のエンジンを止め（`EngineSlots::destroyEngines()`）、平手の開始局面だけの棋譜にする（`SessionResetCoordinator::resetToNewRecord()`） |
+| `startNewRecord()` | 「新規」・テスト | 検討・詰み探索を止め（`AnalysisSession::stop()`）、対局の後始末（`MatchCommandController::abandonChannels()` で通信対局・P2P対局を含む全窓口を、`LocalGameUiController::abandonLocalGame()` で終局の状態・連続対局・中断した対局を）、対局・棋譜解析のエンジンを止め（`EngineSlots::destroyEngines()`）、平手の開始局面だけの棋譜にする（`SessionResetCoordinator::resetToNewRecord()`） |
 | `beginPositionEditing()` | メニュー「局面編集の開始」 | 未保存の棋譜を確認し、中断した対局を破棄（`LocalGameUiController::discardInterruptedGame()`） → `PositionEditSession::begin()` |
 | `resetRecordForEditedPosition(sfen)` | `PositionEditSession::editingStarted` / `editingFinished` | シグナルで渡された局面を開始局面とする棋譜に作り直す（`SessionResetCoordinator`） |
 | `requestQuit()` | メニュー「終了」 | ウィンドウを閉じる（確認は `MainWindow::closeEvent()`）。閉じられたらアプリを終了する |
@@ -8120,10 +8069,11 @@ MainWindow は `.ui` の保持と閉じるときの処理だけを持ち、ロ�
 | クラス | 責務 |
 |-------------|---------------|
 | `MainWindowComposer` | 部品の生成・シグナル接続・初期表示・終了処理 |
-| `MenuActionsWiring` | メニュー・ツールバーの項目と処理する部品の接続 |
+| 各ドメインモジュール | 部品の生成・所有と、モジュール内のシグナル・メニューの項目の接続（`wireInternal()`・`wireMenuActions()`） |
 | `MainWindowActions` | 複数の部品にまたがる操作（新規・局面編集の開始・終了） |
 | `AppActivityState` | 動作状態 |
-| `MatchRecordSession` | 対局の棋譜の受け手（ローカル・通信・P2P対局の棋譜の追記・確定と自動保存）と、今の窓口への投了・中断・即指し・入玉宣言 |
+| `MatchRecordSession` | 対局の棋譜の受け手（ローカル・通信・P2P対局の棋譜の追記・確定と自動保存） |
+| `MatchCommandController` | 投了・中断・即指し・入玉宣言・「新規」の後始末を今の窓口へ送る |
 | `LocalGameUiController` | ローカル対局の開始・待った・中断と再開・連続対局の次局・終局後の表示 |
 | `CsaGameUiController` | CSA 通信対局の開始と、進行の画面への反映 |
 | `SessionResetCoordinator` | 対局の開始前・新規・局面編集・棋譜の読み込み前に、棋譜と表示を作り直す |
@@ -8133,7 +8083,7 @@ MainWindow は `.ui` の保持と閉じるときの処理だけを持ち、ロ�
 | `PlayerInfoPresenter` | 盤の対局者名の表示 |
 | `EngineDisplayPresenter` | エンジンの表示（思考・検討・通信ログ・2つ目のエンジン欄・評価値グラフの系列名）とその消去 |
 | `KifuNavigationController` / `KifuNavigationState` | 棋譜を移る操作と、表示中の手 |
-| `KifuDisplayPresenter` / `BoardSyncPresenter` | 表示中の手に合わせた棋譜欄・分岐ツリー・盤の表示 |
+| `KifuDisplayPresenter` / `BoardSyncController` | 表示中の手に合わせた棋譜欄・分岐ツリー・盤の表示 |
 | `BoardMoveController` | 盤で指した手の振り分け |
 | `KifuLoader` | 棋譜ファイル・貼り付け・局面の読み込みと分岐ツリーの作り直し |
 
@@ -8174,7 +8124,7 @@ sequenceDiagram
     participant SEAT as MatchEngineSeat
     participant USI as Usi
 
-    User->>GS: メニュー「対局」選択<br/>（MenuActionsWiring が startGameFromDialog() へ接続）
+    User->>GS: メニュー「対局」選択<br/>（MatchModule::wireMenuActions() が startGameFromDialog() へ接続）
     GS->>SGD: ダイアログ表示
     User->>SGD: 対局設定を入力しOK
     SGD-->>GS: ダイアログ結果（StartGameDialogData）
@@ -8182,7 +8132,7 @@ sequenceDiagram
     GS->>GSB: plan(request, &error)
     Note over GSB: 開始する手順と局面を決めて玉の数を確かめ、<br/>GameStartPlan（MatchStartOptions・<br/>開始前の整え方）を作る
     GSB-->>GS: GameStartPlan
-    GS->>GS: startGame(plan, beginSeries=true)<br/>（gameStarting で通信ログを消す）
+    GS->>GS: startGame(plan, beginSeries=true)
     GS->>SRC: prepareGameStart(plan.preparation)
     Note over SRC: ライブ対局を捨てて開始ノードから始め直す<br/>新しい棋譜なら文書の置き換えで表示が消える<br/>（現在局面から続けるときは評価値グラフを切り詰める）
     GS->>RS: beginMatchRecord(players, time, continuesRecord, autoSave)
@@ -8222,7 +8172,7 @@ sequenceDiagram
 **補足:**
 - `GameStartOptionsBuilder::plan()` は開始する手順（現在の局面から始めるなら、表示中の手順の表示中の手数まで）を決める。始められないときは理由を返し、`LocalGameUiController` が `NotificationPresenter::warning` で知らせる
 - 対局ダイアログからの開始・連続対局の次局（`ConsecutiveGameSeries::nextGameReady` → `LocalGameUiController::startNextGame()`）は、どれも `LocalGameUiController::startGame()` を通る。中断した対局の再開は `LocalGameUiController::resumeInterruptedGame()` が中断の行を除いて棋譜を直前の手へ戻し、`MatchCoordinator::resumeInterruptedGame()` で中断した局面・時計に戻して `beginPlay()` で時計を動かす
-- 盤・棋譜欄・手番の表示は、`LocalGameUiController` が個別に命じるのではなく、分岐ツリーと表示中の手が変わったときに各部品（`BoardSyncPresenter`・`KifuDisplayPresenter` など）が自分で合わせる。メニュー・ボタンの有効/無効は動作状態（`AppActivityState`）の変化を `UiStatePolicyManager` が受けて切り替える
+- 盤・棋譜欄・手番の表示は、`LocalGameUiController` が個別に命じるのではなく、分岐ツリーと表示中の手が変わったときに各部品（`BoardSyncController`・`KifuDisplayPresenter` など）が自分で合わせる。メニュー・ボタンの有効/無効は動作状態（`AppActivityState`）の変化を `UiStatePolicyManager` が受けて切り替える
 - `MatchCoordinator::start()` は `MatchStartOptions::players`（`MatchPlayers`）から Strategy を選ぶ。エンジン同士なら `EngineVsEngineStrategy`、片方がエンジンなら `HumanVsEngineStrategy`、人間同士なら `HumanVsHumanStrategy`（6.2 節）
 - エンジン同士の対局では E1・E2 の枠に2つの `MatchEngineSeat`（それぞれ `Usi` を1つ持つ）を作り、交互に go/bestmove を繰り返す
 
@@ -8243,15 +8193,15 @@ sequenceDiagram
     participant SB as ShogiBoard
     participant MC as MatchCoordinator
     participant GS as MatchRecordSession
-    participant BSP as BoardSyncPresenter
+    participant BSP as BoardSyncController
     participant USI as MatchEngineSeat / Usi
 
     User->>SV: 盤面クリック（1回目: 駒選択）
     SV-->>BIC: clicked(マス) シグナル → onLeftClick()
-    Note over SV: クリック位置は clickedSquare() でマス（筋・段。駒台は筋10・11）にする
+    Note over SV: クリック位置は locationAt() で位置（BoardLocation。盤・駒台・駒箱）にする
     BIC->>BMC: acceptsInput()（BoardInputRoute）
     Note over BMC: 局面編集中か、OperationPolicy::isHumanTurnNow()
-    BIC->>BIC: selectPieceAndHighlight()
+    BIC->>BIC: 駒を選び、ハイライトを出す
     Note over BIC: Selection の層に出す<br/>（設定により合法な移動先も LegalDestinations の層に表示）
 
     User->>SV: 盤面クリック（2回目: 移動先指定）
@@ -8299,15 +8249,15 @@ sequenceDiagram
 
 | クラス | 責務 |
 |--------|------|
-| `ShogiView` | 盤面の描画とマウスイベントの発行。クリックを `clickedSquare()` でマスにして `clicked` で知らせる |
+| `ShogiView` | 盤面の描画とマウスイベントの発行。クリックを `locationAt()` で位置にして `clicked` で知らせる |
 | `BoardInteractionController` | 2クリック方式の駒選択と、行き先（`BoardInputRoute`）への移動元・移動先の受け渡し、ハイライト管理 |
 | `BoardMoveController` | 主画面の `BoardInputRoute`。つまめるかを答え、盤で決まった手を動作状態に合わせて局面編集・棋譜の変化の記録・通信対局・対局に振り分ける（`src/ui/controllers/`） |
 | `GameBoard` | 指し手の検証と盤面更新の実行。駒を置いた知らせ（`piecePlaced`） |
 | `EngineMoveValidator` | 合法手判定ロジック（王手放置、二歩、打ち歩詰め、行き所のない駒等を検査） |
 | `ShogiBoard` | 9x9盤面 + 駒台のデータモデル。手番もここだけが持つ |
 | `MatchCoordinator` | 一手の確定（時計・棋譜の行は `LiveMatchDriver::commitLocalMove()`、千日手・最大手数は司令塔）と、エンジンへの手番渡し |
-| `MatchRecordSession` | 対局の棋譜の受け手（`MatchRecordSink`）。確定した行をライブ対局のセッション（分岐ツリー）に追記する（`src/app/`） |
-| `BoardSyncPresenter` | 表示中の手の局面に盤を合わせ、指し手のハイライトと手番を示す（`src/ui/presenters/`） |
+| `MatchRecordSession` | 対局の棋譜の受け手（`MatchRecordSink`）。確定した行をライブ対局のセッション（分岐ツリー）に追記する（`src/ui/controllers/`） |
+| `BoardSyncController` | 表示中の手の局面に盤を合わせ、指し手のハイライトと手番を示す（`src/ui/controllers/`） |
 
 **補足:**
 - `BoardMoveController::playMove()` が行き先（`OperationPolicy::boardInput()`）で振り分ける。局面編集中は `PositionEditSession::applyEditMove()`、待機中は `BranchTreeEditController::recordMove()`、対局中（ローカル・通信・P2P）は対局中の窓口の `GameChannel::playMove()` で、ローカル対局は上のフローである。定跡ウィンドウの手は `playUsiMove()` から同じ処理に入る。どの場合も `onMoveApplied()` で手を受け付けたかを盤の操作へ返す
@@ -8333,7 +8283,7 @@ sequenceDiagram
     participant KBT as KifuBranchTree
     participant NS as KifuNavigationState
     participant KDP as KifuDisplayPresenter
-    participant BSP as BoardSyncPresenter
+    participant BSP as BoardSyncController
 
     User->>KFC: ファイル選択（メニュー「棋譜を開く」）
     KFC->>KLC: loadFileAsync(filePath)
@@ -8367,7 +8317,7 @@ sequenceDiagram
 | `KifuBranchTree` | 分岐棋譜のツリー構造。本譜と変化を木構造で管理する棋譜の正本 |
 | `KifuNavigationState` | 表示中のノード。ツリーや表示中の手が変わると `changed()` を出す（`src/kifu/`） |
 | `KifuDisplayPresenter` | 棋譜欄（`KifuRecordListModel`）・分岐候補欄・分岐ツリーに、表示中の手と手順を映す（`src/ui/presenters/`） |
-| `BoardSyncPresenter` | 表示中の手の局面に盤を合わせ、指し手のハイライトと手番を示す（`src/ui/presenters/`） |
+| `BoardSyncController` | 表示中の手の局面に盤を合わせ、指し手のハイライトと手番を示す（`src/ui/controllers/`） |
 
 **補足:**
 - 同期版の `loadFile()` / `loadText()` / `loadPositionFromSfen()`（自動化 API・テストで使用）と、テキストからの読み込み（`loadTextAsync()`、クリップボード貼り付けで使用、形式を自動判定）も同じ `applyLoadResult()` を通る。SFEN・BOD は局面だけを読み、`loadPositionFromSfen()` で開始局面にする
@@ -8479,7 +8429,7 @@ sequenceDiagram
     participant LMD as LiveMatchDriver
     participant SGC as GameBoard
     participant GS as MatchRecordSession
-    participant CEP as CsaEnginePlayer
+    participant CEP as NetworkEnginePlayer
 
     User->>CGD: 接続情報を入力しOK（CsaGameUiController::openGameDialog）
     CGD->>CGS: 未保存を確かめて startGame(dialog->selection())
@@ -8523,7 +8473,7 @@ sequenceDiagram
                 User->>CGC: 盤面クリック → BoardMoveController → CsaGameChannel::playMove → sendHumanMove()
                 Note over CGC: 盤の操作の moveFromClick() が盤は変えずに合法性と成りを確定した手。<br/>送ったときに LiveMatchDriver::notifyMoveSent()（自分の時計を止め、駒音）
             else エンジンが指す場合
-                CGC->>CEP: startEngineThinking() → requestMove(position)（時間はサーバーの残り時間から CsaEnginePlayer（MatchTimeSource）が作る）
+                CGC->>CEP: startEngineThinking() → requestMove(position)（時間はサーバーの残り時間から timingSnapshot が作る）
                 CEP-->>CGC: moveReady（bestmove）
             end
             CGC->>CC: sendMove("+7776FU")（CsaMoveConverter::toCsa()）
@@ -8546,10 +8496,10 @@ sequenceDiagram
     Srv-->>CC: #RESIGN or #TIME_UP etc.
     Note over CC: CsaProtocolSession::processResultLine()
     CC-->>CGC: gameEnded(result, cause, consumedTimeMs)
-    CGC->>LMD: finishMatch(EndingParams)
+    CGC->>LMD: beginFinish() → appendEndingRecord() → completeFinish()
     LMD->>GS: appendRecord(終局行)（MatchRecordSink）
-    Note over LMD: エンジンへ gameover（CsaEnginePlayer::finish）、<br/>時計の停止
-    LMD->>GS: finishRecord(true)
+    Note over LMD: エンジンへ gameover（NetworkEnginePlayer::finishMatch）、<br/>時計の停止
+    LMD->>GS: finishRecord(autoSave)
     Note over GS: ライブ対局の確定・終局時刻の記録・自動保存
     Note over CGC: 動作状態を接続中に戻すか手放す（publishGameState()）。<br/>予定の対局数を終えたら切断、まだなら次の対局条件を待つ
     CGC-->>CGS: gameEnded シグナル
@@ -8564,9 +8514,9 @@ sequenceDiagram
 | `CsaGameUiController` | 通信対局の1回の接続を画面に反映する。接続ダイアログの値で `CsaGameCoordinator` に開始を頼み（待機ダイアログ）、対局の開始・終局を盤の向き・ステータスバー・結果のダイアログへ映す（`src/ui/controllers/`） |
 | `MatchRecordSession` | 通信対局の棋譜（作り直し・対局者・持ち時間・開始と終了の日時・着手の行・自動保存）を、ローカル対局と同じ棋譜の受け手（`MatchRecordSink`）として受け持つ。投了・中断・入玉宣言は今の窓口（`CsaGameChannel`）経由でサーバーへ送る（`src/app/`） |
 | `CsaGameCoordinator` | CSA通信対局の進行管理（合成ルートが起動時に1つ作る）。1局の進行（持ち時間・手数・手番）は `CsaGameProgress` に持ち、手順は `LiveMatchDriver` が持つ。自分の手番かは `CsaClient::isMyTurn()` から求める。盤・時計・棋譜・動作状態 `DuringCsaGame` は値メンバの `LiveMatchDriver` を通す（`MatchCoordinator` と同じ順） |
-| `LiveMatchDriver` | 3つの司令塔に共通の手順（開始 `beginMatch()`・確定した手の反映 `commitMirrorMove()`・送った手 `notifyMoveSent()`・終局 `finishMatch()`）（`src/game/`） |
+| `LiveMatchDriver` | 3つの司令塔に共通の手順（開始 `beginMatch()`・確定した手の反映 `commitMirrorMove()`・送った手 `notifyMoveSent()`・終局 `beginFinish()`→`appendEndingRecord()`→`completeFinish()`）（`src/game/`） |
 | `CsaClient` | CSAプロトコルのTCP/IP通信の窓口。行の読み書きは `LineSocketTransport`、行の処理と段階の遷移はソケットを持たない `CsaProtocolSession` が行う。Game_Summary は `CsaGameSummaryReader` が読んで値 `CsaGameSummary`（`myTurn` は `std::optional<Turn>`、`toMove` は `Turn`）にする |
-| `CsaEnginePlayer` | エンジンで指すときの `MatchEngineSeat`（`Usi` の起動・知らせ・終局の手順。ローカル対局と共有）と、サーバーの残り時間から USI の持ち時間を作る `MatchTimeSource`（`src/network/`） |
+| `NetworkEnginePlayer` | エンジンで指すときの `MatchEngineSeat`（`Usi` の起動・知らせ・終局の手順。ローカル対局と共有）と、司令塔が渡した関数から USI の持ち時間を読む `CallbackTimeSource`（`src/network/`。P2P対局と共通） |
 | `GameBoard` | 盤面データの更新と、駒を置いた知らせ（`piecePlaced`） |
 
 **補足:**
@@ -8574,7 +8524,7 @@ sequenceDiagram
 - CSA形式の指し手（例: `+7776FU`）とUSI形式の指し手（例: `7g7f`）の変換は `CsaMoveConverter`（`toCsa()`・`toUsi()`）だけが担当する。どちらも指す前の盤の駒を読み、盤は動かさない。棋譜の表記は `KifMoveText::format()` で作り、盤への適用は `LiveMatchDriver::commitMirrorMove()` が行う
 - 自分の手も相手の手も、サーバーからの確認（`moveConfirmed`／`moveReceived`）を受けてから盤に指す。盤で入力した手はその時点では盤を変えない
 - 解釈できない指し手行が届いたときは、すぐ終局させずサーバーの裁定（`#ILLEGAL_MOVE` と勝敗）を待つ
-- エンジン対局時は `CsaEnginePlayer` の `MatchEngineSeat` が `Usi` を借り、`matchMoveReady` で受けた応手を `CsaEnginePlayer::moveReady` で `CsaGameCoordinator` に返す
+- エンジン対局時は `NetworkEnginePlayer` の `MatchEngineSeat` が `Usi` を借り、`matchMoveReady` で受けた応手を `NetworkEnginePlayer::moveReady` で `CsaGameCoordinator` に返す
 - 駒を置いた知らせは、ローカル対局と同じ `GameBoard::piecePlaced`（`notifyPiecePlaced()` が出す）で、駒音はこれを受ける。人間が盤で指した手は、サーバーへ送ったとき（`sendHumanMove()` → `LiveMatchDriver::notifyMoveSent()`）に知らせ、表示の時計の自分の側もこの時点で止める（消費時間はサーバーが決めるので、確認で残り時間を合わせ直してから相手の時計を進める）。相手の手とエンジンの手は、確認を受けて盤に指した後に知らせる
 - 終局原因（投了・時間切れ・千日手・入玉宣言等）は `CsaClient::GameEndCause` 列挙型で分類され、対応する結果表示が行われる
 
@@ -8810,7 +8760,7 @@ LanguageController (QObject)
 │   ├── LanguageController(Deps, parent)  排他の組を作って設定とつなぐ（コンストラクタで登録まで行う）
 │   ├── updateMenuState()                 現在の設定でチェック状態を更新
 │   └── notationOrigin()                  移動元を付けるか（「移動元」のチェックの初期値）
-├── public slots（MenuActionsWiring がつなぐ）
+├── public slots（ShellModule::wireMenuActions() がつなぐ）
 │   ├── onOriginTriggered(bool)           「英語表記で移動元を常に表示」の切り替え時
 │   └── showNotationHelp()                棋譜表記の読み方を表示
 ├── private slots
@@ -8850,12 +8800,12 @@ sequenceDiagram
 
 #### 合成ルートとの統合
 
-LanguageController は `MainWindowComposer::createControllers()` で作る。メニューのアクションは `Deps` に詰めて渡す。
+LanguageController は `ShellModule` が作る。メニューのアクションは `Deps` に詰めて渡す。
 
 ```cpp
-// src/app/mainwindowcomposer_create.cpp（createControllers）
+// src/app/modules/shellmodule.cpp（createControllers）
 LanguageController::Deps ld;
-ld.parentWidget = &m_window;
+ld.parentWidget = &window;
 ld.systemLanguage = m_ui.actionLanguageSystem;
 ld.japanese = m_ui.actionLanguageJapanese;
 ld.english = m_ui.actionLanguageEnglish;
@@ -8864,10 +8814,10 @@ ld.chineseTraditional = m_ui.actionLanguageChineseTraditional;
 ld.notationAuto = m_ui.actionNotationAuto;
 ld.notationJapanese = m_ui.actionNotationJapanese;
 ld.notationWestern = m_ui.actionNotationWestern;
-m_c.shell.languageController = new LanguageController(ld, &m_ownedUiControllers);
+m_languageController = std::make_unique<LanguageController>(ld);
 ```
 
-言語と棋譜表記の排他の組は、コンストラクタの内部で `QActionGroup::triggered` と対応するスロットが接続される。「移動元」と「棋譜表記の読み方」は排他の組ではないので、ほかのメニューの項目と同じく `MenuActionsWiring`（`wireSettingsMenu()`）が `notationOrigin()` の値から始めてつなぐ。
+言語と棋譜表記の排他の組は、コンストラクタの内部で `QActionGroup::triggered` と対応するスロットが接続される。「移動元」と「棋譜表記の読み方」は排他の組ではないので、`ShellModule::wireMenuActions()` がつなぐ（「移動元」は `notationOrigin()` の値から始める）。
 
 ### 16.6 AppSettingsによる言語設定の永続化
 
@@ -8879,7 +8829,7 @@ m_c.shell.languageController = new LanguageController(ld, &m_ownedUiControllers)
 inline const Setting<QString> language{"General/language", "system"};
 
 // 読み書き
-const QString current = AppSettings::language();  // LanguageController::changeLanguage()
+const QString current = AppSettings::language();  // LanguageController（メニューの選択の印・切り替え）
 AppSettings::language.set(lang);
 ```
 
@@ -9045,7 +8995,7 @@ statusBar()->showMessage(tr("手数: %1").arg(moveCount));
 | `KifuTagController` | タグ編集の操作の処理（ダイアログを出し、結果を受ける） | `src/ui/controllers/` |
 | `KifuTagDialog` | タグ編集ダイアログのUI | `src/dialogs/` |
 
-`KifuTagController`（ui）は `KifuTagModel`（models）と `KifuTagDialog`（dialogs）を参照できるが、逆向きの参照はできない。クラス名は役割に合わせる（`*Wiring` はシグナルの接続だけ、`*Presenter` は表示への反映、`*Controller` は利用者操作の処理、`*Coordinator` は複数の部品にまたがる流れ）。タグ編集はメニューからの操作を処理するので `*Controller` とする。
+`KifuTagController`（ui）は `KifuTagModel`（models）と `KifuTagDialog`（dialogs）を参照できるが、逆向きの参照はできない。クラス名は役割に合わせる（`*Presenter` は表示への反映、`*Controller` は利用者操作の処理、`*Coordinator` は複数の部品にまたがる流れ）。タグ編集はメニューからの操作を処理するので `*Controller` とする。
 
 > **ポイント**: ヘッダファイル（`.h`）は対応するソースファイル（`.cpp`）と同じディレクトリに配置する。ソースファイルは `CMakeLists.txt` に列挙しているので、配置先に対応する `SRC_*`（例: `src/models/` なら `SRC_MODELS`）に `.cpp` と `.h` を書き足す（[1.4節](#14-cmakeビルド構成の概要)）。
 
@@ -9178,10 +9128,10 @@ class RecordModule : public QObject {
 
 #### 2. モジュールの生成段階で作る
 
-依存する部品が先にできている順に、モジュールのコンストラクタまたは `setupControllers()` 等の段階で1回だけ作る。`Deps` は作るときにコンストラクタへ渡す。
+依存する部品が先にできている順に、モジュールのコンストラクタで1回だけ作る。`Deps` は作るときにコンストラクタへ渡す。
 
 ```cpp
-// src/app/modules/recordmodule.cpp（setupControllers、抜粋）
+// src/app/modules/recordmodule.cpp（コンストラクタ、抜粋）
 
 m_kifuTagModel = std::make_unique<KifuTagModel>();
 
@@ -9193,7 +9143,7 @@ m_kifuTagController = std::make_unique<KifuTagController>(td);
 
 依存する部品は先に作っておく（作った後に `set*` で注入しない）。モデルのように依存のない部品はコンストラクタで作る。
 
-動作状態が要るときは、値を写さずに `AppActivityState` へのポインタ（`&m_activity`）を渡し、部品は使うときに読む。状態を変える部品は `begin()` で `ActivityLease` を受け取る。個々のフィールドへのポインタ（`QString*` など）は渡さない。部品を `std::function<X*()>` のゲッターで渡さない。
+動作状態が要るときは、値を写さずに `AppActivityState` へのポインタ（`&m_core.activity()`）を渡し、部品は使うときに読む。状態を変える部品は `begin()` で `ActivityLease` を受け取る。個々のフィールドへのポインタ（`QString*` など）は渡さない。部品を `std::function<X*()>` のゲッターで渡さない。
 
 #### 3. シグナルをつなぐ
 
@@ -9506,7 +9456,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | # | 確認項目 | 参照 |
 |---|---------|------|
 | 6 | `Deps` 構造体で依存を注入しているか | 第4章 §4.1 |
-| 7 | 部品を `MainWindowComponents` に足し、合成ルートで1回だけ作っているか（app 層に `ensure*()` を置かない） | 第4章 §4.2 |
+| 7 | 部品を該当するドメインモジュールに足し、起動時に1回だけ作っているか（app 層に `ensure*()` を置かない） | 第4章 §4.2 |
 | 8 | 依存をポインタで渡しているか（`std::function<X*()>` のゲッターを使わず、動作状態は `AppActivityState` を指す） | 第4章 §4.2 |
 | 9 | MainWindowへのロジック追加を最小限にしているか | CLAUDE.md Design Principles |
 | 10 | ポインタの所有権をコメントで明記しているか | commenting-style-guide.md §6 |
@@ -9551,12 +9501,12 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
    └─ スロットメソッドを実装
      │
 ③ 合成ルートに部品を追加（§17.3）
-   ├─ mainwindowcomponents.h にメンバーを宣言
-   ├─ MainWindowComposer の create*() で、Deps を渡して1回だけ作る
+   ├─ 該当するドメインモジュール（src/app/modules/）のヘッダーにメンバーを宣言
+   ├─ モジュールのコンストラクタで、Deps を渡して1回だけ作る
    └─ CMakeLists.txt の SRC_* に新しいファイルを列挙（§1.4）
      │
 ④ シグナル / スロット接続を追加（§17.4）
-   ├─ メニューの項目は MenuActionsWiring::wire()、部品どうしは connect*()
+   ├─ メニューの項目は wireMenuActions()、部品どうしは wireInternal()・wireCrossModule()
    └─ connect() はメンバー関数ポインタ構文のみ
      │
 ⑤ 設定の宣言の表に設定項目を追加（§17.5）
@@ -9683,7 +9633,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | BoardSquare | S | core | 盤のマス（筋・段）の値型 | 第5章 |
 | BoardStaticLayer | C | views | 盤面のうち局面によらない部分（盤・マス・罫線・駒台の木肌など）の画像と、筋・段の文字の描き方（`drawCoordinates`。盤と詰将棋問題一覧のプレビューで共通） | 第11章 |
 | BoardViewerWidget | C | views | 盤と縮小・拡大・回転・局面送り（読み筋盤・局面集ビューア・詰将棋を解く画面・外観の見本で共通） | 第11章 |
-| BoardSyncPresenter | C | ui/presenters | 表示中の手の局面に盤を合わせ、指し手のハイライトと手番を示す | 第10章 |
+| BoardSyncController | C | ui/controllers | 表示中の手の局面に盤を合わせ、指し手のハイライトと手番を示す | 第10章 |
 | BranchNodeItem | C | widgets | 分岐ツリーの図の1手（開始局面を含む）の図形 | 第11章 |
 | BranchTreeEditController | C | ui/controllers | 分岐ツリーの右クリックメニューからの分岐の編集と、盤上の変化の記録 | 第10章 |
 | BranchTreeLayout | S | widgets | 分岐ツリーの行（変化）の折りたたみと段の割り当て（描画に依存しない値型） | 第11章 |
@@ -9700,10 +9650,9 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | ConsiderationPanel | C | widgets | 検討ドックの中身（ツールバー・エンジン情報・候補手の表）。設定の正本と実行の状態（`RunState`）を持つ | 第9章, 第11章 |
 | ConsiderationUiController | C | ui/controllers | 検討タブの開始・中止・条件の変更・エンジン設定を検討のセッションへ伝える | 第9章, 第10章 |
 | CsaClient | C | network | CSAプロトコル通信クライアントの窓口（行の読み書きは `LineSocketTransport`、行の処理は `CsaProtocolSession`） | 第12章 |
-| CsaEnginePlayer | C | network | CSA通信対局で自分の手を指すエンジン（`MatchEngineSeat`）と、サーバーの残り時間から USI の持ち時間を作る `MatchTimeSource` | 第12章, 第15章 |
 | CsaExporter | C | kifu/formats | CSA形式の書き出し | 第8章 |
 | CsaGameChannel | C | network | 通信対局の窓口（`GameChannel` の実装。操作はサーバーへ送り、入玉宣言の成否はサーバーが判定する） | 第6章, 第12章 |
-| CsaGameCoordinator | C | network | CSAネットワーク対局の統合調整（盤・時計・棋譜・動作状態は `LiveMatchDriver`、自分のエンジンは `CsaEnginePlayer`） | 第12章 |
+| CsaGameCoordinator | C | network | CSAネットワーク対局の統合調整（盤・時計・棋譜・動作状態は `LiveMatchDriver`、自分のエンジンは `NetworkEnginePlayer`） | 第12章 |
 | CsaGameDialog | C | dialogs | CSA対局接続ダイアログ | 第11章 |
 | CsaGameProgress | S | network | 通信対局1局ぶんの進行（手順 `RecordLine`・持ち時間・消費時間） | 第12章 |
 | CsaGameSummary | S | network | 対局条件（Game_Summary）の値。持時間は `CsaGameSummary::Time` | 第12章 |
@@ -9774,13 +9723,18 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | JishogiScoreDialog | C | dialogs | 持将棋の点数ダイアログ（`showFor()` が局面から点数と王手を計算して開く） | 第10章 |
 | JkfExporter | C | kifu/formats | JKF形式の書き出し | 第8章 |
 | JkfToSfenConverter | C | kifu/formats | JKF形式→SFEN変換器 | 第8章 |
-| JosekiBook | C | kifu/joseki | 定跡のデータの値型（局面のキー（`SfenUtils::normalizeSfenKey()`）から `JosekiPosition`（登録したときの SFEN・定跡手）を引く map 1つ。棋譜で指された手を数えるのは `addPlayedMove()`）。読み書きは `JosekiBookFile::load()`・`save()` | 第8章, 第11章 |
+| JosekiBook | C | kifu/joseki | 定跡のデータの値型（局面のキー（`SfenUtils::normalizeSfenKey()`）から局面の登録（登録したときの SFEN・定跡手）を引く表1つ。棋譜で指された手を数えるのは `addPlayedMove()`）。読み書きは `JosekiBookFile::load()`・`save()` | 第8章, 第11章 |
 | JosekiBookController | C | ui/controllers | 定跡ウィンドウからの定跡の操作（ファイル・定跡手・マージ・ドロップ・閉じるときの確認） | 第10章 |
 | JosekiBookSession | C | kifu/joseki | 開いている定跡ファイル（`JosekiBook` の値・変更状態・読み書き） | 第8章, 第11章 |
+| JosekiCourseDialog | C | dialogs | 定跡学習のコース一覧（説明は `JosekiCourseDetailPane`） | [joseki-study.md](joseki-study.md) |
+| JosekiCourseLibrary | C | kifu/joseki/study | コースごとの学習の状況と絞り込みの規則 | [joseki-study.md](joseki-study.md) |
 | JosekiMergeDialog | C | dialogs | 定跡結合ダイアログ | 第11章 |
 | JosekiMoveDialog | C | dialogs | 定跡手入力ダイアログ（値は `setEntry()`・`entry()`） | 第11章 |
 | JosekiMoveBoard | C | dialogs | 定跡手ダイアログの盤（`BoardInputRoute` の行き先。指した手を `movePlayed` で知らせる） | 第11章 |
 | JosekiMoveInputWidget | C | dialogs | 定跡手の入力欄（局面の合法手を画面の表記で並べた一覧。データは USI） | 第11章 |
+| JosekiStudyCoordinator | C | analysis | 定跡学習の進行（出題・相手の応手・反撃の再生・定跡外の手の解析） | [joseki-study.md](joseki-study.md) |
+| JosekiStudyDialog | C | dialogs | 定跡学習の画面 | [joseki-study.md](joseki-study.md) |
+| JosekiStudySession | C | kifu/joseki/study | 解説とドリルの状態機械 | [joseki-study.md](joseki-study.md) |
 | JosekiWindow | C | widgets | 定跡ドックの中身（定跡手の表と操作。操作は意図のシグナルで知らせる） | 第11章 |
 | JosekiWindowController | C | ui/controllers | 定跡ウィンドウの表示・更新と、選んだ定跡手の着手の要求 | 第10章 |
 | Ki2Exporter | C | kifu/formats | KI2形式の書き出し | 第8章 |
@@ -9796,7 +9750,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | KifuAnalysisSession | C | analysis | 棋譜解析の実行（枠 E1 のエンジンと動作状態「棋譜解析中」のリース、局面の列の解析） | 第9章 |
 | KifuAnalysisDialog | C | dialogs | 棋譜解析設定ダイアログ | 第11章 |
 | KifuAnalysisListModel | C | models | 棋譜解析の結果の表のモデル（8列。行は `KifuAnalysisRow` の値） | 第9章 |
-| KifuAnalysisRequest | S | analysis | 棋譜解析の依頼（以前の名前は `AnalysisRequest`。手順・範囲と思考時間 `Options`・エンジン・分岐ライン） | 第9章 |
+| KifuAnalysisRequest | S | analysis | 棋譜解析の依頼（手順・範囲と思考時間 `Options`・エンジン・分岐ライン） | 第9章 |
 | KifuAnalysisRow | S | models | 棋譜解析の結果の表の1行（作った後は変えない値） | 第9章 |
 | KifuAnalysisRowPresenter | C | ui/presenters | 棋譜解析の1局面の結果（`PlyAnalysis`）を結果の表の1行にし、先手から見た評価値を返す | 第9章, 第10章 |
 | KifuBranchListModel | C | models | 分岐候補リストモデル | 第11章 |
@@ -9847,11 +9801,11 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | MatchTimeSource | C | engine | エンジンの思考に使う時間の出どころのインターフェース（ローカル対局は対局時計、通信対局はサーバーの残り時間） | 第7章, 第12章 |
 | MateAnswer | S | engine | 詰みの問い合わせの答え（`Mate`・`NoMate`・`Unknown`・`Unsupported` と手順。`UsiCheckmate` からの変換は `fromCheckmate()` だけ） | 第7章, 第9章 |
 | MateOracle | C | engine | エンジン1台への詰みの問い合わせ（go mate。`UsiEngineSession` を持つ） | 第7章, 第9章 |
-| MateQueryLoop | C | engine | 引き出し型の問い合わせ元を `MateOracle` で最後まで回す | 第7章, 第9章 |
+| AsyncMateQueryDriver | C | tsume/solver | 引き出し型の問い合わせ元（`MateQuerySource`）を最後まで回す | 第7章, 第9章 |
 | MateQuerySource | C | engine | 引き出し型の問い合わせ元のインターフェース（`nextQuery()`・`submit()`・`isDone()`） | 第7章, 第9章 |
 | MateSearchPosition | NS | analysis | 詰み探索に送る局面（途中局面は開始局面からの手順、開始局面は `Position` で攻方の手番・手数1に） | 第9章 |
 | MateSearchRunner | C | cli | 登録エンジンで詰みを探す実行器（CLI の mate が使う） | 第9章 |
-| MenuActionsWiring | NS | app | メニュー・ツールバーの項目を、処理する部品へつなぐ（シグナルの接続だけ） | 第4章, 第10章 |
+| NetworkEnginePlayer | C | network | CSA通信対局・P2P対局で自分の手を指すエンジン（`MatchEngineSeat`）と、司令塔の関数から持ち時間を読む時間の出どころ | 第12章, 第15章 |
 | MenuButtonWidget | C | widgets | メニューボタンウィジェット | 第11章 |
 | MenuWindow | C | widgets | メニュー項目をボタンで並べるドックのパネル | 第11章 |
 | MenuWindowController | C | ui/controllers | メニューウィンドウの表示と、押されたボタンの項目の通知 | 第10章 |
@@ -9860,7 +9814,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | NotationStyle | NS | services | 表示言語と棋譜の表記の設定（`configure()`・`options()`・`revision()`・`resolveLanguage()`。`ApplicationTranslations` が決め、`KifuPresentation` が読む） | 第16章 |
 | NotificationPresenter | C | ui/presenters | エラー・警告・情報の知らせのダイアログ（ui・app の唯一の出し手。静的な `information`・`warning`・`critical`） | 第4章 |
 | NumericRightAlignCommaDelegate | C | widgets | 数値右寄せカンマ区切りデリゲート | 第11章 |
-| NyugyokuDeclarationHandler | C | ui/controllers | 利用者の入玉宣言（確認・宣言・結果の表示。`GameChannel` 経由でローカル対局・通信対局に共通） | 第10章 |
+| MatchCommandController | C | ui/controllers | 投了・中断・すぐ指させる・入玉宣言・「新規」の後始末（今の窓口 `GameChannel` へ送る。どの対局でも共通） | 第6章, 第10章 |
 | OperationSpec | S | headless | 操作1つ（CLI のコマンド・自動化 API のメソッド）の名前・説明・引数の表 | 第14章 |
 | PanelButton | N | widgets | ドックのパネルの小さなボタンの見た目と大きさ（`setup`・`sizeFor`） | 第11章 |
 | ParamSpec | S | headless | 引数1つの仕様（名前・型・必須・範囲・既定値・選択肢・説明）。`ParamSpecs::inputSchema()`・`validate()` で JSON Schema の出力と検査を行う | 第14章 |
@@ -9908,14 +9862,12 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | ShogiInfoRecord | C | models | USIエンジン思考情報レコード | 第7章, 第8章 |
 | ShogiMove | S | core | 指した手の記録（USI の指し手と、動かした駒・取った駒） | 第5章 |
 | ShogiNotation | NS | core | 棋譜の表記（筋・段・駒の名前・CSA の駒種）の対応表（ヘッダーオンリー） | 第2章, 第5章 |
-| ShogiView | C | views | 将棋盤の描画とマウス入力（クリックは `clickedSquare()` でマスにして `clicked` で知らせる） | 第11章 |
+| ShogiView | C | views | 将棋盤の描画とマウス入力（クリックは `locationAt()` で位置にして `clicked` で知らせる） | 第11章 |
 | ShogiViewHighlighting | C | views | 盤のハイライト（層 `BoardHighlightLayer` ごとのマス）と矢印 | 第11章 |
-| ShogiViewInteraction | C | views | 盤のドラッグの状態 | 第11章 |
 | StartGameDialog | C | dialogs | 対局開始設定ダイアログ（選んだ条件は `data()` で `StartGameDialogData` として返す） | 第11章 |
 | StartGameDialogData | S | game | 対局開始ダイアログで選んだ対局の条件（対局者2人・開始局面の手合割・最大手数・連続対局など） | 第6章 |
 | StepButtons | C | widgets | 局面送りの6つのボタンの列（棋譜欄は縦、評価値グラフは横） | 第11章 |
 | TableButtonDelegate | C | widgets | 表のセルを控えめなボタンとして描画する（読み筋の盤面・定跡手の着手と編集など） | 第11章 |
-| TableHeaderView | C | widgets | 表の見出し。利用者が境目をドラッグした列だけを `sectionResizedByUser` で知らせる | 第11章 |
 | TerminalCodes | NS | kifu/formats | 棋譜形式ごとの終局の符号（CSA・JKF・USI・USEN） | 第8章 |
 | ThinkingInfoFormatter | C | engine | エンジンの info 行を、思考の表の行（`ThinkingInfoRow`）と探索状況（`EngineSearchStatus`）にする | 第7章 |
 | ThinkingInfoRow | S | engine | 思考タブの1行分の表示データ | 第7章 |
@@ -9939,7 +9891,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | TsumeRetrogradeGenerator | C | tsume/gen | 詰み局面・種局面からの逆算・盤面変異・標的型余詰リペア・多層ビームサーチによる長手数詰将棋自動生成の進行（候補の評価 → 初手余詰チェック → 厳密証明。GUI と CLI `grow-tsume` で共通） | 第9章 |
 | TsumeRetrogradeOps | NS | tsume/gen | 0手詰み生成・1手/2手逆算・接尾辞切り出し（純粋局面演算） | 第9章 |
 | TsumeRetrogradeScreener | NS | tsume/gen | 逆算生成の成長の段階の事前のふるい分け（`TsumeLocalSolver` の探索を使う） | 第9章 |
-| TsumeSearchController | C | ui/controllers | 詰み探索（メニューの「詰み探索」: 条件ダイアログを出して表示中の局面を探索する） | 第9章 |
+| TsumeSearchUiController | C | ui/controllers | 詰み探索（メニューの「詰み探索」: 条件ダイアログを出して表示中の局面を探索する） | 第9章 |
 | TsumeshogiGenerator | C | tsume/gen | 詰将棋局面の自動生成・ランダム配置（候補の待ち行列・問い合わせの中継・結果の集計） | 第9章 |
 | TsumeShogiSearchDialog | C | dialogs | 詰将棋探索ダイアログ | 第11章 |
 | TsumeVerificationJob | C | tsume/solver | 総予算と1回の上限つきの唯一解の検査（生成と CLI の余詰検査で共通） | 第9章 |
@@ -10027,7 +9979,6 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | usienginesession | 第7章 | USI エンジン1台への接続（起動・初期化・探索・終了。`UsiProtocolMachine` の効果を実行する）。GUI と CLI が共用する |
 | usilineparser | 第7章 | エンジンからの受信行（info・bestmove・checkmate・option・id）を型付きの値にする |
 | mateoracle | 第7章, 第9章 | 詰みの問い合わせ（`MateOracle`）と答え（`MateAnswer`） |
-| matequeryloop | 第7章, 第9章 | 引き出し型の問い合わせ元（`MateQuerySource`）を `MateOracle` で回す |
 | engineregistrationhandler | 第7章 | エンジン登録のワーカースレッド管理・USI解析・設定の永続化 |
 | thinkinginfoformatter | 第7章 | エンジンの info 行を、思考の表の行（`ThinkingInfoRow`）と探索状況（`EngineSearchStatus`）にする |
 | thinkinginforow | 第7章 | 思考タブの1行分の表示データ |
@@ -10054,6 +10005,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | kifparsetypes | 第8章 | パース型定義（`KifParseResult`・`KifuParseOutcome`・`ParseOptions`・`ParseReport`） |
 | josekibook | 第8章, 第11章 | 定跡のデータの値型 `JosekiBook` と定跡ファイルの読み書き `JosekiBookFile` |
 | josekibooksession | 第8章, 第11章 | 開いている定跡ファイル（`JosekiBook` の値・変更状態・読み書き） |
+| joseki/study/ の josekicourse*, josekistudy*, josekireview, josekirefutationreplay, josekiopeningdetector | [joseki-study.md](joseki-study.md) | 定跡学習の教材・出題・進捗（エンジンと画面に依存しない） |
 | kifuformat | 第8章 | 棋譜の形式（読み込み・保存・変換で共通の enum）と判定、拡張子の表（形式・文字コード・保存の見出し） |
 | kifuloadparser | 第8章 | 棋譜の読み込み口（ファイルの文字コードの判別と、形式ごとの変換器への振り分け） |
 | recordentry | 第8章 | 棋譜の1行（指した手か終局） |
@@ -10095,8 +10047,9 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | kifuanalysissession | 第9章 | 棋譜解析の実行（`KifuAnalysisSession`。エンジン・動作状態のリースと局面の列の解析）と依頼 `KifuAnalysisRequest` |
 | engineanalysisrunner | 第9章 | 局面の列を1つのエンジンで順に解析する実行器（`EngineAnalysisRunner`。GUI の棋譜解析と CLI で共通）と1局面の結果（`PlyAnalysis`・`PlyAnalysisCollector`） |
 | matesearchposition | 第9章 | 詰み探索に送る局面（`MateSearchPosition::forLine`・`attackerToMove`） |
+| josekistudycoordinator, josekideviationanalyzer | [joseki-study.md](joseki-study.md) | 定跡学習の進行と、定跡外の手の短い解析 |
 
-詰将棋（探索と検証・解く・生成）は `tsume/`（下の表）にある。棋譜解析・検討・詰み探索の操作は `ui/controllers/`（`KifuAnalysisController`・`ConsiderationUiController`・`TsumeSearchController`）、解析結果の表示は `widgets/`（`AnalysisResultsPanel`）と `ui/presenters/`、解析結果のモデルは `models/` にある。
+詰将棋（探索と検証・解く・生成）は `tsume/`（下の表）にある。棋譜解析・検討・詰み探索の操作は `ui/controllers/`（`KifuAnalysisController`・`ConsiderationUiController`・`TsumeSearchUiController`）、解析結果の表示は `widgets/`（`AnalysisResultsPanel`）と `ui/presenters/`、解析結果のモデルは `models/` にある。
 
 #### tsume/（第9章）
 
@@ -10132,7 +10085,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | linesockettransport | 第12章 | 改行区切りの TCP/TLS ソケット（行の読み書きだけ） |
 | csatypes | 第12章 | 接続の状態・対局の結果・終局の原因の列挙型（`Csa::ConnectionState` など） |
 | csagamecoordinator | 第12章 | CSA対局調整（盤・時計・棋譜・動作状態は `LiveMatchDriver` を通す） |
-| csaengineplayer | 第12章, 第15章 | 自分の手を指すエンジン（`MatchEngineSeat`）と、サーバーの残り時間から作る持ち時間（`MatchTimeSource`） |
+| networkengineplayer | 第12章, 第15章 | 自分の手を指すエンジン（`MatchEngineSeat`）と、司令塔の関数から読む持ち時間（CSA通信対局・P2P対局で共通） |
 | csagamechannel | 第6章, 第12章 | 通信対局の窓口（`GameChannel` の実装） |
 | csagameprogress | 第12章 | 1局ぶんの進行の値型 |
 | csagamesummary | 第12章 | 対局条件（Game_Summary）の値（`CsaGameSummary`） |
@@ -10172,7 +10125,6 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 
 | ファイル | 解説章 | 内容 |
 |---------|--------|------|
-| boardsyncpresenter | 第10章 | 表示中の手の局面に盤を合わせ、ハイライトと手番を示す |
 | playerinfopresenter | 第10章, 第12章 | 盤の対局者名の表示 |
 | timedisplaypresenter | 第10章 | 時間表示更新（`ShogiClock::timeUpdated` を直接受ける） |
 | kifuanalysisrowpresenter | 第9章, 第10章 | 棋譜解析の1局面の結果を結果の表の1行にする |
@@ -10200,7 +10152,15 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | josekibookcontroller | 第10章 | 定跡ウィンドウからの定跡の操作（ファイル・定跡手の追加/編集/削除・マージ・ドロップ・閉じるときの確認） |
 | menuwindowcontroller | 第10章 | メニューウィンドウ |
 | languagecontroller | 第10章, 第16章 | 言語切替 |
-| nyugyokudeclarationhandler | 第10章 | 利用者の入玉宣言（`GameChannel` 経由でローカル対局・通信対局に共通） |
+| matchcommandcontroller | 第6章, 第10章 | 投了・中断・すぐ指させる・入玉宣言を今の窓口へ送る（どの対局でも共通） |
+| boardsynccontroller | 第10章, 第13章 | 表示中の手の局面に盤を合わせ、指し手をハイライトする |
+| mainwindowactions | 第14章, 第15章 | 複数の部品にまたがる利用者操作（新規・局面編集の開始・終了） |
+| localgameuicontroller | 第6章, 第15章 | ローカル対局の開始ダイアログ・開始の手順・待った・中断と再開・連続対局の次局・終局の知らせ |
+| matchrecordsession | 第6章, 第8章, 第15章 | 対局の棋譜の受け手（`MatchRecordSink`）。どの対局の棋譜も開始から終局・自動保存まで1本の流れで扱う |
+| sessionresetcoordinator | 第6章 | 対局の開始前・新規・局面編集・棋譜の読み込み前に、棋譜と表示を作り直す |
+| josekitreewindowcontroller, josekitreebuildcoordinator, josekitreebrowsestate | 第10章 | 定跡ツリーのウィンドウ・構築・開閉と選択の状態 |
+| josekiregistrationcontroller | 第10章 | 読み筋・盤の手・対局の手の定跡への登録 |
+| josekistudyuicontroller, josekicoursepackcontroller | 第10章 | 定跡学習を開く操作と戦型の表示・コースの取り込みと書き出し（設計は [joseki-study.md](joseki-study.md)） |
 | pvboardcontroller | 第10章 | 読み筋のクリックで読み筋盤を開く |
 | usicommandcontroller | 第10章 | USIコマンド送信 |
 | boardmovecontroller | 第10章, 第15章 | 盤で指した手を、動作状態に合わせて処理する（局面編集・棋譜の変化の記録・通信対局・対局） |
@@ -10208,7 +10168,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | kifuanalysiscontroller | 第9章 | 棋譜解析（メニューの「棋譜解析」「解析中止」と、解析の進み具合の表示） |
 | mainwindowappearancecontroller | 第10章 | 盤の反転・拡大縮小、ツールバーなど外観の操作 |
 | settingsresetcontroller | 第10章 | 全設定の初期化と、それに伴う終了確認 |
-| tsumesearchcontroller | 第9章 | 詰み探索（メニューの「詰み探索」: 条件ダイアログを出して表示中の局面を探索する） |
+| tsumesearchuicontroller | 第9章 | 詰み探索（メニューの「詰み探索」: 条件ダイアログを出して表示中の局面を探索する） |
 | dialoglauncher | 第10章 | メニューから開くダイアログの起動 |
 | kifufilecontroller | 第8章 | 棋譜の開く・保存・上書き・自動保存・貼り付けと局面集ビューア |
 | kifuclipboardcontroller | 第8章, 第10章 | 棋譜・局面のクリップボードへのコピー |
@@ -10243,7 +10203,6 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | playercard | 第11章, 第12章 | 対局者1人のカード（手番の札・名前・時計） |
 | boardstaticlayer | 第11章 | 盤面のうち局面によらない部分（盤・マス・段筋の文字など）の画像 |
 | shogiviewhighlighting | 第11章 | 盤のハイライトと矢印 |
-| shogiviewinteraction | 第11章 | 盤のドラッグの状態 |
 
 #### widgets/（第11章）
 
@@ -10282,7 +10241,6 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | analysisresultspanel | 第9章, 第11章 | 棋譜解析の結果ドックの中身（結果の表・停止ボタン・文字の大きさ） |
 | considerationpanel | 第9章, 第11章 | 検討ドックの中身（ツールバー・エンジン情報・候補手の表。設定の正本と実行の状態） |
 | gameinfopane | 第11章 | 対局情報ドックの中身（ツールバー＋表） |
-| tableheaderview | 第11章 | 表の見出し。利用者が境目をドラッグした列だけを `sectionResizedByUser` で知らせる |
 | thinkingpanel | 第11章 | 思考ドックの中身（エンジン2つ分の情報と思考の表、対局中の矢印のチェック） |
 | pvtableview | 第11章 | 読み筋の表（数値の列・「盤面」ボタン・読み筋の描き方。思考の表と棋譜解析の結果の表で使う） |
 | thinkingtableview | 第11章 | 思考の表（`PvTableView` の派生。対局のエンジン2つと検討タブで共用。列幅） |
@@ -10300,6 +10258,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | ファイル | 解説章 | 内容 |
 |---------|--------|------|
 | startgamedialog | 第11章 | 対局開始 |
+| josekicoursedialog, josekicoursedetailpane, josekistudydialog, josekistudypanels, josekidrillstrip, josekistudystatuspresenter | [joseki-study.md](joseki-study.md) | 定跡学習のコース一覧と学習画面 |
 | kifuanalysisdialog | 第11章 | 棋譜解析 |
 | csagamedialog | 第11章 | CSA対局 |
 | engineregistrationdialog | 第11章 | エンジン登録 |
@@ -10373,12 +10332,8 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | main | 第1章 | アプリケーションエントリーポイント |
 | mainwindow | 第3章, 第14章 | メインウィンドウ（.ui と閉じるときの確認・終了処理） |
 | mainwindowcomposer | 第3章, 第4章, 第14章 | 合成ルート（6 ドメインモジュールは `src/app/modules/*module`、自動化起動は `mainwindowcomposer_automation.cpp`） |
-| mainwindowcomponents | 第14章 | 部品の一覧 |
-| mainwindowactions | 第14章, 第15章 | メニュー・盤・棋譜欄からの利用者操作の振り分け先 |
-| localgameuicontroller | 第6章, 第15章 | ローカル対局の開始ダイアログ・開始の手順・待った・中断と再開・連続対局の次局・終局の知らせ |
-| matchrecordsession | 第6章, 第8章, 第15章 | 対局の棋譜の受け手（`MatchRecordSink`）。ローカル・通信・P2P対局の棋譜を開始から終局・自動保存まで1本の流れで扱い、投了・中断・即指し・入玉宣言を今の窓口へ送る |
-| menuactionswiring | 第4章, 第10章 | メニュー・ツールバーの項目を、処理する部品へつなぐ（シグナルの接続だけ） |
-| sessionresetcoordinator | 第6章 | 対局の開始前・新規・局面編集・棋譜の読み込み前に、棋譜と表示を作り直す |
+| modules/appcoreservices | 第4章, 第14章 | 複数のモジュールが使う、画面に依存しない部品の所有 |
+| modules/recordmodule, boardmodule, matchmodule, analysismodule, josekimodule, shellmodule | 第4章, 第10章, 第14章 | 6つのドメインモジュール（部品の所有と、内部・メニューの接続） |
 
 #### automation/（第14章）
 
@@ -10450,7 +10405,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | Deps構造体パターン | 第4章 | §4.1 |
 | 合成ルート（MainWindowComposer） | 第4章 | §4.2 |
 | シグナルと std::function コールバック | 第4章 | §4.3 |
-| Wiringパターン | 第4章 | §4.4 |
+| ドメインモジュールの接続 | 第4章 | §4.4 |
 | MVP分割（Presenter/Controller/Coordinator） | 第4章 | §4.5 |
 | ErrorBusシングルトン | 第4章 | §4.6 |
 | connect()でのラムダ禁止 | 第4章 | §4.7 |
@@ -10470,7 +10425,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | ShogiViewの描画パイプライン | 第11章 | §11.1 |
 | CSAプロトコル状態遷移（CsaProtocolSession） | 第12章 | §12.2 |
 | 設定の宣言の表（`Setting<T>`）とINI永続化 | 第12章 | §12.5 |
-| MainWindowComponents と AppActivityState | 第14章 | §14.2 |
+| ドメインモジュールと AppActivityState | 第14章 | §14.2 |
 | 起動の手順 | 第14章 | §14.4 |
 | MainWindow から切り出した責務 | 第14章 | §14.7 |
 | ユースケースシーケンス図（5パターン） | 第15章 | §15.1–§15.5 |

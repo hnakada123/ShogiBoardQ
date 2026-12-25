@@ -114,17 +114,17 @@ shogi.<module>
 
 | カテゴリ名 | 対象モジュール |
 |-----------|--------------|
+| `shogi.app` | アプリ全体・合成ルート (`src/app/`) |
 | `shogi.engine` | USIエンジン連携 (`src/engine/`) |
 | `shogi.network` | CSA通信対局 (`src/network/`) |
 | `shogi.kifu` | 棋譜関連 (`src/kifu/`) |
 | `shogi.analysis` | 解析機能 (`src/analysis/`) |
 | `shogi.game` | ゲーム進行 (`src/game/`) |
 | `shogi.board` | 盤面操作 (`src/board/`) |
-| `shogi.navigation` | 棋譜ナビゲーション (`src/ui/controllers/kifunavigationcontroller.cpp`) |
 | `shogi.core` | 盤面・駒・合法手判定 (`src/core/` ※clock除く) |
 | `shogi.clock` | 対局時計 (`src/core/shogiclock.*`) |
 | `shogi.view` | 盤面描画 (`src/views/`) |
-| `shogi.ui` | UI層全般 (`src/ui/`) |
+| `shogi.ui` | UI層全般。棋譜ナビゲーションを含む (`src/ui/`) |
 
 ### 定義方法
 

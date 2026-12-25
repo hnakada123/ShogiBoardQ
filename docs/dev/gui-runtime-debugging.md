@@ -13,21 +13,21 @@
 
 ## ロギングカテゴリ一覧
 
-| カテゴリ名 | 定義ファイル | 対象 |
+カテゴリはすべて `src/common/logcategories.cpp` で定義する（宣言は `logcategories.h`）。
+
+| カテゴリ名 | 変数 | 対象 |
 |---|---|---|
-| `shogi.app` | `mainwindow.cpp` | MainWindow全般 |
-| `shogi.game` | `matchcoordinator.cpp` | 対局制御・ゲーム開始 |
-| `shogi.ui` | `kifudisplaycoordinator.cpp` | UI層・プレゼンタ |
-| `shogi.ui.policy` | `uistatepolicymanager.cpp` | UI状態管理 |
-| `shogi.navigation` | `kifunavigationcontroller.cpp` | 棋譜ナビゲーション |
-| `shogi.kifu` | `kifuloader.cpp` | 棋譜読み込み |
-| `shogi.board` | `boardinteractioncontroller.cpp` | 盤面操作 |
-| `shogi.core` | `shogiboard.cpp` | コアロジック |
-| `shogi.engine` | `usi.cpp` | USIエンジン通信 |
-| `shogi.analysis` | `analysisflowcontroller.cpp` | 解析機能 |
-| `shogi.network` | `csaclient.cpp` | CSA通信 |
-| `shogi.view` | `shogiview.cpp` | 盤面描画 |
-| `shogi.clock` | `shogiclock.cpp` | 対局時計 |
+| `shogi.app` | `lcApp` | アプリ全体・合成ルート |
+| `shogi.core` | `lcCore` | コアロジック |
+| `shogi.game` | `lcGame` | 対局制御・ゲーム開始 |
+| `shogi.kifu` | `lcKifu` | 棋譜の読み込み・書き出し |
+| `shogi.engine` | `lcEngine` | USIエンジン通信 |
+| `shogi.ui` | `lcUi` | UI層（棋譜ナビゲーション・動作状態ごとのメニューの有効/無効・プレゼンタを含む） |
+| `shogi.network` | `lcNetwork` | 通信対局 |
+| `shogi.view` | `lcView` | 盤面描画 |
+| `shogi.board` | `lcBoard` | 盤面操作 |
+| `shogi.analysis` | `lcAnalysis` | 検討・棋譜解析・詰み探索 |
+| `shogi.clock` | `lcShogiClock` | 対局時計 |
 
 ## 手順
 
@@ -105,15 +105,15 @@ grep -i -E "initializeGame|initPosNo|prepareData|performCleanup|ensureBranch|see
 
 | 仕組み | 起きること | 対処 |
 |---|---|---|
-| `QTabWidget` は `LayoutRequest` を受けるたびに `setUpLayout()` で自分の全体を `update()` する | タブの中の `QLabel::setText` のたびに、タブの部品の全体 | ページを `LayoutBoundaryWidget` で包む |
-| `QAbstractScrollArea::layoutChildren()` は縦横のスクロールバーの入れ物を順に `raise()` する | 両方が出ていると、範囲が変わるたびに両方と下の親 | 片方を自分で置く（`LogPanel` の横のスクロールバー） |
-| モデルのリセットは、その場と、遅らせた配置のやり直しの時の2回 `update()` し、見出しも作り直す | 表示領域の全体を2回と、見出しの全体 | 行の追加・削除で知らせる。リセットは `IncrementalTableView` が1回にまとめる |
-| `QWidget::event` は `WindowActivate`・`WindowDeactivate` で、前面と後ろでパレットの違う部品を `update()` する（`QGraphicsWidget` は常に） | ダイアログを開く・閉じるたびに、そのウィンドウと後ろのウィンドウのほとんど | `ApplicationRendering::useActiveColorsWhenInactive`、評価値グラフは知らせを受けない |
-| `QAbstractItemView` は、`WindowActivate`・`WindowDeactivate`（`viewportEvent`）とフォーカスの出入り（`focusInEvent`・`focusOutEvent`）で、パレットによらず表示領域の全体を `update()` する。見出し（`QHeaderView`）も同じ | ダイアログを開く・閉じるたびに、見えている表と見出しの全体 | `IncrementalTableView` は現在の行と選んだ行だけ、`TableHeaderView` は描き直さない（前面と後ろでパレットが同じとき） |
-| `QDockWidget` は `WindowActivate`・`WindowDeactivate` でタイトルの範囲を `update()` する | ダイアログを開く・閉じるたびに、見えているドックのタイトルと下のメインウィンドウ | `DockRegistry` のドックは、収まっている間は描き直さない |
+| `QTabWidget` は `LayoutRequest` を受けるたびに `setUpLayout()` で自分の全体を `update()` する | タブの中の `QLabel::setText` のたびに、タブの部品の全体 | 値の更新で必要な大きさを変えない（`EngineInfoWidget` は部品の大きさを固定して置く）。大きさが変わらなくても `setText` は `LayoutRequest` を起こすので、頻繁に替わる文はレイアウトの外に置くか自分で描く |
+| `QAbstractScrollArea::layoutChildren()` は縦横のスクロールバーの入れ物を順に `raise()` する | 両方が出ていると、範囲が変わるたびに両方と下の親 | 両方を同時に出さない（折り返しで横を出さないなど） |
+| モデルのリセットは、その場と、遅らせた配置のやり直しの時の2回 `update()` し、見出しも作り直す | 表示領域の全体を2回と、見出しの全体 | モデルは行の追加・削除で知らせる |
+| `QWidget::event` は `WindowActivate`・`WindowDeactivate` で、前面と後ろでパレットの違う部品を `update()` する（`QGraphicsWidget` は常に） | ダイアログを開く・閉じるたびに、そのウィンドウと後ろのウィンドウのほとんど | `ApplicationRendering::useActiveColorsWhenInactive` |
+| `QAbstractItemView` は、`WindowActivate`・`WindowDeactivate`（`viewportEvent`）とフォーカスの出入り（`focusInEvent`・`focusOutEvent`）で、パレットによらず表示領域の全体を `update()` する。見出し（`QHeaderView`）も同じ | ダイアログを開く・閉じるたびに、見えている表と見出しの全体 | 今は対処していない（以前の専用の表の部品は 2026-12-10 の整理でやめた。目立つ表が見つかったら、その表で知らせを断る） |
+| `QDockWidget` は `WindowActivate`・`WindowDeactivate` でタイトルの範囲を `update()` する | ダイアログを開く・閉じるたびに、見えているドックのタイトルと下のメインウィンドウ | 今は対処していない（以前の対処は 2026-12-10 の整理でやめた） |
 | `QWidget::show()` は「後で全体を描き直す」知らせ（`UpdateLater`）を予約する | 画面に出た知らせが先に届くと、開くたびに全体を2回 | モーダルでないウィンドウは `DialogUtils::showWindow` |
-| 不透明でない部品を描くと、下にある祖先も同じ範囲を描く（スタイルシートで背景を付けた表の表示領域も不透明でなくなる） | 小さな部品の描き直しが、ドックやメインウィンドウまで | `OpaqueBackground::keep`・`DockRegistry` の `opaqueContent` |
-| Fusion は範囲のない `QProgressBar` を毎秒60回描き直す。動きの知らせを断ると、動きを作り直して描き直しを続ける（Qt 6.12 の `QCommonStylePrivate::removeAnimation`） | 待つ間ずっと、帯と下のダイアログ | 知らせを受けて描かず、動きを一時停止する（通信対局の待機ダイアログ） |
+| 不透明でない部品を描くと、下にある祖先も同じ範囲を描く（スタイルシートで背景を付けた表の表示領域も不透明でなくなる） | 小さな部品の描き直しが、ドックやメインウィンドウまで | `setAutoFillBackground(true)`（思考・検討・棋譜解析の結果のパネル）、自分で全面を塗る部品は `Qt::WA_OpaquePaintEvent`（盤・評価値グラフ・エンジンの情報帯） |
+| Fusion は範囲のない `QProgressBar` を毎秒60回描き直す。動きの知らせを断ると、動きを作り直して描き直しを続ける（Qt 6.12 の `QCommonStylePrivate::removeAnimation`） | 待つ間ずっと、帯と下のダイアログ | 範囲のない `QProgressBar` を使わず、動かない帯を自分で描く（通信対局の待機ダイアログの `StaticWaitingBar`） |
 | `QWidget::winId()` は、OS のウィンドウをまだ持たない部品を `WA_NativeWindow` にし、親の子の部品もすべて OS の子ウィンドウに作り替える（`QWidgetPrivate::enforceNativeChildren`。1度だけ） | 本体を親に持つウィンドウで最初に呼んだとき、本体の中身（盤・ドック・ツールバー）がすべて作り直される。端数倍率の Wayland では最初の1コマが縮んで描かれ、その後も描くたびに部品ごとのバッファへ写す | 親のある部品で `winId()` を呼ばない。表示の前に OS のウィンドウが要るなら `createWinId()`（`DialogUtils::makeIndependentWindow`） |
 
 ### 本体の部品が OS の子ウィンドウになっていないかの確認
@@ -149,4 +149,4 @@ syncBoardAndHighlightsAtRow ABORT: sfenRecord*= 0x0 sfenRecord.empty?= true
 - `BoardSyncPresenter::setSfenRecord()` を追加
 - `ensureBoardSyncPresenter()` で毎回 sfenRecord ポインタを同期
 
-> 2026-10-15 注記: 今の `BoardSyncPresenter` は sfenRecord を持たず、分岐ツリーのカーソル（`KifuNavigationState`）から局面を読む。`ensureBoardSyncPresenter()` を含むレジストリ層は `MainWindowComposer` に置き換えた（[composition-root.md](composition-root.md)）。上の記述は当時の記録である。
+> 2026-12-25 注記: `BoardSyncPresenter` は今の `BoardSyncController`（`src/ui/controllers/`）で、sfenRecord を持たず、分岐ツリーのカーソル（`KifuNavigationState`）から局面を読む。`ensureBoardSyncPresenter()` を含むレジストリ層は `MainWindowComposer` に置き換えた（[composition-root.md](composition-root.md)）。上の記述は当時の記録である。
