@@ -311,7 +311,7 @@ python3 scripts/joseki_transpositions.py castle_mino --dry-run --verbose   # 書
 - **下部バー**: `A−` / `A+` フォントサイズ調整、進捗リセット（選択コース／すべて）、閉じる
 
 ### 5.2 学習画面（`JosekiStudyDialog`）
-[TsumePlayDialog](../../src/dialogs/tsume/tsumeplaydialog.h) と同じ `AppDialog` + `BoardInputRoute` 構成で、中央に独立した `ShogiView` + `ShogiBoard` + `BoardInteractionController` を置く。
+[TsumePlayDialog](../../src/dialogs/tsume/tsumeplaydialog.h) と同じ `AppDialog` で、中央に独立した盤 `JosekiStudyBoard`（`ShogiView` + `ShogiBoard` + `BoardInteractionController`。`BoardInputRoute` の行き先）を置く。
 
 - **上段バー**: コース名・レッスン切替コンボ・モード切替（**解説モード** / **ドリルモード**）・相手応手モード選択（本筋のみ／ランダム／未習得優先）・盤面反転・盤の拡大縮小（`−` / `＋`・Ctrl+ホイール）
 - **解説モード（Guided）**:
@@ -404,7 +404,10 @@ app/modules (JosekiModule)
 - **`josekicoursedialog.{h,cpp}`**: コース一覧・絞り込みの欄・学習画面を開く操作。「コース管理」の取り込み・書き出し・削除は頼むシグナルを出すだけ。
 - **`josekicoursedetailpane.{h,cpp}`**: 選んだコースの説明・レッスンの一覧・完成形の盤。
 - **`josekicoursetexts.{h,cpp}`**: 分類・難易度・学習の状況の語（一覧・絞り込み・詳細で共通）。
-- **`josekistudydialog.{h,cpp}`**: 学習対局ウィンドウ（`AppDialog` + `BoardInputRoute`）。盤と部品の表示だけを受け持ち、進行は `JosekiStudyCoordinator` に渡す。
+- **`josekistudydialog.{h,cpp}`**: 学習対局ウィンドウ（`AppDialog`）。次の3つの部品を並べ、教材とモードの切り替え・手順を送るキー・設定の保存・メイン画面との連携を受け持つ。進行は `JosekiStudyCoordinator` に渡す。
+- **`josekistudytopbar.{h,cpp}`**: 上段の帯（コース名・レッスンの一覧・モード・相手の応手の選び方）。表示するだけで、利用者の操作だけをシグナルで知らせる。
+- **`josekistudyboard.{h,cpp}`**: 学習の盤（`BoardViewerWidget` の派生で `BoardInputRoute`）。進行役の知らせを受けて局面・矢印・ヒントを出し、指した手を進行役に渡す。
+- **`josekistudysidepanel.{h,cpp}`**: 画面の右側（目標・状況の帯・解説と、`josekistudypanels` の部品）。部品を進行役につなぎ、隠れるボタンのフォーカスを次の操作へ渡す。
 - **`josekistudypanels.{h,cpp}`**: 学習画面の右側の部品（解説の手順・ドリル・次の操作・反撃手順・変化の一覧）。表示するだけで、押された操作はシグナルで知らせる。
 - **`josekistudystatuspresenter.{h,cpp}`**: 学習画面の文（目標・状況の帯・解説・成績・解析の結果）を進行の状態から作る。状態は持たない。
 - **`josekibookdrillsetupdialog.{h,cpp}`**（Phase 2）: 定跡ファイルからのドリル条件ダイアログ。

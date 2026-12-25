@@ -82,7 +82,6 @@ private:
     static QMap<QString, int> knownLargeClasses()
     {
         return {
-            {QStringLiteral("src/dialogs/joseki/josekistudydialog.h:JosekiStudyDialog"), 27},
             {QStringLiteral("src/network/p2p/peer/peerconfinement_win.cpp:WindowsConfinement"), 26},
         };
     }

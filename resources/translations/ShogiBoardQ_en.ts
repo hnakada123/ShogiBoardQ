@@ -8681,64 +8681,29 @@ Positive values favor the side to move, negative values are unfavorable.</transl
 <context>
     <name>JosekiStudyDialog</name>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="75"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="29"/>
         <source>定跡学習</source>
         <translation>Joseki Study</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="239"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="78"/>
         <source>この局面から対局…</source>
         <translation>Play from Here…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="241"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="80"/>
         <source>現在の局面をメイン画面へ移し、対局開始ダイアログを開きます。</source>
         <translation>Load this position into the main window and open the New Game dialog.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="246"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="85"/>
         <source>メイン画面で検討</source>
         <translation>Analyze in Main Window</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="248"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="87"/>
         <source>現在の局面をメイン画面へ移し、検討タブを表示します。</source>
         <translation>Load this position into the main window and show the Consideration tab.</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="129"/>
-        <source>レッスン選択</source>
-        <translation>Select lesson</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="131"/>
-        <source>解説モード</source>
-        <translation>Guided Mode</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="137"/>
-        <source>ドリルモード</source>
-        <translation>Drill Mode</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="144"/>
-        <source>相手の応手</source>
-        <translation>Opponent reply</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="145"/>
-        <source>応手: 本筋</source>
-        <translation>Reply: Main line</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="145"/>
-        <source>応手: ランダム</source>
-        <translation>Reply: Random</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="145"/>
-        <source>応手: 未習得優先</source>
-        <translation>Reply: Review priority</translation>
     </message>
     <message>
         <source>間違えた局面とヒントを使った局面だけを、もう一度出題します。</source>
@@ -8767,11 +8732,6 @@ Positive values favor the side to move, negative values are unfavorable.</transl
     <message>
         <source>次のレッスンへ ▶</source>
         <translation type="vanished">Next Lesson ▶</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="217"/>
-        <source>おすすめの手を見る</source>
-        <translation>Show Best Move</translation>
     </message>
     <message>
         <source>最初</source>
@@ -8858,7 +8818,7 @@ Positive values favor the side to move, negative values are unfavorable.</transl
         <translation type="vanished">Return to position</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="395"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="183"/>
         <source>定跡学習 - %1</source>
         <translation>Joseki Study - %1</translation>
     </message>
@@ -8867,24 +8827,13 @@ Positive values favor the side to move, negative values are unfavorable.</transl
         <translation type="vanished">Goal: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="389"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="177"/>
         <source>今日の復習</source>
         <translation>Today&apos;s Review</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="468"/>
-        <source>%1 ／ %2</source>
-        <comment>コースとレッスン</comment>
-        <translation>%1 / %2</translation>
-    </message>
-    <message>
         <source>復習: 残り %1 問。この局面の定跡手を盤上で指してください。</source>
         <translation type="vanished">Review: %1 left. Play the book move for this position on the board.</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="531"/>
-        <source>開始</source>
-        <translation>Start</translation>
     </message>
     <message>
         <source>「次へ」または手順バーから1手ずつ解説を確認できます。</source>
@@ -8897,11 +8846,6 @@ Positive values favor the side to move, negative values are unfavorable.</transl
     <message>
         <source>盤上の駒を動かして進めてください。</source>
         <translation type="vanished">Move pieces on the board to proceed.</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="541"/>
-        <source>変化</source>
-        <translation>Variation</translation>
     </message>
     <message>
         <source>「次へ」・→ キー・手順バーで、1手ずつ解説を確認できます。</source>
@@ -9223,6 +9167,24 @@ It has been taken back. Try another move.</translation>
     </message>
 </context>
 <context>
+    <name>JosekiStudySidePanel</name>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekistudysidepanel.cpp" line="76"/>
+        <source>おすすめの手を見る</source>
+        <translation>Show Best Move</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekistudysidepanel.cpp" line="155"/>
+        <source>開始</source>
+        <translation>Start</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekistudysidepanel.cpp" line="165"/>
+        <source>変化</source>
+        <translation>Variation</translation>
+    </message>
+</context>
+<context>
     <name>JosekiStudyStatusPresenter</name>
     <message>
         <location filename="../../src/dialogs/joseki/josekistudystatuspresenter.cpp" line="32"/>
@@ -9422,6 +9384,50 @@ It has been taken back. Try another move.</translation>
         <location filename="../../src/dialogs/joseki/josekistudystatuspresenter.cpp" line="191"/>
         <source>おすすめの手: %1</source>
         <translation>Best move: %1</translation>
+    </message>
+</context>
+<context>
+    <name>JosekiStudyTopBar</name>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekistudytopbar.cpp" line="30"/>
+        <source>レッスン選択</source>
+        <translation>Select lesson</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekistudytopbar.cpp" line="32"/>
+        <source>解説モード</source>
+        <translation>Guided Mode</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekistudytopbar.cpp" line="38"/>
+        <source>ドリルモード</source>
+        <translation>Drill Mode</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekistudytopbar.cpp" line="45"/>
+        <source>相手の応手</source>
+        <translation>Opponent reply</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekistudytopbar.cpp" line="46"/>
+        <source>応手: 本筋</source>
+        <translation>Reply: Main line</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekistudytopbar.cpp" line="46"/>
+        <source>応手: ランダム</source>
+        <translation>Reply: Random</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekistudytopbar.cpp" line="46"/>
+        <source>応手: 未習得優先</source>
+        <translation>Reply: Review priority</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekistudytopbar.cpp" line="86"/>
+        <source>%1 ／ %2</source>
+        <comment>コースとレッスン</comment>
+        <translation>%1 / %2</translation>
     </message>
 </context>
 <context>

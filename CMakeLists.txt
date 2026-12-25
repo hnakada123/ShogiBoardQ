@@ -1225,12 +1225,18 @@ set(SRC_DIALOGS
     src/dialogs/joseki/josekimoveinputwidget.h
     src/dialogs/joseki/josekiplayoptionsdialog.cpp
     src/dialogs/joseki/josekiplayoptionsdialog.h
+    src/dialogs/joseki/josekistudyboard.cpp
+    src/dialogs/joseki/josekistudyboard.h
     src/dialogs/joseki/josekistudydialog.cpp
     src/dialogs/joseki/josekistudydialog.h
     src/dialogs/joseki/josekistudypanels.cpp
     src/dialogs/joseki/josekistudypanels.h
+    src/dialogs/joseki/josekistudysidepanel.cpp
+    src/dialogs/joseki/josekistudysidepanel.h
     src/dialogs/joseki/josekistudystatuspresenter.cpp
     src/dialogs/joseki/josekistudystatuspresenter.h
+    src/dialogs/joseki/josekistudytopbar.cpp
+    src/dialogs/joseki/josekistudytopbar.h
     src/dialogs/kifu/kifuanalysisdialog.cpp
     src/dialogs/kifu/kifuanalysisdialog.h
     src/dialogs/kifu/kifuanalysishelpdialog.cpp

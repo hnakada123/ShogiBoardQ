@@ -8185,64 +8185,29 @@ OKを選択すると保存先が指定できます。</source>
 <context>
     <name>JosekiStudyDialog</name>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="75"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="29"/>
         <source>定跡学習</source>
         <translation>定式學習</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="239"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="78"/>
         <source>この局面から対局…</source>
         <translation>從此局面開始對局…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="241"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="80"/>
         <source>現在の局面をメイン画面へ移し、対局開始ダイアログを開きます。</source>
         <translation>將目前局面載入主畫面並開啟開始對局對話框。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="246"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="85"/>
         <source>メイン画面で検討</source>
         <translation>在主畫面研討</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="248"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="87"/>
         <source>現在の局面をメイン画面へ移し、検討タブを表示します。</source>
         <translation>將目前局面載入主畫面並顯示研討分頁。</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="129"/>
-        <source>レッスン選択</source>
-        <translation>選擇課時</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="131"/>
-        <source>解説モード</source>
-        <translation>解說模式</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="137"/>
-        <source>ドリルモード</source>
-        <translation>練習模式</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="144"/>
-        <source>相手の応手</source>
-        <translation>對手應手</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="145"/>
-        <source>応手: 本筋</source>
-        <translation>應手：主線</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="145"/>
-        <source>応手: ランダム</source>
-        <translation>應手：隨機</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="145"/>
-        <source>応手: 未習得優先</source>
-        <translation>應手：優先複習</translation>
     </message>
     <message>
         <source>間違えた局面とヒントを使った局面だけを、もう一度出題します。</source>
@@ -8271,11 +8236,6 @@ OKを選択すると保存先が指定できます。</source>
     <message>
         <source>次のレッスンへ ▶</source>
         <translation type="vanished">下一課時 ▶</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="217"/>
-        <source>おすすめの手を見る</source>
-        <translation>查看推薦著法</translation>
     </message>
     <message>
         <source>最初</source>
@@ -8362,7 +8322,7 @@ OKを選択すると保存先が指定できます。</source>
         <translation type="vanished">回到原局面</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="395"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="183"/>
         <source>定跡学習 - %1</source>
         <translation>定式學習 - %1</translation>
     </message>
@@ -8371,24 +8331,13 @@ OKを選択すると保存先が指定できます。</source>
         <translation type="vanished">目標：%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="389"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="177"/>
         <source>今日の復習</source>
         <translation>今日複習</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="468"/>
-        <source>%1 ／ %2</source>
-        <comment>コースとレッスン</comment>
-        <translation>%1 / %2</translation>
-    </message>
-    <message>
         <source>復習: 残り %1 問。この局面の定跡手を盤上で指してください。</source>
         <translation type="vanished">複習：剩餘 %1 題。請在棋盤上走出此局面的定式著法。</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="531"/>
-        <source>開始</source>
-        <translation>開始</translation>
     </message>
     <message>
         <source>「次へ」または手順バーから1手ずつ解説を確認できます。</source>
@@ -8401,11 +8350,6 @@ OKを選択すると保存先が指定できます。</source>
     <message>
         <source>盤上の駒を動かして進めてください。</source>
         <translation type="vanished">請在棋盤上移動棋子繼續。</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="541"/>
-        <source>変化</source>
-        <translation>變化</translation>
     </message>
     <message>
         <source>「次へ」・→ キー・手順バーで、1手ずつ解説を確認できます。</source>
@@ -8727,6 +8671,24 @@ OKを選択すると保存先が指定できます。</source>
     </message>
 </context>
 <context>
+    <name>JosekiStudySidePanel</name>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekistudysidepanel.cpp" line="76"/>
+        <source>おすすめの手を見る</source>
+        <translation>查看推薦著法</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekistudysidepanel.cpp" line="155"/>
+        <source>開始</source>
+        <translation>開始</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekistudysidepanel.cpp" line="165"/>
+        <source>変化</source>
+        <translation>變化</translation>
+    </message>
+</context>
+<context>
     <name>JosekiStudyStatusPresenter</name>
     <message>
         <location filename="../../src/dialogs/joseki/josekistudystatuspresenter.cpp" line="32"/>
@@ -8926,6 +8888,50 @@ OKを選択すると保存先が指定できます。</source>
         <location filename="../../src/dialogs/joseki/josekistudystatuspresenter.cpp" line="191"/>
         <source>おすすめの手: %1</source>
         <translation>推薦著法：%1</translation>
+    </message>
+</context>
+<context>
+    <name>JosekiStudyTopBar</name>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekistudytopbar.cpp" line="30"/>
+        <source>レッスン選択</source>
+        <translation>選擇課時</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekistudytopbar.cpp" line="32"/>
+        <source>解説モード</source>
+        <translation>解說模式</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekistudytopbar.cpp" line="38"/>
+        <source>ドリルモード</source>
+        <translation>練習模式</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekistudytopbar.cpp" line="45"/>
+        <source>相手の応手</source>
+        <translation>對手應手</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekistudytopbar.cpp" line="46"/>
+        <source>応手: 本筋</source>
+        <translation>應手：主線</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekistudytopbar.cpp" line="46"/>
+        <source>応手: ランダム</source>
+        <translation>應手：隨機</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekistudytopbar.cpp" line="46"/>
+        <source>応手: 未習得優先</source>
+        <translation>應手：優先複習</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekistudytopbar.cpp" line="86"/>
+        <source>%1 ／ %2</source>
+        <comment>コースとレッスン</comment>
+        <translation>%1 / %2</translation>
     </message>
 </context>
 <context>

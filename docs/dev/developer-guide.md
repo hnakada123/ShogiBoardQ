@@ -241,6 +241,7 @@
 | 2026-12-25 | 定跡ツリーの図 `JosekiTreeView` から、行の並びと折りたたみ `JosekiTreeRows`・図形の寸法と描画 `JosekiTreeDiagram`・検索 `JosekiTreeSearch` を分けたのに合わせて第11章・第18章を更新（画面は変えていない） |
 | 2026-12-25 | 棋譜解析の結果のパネル `AnalysisResultsPanel` から、操作列と解析の進み `KifuAnalysisControlBar`・絞り込みの帯 `KifuAnalysisFilterBar`・結果の表 `KifuAnalysisTableView`・表と説明の境目 `KifuAnalysisSplitter` を分けたのに合わせて §1.3・§9.8・§11・第18章を更新（画面は変えていない） |
 | 2026-12-26 | メニューウィンドウのボタン `MenuButtonWidget` から、見た目と大きさ `MenuButtonFace`・お気に入りのドラッグ `MenuFavoriteDrag` を分けたのに合わせて第11章・第18章を更新（画面は変えていない） |
+| 2026-12-26 | 定跡学習の画面 `JosekiStudyDialog` から、上段の帯 `JosekiStudyTopBar`・盤 `JosekiStudyBoard`・右側 `JosekiStudySidePanel` を分けたのに合わせて第18章と [joseki-study.md](joseki-study.md) を更新（画面は変えていない） |
 
 <!-- chapter-0-end -->
 
@@ -709,7 +710,7 @@ src/
 │   ├── promotedialog.cpp/.h/.ui    #   成/不成選択ダイアログ（主画面と詰将棋画面で共通）
 │   ├── versiondialog.cpp/.h/.ui    #   バージョン情報ダイアログ
 │   ├── engine/                     #   エンジン登録・設定変更・オプション説明・enginedialogsettings.h
-│   ├── joseki/                     #   定跡手編集・定跡結合・定跡取り込み・定跡利用オプション、定跡学習（コース一覧 josekicoursedialog・josekicoursedetailpane、学習画面 josekistudydialog・josekistudypanels・josekidrillstrip・josekistudystatuspresenter）
+│   ├── joseki/                     #   定跡手編集・定跡結合・定跡取り込み・定跡利用オプション、定跡学習（コース一覧 josekicoursedialog・josekicoursedetailpane、学習画面 josekistudydialog・josekistudytopbar・josekistudyboard・josekistudysidepanel・josekistudypanels・josekidrillstrip・josekistudystatuspresenter）
 │   ├── kifu/                       #   棋譜保存・棋譜貼り付け・棋譜解析・読み筋盤・SFEN局面集
 │   ├── match/                      #   対局開始・対局者設定・CSA接続/待機・持将棋点数
 │   ├── p2p/                        #   P2P対局ウィンドウ・各タブパネル・確認・鍵管理ダイアログ
@@ -9742,7 +9743,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | JosekiMoveBoard | C | dialogs | 定跡手ダイアログの盤（`BoardInputRoute` の行き先。指した手を `movePlayed` で知らせる） | 第11章 |
 | JosekiMoveInputWidget | C | dialogs | 定跡手の入力欄（局面の合法手を画面の表記で並べた一覧。データは USI） | 第11章 |
 | JosekiStudyCoordinator | C | analysis | 定跡学習の進行（出題・相手の応手・反撃の再生・定跡外の手の解析） | [joseki-study.md](joseki-study.md) |
-| JosekiStudyDialog | C | dialogs | 定跡学習の画面 | [joseki-study.md](joseki-study.md) |
+| JosekiStudyDialog | C | dialogs | 定跡学習の画面（上段の帯 `JosekiStudyTopBar`・盤 `JosekiStudyBoard`・右側 `JosekiStudySidePanel` を並べる） | [joseki-study.md](joseki-study.md) |
 | JosekiStudySession | C | kifu/joseki/study | 解説とドリルの状態機械 | [joseki-study.md](joseki-study.md) |
 | JosekiPositionBar | C | widgets | 定跡ウィンドウの局面の行（SFEN とコピー・手数違いの登録・定跡を外れた手） | 第11章 |
 | JosekiStatusBar | C | widgets | 定跡ウィンドウの下端の状態表示（ファイルの場所・件数・未保存の札） | 第11章 |
@@ -10280,7 +10281,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | ファイル | 解説章 | 内容 |
 |---------|--------|------|
 | startgamedialog | 第11章 | 対局開始 |
-| josekicoursedialog, josekicoursedetailpane, josekistudydialog, josekistudypanels, josekidrillstrip, josekistudystatuspresenter | [joseki-study.md](joseki-study.md) | 定跡学習のコース一覧と学習画面 |
+| josekicoursedialog, josekicoursedetailpane, josekistudydialog, josekistudytopbar, josekistudyboard, josekistudysidepanel, josekistudypanels, josekidrillstrip, josekistudystatuspresenter | [joseki-study.md](joseki-study.md) | 定跡学習のコース一覧と学習画面 |
 | kifuanalysisdialog | 第11章 | 棋譜解析 |
 | csagamedialog | 第11章 | CSA対局 |
 | engineregistrationdialog | 第11章 | エンジン登録 |
