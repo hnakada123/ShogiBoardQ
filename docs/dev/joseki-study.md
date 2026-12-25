@@ -273,8 +273,9 @@ UTF-8 JSON オブジェクト（キー → プレーンテキスト文字列）�
 ### 5.1 コース一覧画面（`JosekiCourseDialog`）
 [TsumeCollectionDialog](../../src/dialogs/tsume/tsumecollectiondialog.h) のカード一覧パターンを踏襲する。
 
-- **上段フィルタ**: カテゴリ（すべて／囲い／居飛車／振り飛車／カスタム）、難易度（すべて／入門／初級／中級）、習得状況（すべて／未挑戦／学習中／完了）
+- **上段フィルタ**: カテゴリ（すべて／囲い／居飛車／振り飛車／カスタム）、難易度（すべて／入門／初級／中級）、学習状況（すべて／未挑戦／学習中／完了／習得済み／復習あり）
 - **カード表示**: コース名・カテゴリ・難易度・開始/完成のミニ盤面プレビュー（`BoardStaticLayer::SharedCache` 共有）・レッスン習得率バー・最終学習日
+- **「今日の復習（N 局面）」ボタン**: 全コースの期限の来た局面を、順不同で 1 局面 1 問で出題する（`JosekiStudyDialog::setReview`）。期限の来た局面がなければ押せず、次の復習の予定日をツールチップに出す
 - **「開いている定跡から練習…」ボタン**: 定跡ウィンドウで定跡が開いているときに有効化（Phase 2）。押すと条件設定ダイアログ（`JosekiBookDrillSetupDialog`）を経て同じ学習画面を起動する
 - **カスタムパック管理メニュー**: 「コースフォルダを取り込む…」「コースフォルダを開く」「再読み込み」「削除」（Phase 3）
 - **下部バー**: `A−` / `A+` フォントサイズ調整、進捗リセット（選択コース／すべて）、閉じる
@@ -355,6 +356,7 @@ app/modules (JosekiModule)
 - **`josekicoursecatalog.{h,cpp}`**: 同梱・ユーザー 2 層の探索、キャッシュ、カスタムパックの取り込み・書き出し・削除（`PackPathGuard` 使用）。
 - **`josekistudysource.h`**: 抽象ソースインタフェース（`startSfen`, `learnerSide`, `lookupPosition(sfenKey)`, `isGoal(sfenKey)`, `translate(key)` 等）。実装として `CoursePackStudySource` と `JosekiBookStudySource` を提供。
 - **`josekistudysession.{h,cpp}`**: 解説モード／ドリルモードの状態機械。盤面状態（`Position`）・手順履歴・着手判定・相手応手選択・ヒント段階・1 回のセッション成績を保持し、シグナルで UI へ通知。
+- **`josekireview.{h,cpp}`**: 復習の対象の局面の収集・習得と期限の集計・1 局面 1 問の教材・出題の順番。
 - **`josekistudyprogressrepository.{h,cpp}`**: `joseki_study.sqlite` への永続化・簡易 SRS スケジューリング・統計集計。
 
 #### 解析連携層（`src/analysis/` — Phase 2）
@@ -409,8 +411,12 @@ CREATE INDEX IF NOT EXISTS idx_position_mastery_review
 ```
 
 - **簡易 SRS 規則**:
-  - ヒントなし初回正解：`streak += 1`、次回推奨復習間隔 = `1日 → 3日 → 7日 → 14日 → 30日`（`streak` に応じて伸長）。
+  - ヒントなし初回正解で、初めて解いた局面か復習の期限が来ている局面：`streak += 1`、次回推奨復習間隔 = `1日 → 3日 → 7日 → 14日 → 30日`（`streak` に応じて伸長）。
+  - ヒントなし初回正解でも、期限の前の局面：試行回数だけを数え、`streak` と `next_review_at` は変えない（同じ日に何周しても間隔を延ばさない）。
   - 誤答またはヒント使用：`streak = 0`、`next_review_at` を現在時刻（即復習対象）へ設定。
+  - 期限は、この PC の日付で予定の日になったかで決める（`isDue`。時刻は見ない）。
+- **完了と習得**: レッスンを最後まで指せば「完了」（正答率は問わない）。局面は `streak >= 2`（初めての正解と、日をあけた復習での正解）で「習得」とし、本筋で手を問われる局面をすべて習得したレッスンを「習得済み」とする。間違えると習得から外れる。
+- **復習の出題（`josekireview.{h,cpp}`）**: `CoursePositions` が、教材の本筋と分岐から学習者が手を問われる局面を集め、`CourseStatus` が進捗と照らして期限・習得を数える（教材の改訂で無くなった局面の記録は数えない）。`QuestionSource` は 1 局面を 1 手だけ問う教材で、`lessonId` が空なのでレッスンの達成回数には数えない。`Queue` は、間違えた（ヒントを使った）問題を、一度で正解するまで最後にもう一度出す。ドリルの後の「間違えた手をもう一度」も同じ仕組みを使う。手持ち定跡（`book:current`）の局面は、どのファイルの局面かを記録していないので、今日の復習に出さない。
 - **リセット操作**: コース単位（`WHERE course_id = ?`）および全履歴リセットを提供し、更新時に `progressChanged` / `progressReset` シグナルを発火する。
 
 ---

@@ -88,7 +88,7 @@
                     <span class="guide-step-title">Open the Joseki Study Dialog</span>
                 </div>
                 <p class="guide-step-text">Open Game → Joseki Study… from the menu bar, choose Joseki Study in the Menu Window, or click the toolbar button in the <a href="joseki.html">Joseki Window</a>. The action is automatically disabled during active games or analysis sessions.</p>
-                <p class="guide-step-text">Filter courses by Category (Basic Castles, Static Rook, Ranging Rook, Other, Custom), Difficulty (Beginner to Intermediate), and Status (Not started, In progress, Completed). Selecting any lesson shows its finished formation on the live preview board.</p>
+                <p class="guide-step-text">Filter courses by Category (Basic Castles, Static Rook, Ranging Rook, Other, Custom), Difficulty (Beginner to Intermediate), and Status (Not started, In progress, Completed, Mastered, Reviews due). Selecting any lesson shows its finished formation on the live preview board.</p>
                 <div class="screenshot-item">
                     <a href="../../images/en/joseki-study/course-dialog.png"><img src="../../images/en/joseki-study/course-dialog.png" alt="Joseki Study course catalog dialog showing 17 bundled courses, filters, and the Fourth File Rook preview board" width="1040" height="700" loading="lazy"></a>
                     <p class="screenshot-caption">Course Catalog: filter 17 bundled courses and preview each lesson's target formation</p>
@@ -150,7 +150,7 @@
                 </div>
                 <p class="guide-step-text">Switch to <strong>Drill Mode</strong> to play your side directly on the board. Transpositions and alternate accepted moves are recognized automatically. Choose how the opponent replies: Main line, Weighted random, or Review priority.</p>
                 <p class="guide-step-text">Click Hint once to highlight the piece to move, and a second time to display an arrow to the destination square. Playing a documented mistake explains why it is bad and lets you step through the opponent's refutation right on the board.</p>
-                <p class="guide-step-text">After the opponent replies, the notes for your move and the reply are shown together. When you finish a lesson, Next Lesson ▶ opens the following lesson of the course in Guided Mode.</p>
+                <p class="guide-step-text">After the opponent replies, the notes for your move and the reply are shown together. When you finish a lesson, Next Lesson ▶ opens the following lesson of the course in Guided Mode. If you missed a move or used a hint, <strong>Retry Missed Moves</strong> quizzes you again on just those positions.</p>
                 <div class="screenshot-item">
                     <a href="../../images/en/joseki-study/study-drill.png"><img src="../../images/en/joseki-study/study-drill.png" alt="Joseki Study Drill Mode showing Mino Castle with a hint arrow, Check with Shidare button, and main window handoff buttons" width="1112" height="742" loading="lazy"></a>
                     <p class="screenshot-caption">Drill Mode: two-stage hints, undo, Shidare off-book checks, and main window handoff buttons</p>
@@ -164,6 +164,19 @@
                 </div>
                 <p class="guide-step-text">If you play a legal move that is not in the course, click <strong>Check with Shidare</strong> (or enable <strong>Auto-analyze</strong>) to run a quick built-in Shidare check showing the evaluation drop, recommended move, and a playable refutation PV.</p>
                 <p class="guide-step-text">Use <strong>Play from Here…</strong> to transfer the current position to the main board and open the New Game dialog preset against built-in Shidare, or <strong>Analyze in Main Window</strong> to open the <a href="consideration.html">Consideration</a> dock on that position (with unsaved-record protection).</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">4</span>
+                    <span class="guide-step-title">Today's Review: revisit positions just as you start to forget them</span>
+                </div>
+                <p class="guide-step-text">Every position you play in a drill gets a review date. When reviews are due, the <strong>Today's Review (N)</strong> button at the top right of the course catalog becomes available and quizzes you on the due positions from all courses, one at a time in random order. Questions you miss, or answer with a hint, come up again at the end.</p>
+                <p class="guide-step-text">Each time you answer a due position on the first try, the next review moves further out: 1, 3, 7, 14, then 30 days. Repeating a position on the same day does not extend the interval, and a missed position becomes due again right away. Playing a lesson through to the end marks it <strong>Completed</strong>. A position counts as <strong>mastered</strong> once you have answered it on the first try and again in a review on a later day, and a lesson is Mastered when every main-line position is. Positions practiced from your own joseki book files do not appear in Today's Review.</p>
+                <div class="screenshot-item">
+                    <a href="../../images/en/joseki-study/study-review.png"><img src="../../images/en/joseki-study/study-review.png" alt="Today's Review in Joseki Study: a Fourth File Rook position answered correctly, with the explanation and the Next Question button" width="1112" height="742" loading="lazy"></a>
+                    <p class="screenshot-caption">Today's Review: one position at a time across all courses, with the explanation before you move on</p>
+                </div>
             </div>
 
         </div>
