@@ -1059,8 +1059,14 @@ set(SRC_WIDGETS
     src/widgets/panels/evaluationchartwidget.h
     src/widgets/panels/gameinfopane.cpp
     src/widgets/panels/gameinfopane.h
+    src/widgets/panels/josekipositionbar.cpp
+    src/widgets/panels/josekipositionbar.h
+    src/widgets/panels/josekistatusbar.cpp
+    src/widgets/panels/josekistatusbar.h
     src/widgets/panels/josekitableview.cpp
     src/widgets/panels/josekitableview.h
+    src/widgets/panels/josekitoolbar.cpp
+    src/widgets/panels/josekitoolbar.h
     src/widgets/panels/josekitreenodeitem.cpp
     src/widgets/panels/josekitreenodeitem.h
     src/widgets/panels/josekitreeview.cpp
@@ -1069,7 +1075,6 @@ set(SRC_WIDGETS
     src/widgets/panels/josekitreewindow.h
     src/widgets/panels/josekiwindow.cpp
     src/widgets/panels/josekiwindow.h
-    src/widgets/panels/josekiwindow_ui.cpp
     src/widgets/panels/kifuanalysisdelegates.cpp
     src/widgets/panels/kifuanalysisdelegates.h
     src/widgets/panels/kifuanalysisdetailview.cpp

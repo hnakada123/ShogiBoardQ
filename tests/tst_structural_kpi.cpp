@@ -88,7 +88,6 @@ private:
             {QStringLiteral("src/widgets/panels/analysisresultspanel.h:AnalysisResultsPanel"), 30},
             {QStringLiteral("src/widgets/panels/josekitreeview.h:JosekiTreeView"), 30},
             {QStringLiteral("src/widgets/panels/josekitreewindow.h:JosekiTreeWindow"), 37},
-            {QStringLiteral("src/widgets/panels/josekiwindow.h:JosekiWindow"), 42},
             {QStringLiteral("src/widgets/panels/menubuttonwidget.h:MenuButtonWidget"), 31},
         };
     }

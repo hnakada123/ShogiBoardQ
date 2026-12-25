@@ -8567,6 +8567,90 @@ Positive values favor the side to move, negative values are unfavorable.</transl
     </message>
 </context>
 <context>
+    <name>JosekiPositionBar</name>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="47"/>
+        <source>局面:</source>
+        <translation>Position:</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="48"/>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="110"/>
+        <source>(未設定)</source>
+        <translation>(Not set)</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="56"/>
+        <source>コピー</source>
+        <translation>Copy</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="57"/>
+        <source>局面のSFENをコピー</source>
+        <translation>Copy the SFEN of the position</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="89"/>
+        <source>定跡: (該当なし)</source>
+        <translation>Book: (No match)</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="91"/>
+        <source>定跡SFEN: %1</source>
+        <translation>Book SFEN: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="95"/>
+        <source>（手数違いの登録: %1）</source>
+        <translation>(registered separately at moves %1)</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="98"/>
+        <source>局面SFEN: %1</source>
+        <translation>Position SFEN: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="114"/>
+        <source>先手</source>
+        <translation>Black</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="114"/>
+        <source>後手</source>
+        <translation>White</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="116"/>
+        <source>初期配置</source>
+        <translation>Initial Position</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="118"/>
+        <source>%1手目</source>
+        <translation>Move %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="119"/>
+        <source>%1 (%2番)</source>
+        <translation>%1 (%2 to move)</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="129"/>
+        <source>%1手目の%2で定跡を外れています</source>
+        <translation>Left the book at move %1 (%2)</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="130"/>
+        <source>押すとその手へ移ります</source>
+        <translation>Click to go to that move</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="132"/>
+        <source>表示中の手順はすべて定跡にあります</source>
+        <translation>All moves of the displayed line are in the book</translation>
+    </message>
+</context>
+<context>
     <name>JosekiRegistrationController</name>
     <message>
         <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="65"/>
@@ -8644,6 +8728,90 @@ Positive values favor the side to move, negative values are unfavorable.</transl
         <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="172"/>
         <source>結果をまとめて定跡に登録</source>
         <translation>Register Results in the Book</translation>
+    </message>
+</context>
+<context>
+    <name>JosekiStatusBar</name>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="27"/>
+        <source>ファイル:</source>
+        <translation>File:</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="28"/>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="79"/>
+        <source>未選択</source>
+        <translation>Not selected</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="76"/>
+        <source> (未読込)</source>
+        <translation> (Not loaded)</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="79"/>
+        <source>新規ファイル（未保存）</source>
+        <translation>New File (Unsaved)</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="92"/>
+        <source>未保存</source>
+        <translation>Unsaved</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="95"/>
+        <source>読取専用</source>
+        <translation>Read-only</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="98"/>
+        <source>✓読込済</source>
+        <translation>✓Loaded</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="110"/>
+        <source>読み込み中...</source>
+        <translation>Loading...</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="111"/>
+        <source>保存中...</source>
+        <translation>Saving...</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="112"/>
+        <source>定跡ファイルを足しています...</source>
+        <translation>Adding book file...</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="113"/>
+        <source>棋譜から定跡手を集めています...</source>
+        <translation>Collecting book moves from the records...</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="114"/>
+        <source>読取専用（オンザフライ）</source>
+        <translation>Read-only (on-the-fly)</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="116"/>
+        <source>局面数: %1</source>
+        <translation>Positions: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="118"/>
+        <source>定跡: %1件</source>
+        <translation>Book: %1 entries</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="118"/>
+        <source>【停止中】</source>
+        <translation>[Stopped]</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="119"/>
+        <source>盤の手を登録中</source>
+        <translation>Registering board moves</translation>
     </message>
 </context>
 <context>
@@ -9559,6 +9727,201 @@ YaneuraOu ponders on this move.</translation>
     </message>
 </context>
 <context>
+    <name>JosekiToolBar</name>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="66"/>
+        <source>新規</source>
+        <translation>New</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="66"/>
+        <source>新しい空の定跡ファイルを作成</source>
+        <translation>Create a new empty opening book file</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="68"/>
+        <source>開く</source>
+        <translation>Open</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="68"/>
+        <source>定跡ファイル(.db / .ybb / .sbk / .bin)を開く</source>
+        <translation>Open an opening book file (.db / .ybb / .sbk / .bin)</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="70"/>
+        <source>保存</source>
+        <translation>Save</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="70"/>
+        <source>現在のファイルに上書き保存</source>
+        <translation>Save to current file</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="73"/>
+        <source>別名保存</source>
+        <translation>Save As</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="73"/>
+        <source>別の名前で保存</source>
+        <translation>Save with a different name</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="75"/>
+        <source>履歴</source>
+        <translation>History</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="75"/>
+        <source>最近使ったファイルを開く</source>
+        <translation>Open recently used files</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="98"/>
+        <source>＋追加</source>
+        <translation>+ Add</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="98"/>
+        <source>現在の局面に定跡手を追加</source>
+        <translation>Add book move to current position</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="99"/>
+        <source>元に戻す</source>
+        <translation>Undo</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="99"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="205"/>
+        <source>直前の定跡の変更を元に戻す</source>
+        <translation>Undo the last opening book change</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="103"/>
+        <source>マージ ▼</source>
+        <translation>Merge ▼</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="104"/>
+        <source>棋譜や別の定跡ファイルから定跡に登録（棋譜ファイル・フォルダはウィンドウへのドロップでも登録できる）</source>
+        <translation>Register from game records or another book file (game record files and folders can also be dropped on the window)</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="111"/>
+        <source>現在の棋譜から</source>
+        <translation>From current game</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="112"/>
+        <source>棋譜ファイルから</source>
+        <translation>From game file</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="114"/>
+        <source>複数の棋譜から...</source>
+        <translation>From multiple game records...</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="115"/>
+        <source>定跡ファイルから...</source>
+        <translation>From book file...</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="118"/>
+        <source>棋譜に展開...</source>
+        <translation>Expand to Record...</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="118"/>
+        <source>表示中の局面から定跡手をたどり、棋譜の変化として足す</source>
+        <translation>Follow the book moves from the displayed position and add them to the game record as variations</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="120"/>
+        <source>定跡ツリー</source>
+        <translation>Joseki Tree</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="120"/>
+        <source>定跡ツリードックを表示する</source>
+        <translation>Show the Joseki Tree dock</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="122"/>
+        <source>定跡学習…</source>
+        <translation>Joseki Study…</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="122"/>
+        <source>有名な定跡や囲いを解説とドリルで学ぶ</source>
+        <translation>Learn classic joseki and castles with guided lessons and drills</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="124"/>
+        <source>盤の手を登録</source>
+        <translation>Register board moves</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="126"/>
+        <source>盤で指した手と対局で指された手（人間・エンジンとも）を、指す前の局面の定跡手として登録する（登録済みの手は変えない。局面編集の手は登録しない。アプリを起動し直すとオフに戻る）</source>
+        <translation>Registers moves played on the board and moves played in games (by people and engines) as book moves of the position before the move (moves already in the book are not changed; moves made while editing a position are not registered; turns off when the app restarts)</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="129"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="196"/>
+        <source>■ 停止</source>
+        <translation>■ Stop</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="129"/>
+        <source>定跡表示を停止/再開</source>
+        <translation>Stop/Resume opening book display</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="161"/>
+        <source>自動読込</source>
+        <translation>Auto Load</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="162"/>
+        <source>定跡ウィンドウ表示時に前回のファイルを自動で読み込む</source>
+        <translation>Auto-load previous file when opening book window opens</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="164"/>
+        <source>盤に矢印</source>
+        <translation>Board arrows</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="166"/>
+        <source>表示中の局面の定跡手を盤に矢印で表示する（「表示」メニューの「盤に定跡手を表示」と同じ）</source>
+        <translation>Show the book moves of the displayed position as arrows on the board (same as “Show book moves on board” in the View menu)</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="196"/>
+        <source>▶ 再開</source>
+        <translation>▶ Resume</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="205"/>
+        <source>直前の定跡の変更を元に戻す (%1)</source>
+        <translation>Undo the last opening book change (%1)</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="206"/>
+        <source>元に戻す: %1</source>
+        <translation>Undo: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="206"/>
+        <source>元に戻す: %1 (%2)</source>
+        <translation>Undo: %1 (%2)</translation>
+    </message>
+</context>
+<context>
     <name>JosekiTreeView</name>
     <message>
         <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="253"/>
@@ -10311,21 +10674,6 @@ Overwrite?</translation>
         <translation type="vanished">File</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="58"/>
-        <source>新規</source>
-        <translation>New</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="58"/>
-        <source>新しい空の定跡ファイルを作成</source>
-        <translation>Create a new empty opening book file</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="60"/>
-        <source>開く</source>
-        <translation>Open</translation>
-    </message>
-    <message>
         <source>定跡ファイル(.db)を開く</source>
         <translation type="vanished">Open opening book file (.db)</translation>
     </message>
@@ -10334,105 +10682,9 @@ Overwrite?</translation>
         <translation type="vanished">Open opening book file (.db / .ybb / .sbk)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="60"/>
-        <source>定跡ファイル(.db / .ybb / .sbk / .bin)を開く</source>
-        <translation>Open an opening book file (.db / .ybb / .sbk / .bin)</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="62"/>
-        <source>保存</source>
-        <translation>Save</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="62"/>
-        <source>現在のファイルに上書き保存</source>
-        <translation>Save to current file</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="65"/>
-        <source>別名保存</source>
-        <translation>Save As</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="65"/>
-        <source>別の名前で保存</source>
-        <translation>Save with a different name</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="67"/>
-        <source>履歴</source>
-        <translation>History</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="67"/>
-        <source>最近使ったファイルを開く</source>
-        <translation>Open recently used files</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="87"/>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="90"/>
+        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="87"/>
         <source>元に戻す</source>
         <translation>Undo</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="97"/>
-        <source>棋譜や別の定跡ファイルから定跡に登録（棋譜ファイル・フォルダはウィンドウへのドロップでも登録できる）</source>
-        <translation>Register from game records or another book file (game record files and folders can also be dropped on the window)</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="107"/>
-        <source>複数の棋譜から...</source>
-        <translation>From multiple game records...</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="108"/>
-        <source>定跡ファイルから...</source>
-        <translation>From book file...</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="111"/>
-        <source>棋譜に展開...</source>
-        <translation>Expand to Record...</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="111"/>
-        <source>表示中の局面から定跡手をたどり、棋譜の変化として足す</source>
-        <translation>Follow the book moves from the displayed position and add them to the game record as variations</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="113"/>
-        <source>定跡ツリー</source>
-        <translation>Joseki Tree</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="113"/>
-        <source>定跡ツリードックを表示する</source>
-        <translation>Show the Joseki Tree dock</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="115"/>
-        <source>定跡学習…</source>
-        <translation>Joseki Study…</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="115"/>
-        <source>有名な定跡や囲いを解説とドリルで学ぶ</source>
-        <translation>Learn classic joseki and castles with guided lessons and drills</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="117"/>
-        <source>盤の手を登録</source>
-        <translation>Register board moves</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="204"/>
-        <source>コピー</source>
-        <translation>Copy</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="204"/>
-        <source>局面のSFENをコピー</source>
-        <translation>Copy the SFEN of the position</translation>
     </message>
     <message>
         <source>対局していないときに盤で指した手を、指す前の局面の定跡手として登録する（登録済みの手は変えない。アプリを起動し直すとオフに戻る）</source>
@@ -10451,7 +10703,7 @@ Overwrite?</translation>
         <translation type="vanished">Increase font size</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="256"/>
+        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="82"/>
         <source>※ 追加・編集・削除後は「保存」ボタンで定跡ファイルに保存してください</source>
         <translation>After adding, editing, or deleting moves, click Save to save the book file.</translation>
     </message>
@@ -10464,16 +10716,6 @@ Overwrite?</translation>
         <translation type="vanished">Decrease font size</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="157"/>
-        <source>自動読込</source>
-        <translation>Auto Load</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="158"/>
-        <source>定跡ウィンドウ表示時に前回のファイルを自動で読み込む</source>
-        <translation>Auto-load previous file when opening book window opens</translation>
-    </message>
-    <message>
         <source>操作</source>
         <translation type="vanished">Actions</translation>
     </message>
@@ -10482,44 +10724,8 @@ Overwrite?</translation>
         <translation type="vanished">Open opening book file (.db / .ybb)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="86"/>
-        <source>＋追加</source>
-        <translation>+ Add</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="86"/>
-        <source>現在の局面に定跡手を追加</source>
-        <translation>Add book move to current position</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="96"/>
-        <source>マージ ▼</source>
-        <translation>Merge ▼</translation>
-    </message>
-    <message>
         <source>棋譜から定跡をマージ</source>
         <translation type="vanished">Merge game record to opening book</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="104"/>
-        <source>現在の棋譜から</source>
-        <translation>From current game</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="105"/>
-        <source>棋譜ファイルから</source>
-        <translation>From game file</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="320"/>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="122"/>
-        <source>■ 停止</source>
-        <translation>■ Stop</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="122"/>
-        <source>定跡表示を停止/再開</source>
-        <translation>Stop/Resume opening book display</translation>
     </message>
     <message>
         <source>閉じる</source>
@@ -10528,28 +10734,6 @@ Overwrite?</translation>
     <message>
         <source>定跡ウィンドウを閉じる</source>
         <translation type="vanished">Close opening book window</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="238"/>
-        <source>ファイル:</source>
-        <translation>File:</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="445"/>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="239"/>
-        <source>未選択</source>
-        <translation>Not selected</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="195"/>
-        <source>局面:</source>
-        <translation>Position:</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="531"/>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="196"/>
-        <source>(未設定)</source>
-        <translation>(Not set)</translation>
     </message>
     <message>
         <source>詳細</source>
@@ -10616,11 +10800,6 @@ Overwrite?</translation>
         <translation type="vanished">Copy Move</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="441"/>
-        <source> (未読込)</source>
-        <translation> (Not loaded)</translation>
-    </message>
-    <message>
         <source>処理中</source>
         <translation type="vanished">Processing</translation>
     </message>
@@ -10685,33 +10864,8 @@ YaneuraOu opening book format requires at least 5 fields per move line
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="396"/>
-        <source>定跡: (該当なし)</source>
-        <translation>Book: (No match)</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="389"/>
-        <source>定跡SFEN: %1</source>
-        <translation>Book SFEN: %1</translation>
-    </message>
-    <message>
         <source>ダブルクリックで着手</source>
         <translation type="vanished">Double-click to play</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="320"/>
-        <source>▶ 再開</source>
-        <translation>▶ Resume</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="393"/>
-        <source>（手数違いの登録: %1）</source>
-        <translation>(registered separately at moves %1)</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="471"/>
-        <source>✓読込済</source>
-        <translation>✓Loaded</translation>
     </message>
     <message>
         <source>ファイル: %1</source>
@@ -10720,21 +10874,6 @@ File: %1</translation>
     <message>
         <source>ファイル: 未選択</source>
         <translation type="vanished">File: Not selected</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="488"/>
-        <source>局面数: %1</source>
-        <translation>Positions: %1</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="490"/>
-        <source>【停止中】</source>
-        <translation>[Stopped]</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="490"/>
-        <source>定跡: %1件</source>
-        <translation>Book: %1 entries</translation>
     </message>
     <message>
         <source>着手エラー</source>
@@ -10751,11 +10890,6 @@ This book move may not be legal in the current position.
 There may be an error in the opening book data.</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="449"/>
-        <source>新規ファイル（未保存）</source>
-        <translation>New File (Unsaved)</translation>
-    </message>
-    <message>
         <source>定跡ファイルを保存</source>
         <translation type="vanished">Save Opening Book</translation>
     </message>
@@ -10770,11 +10904,6 @@ There may be an error in the opening book data.</translation>
     <message>
         <source>定跡</source>
         <translation type="vanished">Joseki</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="465"/>
-        <source>未保存</source>
-        <translation>Unsaved</translation>
     </message>
     <message>
         <source>確認</source>
@@ -10861,16 +10990,6 @@ Select OK to specify the save location.</translation>
         <translation type="vanished">Specify Opening Book Save Location</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="482"/>
-        <source>読み込み中...</source>
-        <translation>Loading...</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="483"/>
-        <source>保存中...</source>
-        <translation>Saving...</translation>
-    </message>
-    <message>
         <source>ファイルの保存に失敗しました。</source>
         <translation type="vanished">Failed to save file.</translation>
     </message>
@@ -10909,29 +11028,14 @@ Select OK to specify the save location.</translation>
         <translation type="vanished">Merge Game Record to Book - %1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="498"/>
+        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="358"/>
         <source>定跡表示を停止しています。「再開」で表示を再開します。</source>
         <translation>Book display is paused. Click Resume to show book moves again.</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="497"/>
+        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="357"/>
         <source>定跡ファイルを読み込んでいます...</source>
         <translation>Loading the opening book file...</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="119"/>
-        <source>盤で指した手と対局で指された手（人間・エンジンとも）を、指す前の局面の定跡手として登録する（登録済みの手は変えない。局面編集の手は登録しない。アプリを起動し直すとオフに戻る）</source>
-        <translation>Registers moves played on the board and moves played in games (by people and engines) as book moves of the position before the move (moves already in the book are not changed; moves made while editing a position are not registered; turns off when the app restarts)</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="160"/>
-        <source>盤に矢印</source>
-        <translation>Board arrows</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="162"/>
-        <source>表示中の局面の定跡手を盤に矢印で表示する（「表示」メニューの「盤に定跡手を表示」と同じ）</source>
-        <translation>Show the book moves of the displayed position as arrows on the board (same as “Show book moves on board” in the View menu)</translation>
     </message>
     <message>
         <source>定跡の読み書き中のため、盤の手を登録できませんでした</source>
@@ -10942,125 +11046,34 @@ Select OK to specify the save location.</translation>
         <translation type="vanished">Registered %1 in the book</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="351"/>
-        <source>%1手目の%2で定跡を外れています</source>
-        <translation>Left the book at move %1 (%2)</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="352"/>
-        <source>押すとその手へ移ります</source>
-        <translation>Click to go to that move</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="354"/>
-        <source>表示中の手順はすべて定跡にあります</source>
-        <translation>All moves of the displayed line are in the book</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="468"/>
-        <source>読取専用</source>
-        <translation>Read-only</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="484"/>
-        <source>定跡ファイルを足しています...</source>
-        <translation>Adding book file...</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="485"/>
-        <source>棋譜から定跡手を集めています...</source>
-        <translation>Collecting book moves from the records...</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="486"/>
-        <source>読取専用（オンザフライ）</source>
-        <translation>Read-only (on-the-fly)</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="491"/>
-        <source>盤の手を登録中</source>
-        <translation>Registering board moves</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="499"/>
+        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="359"/>
         <source>将棋盤で局面を表示すると、その局面の定跡を確認できます。</source>
         <translation>Display a position on the board to see its book moves.</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="501"/>
+        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="361"/>
         <source>「開く」で定跡ファイルを読み込むと、表示中の局面の定跡手が表示されます。
 「新規」で新しい定跡ファイルを作ることもできます。</source>
         <translation>Open a book file with &quot;Open&quot; to see the book moves for the displayed position.
 You can also create a new book file with &quot;New&quot;.</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="504"/>
+        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="365"/>
         <source>この局面には定跡が登録されていません。
 （読み取り専用モードのため編集できません）</source>
         <translation>There are no book moves for this position.
 (Editing is disabled in read-only mode.)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="506"/>
+        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="367"/>
         <source>この局面には定跡が登録されていません。
 「＋追加」で指し手を登録するか、「マージ」から棋譜を取り込めます。</source>
         <translation>There are no book moves for this position.
 Use Add to enter a move or Merge to import a game record.</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="520"/>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="87"/>
-        <source>直前の定跡の変更を元に戻す</source>
-        <translation>Undo the last opening book change</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="520"/>
-        <source>直前の定跡の変更を元に戻す (%1)</source>
-        <translation>Undo the last opening book change (%1)</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="521"/>
-        <source>元に戻す: %1</source>
-        <translation>Undo: %1</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="521"/>
-        <source>元に戻す: %1 (%2)</source>
-        <translation>Undo: %1 (%2)</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="535"/>
-        <source>先手</source>
-        <translation>Black</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="535"/>
-        <source>後手</source>
-        <translation>White</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="537"/>
-        <source>初期配置</source>
-        <translation>Initial Position</translation>
-    </message>
-    <message>
         <source>駒落ち</source>
         <translation type="vanished">Handicap</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="539"/>
-        <source>%1手目</source>
-        <translation>Move %1</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="540"/>
-        <source>%1 (%2番)</source>
-        <translation>%1 (%2 to move)</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="546"/>
-        <source>局面SFEN: %1</source>
-        <translation>Position SFEN: %1</translation>
     </message>
     <message>
         <source>定跡データに未保存の変更があります。
@@ -11073,7 +11086,7 @@ Do you want to save them?</translation>
         <translation type="vanished">Cannot play move because it is the engine&apos;s turn.</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="280"/>
+        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="254"/>
         <source>「%1」をコピーしました</source>
         <translation>Copied &quot;%1&quot;</translation>
     </message>

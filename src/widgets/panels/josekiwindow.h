@@ -7,35 +7,32 @@
 #include <QList>
 #include <QString>
 #include <QStringList>
-#include <QTimer>
 #include <QWidget>
 #include <functional>
 
 #include "fontsizehelper.h"
 #include "josekibook.h"
 #include "josekitableview.h"
+#include "josekitoolbar.h"
 #include "josekitypes.h"
 
 class QAction;
-class QCheckBox;
 class QDragEnterEvent;
 class QDropEvent;
 class QLabel;
-class QPushButton;
 class QShowEvent;
-class QToolButton;
 class ColumnWidthMemory;
-class ElideLabel;
 class JosekiBookSession;
-class RecentFilesMenu;
+class JosekiPositionBar;
+class JosekiStatusBar;
 class JosekiTableModel;
 
 /**
  * @brief 定跡ウィンドウ（ドックのパネル）
  *
  * 表示中の局面の定跡手を表に出し、利用者の操作を意図のシグナルで知らせる。
- * ドキュメント状態（未選択・遅延読込待ち・新規未保存・ファイル読込済）と
- * 全ボタン・ラベル同期を syncUiState() に一本化する。
+ * 操作列（JosekiToolBar）・局面の行（JosekiPositionBar）・状態表示（JosekiStatusBar）は、それぞれが
+ * 自分の部品を持つ。ここは表と、いつ合わせるか（syncUiState()）を受け持つ。
  */
 class JosekiWindow : public QWidget
 {
@@ -46,19 +43,8 @@ class JosekiWindow : public QWidget
 #endif
 
 public:
-    struct Actions {
-        QAction *display = nullptr;           ///< 定跡を表に出す（外すと「■ 停止」の状態。盤の矢印も出さない）
-        QAction *recordBoardMoves = nullptr;  ///< 盤で指した手を登録する（「盤の手を登録」）
-        QAction *boardArrows = nullptr;       ///< 盤に定跡手の矢印を出す（「表示」メニューの「盤に定跡手を表示」）
-    };
-
-    enum class MergeSource {
-        CurrentKifu,
-        KifuFile,
-        KifuFiles,
-        BookFile,
-    };
-    Q_ENUM(MergeSource)
+    using Actions = JosekiToolBar::Actions;
+    using MergeSource = JosekiToolBar::MergeSource;
 
     JosekiWindow(const JosekiBookSession *session, const Actions &actions, QWidget *parent = nullptr);
     ~JosekiWindow() override;
@@ -86,7 +72,7 @@ signals:
     void clearRecentFilesRequested();
     void deferredLoadRequested();
     void autoLoadToggled(bool enabled);
-    void mergeRequested(JosekiWindow::MergeSource source);
+    void mergeRequested(JosekiToolBar::MergeSource source);
     void pathsDropped(const QStringList &paths);
 
     void addMoveRequested(const QString &sfen);
@@ -108,49 +94,25 @@ protected:
     void dropEvent(QDropEvent *event) override;
 
 private slots:
-    void onFilePathChanged();
-    void onRecentFilesChanged();
-    void onSessionStateChanged();
+    /// 操作列・状態表示・表の案内と有効・無効を、開いている定跡と表示の状態に合わせる（合わせるのはここだけ）
+    void syncUiState();
     void onContentChanged();
-
-    void onAddMoveButtonClicked();
+    void onAddMoveRequested();
+    void onExpandRequested();
     void onRowActionRequested(JosekiTableView::RowAction action, int row);
-    void onMergeMenuTriggered(QAction *action);
-
-    void onCopySfenClicked();
-    void onAutoLoadToggled(bool checked);
-    void onStopButtonClicked(bool stopped);
     void onDisplayToggled(bool displayed);
-    void onExpandButtonClicked();
-    void onDeviationClicked();
-    void onRestoreStatusDisplay();
 
 private:
-    /// 開いている定跡ドキュメントの状態（ファイルパス欄の表記と有効状態を駆動する）
-    enum class DocumentState {
-        Unselected,  ///< 起動直後でまだ新規も読込もしていない
-        Deferred,    ///< 自動読込対象の前回ファイルが読込待ち
-        NewUnsaved,  ///< 「新規」で作った未保存定跡
-        FileOpened,  ///< ファイルパス付きの定跡を開いている
-    };
-
     void setupUi();
-    QWidget *buildToolbar();
-    QWidget *buildFileGroup();
-    QWidget *buildOperationGroup();
-    QWidget *buildDisplayGroup();
+    void wireToolBar();
     void applyFontSize();
-    void loadSettings();
     void updateJosekiDisplay();
     void clearTable();
-    void syncUiState();
-    void syncUndoState();
-    void updatePositionSummary();
-    void showBookPosition(const QString &bookLine, const QString &registeredPlies);
-    void updateRecentFilesMenu();
-    DocumentState resolveDocumentState() const;
+    /// 定跡手の無い表に出す案内（定跡手があれば空）
+    QString emptyGuideText() const;
 
     bool canEdit() const;
+    bool canExpand() const;
     bool isDisplayEnabled() const;
     bool humanCanPlayNow() const;
     void playMoveAt(int row);
@@ -159,58 +121,21 @@ private:
 
     const JosekiBookSession *m_session = nullptr;
     JosekiTableModel *m_model = nullptr;
+    Actions m_actions;
+    FontSizeHelper m_fontHelper;
 
-    // === ファイルグループ ===
-    QPushButton  *m_openButton = nullptr;
-    QPushButton  *m_newButton = nullptr;
-    QPushButton  *m_saveButton = nullptr;
-    QPushButton  *m_saveAsButton = nullptr;
-    QPushButton  *m_recentButton = nullptr;
-    QPushButton  *m_fontDecreaseButton = nullptr;
-    QPushButton  *m_fontIncreaseButton = nullptr;
-    RecentFilesMenu *m_recentFilesMenu = nullptr;
-    QLabel       *m_filePathLabel = nullptr;
-    QLabel       *m_fileStatusLabel = nullptr;
-
-    // === 表示設定グループ ===
-    QCheckBox    *m_autoLoadCheckBox = nullptr;
-    QCheckBox    *m_boardArrowsCheckBox = nullptr;
-
-    // === 操作グループ ===
-    QPushButton  *m_stopButton = nullptr;
-    QPushButton  *m_addMoveButton = nullptr;
-    QPushButton  *m_undoButton = nullptr;
-    QAction      *m_undoShortcutAction = nullptr;
-    QToolButton  *m_mergeButton = nullptr;
-    QCheckBox    *m_recordBoardMovesCheckBox = nullptr;
-    QPushButton  *m_expandButton = nullptr;
-    QPushButton  *m_treeButton = nullptr;
-    QPushButton  *m_studyButton = nullptr;
-    QPushButton  *m_deviationButton = nullptr;
-    int           m_deviationPly = -1;
-    bool          m_deviationEnabled = true;
-    bool          m_expandEnabled = true;
-    Actions       m_actions;
-
-    // === 状態表示 ===
-    QLabel       *m_statusLabel = nullptr;
-    QLabel       *m_positionSummaryLabel = nullptr;
-    ElideLabel   *m_sfenLabel = nullptr;
-    QPushButton  *m_copySfenButton = nullptr;
-    QLabel       *m_registeredPliesLabel = nullptr;
-    QLabel       *m_noticeLabel = nullptr;
-
-    // === 表とコンテキストメニュー ===
+    JosekiToolBar *m_toolBar = nullptr;
+    JosekiPositionBar *m_positionBar = nullptr;
     JosekiTableView *m_tableView = nullptr;
     ColumnWidthMemory *m_columnWidths = nullptr;
+    JosekiStatusBar *m_statusBar = nullptr;
+    QLabel *m_noticeLabel = nullptr;             ///< 変更した後の「保存」の案内
+    QAction *m_undoShortcutAction = nullptr;
 
-    // === View 状態 ===
-    QString       m_currentSfen;
-    FontSizeHelper m_fontHelper;
+    QString m_currentSfen;
+    QString m_displayedSfen;                     ///< 表に出している局面（変更の後・停止中は空）
+    bool m_expandEnabled = true;
     std::function<bool()> m_humanCanPlayProvider;
-    QString       m_displayedSfen;
-    DocumentState m_documentState = DocumentState::Unselected;
-    QTimer        m_transientStatusTimer;
 };
 
 #endif // JOSEKIWINDOW_H

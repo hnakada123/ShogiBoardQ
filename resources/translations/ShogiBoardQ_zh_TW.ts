@@ -8071,6 +8071,90 @@ OKを選択すると保存先が指定できます。</source>
     </message>
 </context>
 <context>
+    <name>JosekiPositionBar</name>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="47"/>
+        <source>局面:</source>
+        <translation>局面：</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="48"/>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="110"/>
+        <source>(未設定)</source>
+        <translation>（未設定）</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="56"/>
+        <source>コピー</source>
+        <translation>複製</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="57"/>
+        <source>局面のSFENをコピー</source>
+        <translation>複製局面的 SFEN</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="89"/>
+        <source>定跡: (該当なし)</source>
+        <translation>定跡：（無符合）</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="91"/>
+        <source>定跡SFEN: %1</source>
+        <translation>定跡 SFEN：%1</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="95"/>
+        <source>（手数違いの登録: %1）</source>
+        <translation>（以不同手數分別註冊：%1）</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="98"/>
+        <source>局面SFEN: %1</source>
+        <translation>局面 SFEN：%1</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="114"/>
+        <source>先手</source>
+        <translation>先手</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="114"/>
+        <source>後手</source>
+        <translation>後手</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="116"/>
+        <source>初期配置</source>
+        <translation>初始局面</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="118"/>
+        <source>%1手目</source>
+        <translation>第 %1 手</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="119"/>
+        <source>%1 (%2番)</source>
+        <translation>%1（%2行棋）</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="129"/>
+        <source>%1手目の%2で定跡を外れています</source>
+        <translation>在第 %1 手的%2脫離定跡</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="130"/>
+        <source>押すとその手へ移ります</source>
+        <translation>按一下即可移動到該著法</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="132"/>
+        <source>表示中の手順はすべて定跡にあります</source>
+        <translation>目前手順全部在定跡中</translation>
+    </message>
+</context>
+<context>
     <name>JosekiRegistrationController</name>
     <message>
         <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="65"/>
@@ -8148,6 +8232,90 @@ OKを選択すると保存先が指定できます。</source>
         <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="172"/>
         <source>結果をまとめて定跡に登録</source>
         <translation>將結果批次註冊到定跡</translation>
+    </message>
+</context>
+<context>
+    <name>JosekiStatusBar</name>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="27"/>
+        <source>ファイル:</source>
+        <translation>檔案：</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="28"/>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="79"/>
+        <source>未選択</source>
+        <translation>未選擇</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="76"/>
+        <source> (未読込)</source>
+        <translation>（未載入）</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="79"/>
+        <source>新規ファイル（未保存）</source>
+        <translation>新檔案（未儲存）</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="92"/>
+        <source>未保存</source>
+        <translation>未儲存</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="95"/>
+        <source>読取専用</source>
+        <translation>唯讀</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="98"/>
+        <source>✓読込済</source>
+        <translation>✓已載入</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="110"/>
+        <source>読み込み中...</source>
+        <translation>正在載入...</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="111"/>
+        <source>保存中...</source>
+        <translation>正在儲存...</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="112"/>
+        <source>定跡ファイルを足しています...</source>
+        <translation>正在合併定跡檔案...</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="113"/>
+        <source>棋譜から定跡手を集めています...</source>
+        <translation>正在從棋譜收集定跡著法...</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="114"/>
+        <source>読取専用（オンザフライ）</source>
+        <translation>唯讀（即時讀取）</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="116"/>
+        <source>局面数: %1</source>
+        <translation>局面數：%1</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="118"/>
+        <source>定跡: %1件</source>
+        <translation>定跡：%1 條</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="118"/>
+        <source>【停止中】</source>
+        <translation>[已停止]</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekistatusbar.cpp" line="119"/>
+        <source>盤の手を登録中</source>
+        <translation>正在註冊棋盤著法</translation>
     </message>
 </context>
 <context>
@@ -9063,6 +9231,201 @@ YaneuraOu 會以此著法進行背景思考。</translation>
     </message>
 </context>
 <context>
+    <name>JosekiToolBar</name>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="66"/>
+        <source>新規</source>
+        <translation>新建</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="66"/>
+        <source>新しい空の定跡ファイルを作成</source>
+        <translation>建立空白定跡檔案</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="68"/>
+        <source>開く</source>
+        <translation>開啟</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="68"/>
+        <source>定跡ファイル(.db / .ybb / .sbk / .bin)を開く</source>
+        <translation>開啟定跡檔案 (.db / .ybb / .sbk / .bin)</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="70"/>
+        <source>保存</source>
+        <translation>儲存</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="70"/>
+        <source>現在のファイルに上書き保存</source>
+        <translation>儲存到目前檔案</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="73"/>
+        <source>別名保存</source>
+        <translation>另存為</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="73"/>
+        <source>別の名前で保存</source>
+        <translation>以新名稱儲存</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="75"/>
+        <source>履歴</source>
+        <translation>歷史記錄</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="75"/>
+        <source>最近使ったファイルを開く</source>
+        <translation>開啟最近使用的檔案</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="98"/>
+        <source>＋追加</source>
+        <translation>＋新增</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="98"/>
+        <source>現在の局面に定跡手を追加</source>
+        <translation>為目前局面新增定跡著法</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="99"/>
+        <source>元に戻す</source>
+        <translation>復原</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="99"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="205"/>
+        <source>直前の定跡の変更を元に戻す</source>
+        <translation>復原上一次定跡變更</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="103"/>
+        <source>マージ ▼</source>
+        <translation>合併 ▼</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="104"/>
+        <source>棋譜や別の定跡ファイルから定跡に登録（棋譜ファイル・フォルダはウィンドウへのドロップでも登録できる）</source>
+        <translation>從棋譜或其他定跡檔案註冊到定跡（也可以將棋譜檔案與資料夾拖放到視窗中註冊）</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="111"/>
+        <source>現在の棋譜から</source>
+        <translation>從目前棋譜</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="112"/>
+        <source>棋譜ファイルから</source>
+        <translation>從棋譜檔案</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="114"/>
+        <source>複数の棋譜から...</source>
+        <translation>從多個棋譜...</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="115"/>
+        <source>定跡ファイルから...</source>
+        <translation>從定跡檔案...</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="118"/>
+        <source>棋譜に展開...</source>
+        <translation>展開到棋譜...</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="118"/>
+        <source>表示中の局面から定跡手をたどり、棋譜の変化として足す</source>
+        <translation>從目前局面沿定跡著法前進，作為棋譜的變化加入</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="120"/>
+        <source>定跡ツリー</source>
+        <translation>定跡樹</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="120"/>
+        <source>定跡ツリードックを表示する</source>
+        <translation>顯示定跡樹面板</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="122"/>
+        <source>定跡学習…</source>
+        <translation>定式學習…</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="122"/>
+        <source>有名な定跡や囲いを解説とドリルで学ぶ</source>
+        <translation>透過解說與練習學習經典定式與圍玉</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="124"/>
+        <source>盤の手を登録</source>
+        <translation>註冊棋盤著法</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="126"/>
+        <source>盤で指した手と対局で指された手（人間・エンジンとも）を、指す前の局面の定跡手として登録する（登録済みの手は変えない。局面編集の手は登録しない。アプリを起動し直すとオフに戻る）</source>
+        <translation>將在棋盤上走的著法與對局中走的著法（人與引擎都包括）註冊為走子前局面的定跡著法（不變更已註冊的著法；局面編輯中的著法不註冊；重新啟動應用程式後恢復為關閉）</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="129"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="196"/>
+        <source>■ 停止</source>
+        <translation>■ 停止</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="129"/>
+        <source>定跡表示を停止/再開</source>
+        <translation>停止／恢復定跡顯示</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="161"/>
+        <source>自動読込</source>
+        <translation>自動載入</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="162"/>
+        <source>定跡ウィンドウ表示時に前回のファイルを自動で読み込む</source>
+        <translation>開啟定跡視窗時自動載入上次的檔案</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="164"/>
+        <source>盤に矢印</source>
+        <translation>棋盤箭頭</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="166"/>
+        <source>表示中の局面の定跡手を盤に矢印で表示する（「表示」メニューの「盤に定跡手を表示」と同じ）</source>
+        <translation>在棋盤上用箭頭顯示目前局面的定跡著法（與「檢視」選單的「在棋盤上顯示定跡著法」相同）</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="196"/>
+        <source>▶ 再開</source>
+        <translation>▶ 恢復</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="205"/>
+        <source>直前の定跡の変更を元に戻す (%1)</source>
+        <translation>復原上一次定跡變更 (%1)</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="206"/>
+        <source>元に戻す: %1</source>
+        <translation>復原: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="206"/>
+        <source>元に戻す: %1 (%2)</source>
+        <translation>復原: %1 (%2)</translation>
+    </message>
+</context>
+<context>
     <name>JosekiTreeView</name>
     <message>
         <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="253"/>
@@ -9815,21 +10178,6 @@ YaneuraOu 會以此著法進行背景思考。</translation>
         <translation type="vanished">檔案</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="58"/>
-        <source>新規</source>
-        <translation>新建</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="58"/>
-        <source>新しい空の定跡ファイルを作成</source>
-        <translation>建立空白定跡檔案</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="60"/>
-        <source>開く</source>
-        <translation>開啟</translation>
-    </message>
-    <message>
         <source>定跡ファイル(.db)を開く</source>
         <translation type="vanished">開啟定跡檔案 (.db)</translation>
     </message>
@@ -9838,95 +10186,9 @@ YaneuraOu 會以此著法進行背景思考。</translation>
         <translation type="vanished">開啟定跡檔案 (.db / .ybb / .sbk)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="60"/>
-        <source>定跡ファイル(.db / .ybb / .sbk / .bin)を開く</source>
-        <translation>開啟定跡檔案 (.db / .ybb / .sbk / .bin)</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="62"/>
-        <source>保存</source>
-        <translation>儲存</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="62"/>
-        <source>現在のファイルに上書き保存</source>
-        <translation>儲存到目前檔案</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="65"/>
-        <source>別名保存</source>
-        <translation>另存為</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="65"/>
-        <source>別の名前で保存</source>
-        <translation>以新名稱儲存</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="67"/>
-        <source>履歴</source>
-        <translation>歷史記錄</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="67"/>
-        <source>最近使ったファイルを開く</source>
-        <translation>開啟最近使用的檔案</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="87"/>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="90"/>
+        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="87"/>
         <source>元に戻す</source>
         <translation>復原</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="97"/>
-        <source>棋譜や別の定跡ファイルから定跡に登録（棋譜ファイル・フォルダはウィンドウへのドロップでも登録できる）</source>
-        <translation>從棋譜或其他定跡檔案註冊到定跡（也可以將棋譜檔案與資料夾拖放到視窗中註冊）</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="107"/>
-        <source>複数の棋譜から...</source>
-        <translation>從多個棋譜...</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="108"/>
-        <source>定跡ファイルから...</source>
-        <translation>從定跡檔案...</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="111"/>
-        <source>棋譜に展開...</source>
-        <translation>展開到棋譜...</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="111"/>
-        <source>表示中の局面から定跡手をたどり、棋譜の変化として足す</source>
-        <translation>從目前局面沿定跡著法前進，作為棋譜的變化加入</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="113"/>
-        <source>定跡ツリー</source>
-        <translation>定跡樹</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="113"/>
-        <source>定跡ツリードックを表示する</source>
-        <translation>顯示定跡樹面板</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="115"/>
-        <source>定跡学習…</source>
-        <translation>定式學習…</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="115"/>
-        <source>有名な定跡や囲いを解説とドリルで学ぶ</source>
-        <translation>透過解說與練習學習經典定式與圍玉</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="117"/>
-        <source>盤の手を登録</source>
-        <translation>註冊棋盤著法</translation>
     </message>
     <message>
         <source>対局していないときに盤で指した手を、指す前の局面の定跡手として登録する（登録済みの手は変えない。アプリを起動し直すとオフに戻る）</source>
@@ -9945,7 +10207,7 @@ YaneuraOu 會以此著法進行背景思考。</translation>
         <translation type="vanished">放大字型大小</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="256"/>
+        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="82"/>
         <source>※ 追加・編集・削除後は「保存」ボタンで定跡ファイルに保存してください</source>
         <translation>新增、編輯或刪除著法後，請按一下「儲存」以儲存定跡檔案。</translation>
     </message>
@@ -9958,16 +10220,6 @@ YaneuraOu 會以此著法進行背景思考。</translation>
         <translation type="vanished">縮小字型大小</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="157"/>
-        <source>自動読込</source>
-        <translation>自動載入</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="158"/>
-        <source>定跡ウィンドウ表示時に前回のファイルを自動で読み込む</source>
-        <translation>開啟定跡視窗時自動載入上次的檔案</translation>
-    </message>
-    <message>
         <source>操作</source>
         <translation type="vanished">操作</translation>
     </message>
@@ -9976,81 +10228,8 @@ YaneuraOu 會以此著法進行背景思考。</translation>
         <translation type="vanished">開啟定跡檔案 (.db / .ybb)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="86"/>
-        <source>＋追加</source>
-        <translation>＋新增</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="86"/>
-        <source>現在の局面に定跡手を追加</source>
-        <translation>為目前局面新增定跡著法</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="96"/>
-        <source>マージ ▼</source>
-        <translation>合併 ▼</translation>
-    </message>
-    <message>
         <source>棋譜から定跡をマージ</source>
         <translation type="vanished">將棋譜合併到定跡庫</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="104"/>
-        <source>現在の棋譜から</source>
-        <translation>從目前棋譜</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="105"/>
-        <source>棋譜ファイルから</source>
-        <translation>從棋譜檔案</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="119"/>
-        <source>盤で指した手と対局で指された手（人間・エンジンとも）を、指す前の局面の定跡手として登録する（登録済みの手は変えない。局面編集の手は登録しない。アプリを起動し直すとオフに戻る）</source>
-        <translation>將在棋盤上走的著法與對局中走的著法（人與引擎都包括）註冊為走子前局面的定跡著法（不變更已註冊的著法；局面編輯中的著法不註冊；重新啟動應用程式後恢復為關閉）</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="320"/>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="122"/>
-        <source>■ 停止</source>
-        <translation>■ 停止</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="122"/>
-        <source>定跡表示を停止/再開</source>
-        <translation>停止／恢復定跡顯示</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="160"/>
-        <source>盤に矢印</source>
-        <translation>棋盤箭頭</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="162"/>
-        <source>表示中の局面の定跡手を盤に矢印で表示する（「表示」メニューの「盤に定跡手を表示」と同じ）</source>
-        <translation>在棋盤上用箭頭顯示目前局面的定跡著法（與「檢視」選單的「在棋盤上顯示定跡著法」相同）</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="238"/>
-        <source>ファイル:</source>
-        <translation>檔案：</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="445"/>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="239"/>
-        <source>未選択</source>
-        <translation>未選擇</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="195"/>
-        <source>局面:</source>
-        <translation>局面：</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="531"/>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="196"/>
-        <source>(未設定)</source>
-        <translation>（未設定）</translation>
     </message>
     <message>
         <source>詳細</source>
@@ -10109,11 +10288,6 @@ YaneuraOu 會以此著法進行背景思考。</translation>
         <translation type="vanished">複製著法</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="441"/>
-        <source> (未読込)</source>
-        <translation>（未載入）</translation>
-    </message>
-    <message>
         <source>処理中</source>
         <translation type="vanished">處理中</translation>
     </message>
@@ -10134,23 +10308,8 @@ YaneuraOu 會以此著法進行背景思考。</translation>
         <translation type="vanished">錯誤</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="396"/>
-        <source>定跡: (該当なし)</source>
-        <translation>定跡：（無符合）</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="389"/>
-        <source>定跡SFEN: %1</source>
-        <translation>定跡 SFEN：%1</translation>
-    </message>
-    <message>
         <source>ダブルクリックで着手</source>
         <translation type="vanished">按兩下執行著法</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="320"/>
-        <source>▶ 再開</source>
-        <translation>▶ 恢復</translation>
     </message>
     <message>
         <source>定跡の読み書き中のため、盤の手を登録できませんでした</source>
@@ -10161,72 +10320,12 @@ YaneuraOu 會以此著法進行背景思考。</translation>
         <translation type="vanished">已將 %1 註冊到定跡</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="351"/>
-        <source>%1手目の%2で定跡を外れています</source>
-        <translation>在第 %1 手的%2脫離定跡</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="352"/>
-        <source>押すとその手へ移ります</source>
-        <translation>按一下即可移動到該著法</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="354"/>
-        <source>表示中の手順はすべて定跡にあります</source>
-        <translation>目前手順全部在定跡中</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="393"/>
-        <source>（手数違いの登録: %1）</source>
-        <translation>（以不同手數分別註冊：%1）</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="468"/>
-        <source>読取専用</source>
-        <translation>唯讀</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="471"/>
-        <source>✓読込済</source>
-        <translation>✓已載入</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="484"/>
-        <source>定跡ファイルを足しています...</source>
-        <translation>正在合併定跡檔案...</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="485"/>
-        <source>棋譜から定跡手を集めています...</source>
-        <translation>正在從棋譜收集定跡著法...</translation>
-    </message>
-    <message>
         <source>ファイル: %1</source>
         <translation type="vanished">檔案：%1</translation>
     </message>
     <message>
         <source>ファイル: 未選択</source>
         <translation type="vanished">檔案：未選擇</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="486"/>
-        <source>読取専用（オンザフライ）</source>
-        <translation>唯讀（即時讀取）</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="488"/>
-        <source>局面数: %1</source>
-        <translation>局面數：%1</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="490"/>
-        <source>【停止中】</source>
-        <translation>[已停止]</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="490"/>
-        <source>定跡: %1件</source>
-        <translation>定跡：%1 條</translation>
     </message>
     <message>
         <source>着手エラー</source>
@@ -10243,22 +10342,12 @@ YaneuraOu 會以此著法進行背景思考。</translation>
 定跡資料可能存在錯誤。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="449"/>
-        <source>新規ファイル（未保存）</source>
-        <translation>新檔案（未儲存）</translation>
-    </message>
-    <message>
         <source>定跡ファイルを保存</source>
         <translation type="vanished">儲存定跡</translation>
     </message>
     <message>
         <source>定跡</source>
         <translation type="vanished">定跡</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="465"/>
-        <source>未保存</source>
-        <translation>未儲存</translation>
     </message>
     <message>
         <source>確認</source>
@@ -10345,16 +10434,6 @@ OKを選択すると保存先が指定できます。</source>
         <translation type="vanished">指定定跡儲存位置</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="482"/>
-        <source>読み込み中...</source>
-        <translation>正在載入...</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="483"/>
-        <source>保存中...</source>
-        <translation>正在儲存...</translation>
-    </message>
-    <message>
         <source>情報</source>
         <translation type="vanished">資訊</translation>
     </message>
@@ -10389,110 +10468,44 @@ OKを選択すると保存先が指定できます。</source>
         <translation type="vanished">將棋譜合併到定跡庫 - %1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="498"/>
+        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="358"/>
         <source>定跡表示を停止しています。「再開」で表示を再開します。</source>
         <translation>定跡顯示已暫停。按一下「恢復」重新顯示定跡著法。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="497"/>
+        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="357"/>
         <source>定跡ファイルを読み込んでいます...</source>
         <translation>正在載入定跡檔案...</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="204"/>
-        <source>コピー</source>
-        <translation>複製</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="204"/>
-        <source>局面のSFENをコピー</source>
-        <translation>複製局面的 SFEN</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="491"/>
-        <source>盤の手を登録中</source>
-        <translation>正在註冊棋盤著法</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="499"/>
+        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="359"/>
         <source>将棋盤で局面を表示すると、その局面の定跡を確認できます。</source>
         <translation>在棋盤上顯示局面，即可查看其定跡著法。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="501"/>
+        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="361"/>
         <source>「開く」で定跡ファイルを読み込むと、表示中の局面の定跡手が表示されます。
 「新規」で新しい定跡ファイルを作ることもできます。</source>
         <translation>按一下「開啟」讀取定跡檔案後，會顯示目前局面的定跡著法。
 也可以按一下「新建」建立新的定跡檔案。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="504"/>
+        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="365"/>
         <source>この局面には定跡が登録されていません。
 （読み取り専用モードのため編集できません）</source>
         <translation>此局面沒有定跡著法。
 （唯讀模式下無法編輯）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="506"/>
+        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="367"/>
         <source>この局面には定跡が登録されていません。
 「＋追加」で指し手を登録するか、「マージ」から棋譜を取り込めます。</source>
         <translation>此局面沒有定跡著法。
 可透過「新增」輸入著法，或透過「合併」匯入棋譜。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="520"/>
-        <location filename="../../src/widgets/panels/josekiwindow_ui.cpp" line="87"/>
-        <source>直前の定跡の変更を元に戻す</source>
-        <translation>復原上一次定跡變更</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="520"/>
-        <source>直前の定跡の変更を元に戻す (%1)</source>
-        <translation>復原上一次定跡變更 (%1)</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="521"/>
-        <source>元に戻す: %1</source>
-        <translation>復原: %1</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="521"/>
-        <source>元に戻す: %1 (%2)</source>
-        <translation>復原: %1 (%2)</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="535"/>
-        <source>先手</source>
-        <translation>先手</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="535"/>
-        <source>後手</source>
-        <translation>後手</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="537"/>
-        <source>初期配置</source>
-        <translation>初始局面</translation>
-    </message>
-    <message>
         <source>駒落ち</source>
         <translation type="vanished">讓子</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="539"/>
-        <source>%1手目</source>
-        <translation>第 %1 手</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="540"/>
-        <source>%1 (%2番)</source>
-        <translation>%1（%2行棋）</translation>
-    </message>
-    <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="546"/>
-        <source>局面SFEN: %1</source>
-        <translation>局面 SFEN：%1</translation>
     </message>
     <message>
         <source>定跡データに未保存の変更があります。
@@ -10505,7 +10518,7 @@ OKを選択すると保存先が指定できます。</source>
         <translation type="vanished">目前輪到引擎行棋，無法執行著法。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="280"/>
+        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="254"/>
         <source>「%1」をコピーしました</source>
         <translation>已複製「%1」</translation>
     </message>

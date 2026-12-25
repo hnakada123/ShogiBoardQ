@@ -236,6 +236,7 @@
 | 2026-12-21 | 簡体字中国語の画面の指し手の表記を中国語（簡体字）表記にしたのに合わせて第16章を更新（`NotationStyle::Notation::SimplifiedChinese`。「言語に合わせる」の簡体字中国語の画面で、日本語表記と同じ形の指し手の駒名を簡体字にする `KifuPresentation::kanji()`。棋譜欄・思考の表の読み筋・棋譜解析・定跡・分岐ツリー・詰将棋の画面で共通。繁体字中国語の画面は日本語表記のまま。対局開始ダイアログの人間の名前の既定値（"You" の訳）は保存せず、どの言語で保存した既定値も今の言語の訳で出す） |
 | 2026-12-21 | 繁体字中国語の画面の指し手の表記も中国語（繁体字）表記にしたのに合わせて第16章を更新（`NotationStyle::Notation::TraditionalChinese`。「言語に合わせる」の繁体字中国語の画面で「歩」を「步」にする。飛・銀・馬・龍は繁体字と同じ字なので変えない） |
 | 2026-12-25 | 2026-12-10 以後の作り替えに残っていた古い記述を今のコードに合わせて、第1章〜第18章を更新。合成ルートは共有の土台 `AppCoreServices` と6つのドメインモジュールの `wireInternal()`・`wireMenuActions()` と `wireCrossModule()` で説明する（§4.2〜§4.4・§10.1・§10.4・§14.2〜§14.7。`MenuActionsWiring`・`MainWindowComponents` は無い）。クラスの改名（`BoardSyncController`・`TsumeSearchUiController`・`MatchCommandController`・`NetworkEnginePlayer`・`AsyncMateQueryDriver`）、USI の停止待ちの状態の型（§7）、主画面の大きさを固定しないドックの配置（§10.5）、終局の3段階（§6・§12・§15）を直し、定跡学習の部品を §1.5・§10.3・§18 に足した |
+| 2026-12-25 | 定跡ウィンドウ `JosekiWindow` から、操作列 `JosekiToolBar`・局面の行 `JosekiPositionBar`・状態表示 `JosekiStatusBar` を分けたのに合わせて §1.3・§11.3・第18章を更新（画面は変えていない。`josekiwindow_ui.cpp` は無くした） |
 
 <!-- chapter-0-end -->
 
@@ -429,7 +430,7 @@ ShogiBoardQ/
 #### ソースコード（`src/`）
 
 ヘッダファイル（`.h`）は対応するソースファイル（`.cpp`）と同じディレクトリに配置される。`foo.cpp/.h` は `foo.cpp` と `foo.h`、`foo*.cpp` は `foo.cpp` と `foo_*.cpp` に分割したファイルを表す。
-1つのクラスは原則1つの `.cpp` に書く。複数のファイルに分けているのは、段階ごとに分けた合成ルート（`mainwindowcomposer_*.cpp`）、コマンド群ごとに分けた `automationcommands_*.cpp`・`clicommands_*.cpp`、画面の組み立てを分けた `josekiwindow_ui.cpp`・`tsumeplaydialog_ui.cpp`・`tsumecollectiondialog_ui.cpp`、OS ごとに分けた `peerconfinement_posix.cpp`・`peerconfinement_win.cpp` である。
+1つのクラスは原則1つの `.cpp` に書く。複数のファイルに分けているのは、段階ごとに分けた合成ルート（`mainwindowcomposer_*.cpp`）、コマンド群ごとに分けた `automationcommands_*.cpp`・`clicommands_*.cpp`、画面の組み立てを分けた `tsumeplaydialog_ui.cpp`・`tsumecollectiondialog_ui.cpp`、OS ごとに分けた `peerconfinement_posix.cpp`・`peerconfinement_win.cpp` である。
 ディレクトリの並びは層の順（[3.1節](#31-レイヤー構造)）で、下の層は上の層をインクルードしない。
 
 ```
@@ -686,7 +687,7 @@ src/
 │   └── boardviewerwidget.cpp/.h    #   盤と縮小・拡大・回転・局面送り（読み筋・局面集・詰将棋・外観の見本で共通）
 │
 ├── widgets/                        # 汎用カスタムウィジェット部品（直下は widgets/panels/・models/ 非依存）とドック固有パネル（panels/）
-│   ├── panels/                     #   MainWindow ドック固有パネル（recordpane・thinkingpanel・pvtableview・thinkingtableview・engineinfowidget・considerationpanel・analysisresultspanel・gameinfopane・josekiwindow*・josekitableview・branchtreeview・branchnodeitem・branchtreelayout・evaluationchartwidget・evaluationchartview・evaluationchartrange・logpanel・usilogpanel・csalogpanel・commenteditorpanel・menuwindow・menubuttonwidget・tableheaderview・incrementaltableview・recordhighlightdelegate 等）
+│   ├── panels/                     #   MainWindow ドック固有パネル（recordpane・thinkingpanel・pvtableview・thinkingtableview・engineinfowidget・considerationpanel・analysisresultspanel・gameinfopane・josekiwindow・josekitoolbar・josekipositionbar・josekistatusbar・josekitableview・branchtreeview・branchnodeitem・branchtreelayout・evaluationchartwidget・evaluationchartview・evaluationchartrange・logpanel・usilogpanel・csalogpanel・commenteditorpanel・menuwindow・menubuttonwidget・tableheaderview・incrementaltableview・recordhighlightdelegate 等）
 │   ├── appdialog.cpp/.h, dialogutils.cpp/.h, dialogfontscale.cpp/.h, appnotice.cpp/.h, unsavedchangesprompt.cpp/.h # ダイアログ共通基盤
 │   ├── fontsizehelper.cpp/.h, fontsizecontrol.cpp/.h, panelbutton.cpp/.h, stepbuttons.cpp/.h, toolbarwidth.h # パネル・文字サイズ共通部品
 │   ├── editactions.cpp/.h, actionbinding.cpp/.h, columnwidthmemory.cpp/.h, recentfilesmenu.cpp/.h, settingsformbinding.cpp/.h # 操作・履歴・設定バインディング
@@ -6676,7 +6677,7 @@ Urgency::Warn5  → 強い警告色（残5秒・秒読み）
 | VersionDialog | QDialog | versiondialog.ui | バージョン情報表示 |
 | PvBoardDialog | QDialog | なし | 読み筋（PV）再生ウィンドウ（ShogiView を内蔵、ナビゲーションボタン付き）。読み筋の値は `PvLine`（`pvline.h`。各手数の局面 `positions()`・手の表記 `moveText(ply)`・読み筋全体の表記 `displayPv()`・直前の手のハイライト `highlight(ply)`）で、表示する手数は `BoardViewerWidget` だけが持つ |
 | KifuPasteDialog | QDialog | なし | クリップボードからの棋譜テキスト取り込み（形式自動判定） |
-| JosekiWindow | QWidget | なし | 定跡ドックの中身（widgets）。表示中の局面の定跡手の表と、ファイル・定跡手・マージ・展開の操作。操作は意図のシグナルで知らせ、ダイアログは ui の `JosekiBookController`・`JosekiWindowController` が出す。定跡の表示・盤の手の登録・盤の矢印の切り替えは `JosekiWindowController` が渡す `QAction`（`Actions`。必須）を正本にし、チェックは `ActionBinding::bindCheckable()` で結ぶ |
+| JosekiWindow | QWidget | なし | 定跡ドックの中身（widgets）。表示中の局面の定跡手の表と、ファイル・定跡手・マージ・展開の操作。上の操作列は `JosekiToolBar`、局面の行は `JosekiPositionBar`、下端の状態表示は `JosekiStatusBar` に分け、`JosekiWindow` は表と、いつ合わせるか（`syncUiState()`）を受け持つ。操作は意図のシグナルで知らせ、ダイアログは ui の `JosekiBookController`・`JosekiWindowController` が出す。定跡の表示・盤の手の登録・盤の矢印の切り替えは `JosekiWindowController` が渡す `QAction`（`Actions`。必須）を正本にし、チェックは `ActionBinding::bindCheckable()` で結ぶ |
 | JosekiMoveDialog | QDialog | なし | 定跡手の追加・編集（やねうら王形式）。指し手は盤で指すか（`JosekiMoveBoard`。盤で指した手は一覧に入れ、盤の局面は一覧の手から `updateBoard()` が決める）、局面の合法手を画面の表記（`KifuPresentation::move`。定跡ウィンドウの表と同じく表記の設定に従う）で並べた一覧から選び（`JosekiMoveInputWidget`。一覧は `moveInputCombo`）、予想応手は着手後の局面の手を同じく盤で指すか、合法手と先頭の「なし」から選ぶ（`nextMoveInputCombo`）。「指し直す」は `moveInputRetry`・`nextMoveInputRetry`。値は `setEntry(const JosekiMove&)`・`entry()` で受け渡し、編集モードでは渡した指し手を変えない |
 | JosekiMergeDialog | QDialog | なし | 表示中の手順・棋譜ファイルの本譜（`RecordLine`）の手を、開いている定跡に1手ずつか全部登録する（`JosekiBookSession::importMoves`。保存はしない）。「登録済」は定跡に手があるか（`hasMove`）で決め、定跡が変わると表を作り直す |
 | MenuWindow | QWidget | なし | メニュー項目のボタン一覧表示（お気に入り・カテゴリ別タブ） |
@@ -9737,6 +9738,9 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | JosekiStudyCoordinator | C | analysis | 定跡学習の進行（出題・相手の応手・反撃の再生・定跡外の手の解析） | [joseki-study.md](joseki-study.md) |
 | JosekiStudyDialog | C | dialogs | 定跡学習の画面 | [joseki-study.md](joseki-study.md) |
 | JosekiStudySession | C | kifu/joseki/study | 解説とドリルの状態機械 | [joseki-study.md](joseki-study.md) |
+| JosekiPositionBar | C | widgets | 定跡ウィンドウの局面の行（SFEN とコピー・手数違いの登録・定跡を外れた手） | 第11章 |
+| JosekiStatusBar | C | widgets | 定跡ウィンドウの下端の状態表示（ファイルの場所・件数・未保存の札） | 第11章 |
+| JosekiToolBar | C | widgets | 定跡ウィンドウの操作列（ボタン・メニュー・表示のチェック） | 第11章 |
 | JosekiWindow | C | widgets | 定跡ドックの中身（定跡手の表と操作。操作は意図のシグナルで知らせる） | 第11章 |
 | JosekiWindowController | C | ui/controllers | 定跡ウィンドウの表示・更新と、選んだ定跡手の着手の要求 | 第10章 |
 | Ki2Exporter | C | kifu/formats | KI2形式の書き出し | 第8章 |
@@ -10213,6 +10217,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 |---------|--------|------|
 | recordpane | 第11章 | 棋譜ペイン |
 | josekiwindow | 第11章 | 定跡ドックの中身 |
+| josekitoolbar, josekipositionbar, josekistatusbar | 第11章 | 定跡ウィンドウの操作列・局面の行・状態表示 |
 | josekitableview | 第11章 | 定跡手の表 |
 | branchtreeview | 第11章, 第13章 | 分岐ツリーの図（`BranchTreeView`。ドックの中身の `QGraphicsView`） |
 | branchnodeitem | 第11章 | 分岐ツリーの図の1手の図形（`BranchNodeItem`） |

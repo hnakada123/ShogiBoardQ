@@ -6,55 +6,27 @@
 #include "apptheme.h"
 #include "columnwidthmemory.h"
 #include "dialogutils.h"
-#include "elidelabel.h"
-#include "gameinfokeys.h"
-#include "handicaps.h"
 #include "josekibookfile.h"
 #include "josekibooksession.h"
+#include "josekipositionbar.h"
 #include "josekisettings.h"
+#include "josekistatusbar.h"
 #include "josekitablemodel.h"
-#include "josekitableview.h"
-#include "kifupresentation.h"
-#include "plaintooltip.h"
-#include "recentfilesmenu.h"
 #include "tablestyles.h"
 
 #include <QAction>
 #include <QApplication>
-#include <QCheckBox>
 #include <QClipboard>
 #include <QDragEnterEvent>
 #include <QDropEvent>
 #include <QHeaderView>
 #include <QKeySequence>
 #include <QLabel>
-#include <QLocale>
-#include <QPushButton>
 #include <QShowEvent>
-#include <QToolButton>
+#include <QVBoxLayout>
 
-namespace {
-
-constexpr int kTransientStatusMs = 2000;
-
-struct PositionInfo {
-    bool blackToMove = true;
-    int ply = 1;
-    const Handicaps::Handicap *handicap = nullptr;
-};
-
-PositionInfo describePosition(const QString &sfen)
-{
-    PositionInfo info;
-    const std::optional<Position> position = Position::fromSfen(sfen);
-    if (!position) return info;
-    info.blackToMove = position->sideToMove() == Turn::Black;
-    info.ply = position->moveNumber();
-    if (info.ply == 1) info.handicap = Handicaps::of(*position);
-    return info;
-}
-
-} // namespace
+#include <functional>
+#include <optional>
 
 JosekiWindow::JosekiWindow(const JosekiBookSession *session, const Actions &actions, QWidget *parent)
     : QWidget(parent)
@@ -64,27 +36,79 @@ JosekiWindow::JosekiWindow(const JosekiBookSession *session, const Actions &acti
     , m_fontHelper(JosekiSettings::josekiWindowFontSize)
 {
     Q_ASSERT(m_session);
-    Q_ASSERT(m_actions.display && m_actions.recordBoardMoves && m_actions.boardArrows);
     setAcceptDrops(true);
-    m_transientStatusTimer.setSingleShot(true);
-    m_transientStatusTimer.setInterval(kTransientStatusMs);
-    connect(&m_transientStatusTimer, &QTimer::timeout, this, &JosekiWindow::onRestoreStatusDisplay);
-
     setupUi();
-    connect(m_session, &JosekiBookSession::modifiedChanged, this, &JosekiWindow::onSessionStateChanged);
-    connect(m_session, &JosekiBookSession::busyChanged, this, &JosekiWindow::onSessionStateChanged);
-    connect(m_session, &JosekiBookSession::readOnlyChanged, this, &JosekiWindow::onSessionStateChanged);
-    connect(m_session, &JosekiBookSession::deferredLoadChanged, this, &JosekiWindow::onSessionStateChanged);
-    connect(m_session, &JosekiBookSession::undoAvailabilityChanged, this, &JosekiWindow::onSessionStateChanged);
-    connect(m_session, &JosekiBookSession::recentFilesChanged, this, &JosekiWindow::onRecentFilesChanged);
-    connect(m_session, &JosekiBookSession::filePathChanged, this, &JosekiWindow::onFilePathChanged);
+    wireToolBar();
+    connect(m_positionBar, &JosekiPositionBar::deviationPlyRequested, this, &JosekiWindow::deviationPlyRequested);
+    connect(m_tableView, &JosekiTableView::rowActionRequested, this, &JosekiWindow::onRowActionRequested);
+    connect(&m_fontHelper, &FontSizeHelper::fontSizeChanged, this, &JosekiWindow::applyFontSize);
+    connect(m_actions.recordBoardMoves, &QAction::toggled, this, &JosekiWindow::syncUiState);
+    connect(m_actions.display, &QAction::toggled, this, &JosekiWindow::onDisplayToggled);
+    connect(m_session, &JosekiBookSession::modifiedChanged, this, &JosekiWindow::syncUiState);
+    connect(m_session, &JosekiBookSession::busyChanged, this, &JosekiWindow::syncUiState);
+    connect(m_session, &JosekiBookSession::readOnlyChanged, this, &JosekiWindow::syncUiState);
+    connect(m_session, &JosekiBookSession::deferredLoadChanged, this, &JosekiWindow::syncUiState);
+    connect(m_session, &JosekiBookSession::undoAvailabilityChanged, this, &JosekiWindow::syncUiState);
+    connect(m_session, &JosekiBookSession::filePathChanged, this, &JosekiWindow::syncUiState);
     connect(m_session, &JosekiBookSession::contentChanged, this, &JosekiWindow::onContentChanged);
-    connect(m_recentFilesMenu, &RecentFilesMenu::fileTriggered, this, &JosekiWindow::recentFileRequested);
-    connect(m_recentFilesMenu, &RecentFilesMenu::clearTriggered, this, &JosekiWindow::clearRecentFilesRequested);
-    loadSettings();
+    // 空の表の案内の文字は、先に合わせておくと A-/A+ によらない大きさになる（表のスタイルシートを付ける前の書体が残る）
+    syncUiState();
+    applyFontSize();
+    onDisplayToggled(isDisplayEnabled());
 }
 
 JosekiWindow::~JosekiWindow() = default;
+
+void JosekiWindow::setupUi()
+{
+    auto *mainLayout = new QVBoxLayout(this);
+    mainLayout->setContentsMargins(6, 4, 6, 4);
+    mainLayout->setSpacing(4);
+    m_toolBar = new JosekiToolBar(m_session, m_actions, &m_fontHelper, this);
+    mainLayout->addWidget(m_toolBar);
+    m_positionBar = new JosekiPositionBar(this);
+    mainLayout->addWidget(m_positionBar);
+
+    // --- 定跡手の表（ボタンの列・右クリックの操作は rowActionRequested で受ける） ---
+    m_tableView = new JosekiTableView(m_model, this);
+    m_tableView->setActionAvailability(std::bind(&JosekiWindow::isRowActionAvailable, this,
+                                                 std::placeholders::_1, std::placeholders::_2));
+    mainLayout->addWidget(m_tableView, 1);
+    // 列幅は利用者がドラッグした列だけ保存する（文字の大きさに合わせた幅は保存しない。最後の列は残りの幅に伸ばす）
+    QHeaderView *header = m_tableView->horizontalHeader();
+    m_columnWidths = new ColumnWidthMemory(header, JosekiSettings::josekiWindowColumnWidths(), JosekiTableModel::ColumnCount);
+
+    m_statusBar = new JosekiStatusBar(m_session, this);
+    mainLayout->addWidget(m_statusBar);
+
+    m_noticeLabel = new QLabel(tr("※ 追加・編集・削除後は「保存」ボタンで定跡ファイルに保存してください"), this);
+    AppTheme::setRole(m_noticeLabel, AppTheme::Role::WarningText);
+    mainLayout->addWidget(m_noticeLabel);
+
+    // 「元に戻す」のショートカットは、フォーカスが定跡ウィンドウのどこにあっても効くように、操作列ではなくここに付ける
+    m_undoShortcutAction = new QAction(tr("元に戻す"), this);
+    m_undoShortcutAction->setShortcuts(QKeySequence::Undo);
+    m_undoShortcutAction->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+    addAction(m_undoShortcutAction);
+    connect(m_undoShortcutAction, &QAction::triggered, this, &JosekiWindow::undoRequested);
+}
+
+void JosekiWindow::wireToolBar()
+{
+    connect(m_toolBar, &JosekiToolBar::newBookRequested, this, &JosekiWindow::newBookRequested);
+    connect(m_toolBar, &JosekiToolBar::openBookRequested, this, &JosekiWindow::openBookRequested);
+    connect(m_toolBar, &JosekiToolBar::saveBookRequested, this, &JosekiWindow::saveBookRequested);
+    connect(m_toolBar, &JosekiToolBar::saveBookAsRequested, this, &JosekiWindow::saveBookAsRequested);
+    connect(m_toolBar, &JosekiToolBar::recentFileRequested, this, &JosekiWindow::recentFileRequested);
+    connect(m_toolBar, &JosekiToolBar::clearRecentFilesRequested, this, &JosekiWindow::clearRecentFilesRequested);
+    connect(m_toolBar, &JosekiToolBar::undoRequested, this, &JosekiWindow::undoRequested);
+    connect(m_toolBar, &JosekiToolBar::mergeRequested, this, &JosekiWindow::mergeRequested);
+    connect(m_toolBar, &JosekiToolBar::treeRequested, this, &JosekiWindow::treeRequested);
+    connect(m_toolBar, &JosekiToolBar::studyRequested, this, &JosekiWindow::studyRequested);
+    connect(m_toolBar, &JosekiToolBar::autoLoadToggled, this, &JosekiWindow::autoLoadToggled);
+    connect(m_toolBar, &JosekiToolBar::addMoveRequested, this, &JosekiWindow::onAddMoveRequested);
+    connect(m_toolBar, &JosekiToolBar::expandRequested, this, &JosekiWindow::onExpandRequested);
+}
 
 // ============================================================
 // 表示とドロップ
@@ -143,62 +167,14 @@ void JosekiWindow::applyFontSize()
     }
     header->setStretchLastSection(true);
 
-    const QList<QAbstractButton *> toolbarButtons = {m_newButton, m_openButton, m_saveButton, m_saveAsButton,
-        m_recentButton, m_addMoveButton, m_undoButton, m_mergeButton, m_expandButton, m_treeButton, m_stopButton,
-        m_fontDecreaseButton, m_fontIncreaseButton};
-    int buttonHeight = qMax(28, fm.height() + 8);
-    for (QAbstractButton *button : toolbarButtons) buttonHeight = qMax(buttonHeight, button->sizeHint().height());
-    for (QAbstractButton *button : toolbarButtons) button->setFixedHeight(buttonHeight);
-    m_copySfenButton->setFixedHeight(qMax(24, fm.height() + 6));
+    m_toolBar->fitButtonHeights();
 
     const int smallSize = qMax(fontSize - 1, 6);
     QFont smallFont = font;
     smallFont.setPointSize(smallSize);
     m_noticeLabel->setFont(smallFont);
-    m_sfenLabel->setFont(smallFont);
+    m_positionBar->applyFonts(font, smallFont);
     updateJosekiDisplay();
-}
-
-void JosekiWindow::loadSettings()
-{
-    applyFontSize();
-    m_autoLoadCheckBox->setChecked(m_session->autoLoadEnabled());
-    onDisplayToggled(isDisplayEnabled());
-    syncUiState();
-}
-
-// ============================================================
-// 開いている定跡の変化
-// ============================================================
-
-void JosekiWindow::onFilePathChanged()
-{
-    m_documentState = m_session->filePath().isEmpty() ? DocumentState::NewUnsaved : DocumentState::FileOpened;
-    syncUiState();
-}
-
-void JosekiWindow::onRecentFilesChanged()
-{
-    updateRecentFilesMenu();
-    syncUiState();
-}
-
-void JosekiWindow::onSessionStateChanged()
-{
-    syncUiState();
-}
-
-void JosekiWindow::updateRecentFilesMenu()
-{
-    m_recentFilesMenu->setFiles(m_session->recentFiles());
-}
-
-JosekiWindow::DocumentState JosekiWindow::resolveDocumentState() const
-{
-    if (!m_session->deferredLoadPath().isEmpty()) return DocumentState::Deferred;
-    if (!m_session->filePath().isEmpty()) return DocumentState::FileOpened;
-    if (m_documentState == DocumentState::NewUnsaved) return DocumentState::NewUnsaved;
-    return DocumentState::Unselected;
 }
 
 // ============================================================
@@ -235,6 +211,11 @@ void JosekiWindow::updateHumanCanPlay()
 bool JosekiWindow::canEdit() const { return m_session->canEdit(); }
 bool JosekiWindow::isDisplayEnabled() const { return m_actions.display->isChecked(); }
 
+bool JosekiWindow::canExpand() const
+{
+    return m_expandEnabled && !m_session->isBusy() && !m_model->moves().isEmpty();
+}
+
 void JosekiWindow::playMoveAt(int row)
 {
     if (row < 0 || row >= m_model->moves().size()) return;
@@ -243,12 +224,7 @@ void JosekiWindow::playMoveAt(int row)
     emit josekiMoveSelected(usiMove);
 }
 
-void JosekiWindow::onAddMoveButtonClicked() { emit addMoveRequested(m_currentSfen); }
-
-void JosekiWindow::onMergeMenuTriggered(QAction *action)
-{
-    emit mergeRequested(action->data().value<MergeSource>());
-}
+void JosekiWindow::onAddMoveRequested() { emit addMoveRequested(m_currentSfen); }
 
 bool JosekiWindow::isRowActionAvailable(JosekiTableView::RowAction action, int row) const
 {
@@ -311,29 +287,20 @@ void JosekiWindow::selectMove(const QString &usiMove)
 // 表示の設定
 // ============================================================
 
-void JosekiWindow::onAutoLoadToggled(bool checked) { emit autoLoadToggled(checked); }
-void JosekiWindow::onStopButtonClicked(bool stopped) { m_actions.display->setChecked(!stopped); }
-
 void JosekiWindow::onDisplayToggled(bool displayed)
 {
-    m_stopButton->setChecked(!displayed);
-    m_stopButton->setText(displayed ? tr("■ 停止") : tr("▶ 再開"));
     if (displayed) updateJosekiDisplay();
     else clearTable();
     syncUiState();
 }
 
-void JosekiWindow::onExpandButtonClicked()
+void JosekiWindow::onExpandRequested()
 {
-    if (!m_expandEnabled || m_session->isBusy() || m_model->moves().isEmpty()) return;
-    emit expandRequested();
+    if (canExpand()) emit expandRequested();
 }
 
-void JosekiWindow::setDeviationEnabled(bool enabled)
-{
-    m_deviationEnabled = enabled;
-    m_deviationButton->setEnabled(enabled && m_deviationPly > 0);
-}
+void JosekiWindow::setBookDeviation(int ply, const QString &moveText) { m_positionBar->setDeviation(ply, moveText); }
+void JosekiWindow::setDeviationEnabled(bool enabled) { m_positionBar->setDeviationEnabled(enabled); }
 
 void JosekiWindow::setExpandEnabled(bool enabled)
 {
@@ -342,32 +309,9 @@ void JosekiWindow::setExpandEnabled(bool enabled)
     syncUiState();
 }
 
-void JosekiWindow::setBookDeviation(int ply, const QString &moveText)
-{
-    m_deviationPly = ply;
-    m_deviationButton->setVisible(ply >= 0);
-    m_deviationButton->setEnabled(m_deviationEnabled && ply > 0);
-    if (ply > 0) {
-        m_deviationButton->setText(tr("%1手目の%2で定跡を外れています").arg(ply).arg(moveText));
-        m_deviationButton->setToolTip(tr("押すとその手へ移ります"));
-    } else if (ply == 0) {
-        m_deviationButton->setText(tr("表示中の手順はすべて定跡にあります"));
-        m_deviationButton->setToolTip(QString());
-    }
-}
-
-void JosekiWindow::onDeviationClicked()
-{
-    if (m_deviationEnabled && m_deviationPly > 0) emit deviationPlyRequested(m_deviationPly);
-}
-
-void JosekiWindow::onCopySfenClicked() { QApplication::clipboard()->setText(m_currentSfen); }
-void JosekiWindow::onRestoreStatusDisplay() { syncUiState(); }
-
 void JosekiWindow::showTransientStatus(const QString &text)
 {
-    m_statusLabel->setText(text);
-    m_transientStatusTimer.start();
+    m_statusBar->showTransient(text);
 }
 
 // ============================================================
@@ -376,27 +320,12 @@ void JosekiWindow::showTransientStatus(const QString &text)
 
 void JosekiWindow::updateJosekiDisplay()
 {
-    updatePositionSummary();
     m_displayedSfen = m_currentSfen;
+    std::optional<JosekiPositionLookup> lookup;
+    if (isDisplayEnabled() && !m_currentSfen.isEmpty()) lookup = m_session->lookupPosition(m_currentSfen);
+    m_positionBar->showPosition(m_currentSfen, lookup);
 
-    QList<JosekiMove> moves;
-    QString bookLine;
-    QString registeredPlies;
-    if (isDisplayEnabled() && !m_currentSfen.isEmpty()) {
-        const JosekiPositionLookup lookup = m_session->lookupPosition(m_currentSfen);
-        if (lookup.found) {
-            moves = lookup.moves;
-            bookLine = tr("定跡SFEN: %1").arg(lookup.registeredSfen);
-            if (lookup.registeredPlies.size() > 1) {
-                QStringList plyTexts;
-                for (const int ply : lookup.registeredPlies) plyTexts.append(QString::number(ply));
-                registeredPlies = tr("（手数違いの登録: %1）").arg(plyTexts.join(QStringLiteral(", ")));
-            }
-        } else {
-            bookLine = tr("定跡: (該当なし)");
-        }
-    }
-    showBookPosition(bookLine, registeredPlies);
+    const QList<JosekiMove> moves = lookup && lookup->found ? lookup->moves : QList<JosekiMove>();
     m_tableView->setCurrentIndex(QModelIndex());
     m_tableView->clearSelection();
     m_model->setMoves(m_currentSfen, moves, humanCanPlayNow(),
@@ -409,144 +338,36 @@ void JosekiWindow::clearTable()
 {
     m_model->setMoves(QString(), {}, m_model->humanCanPlay());
     m_displayedSfen.clear();
-    showBookPosition(QString(), QString());
+    m_positionBar->showPosition(m_currentSfen, std::nullopt);
 }
 
 void JosekiWindow::syncUiState()
 {
-    const bool busy = m_session->isBusy();
-    const bool modified = m_session->isModified();
-    const bool readOnly = m_session->isReadOnly();
-    const bool hasData = !m_session->isEmpty();
-    const QString &filePath = m_session->filePath();
-
-    // 1. ボタン・表の有効状態
-    m_openButton->setEnabled(!busy);
-    m_newButton->setEnabled(!busy);
-    m_saveButton->setEnabled(!busy && !readOnly && modified);
-    m_saveAsButton->setEnabled(!busy && !readOnly);
-    m_recentButton->setEnabled(!busy);
-    m_mergeButton->setEnabled(canEdit());
-    m_addMoveButton->setEnabled(canEdit() && !m_currentSfen.isEmpty());
-    syncUndoState();
-    m_expandButton->setEnabled(m_expandEnabled && !busy && !m_model->moves().isEmpty());
-    m_tableView->setEnabled(!busy);
-    m_model->setEditable(!readOnly);
-    m_noticeLabel->setVisible(modified);
-    m_stopButton->setVisible(hasData || !isDisplayEnabled());
-
-    // 2. ファイルパス表示（DocumentState 駆動）
-    switch (resolveDocumentState()) {
-    case DocumentState::Deferred:
-        m_filePathLabel->setText(m_session->deferredLoadPath() + tr(" (未読込)"));
-        AppTheme::setRole(m_filePathLabel, AppTheme::Role::MutedText);
-        break;
-    case DocumentState::Unselected:
-        m_filePathLabel->setText(tr("未選択"));
-        AppTheme::setRole(m_filePathLabel, AppTheme::Role::MutedText);
-        break;
-    case DocumentState::NewUnsaved:
-        m_filePathLabel->setText(tr("新規ファイル（未保存）"));
-        AppTheme::setRole(m_filePathLabel, AppTheme::Role::AccentText);
-        break;
-    case DocumentState::FileOpened:
-        m_filePathLabel->setText(filePath);
-        AppTheme::setRole(m_filePathLabel, AppTheme::Role::None);
-        break;
-    }
-    if (const QString tip = plainToolTip(filePath); m_filePathLabel->toolTip() != tip) {
-        m_filePathLabel->setToolTip(tip);
-    }
-
-    // 3. 読込／未保存バッジ
-    QString badgeText;
-    AppTheme::Role badgeRole = AppTheme::Role::None;
-    if (modified) {
-        badgeText = tr("未保存");
-        badgeRole = AppTheme::Role::WarningBoldText;
-    } else if (readOnly) {
-        badgeText = tr("読取専用");
-        badgeRole = AppTheme::Role::AccentBoldText;
-    } else if (hasData) {
-        badgeText = tr("✓読込済");
-        badgeRole = AppTheme::Role::SuccessBoldText;
-    }
-    m_fileStatusLabel->setText(badgeText);
-    AppTheme::setRole(m_fileStatusLabel, badgeRole);
-
-    // 4. ステータス文と空テーブル案内
-    const int moveCount = static_cast<int>(m_model->moves().size());
-    const JosekiBookSession::Activity activity = m_session->activity();
-    if (!m_transientStatusTimer.isActive()) {
-        QStringList statusParts;
-        if (activity == JosekiBookSession::Activity::Loading) statusParts << tr("読み込み中...");
-        else if (activity == JosekiBookSession::Activity::Saving) statusParts << tr("保存中...");
-        else if (activity == JosekiBookSession::Activity::Merging) statusParts << tr("定跡ファイルを足しています...");
-        else if (activity == JosekiBookSession::Activity::Importing) statusParts << tr("棋譜から定跡手を集めています...");
-        if (readOnly) statusParts << tr("読取専用（オンザフライ）");
-        if (const std::optional<int> positions = m_session->knownPositionCount()) {
-            statusParts << tr("局面数: %1").arg(QLocale().toString(*positions));
-        }
-        statusParts << (isDisplayEnabled() ? tr("定跡: %1件").arg(moveCount) : tr("【停止中】"));
-        if (m_actions.recordBoardMoves->isChecked()) statusParts << tr("盤の手を登録中");
-        m_statusLabel->setText(statusParts.join(QStringLiteral("  |  ")));
-    }
-
-    QString guide;
-    if (moveCount > 0) guide.clear();
-    else if (activity == JosekiBookSession::Activity::Loading) guide = tr("定跡ファイルを読み込んでいます...");
-    else if (!isDisplayEnabled()) guide = tr("定跡表示を停止しています。「再開」で表示を再開します。");
-    else if (m_currentSfen.isEmpty()) guide = tr("将棋盤で局面を表示すると、その局面の定跡を確認できます。");
-    else if (filePath.isEmpty() && !hasData) {
-        guide = tr("「開く」で定跡ファイルを読み込むと、表示中の局面の定跡手が表示されます。\n"
-                   "「新規」で新しい定跡ファイルを作ることもできます。");
-    } else if (readOnly) {
-        guide = tr("この局面には定跡が登録されていません。\n（読み取り専用モードのため編集できません）");
-    } else {
-        guide = tr("この局面には定跡が登録されていません。\n"
-                   "「＋追加」で指し手を登録するか、「マージ」から棋譜を取り込めます。");
-    }
-    m_tableView->setEmptyGuide(guide);
+    m_toolBar->sync({!m_currentSfen.isEmpty(), canExpand()});
+    m_statusBar->sync({isDisplayEnabled(), m_actions.recordBoardMoves->isChecked(),
+                       static_cast<int>(m_model->moves().size())});
+    m_undoShortcutAction->setEnabled(m_session->canUndo());
+    m_tableView->setEnabled(!m_session->isBusy());
+    m_tableView->setEmptyGuide(emptyGuideText());
+    m_model->setEditable(!m_session->isReadOnly());
+    m_noticeLabel->setVisible(m_session->isModified());
 }
 
-void JosekiWindow::syncUndoState()
+QString JosekiWindow::emptyGuideText() const
 {
-    const bool canUndo = m_session->canUndo();
-    m_undoButton->setEnabled(canUndo);
-    if (m_undoShortcutAction) m_undoShortcutAction->setEnabled(canUndo);
-    const QString desc = m_session->undoText();
-    const QString shortcut = QKeySequence(QKeySequence::Undo).toString(QKeySequence::NativeText);
-    const QString tip = desc.isEmpty()
-        ? (shortcut.isEmpty() ? tr("直前の定跡の変更を元に戻す") : tr("直前の定跡の変更を元に戻す (%1)").arg(shortcut))
-        : (shortcut.isEmpty() ? tr("元に戻す: %1").arg(desc) : tr("元に戻す: %1 (%2)").arg(desc, shortcut));
-    m_undoButton->setToolTip(plainToolTip(tip));
-}
-
-void JosekiWindow::updatePositionSummary()
-{
-    m_sfenLabel->setFullText(m_currentSfen);
-    m_sfenLabel->setMaximumWidth(m_sfenLabel->fontMetrics().horizontalAdvance(m_currentSfen) + 2);
-    m_copySfenButton->setEnabled(!m_currentSfen.isEmpty());
-    if (m_currentSfen.isEmpty()) {
-        m_positionSummaryLabel->setText(tr("(未設定)"));
-        return;
+    if (!m_model->moves().isEmpty()) return QString();
+    if (m_session->activity() == JosekiBookSession::Activity::Loading) return tr("定跡ファイルを読み込んでいます...");
+    if (!isDisplayEnabled()) return tr("定跡表示を停止しています。「再開」で表示を再開します。");
+    if (m_currentSfen.isEmpty()) return tr("将棋盤で局面を表示すると、その局面の定跡を確認できます。");
+    if (m_session->filePath().isEmpty() && m_session->isEmpty()) {
+        return tr("「開く」で定跡ファイルを読み込むと、表示中の局面の定跡手が表示されます。\n"
+                  "「新規」で新しい定跡ファイルを作ることもできます。");
     }
-    const PositionInfo info = describePosition(m_currentSfen);
-    const QString turn = info.blackToMove ? tr("先手") : tr("後手");
-    QString positionDesc;
-    if (info.handicap == &Handicaps::kHirate) positionDesc = tr("初期配置");
-    else if (info.handicap) positionDesc = KifuPresentation::infoValue(GameInfoKeys::kHandicap, Handicaps::labelOf(*info.handicap));
-    else positionDesc = tr("%1手目").arg(info.ply);
-    m_positionSummaryLabel->setText(tr("%1 (%2番)").arg(positionDesc, turn));
-    m_positionSummaryLabel->setToolTip(plainToolTip(m_currentSfen));
-}
-
-void JosekiWindow::showBookPosition(const QString &bookLine, const QString &registeredPlies)
-{
-    const QString positionLine = m_currentSfen.isEmpty() ? QString() : tr("局面SFEN: %1").arg(m_currentSfen);
-    m_sfenLabel->setToolTip(plainToolTip(QStringList{positionLine, bookLine}));
-    m_registeredPliesLabel->setText(registeredPlies);
-    m_registeredPliesLabel->setVisible(!registeredPlies.isEmpty());
+    if (m_session->isReadOnly()) {
+        return tr("この局面には定跡が登録されていません。\n（読み取り専用モードのため編集できません）");
+    }
+    return tr("この局面には定跡が登録されていません。\n"
+              "「＋追加」で指し手を登録するか、「マージ」から棋譜を取り込めます。");
 }
 
 void JosekiWindow::onContentChanged()

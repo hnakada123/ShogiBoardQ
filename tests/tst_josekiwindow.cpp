@@ -25,7 +25,10 @@
 #include "plaintooltip.h"
 // private メンバへは JosekiWindow・JosekiBookController の friend 宣言（SHOGIBOARDQ_TESTING 時のみ有効）経由でアクセスする
 #include "josekiwindow.h"
+#include "josekipositionbar.h"
+#include "josekistatusbar.h"
 #include "josekitableview.h"
+#include "josekitoolbar.h"
 #include "josekibookcontroller.h"
 #include "josekibooksession.h"
 #include "josekibookfile.h"
@@ -584,10 +587,10 @@ void TestJosekiWindow::testBusyBlocksEditsAndMerge()
     QVERIFY(window.m_tableView->action(JosekiTableView::RowAction::CopyMove)->isEnabled());
     QVERIFY(!merge->isEnabled());
     session.setModified(true);
-    QVERIFY(!window.m_saveButton->isEnabled());
+    QVERIFY(!window.m_toolBar->m_saveButton->isEnabled());
     window.onRowActionRequested(JosekiTableView::RowAction::Edit, 0);
     window.onRowActionRequested(JosekiTableView::RowAction::Delete, 0);
-    window.onAddMoveButtonClicked();
+    window.onAddMoveRequested();
     QVERIFY(QMetaObject::invokeMethod(merge, "onRegisterButtonClicked", Qt::DirectConnection, Q_ARG(int, 0)));
     QVERIFY(!window.m_session->hasMove(initialSfen(), QStringLiteral("2g2f")));
     QTRY_VERIFY(!window.m_session->isBusy());
@@ -671,7 +674,7 @@ void TestJosekiWindow::testMergeRegistersWithoutSaving()
     QCOMPARE(added.move, QStringLiteral("3c3d"));
     QCOMPARE(added.frequency, 1);
     QVERIFY(session.isModified());
-    QCOMPARE(window.m_fileStatusLabel->text(), QStringLiteral("未保存"));
+    QCOMPARE(window.m_statusBar->m_fileStatusLabel->text(), QStringLiteral("未保存"));
     const auto disk = JosekiBookFile::load(path);
     QVERIFY(disk.success);
     QVERIFY(!disk.book.contains(after));
@@ -755,13 +758,13 @@ void TestJosekiWindow::testPositionSummaryNamesHandicapOrPly()
     JosekiPanel panel(&session);
     JosekiWindow &window = panel.window;
     window.setCurrentSfen(initialSfen());
-    QVERIFY(window.m_positionSummaryLabel->text().startsWith(QStringLiteral("初期配置")));
+    QVERIFY(window.m_positionBar->m_positionSummaryLabel->text().startsWith(QStringLiteral("初期配置")));
     window.setCurrentSfen(QStringLiteral("lnsgkgsn1/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL w - 1"));
-    QVERIFY2(window.m_positionSummaryLabel->text().startsWith(QStringLiteral("香落ち")),
-             qPrintable(window.m_positionSummaryLabel->text()));
+    QVERIFY2(window.m_positionBar->m_positionSummaryLabel->text().startsWith(QStringLiteral("香落ち")),
+             qPrintable(window.m_positionBar->m_positionSummaryLabel->text()));
     window.setCurrentSfen(QStringLiteral("4k4/9/9/9/9/9/9/9/4K4 b G 1"));
-    QVERIFY2(window.m_positionSummaryLabel->text().startsWith(QStringLiteral("1手目")),
-             qPrintable(window.m_positionSummaryLabel->text()));
+    QVERIFY2(window.m_positionBar->m_positionSummaryLabel->text().startsWith(QStringLiteral("1手目")),
+             qPrintable(window.m_positionBar->m_positionSummaryLabel->text()));
 }
 
 /// 読み込めなかったファイルは履歴に入れない
@@ -881,12 +884,12 @@ void TestJosekiWindow::testDirtyStatusSurvivesRefresh()
     QVERIFY(seedWindow(session, window, m_tempDir.filePath(QStringLiteral("dirty.db"))));
     session.setModified(true);
     window.updateJosekiDisplay();
-    QCOMPARE(window.m_fileStatusLabel->text(), QStringLiteral("未保存"));
+    QCOMPARE(window.m_statusBar->m_fileStatusLabel->text(), QStringLiteral("未保存"));
     QVERIFY(session.removeMove(initialSfen(), QStringLiteral("7g7f")));
     window.updateJosekiDisplay();
-    QCOMPARE(window.m_fileStatusLabel->text(), QStringLiteral("未保存"));
+    QCOMPARE(window.m_statusBar->m_fileStatusLabel->text(), QStringLiteral("未保存"));
     session.setModified(false);
-    QVERIFY(window.m_fileStatusLabel->text().isEmpty());
+    QVERIFY(window.m_statusBar->m_fileStatusLabel->text().isEmpty());
 }
 
 void TestJosekiWindow::testConfirmClose_data()
@@ -1040,7 +1043,7 @@ void TestJosekiWindow::testConfirmCloseSavesNewFile()
     JosekiPanel panel(&session);
     JosekiWindow &window = panel.window;
     QVERIFY(session.addMove(initialSfen(), {QStringLiteral("7g7f"), QStringLiteral("none"), 10, 32, 1, {}}));
-    QVERIFY(window.m_saveButton->isEnabled());
+    QVERIFY(window.m_toolBar->m_saveButton->isEnabled());
     m_newSavePath = m_tempDir.filePath(QStringLiteral("close-new.db"));
     m_responseRole = QMessageBox::AcceptRole;
     QTimer::singleShot(0, this, &TestJosekiWindow::respondToMessageBox);
@@ -1283,16 +1286,16 @@ void TestJosekiWindow::testEmptyAndStoppedDisplay()
     window.resize(1100, 700);
     QCoreApplication::processEvents();
     QVERIFY(window.m_tableView->viewport()->rect().contains(window.m_tableView->findChild<QLabel *>(QStringLiteral("josekiEmptyGuide"))->geometry()));
-    window.m_stopButton->click();
+    window.m_toolBar->m_stopButton->click();
     QVERIFY(!window.isDisplayEnabled());
-    QVERIFY(window.m_stopButton->isVisible()); // 空の定跡でも再開できる
+    QVERIFY(window.m_toolBar->m_stopButton->isVisible()); // 空の定跡でも再開できる
     QVERIFY(window.m_tableView->findChild<QLabel *>(QStringLiteral("josekiEmptyGuide"))->text().contains(QStringLiteral("停止")));
     window.setCurrentSfen(QString());
-    QCOMPARE(window.m_positionSummaryLabel->text(), QStringLiteral("(未設定)"));
-    QVERIFY(window.m_sfenLabel->fullText().isEmpty());
-    QVERIFY(!window.m_copySfenButton->isEnabled());
-    QVERIFY(!window.m_addMoveButton->isEnabled());
-    window.m_stopButton->click();
+    QCOMPARE(window.m_positionBar->m_positionSummaryLabel->text(), QStringLiteral("(未設定)"));
+    QVERIFY(window.m_positionBar->m_sfenLabel->fullText().isEmpty());
+    QVERIFY(!window.m_positionBar->m_copySfenButton->isEnabled());
+    QVERIFY(!window.m_toolBar->m_addMoveButton->isEnabled());
+    window.m_toolBar->m_stopButton->click();
     QVERIFY(window.isDisplayEnabled());
 }
 
@@ -1329,7 +1332,7 @@ void TestJosekiWindow::testAddKeepsTargetPosition()
     JosekiWindow &window = panel.window;
     window.setCurrentSfen(initialSfen());
     QTimer::singleShot(0, this, &TestJosekiWindow::acceptMoveAfterPositionChange);
-    window.onAddMoveButtonClicked();
+    window.onAddMoveRequested();
     const auto moves = window.m_session->movesAt(initialSfen());
     QCOMPARE(moves.size(), 1);
     QCOMPARE(moves.first().move, QStringLiteral("7g7f"));
@@ -1463,27 +1466,27 @@ void TestJosekiWindow::testTogglesFollowActions()
     JosekiWindow window(&session, {&display, &record, &arrows});
     QVERIFY(seedWindow(session, window, m_tempDir.filePath(QStringLiteral("toggles.db"))));
 
-    QVERIFY(!window.m_recordBoardMovesCheckBox->isChecked());
-    window.m_recordBoardMovesCheckBox->setChecked(true);
+    QVERIFY(!window.m_toolBar->m_recordBoardMovesCheckBox->isChecked());
+    window.m_toolBar->m_recordBoardMovesCheckBox->setChecked(true);
     QVERIFY(record.isChecked());
-    QVERIFY2(window.m_statusLabel->text().contains(QStringLiteral("盤の手を登録中")), qPrintable(window.m_statusLabel->text()));
+    QVERIFY2(window.m_statusBar->m_statusLabel->text().contains(QStringLiteral("盤の手を登録中")), qPrintable(window.m_statusBar->m_statusLabel->text()));
     record.setChecked(false);
-    QVERIFY(!window.m_recordBoardMovesCheckBox->isChecked());
-    QVERIFY(!window.m_statusLabel->text().contains(QStringLiteral("盤の手を登録中")));
+    QVERIFY(!window.m_toolBar->m_recordBoardMovesCheckBox->isChecked());
+    QVERIFY(!window.m_statusBar->m_statusLabel->text().contains(QStringLiteral("盤の手を登録中")));
 
     arrows.setChecked(true);
-    QVERIFY(window.m_boardArrowsCheckBox->isChecked());
-    window.m_boardArrowsCheckBox->setChecked(false);
+    QVERIFY(window.m_toolBar->m_boardArrowsCheckBox->isChecked());
+    window.m_toolBar->m_boardArrowsCheckBox->setChecked(false);
     QVERIFY(!arrows.isChecked());
 
     QCOMPARE(window.m_model->rowCount(), 1);
-    window.m_stopButton->click();
+    window.m_toolBar->m_stopButton->click();
     QVERIFY(!display.isChecked());
-    QCOMPARE(window.m_stopButton->text(), QStringLiteral("▶ 再開"));
+    QCOMPARE(window.m_toolBar->m_stopButton->text(), QStringLiteral("▶ 再開"));
     QCOMPARE(window.m_model->rowCount(), 0);
     display.setChecked(true);
-    QVERIFY(!window.m_stopButton->isChecked());
-    QCOMPARE(window.m_stopButton->text(), QStringLiteral("■ 停止"));
+    QVERIFY(!window.m_toolBar->m_stopButton->isChecked());
+    QCOMPARE(window.m_toolBar->m_stopButton->text(), QStringLiteral("■ 停止"));
     QCOMPARE(window.m_model->rowCount(), 1);
 }
 
@@ -1539,8 +1542,8 @@ void TestJosekiWindow::testMergeMenuAndDroppedBook()
     // 足し終えたら結果のメッセージを出す（ここでは閉じる）
     QSignalSpy merged(&session, &JosekiBookSession::bookMerged);
     QVERIFY(session.startMergeBook(path, {}));
-    QVERIFY2(window.m_statusLabel->text().contains(QStringLiteral("定跡ファイルを足しています")),
-             qPrintable(window.m_statusLabel->text()));
+    QVERIFY2(window.m_statusBar->m_statusLabel->text().contains(QStringLiteral("定跡ファイルを足しています")),
+             qPrintable(window.m_statusBar->m_statusLabel->text()));
     m_messageSeen = false;
     m_responseRole = QMessageBox::AcceptRole;
     m_responder.start();
@@ -1614,17 +1617,17 @@ void TestJosekiWindow::testExpandAndDeviation()
     JosekiPanel panel(&session);
     JosekiWindow &window = panel.window;
     QVERIFY(seedWindow(session, window, m_tempDir.filePath(QStringLiteral("expand.db"))));
-    QVERIFY(window.m_expandButton->isEnabled());
+    QVERIFY(window.m_toolBar->m_expandButton->isEnabled());
     window.setCurrentSfen(Position::sfenAfter(initialSfen(), QStringLiteral("2g2f")));
-    QVERIFY(!window.m_expandButton->isEnabled());
+    QVERIFY(!window.m_toolBar->m_expandButton->isEnabled());
     window.setCurrentSfen(initialSfen());
 
     // ウィンドウは押したことを知らせるだけ（条件のダイアログは JosekiWindowController が出す）
     QSignalSpy expand(&window, &JosekiWindow::expandRequested);
-    window.m_expandButton->click();
+    window.m_toolBar->m_expandButton->click();
     QCOMPARE(expand.count(), 1);
     QSignalSpy tree(&window, &JosekiWindow::treeRequested);
-    window.m_treeButton->click();
+    window.m_toolBar->m_treeButton->click();
     QCOMPARE(tree.count(), 1);
     // 条件のダイアログで選んだ値は、次に開いたときも使う
     {
@@ -1637,32 +1640,32 @@ void TestJosekiWindow::testExpandAndDeviation()
 
     QSignalSpy deviation(&window, &JosekiWindow::deviationPlyRequested);
     window.setBookDeviation(-1, QString());
-    QVERIFY(window.m_deviationButton->isHidden());
+    QVERIFY(window.m_positionBar->m_deviationButton->isHidden());
     window.setBookDeviation(0, QString());
-    QVERIFY(!window.m_deviationButton->isHidden());
-    QVERIFY(!window.m_deviationButton->isEnabled());
+    QVERIFY(!window.m_positionBar->m_deviationButton->isHidden());
+    QVERIFY(!window.m_positionBar->m_deviationButton->isEnabled());
     window.setBookDeviation(14, QStringLiteral("▲２五歩(26)"));
-    QVERIFY(window.m_deviationButton->text().contains(QStringLiteral("14手目の▲２五歩(26)")));
-    window.m_deviationButton->click();
+    QVERIFY(window.m_positionBar->m_deviationButton->text().contains(QStringLiteral("14手目の▲２五歩(26)")));
+    window.m_positionBar->m_deviationButton->click();
     QCOMPARE(deviation.count(), 1);
     QCOMPARE(deviation.constFirst().constFirst().toInt(), 14);
 
     // 対局中・棋譜解析中・局面編集中は、棋譜を移る・変える操作を押せない（監査 2026-11-01 F9・F10）
     window.setDeviationEnabled(false);
     window.setExpandEnabled(false);
-    QVERIFY(!window.m_deviationButton->isEnabled());
-    QVERIFY(!window.m_expandButton->isEnabled());
-    window.onDeviationClicked();
-    window.onExpandButtonClicked();
+    QVERIFY(!window.m_positionBar->m_deviationButton->isEnabled());
+    QVERIFY(!window.m_toolBar->m_expandButton->isEnabled());
+    window.m_positionBar->onDeviationClicked();
+    window.onExpandRequested();
     QCOMPARE(deviation.count(), 1);
     QCOMPARE(expand.count(), 1);
     // 外れた手が変わっても押せないまま。戻せば押せる
     window.setBookDeviation(12, QStringLiteral("△８四歩(83)"));
-    QVERIFY(!window.m_deviationButton->isEnabled());
+    QVERIFY(!window.m_positionBar->m_deviationButton->isEnabled());
     window.setDeviationEnabled(true);
     window.setExpandEnabled(true);
-    QVERIFY(window.m_deviationButton->isEnabled());
-    QVERIFY(window.m_expandButton->isEnabled());
+    QVERIFY(window.m_positionBar->m_deviationButton->isEnabled());
+    QVERIFY(window.m_toolBar->m_expandButton->isEnabled());
 }
 
 void TestJosekiWindow::acceptExpandDialog()
@@ -1760,33 +1763,33 @@ void TestJosekiWindow::testSfenRowKeepsTablePosition()
     // 登録のある局面: SFEN を局面の行に出し、定跡の登録はツールチップと手数違いの印で示す
     window.setCurrentSfen(initialSfen());
     QCoreApplication::processEvents();
-    QCOMPARE(window.m_sfenLabel->fullText(), initialSfen());
-    QVERIFY(window.m_sfenLabel->toolTip().contains(QStringLiteral("定跡SFEN")));
-    QVERIFY(window.m_registeredPliesLabel->isVisible());
-    QVERIFY(window.m_registeredPliesLabel->text().contains(QStringLiteral("1, 3")));
+    QCOMPARE(window.m_positionBar->m_sfenLabel->fullText(), initialSfen());
+    QVERIFY(window.m_positionBar->m_sfenLabel->toolTip().contains(QStringLiteral("定跡SFEN")));
+    QVERIFY(window.m_positionBar->m_registeredPliesLabel->isVisible());
+    QVERIFY(window.m_positionBar->m_registeredPliesLabel->text().contains(QStringLiteral("1, 3")));
     QCOMPARE(window.m_tableView->y(), tableTop);
     // コピーのボタンは SFEN のすぐ後ろに置く
-    QVERIFY(window.m_copySfenButton->x() - window.m_sfenLabel->geometry().right() < 20);
-    QVERIFY(window.m_sfenLabel->width() >= window.m_sfenLabel->fontMetrics().horizontalAdvance(initialSfen()));
+    QVERIFY(window.m_positionBar->m_copySfenButton->x() - window.m_positionBar->m_sfenLabel->geometry().right() < 20);
+    QVERIFY(window.m_positionBar->m_sfenLabel->width() >= window.m_positionBar->m_sfenLabel->fontMetrics().horizontalAdvance(initialSfen()));
 
     // 登録のない局面
     const QString after = Position::sfenAfter(initialSfen(), QStringLiteral("7g7f"));
     window.setCurrentSfen(after);
     QCoreApplication::processEvents();
-    QVERIFY(window.m_sfenLabel->toolTip().contains(QStringLiteral("該当なし")));
-    QVERIFY(!window.m_registeredPliesLabel->isVisible());
+    QVERIFY(window.m_positionBar->m_sfenLabel->toolTip().contains(QStringLiteral("該当なし")));
+    QVERIFY(!window.m_positionBar->m_registeredPliesLabel->isVisible());
     QCOMPARE(window.m_tableView->y(), tableTop);
 
-    window.m_copySfenButton->click();
+    window.m_positionBar->m_copySfenButton->click();
     QCOMPARE(QApplication::clipboard()->text(), after);
 
     // 表示を止めても行は同じ
-    window.m_stopButton->click();
+    window.m_toolBar->m_stopButton->click();
     QCoreApplication::processEvents();
-    QCOMPARE(window.m_sfenLabel->fullText(), after);
-    QVERIFY(!window.m_sfenLabel->toolTip().contains(QStringLiteral("該当なし")));
+    QCOMPARE(window.m_positionBar->m_sfenLabel->fullText(), after);
+    QVERIFY(!window.m_positionBar->m_sfenLabel->toolTip().contains(QStringLiteral("該当なし")));
     QCOMPARE(window.m_tableView->y(), tableTop);
-    window.m_stopButton->click();
+    window.m_toolBar->m_stopButton->click();
 }
 
 void TestJosekiWindow::testSfenElidesInNarrowWindow()
@@ -1800,8 +1803,8 @@ void TestJosekiWindow::testSfenElidesInNarrowWindow()
     QVERIFY(QTest::qWaitForWindowExposed(&window));
     QCoreApplication::processEvents();
     // SFEN が行を押し広げず、コピーのボタンはウィンドウの中に残る
-    QVERIFY(window.m_sfenLabel->width() < window.m_sfenLabel->fontMetrics().horizontalAdvance(initialSfen()));
-    QVERIFY(window.rect().contains(window.m_copySfenButton->geometry()));
+    QVERIFY(window.m_positionBar->m_sfenLabel->width() < window.m_positionBar->m_sfenLabel->fontMetrics().horizontalAdvance(initialSfen()));
+    QVERIFY(window.m_positionBar->rect().contains(window.m_positionBar->m_copySfenButton->geometry()));
 }
 
 void TestJosekiWindow::testBoardEntersMoveAndReply()
@@ -2158,19 +2161,19 @@ void TestJosekiWindow::testReadOnlyOnTheFlyBookUiAndDropSwitch()
     QVERIFY(session.isReadOnly());
     QVERIFY(!session.canEdit());
     QVERIFY(!session.isModified());
-    QCOMPARE(window.m_fileStatusLabel->text(), QStringLiteral("読取専用"));
-    QVERIFY(window.m_statusLabel->text().contains(QStringLiteral("読取専用（オンザフライ）")));
-    QVERIFY(!window.m_statusLabel->text().contains(QStringLiteral("局面数:")));
+    QCOMPARE(window.m_statusBar->m_fileStatusLabel->text(), QStringLiteral("読取専用"));
+    QVERIFY(window.m_statusBar->m_statusLabel->text().contains(QStringLiteral("読取専用（オンザフライ）")));
+    QVERIFY(!window.m_statusBar->m_statusLabel->text().contains(QStringLiteral("局面数:")));
 
     // 編集・保存・マージ系ボタンは無効、開く・新規・履歴・展開は有効
-    QVERIFY(!window.m_addMoveButton->isEnabled());
-    QVERIFY(!window.m_mergeButton->isEnabled());
-    QVERIFY(!window.m_saveButton->isEnabled());
-    QVERIFY(!window.m_saveAsButton->isEnabled());
-    QVERIFY(window.m_openButton->isEnabled());
-    QVERIFY(window.m_newButton->isEnabled());
-    QVERIFY(window.m_recentButton->isEnabled());
-    QVERIFY(window.m_expandButton->isEnabled());
+    QVERIFY(!window.m_toolBar->m_addMoveButton->isEnabled());
+    QVERIFY(!window.m_toolBar->m_mergeButton->isEnabled());
+    QVERIFY(!window.m_toolBar->m_saveButton->isEnabled());
+    QVERIFY(!window.m_toolBar->m_saveAsButton->isEnabled());
+    QVERIFY(window.m_toolBar->m_openButton->isEnabled());
+    QVERIFY(window.m_toolBar->m_newButton->isEnabled());
+    QVERIFY(window.m_toolBar->m_recentButton->isEnabled());
+    QVERIFY(window.m_toolBar->m_expandButton->isEnabled());
 
     // 表には 2 手表示され、編集/削除列のボタンは非表示、着手・コピーは可、導いた応手も表示される
     QCOMPARE(window.m_model->rowCount(), 2);
@@ -2220,8 +2223,8 @@ void TestJosekiWindow::testReadOnlyOnTheFlyBookUiAndDropSwitch()
     QTRY_VERIFY_WITH_TIMEOUT(!session.isBusy(), 5000);
     QVERIFY(session.isReadOnly());
     QCOMPARE(session.knownPositionCount(), std::optional<int>(2));
-    QVERIFY(window.m_statusLabel->text().contains(QStringLiteral("読取専用（オンザフライ）")));
-    QVERIFY(window.m_statusLabel->text().contains(QStringLiteral("局面数: 2")));
+    QVERIFY(window.m_statusBar->m_statusLabel->text().contains(QStringLiteral("読取専用（オンザフライ）")));
+    QVERIFY(window.m_statusBar->m_statusLabel->text().contains(QStringLiteral("局面数: 2")));
 
     // 閾値を既定に戻して .db をドロップすると編集可能モードへ復帰する
     JosekiBookFile::setOnTheFlyThresholdBytesForTesting(0);
@@ -2230,10 +2233,10 @@ void TestJosekiWindow::testReadOnlyOnTheFlyBookUiAndDropSwitch()
     QVERIFY(!session.isReadOnly());
     QVERIFY(session.canEdit());
     QVERIFY(window.m_model->isEditable());
-    QVERIFY(window.m_addMoveButton->isEnabled());
-    QVERIFY(window.m_mergeButton->isEnabled());
-    QVERIFY(window.m_saveAsButton->isEnabled());
-    QCOMPARE(window.m_fileStatusLabel->text(), QStringLiteral("✓読込済"));
+    QVERIFY(window.m_toolBar->m_addMoveButton->isEnabled());
+    QVERIFY(window.m_toolBar->m_mergeButton->isEnabled());
+    QVERIFY(window.m_toolBar->m_saveAsButton->isEnabled());
+    QCOMPARE(window.m_statusBar->m_fileStatusLabel->text(), QStringLiteral("✓読込済"));
 }
 
 QTEST_MAIN(TestJosekiWindow)
