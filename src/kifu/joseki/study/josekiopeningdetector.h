@@ -52,7 +52,7 @@ public:
 
     JosekiOpeningDetector() = default;
 
-    /// カタログから局面キー索引を再構築する
+    /// カタログから局面キー索引を再構築する（JosekiCourse::openingDetection が false のコースは載せない）
     void buildFromCatalog(const JosekiCourseCatalog& catalog);
     /// コース一覧から直接索引を構築する（単体テスト向け）
     void buildFromCourses(const QList<JosekiCourse>& courses);
@@ -97,6 +97,7 @@ private:
         bool learnerToMove = false;   ///< 学習者の手番か
         bool hasContinuation = false; ///< コースにこの局面からの手があるか
         bool established = false;     ///< 戦法・囲いが決まった局面か（ゴール、飛車を振った後、囲いの玉を動かした後）
+        bool transposed = false;      ///< 手順前後の途中だけに現れる局面か
         Turn learner = Turn::Black;   ///< コースの学習者の側
     };
 
@@ -106,7 +107,7 @@ private:
     };
 
     void indexCourse(int courseIndex, const JosekiCourse& course);
-    /// 判定に使える局面か（学習者がコースの手を指した後で、浅すぎない局面かゴール）
+    /// 判定に使える局面か（学習者がコースの手を指した後で、浅すぎない局面かゴール。手順前後の局面は戦法・囲いが決まった後だけ）
     static bool isMatchable(const IndexEntry& entry);
     bool courseContains(int courseIndex, const QString& posKey) const;
     bool courseContainsAny(int courseIndex, const QStringList& posKeys) const;

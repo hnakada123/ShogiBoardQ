@@ -24,7 +24,8 @@ class JosekiStudyProgressRepository;
 /**
  * @brief 定跡学習の 1 レッスン分の状態機械（GUI・エンジン非依存）
  *
- * - Guided（解説モード）: mainLine の進退・分岐やワナの一時閲覧・解説と盤上注釈の提供
+ * - Guided（解説モード）: mainLine の進退・変化（別解と相手の別の応手）の手順の進退・ワナの一時閲覧・
+ *   解説と盤上注釈の提供
  * - Drill（ドリルモード）: 盤上着手の判定（正解・別解・手順前後合流・よくある悪手・定跡外）、
  *   2 段階ヒント、Undo、相手応手の自動選択（本筋/重み付きランダム/未習得優先）、進捗記録
  */
@@ -51,6 +52,7 @@ public:
         Illegal,
         Correct,
         CorrectAlternative,
+        Transposition,      ///< 手順前後の正解（コースでは後で指す手を先に指した）
         CommonMistake,
         OffBook,
     };
@@ -62,9 +64,11 @@ public:
         QString message;                       ///< 解説または誤答理由（PlainText）
         QString playedMoveUsi;                 ///< 指された手（USI）
         QString playedFromSfen;                ///< playedMoveUsi を指す前の局面
+        QString usualMoveUsi;                  ///< 手順前後のとき、コースではここで指す手（ほかは空）
         QString learnerMessage;                ///< ドリルで相手が応じた後の、直前の自分の手の解説（なければ空）
         QString learnerMoveUsi;                ///< learnerMessage の手（USI）
         QString learnerFromSfen;               ///< learnerMoveUsi を指す前の局面
+        QString learnerUsualMoveUsi;           ///< learnerMoveUsi が手順前後のとき、コースではそこで指す手（ほかは空）
         QStringList refutationPv;              ///< 誤答時の反撃手順（USI 列）
         QString refutationStartSfen;           ///< 反撃手順の開始局面（誤答着手後の SFEN）
         QList<JosekiArrowAnnotation> arrows;   ///< 盤上矢印
@@ -107,8 +111,16 @@ public:
     QString lastMoveUsi() const;
     int currentPly() const;
     int mainLineLength() const;
+    /// 解説モードで今たどっている手順（本筋か、選んだ変化を最後まで進めた手順）と、その長さ
+    const QStringList& guidedLine() const { return m_lineMoves; }
+    int guidedLineLength() const { return qMax(0, static_cast<int>(m_linePositions.size()) - 1); }
     bool isCompleted() const { return m_completed; }
+    /// ワナの手を見ているか
     bool isInDetour() const { return m_inDetour; }
+    /// 本筋から分かれた変化の手順を見ているか
+    bool isInBranch() const { return m_branchPly >= 0; }
+    /// 変化が本筋から分かれた手数（変化の手順でなければ -1）
+    int branchPly() const { return m_branchPly; }
     bool acceptsLearnerMove() const;
     bool needsOpponentReply() const;
     bool canUndoDrill() const;
@@ -137,7 +149,9 @@ public:
     void goNext();
     void goLast();
     void seekPly(int ply);
+    /// ワナならその手だけを盤に出し、変化（別解・相手の別の応手）ならその先を最後まで進める手順に切り替える
     bool enterDetour(const QString& usiMove);
+    /// ワナの手の前か、変化が本筋から分かれた局面へ戻る
     void leaveDetour();
 
     // --- ドリルモード操作 ---
@@ -152,6 +166,8 @@ public:
 
 signals:
     void stateChanged();
+    /// 解説モードでたどる手順が替わった（変化に入った・本筋に戻った）
+    void guidedLineChanged();
     void boardUpdated(const QString& sfen, const QString& lastMoveUsi, bool playSound);
     void feedbackChanged(const JosekiStudySession::Feedback& feedback);
     void opponentReplyPending();
@@ -165,8 +181,14 @@ private:
     };
 
     void rebuildMainLinePositions();
+    void useMainLine();
+    bool enterBranch(const QString& usiMove);
     void refreshGuidedPresentation(bool playSound);
     void clearHintInternal();
+    /// この局面の成績を記録する（手順前後の途中の局面は、コースの局面と同じ知識を問うので記録しない）
+    void recordAttempt(const JosekiPositionNode& node, const QString& posKey, bool clean);
+    /// コースの推奨手（なければ空）
+    static QString primaryMoveOf(const JosekiPositionNode& node);
     void checkGoalAndAdvance(bool playSound);
     std::optional<JosekiOpponentReply> pickOpponentReply(const JosekiPositionNode& node);
     void updateFeedbackForMove(const QString& noteKey, const QList<JosekiArrowAnnotation>& arrows,
@@ -182,6 +204,9 @@ private:
     Position m_startPosition;
     Position m_currentPosition;
     QList<Position> m_mainLinePositions; ///< ply 0..N の局面列
+    QStringList m_lineMoves;             ///< 解説モードでたどる手順（本筋か変化）
+    QList<Position> m_linePositions;     ///< m_lineMoves の ply 0..N の局面列
+    int m_branchPly = -1;                ///< 変化が本筋から分かれた手数（本筋なら -1）
     int m_guidedPly = 0;
     bool m_inDetour = false;
     QString m_detourMoveUsi;

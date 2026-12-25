@@ -1,4 +1,12 @@
 {
+  "br.shiken_basic.1": "The opponent extends at once with P-8e.",
+  "br.shiken_basic.2": "B-7g defends 8f. Remember: P-8e is answered by B-7g.",
+  "br.shiken_basic.3": "The opponent pushes the edge pawn on your king's side.",
+  "br.shiken_basic.4": "P-1f is a valuable move that becomes the escape route of your Mino king.",
+  "br.shiken_vs_bogin.1": "The opponent captures with Px7f.",
+  "br.shiken_vs_bogin.2": "Recapture with Sx7f. The silver steps forward and holds the 7th file.",
+  "br.shiken_vs_bogin.3": "R-7b targets the silver on 7f.",
+  "br.shiken_vs_bogin.4": "B-6h is the key move: with the bishop out of the way, the rook on 7h supports the silver on 7f.",
   "course.summary": "Close the bishop diagonal, range the rook to the 6th file, and combine a Mino Castle with active counterplay.",
   "course.title": "Fourth File Rook",
   "lesson.basic.goal": "Close the bishop diagonal, play R-6h, and reach the standard B-7g and S-7h formation.",

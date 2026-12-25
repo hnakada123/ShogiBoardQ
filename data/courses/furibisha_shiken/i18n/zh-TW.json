@@ -1,4 +1,12 @@
 {
+  "br.shiken_basic.1": "對手立即走△8五步。",
+  "br.shiken_basic.2": "▲7七角守住8六。記住：對手走△8五步，就用▲7七角應對。",
+  "br.shiken_basic.3": "對手挺起我方玉將一側的邊步。",
+  "br.shiken_basic.4": "▲1六步應住。這步棋價值很高，將成為美濃圍玉將的退路。",
+  "br.shiken_vs_bogin.1": "對手走△7六步吃進。",
+  "br.shiken_vs_bogin.2": "▲7六同銀吃回。銀向前出動，在7筋可以抗衡。",
+  "br.shiken_vs_bogin.3": "對手走△7二飛，瞄準7六的銀。",
+  "br.shiken_vs_bogin.4": "▲6八角是好手。角讓開後，7八的飛車就能支援7六的銀。",
   "course.summary": "關閉角道並將飛車振至第6線，以美濃圍為基礎尋求輕快反擊的經典振飛車戰法。",
   "course.title": "四間飛車",
   "lesson.basic.goal": "關角道後走▲6八飛，完成▲7七角與▲7八銀的基本構型。",

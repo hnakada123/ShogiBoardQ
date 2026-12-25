@@ -232,7 +232,7 @@ inline constexpr BoundedSettingKey<int> josekiStudyBoardSquareSize{"JosekiStudy/
                                                                    BoardSquareSize::kMin, BoardSquareSize::kMax};
 
 /// 定跡学習ドリルの相手応手選択モード（0=本筋、1=ランダム、2=未習得優先）
-inline constexpr BoundedSettingKey<int> josekiStudyReplyMode{"JosekiStudy/replyMode", 0, 0, 2};
+inline constexpr BoundedSettingKey<int> josekiStudyReplyMode{"JosekiStudy/replyMode", 2, 0, 2};
 
 /// 定跡学習ドリルで登録外の手を指したときに自動で Shidare 簡易解析を行うか（デフォルト: false）
 inline constexpr SettingKey<bool> josekiStudyAutoAnalyzeDeviation{"JosekiStudy/autoAnalyzeDeviation", false};

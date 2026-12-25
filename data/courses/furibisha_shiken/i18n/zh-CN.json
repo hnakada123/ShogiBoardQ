@@ -1,4 +1,12 @@
 {
+  "br.shiken_basic.1": "对手立即走△8五步。",
+  "br.shiken_basic.2": "▲7七角守住8六。记住：对手走△8五步，就用▲7七角应对。",
+  "br.shiken_basic.3": "对手挺起我方玉将一侧的边步。",
+  "br.shiken_basic.4": "▲1六步应住。这步棋价值很高，将成为美浓围玉将的退路。",
+  "br.shiken_vs_bogin.1": "对手走△7六步吃进。",
+  "br.shiken_vs_bogin.2": "▲7六同银吃回。银向前出动，在7筋可以抗衡。",
+  "br.shiken_vs_bogin.3": "对手走△7二飞，瞄准7六的银。",
+  "br.shiken_vs_bogin.4": "▲6八角是好手。角让开后，7八的飞车就能支援7六的银。",
   "course.summary": "关闭角道并将飞车振至第6线，以美浓围为基础寻求轻快反击的经典振飞车战法。",
   "course.title": "四间飞车",
   "lesson.basic.goal": "关角道后走▲6八飞，完成▲7七角与▲7八银的基本构型。",

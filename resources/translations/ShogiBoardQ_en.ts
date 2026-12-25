@@ -10674,38 +10674,38 @@ File: %1</translation>
         <translation>Return to position</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="165"/>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="200"/>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="232"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="166"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="201"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="233"/>
         <source>定跡学習 - %1</source>
         <translation>Joseki Study - %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="217"/>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="276"/>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="706"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="218"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="277"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="730"/>
         <source>目標: %1</source>
         <translation>Goal: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="232"/>
         <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="233"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="234"/>
         <source>今日の復習</source>
         <translation>Today&apos;s Review</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="250"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="251"/>
         <source>%1 ／ %2</source>
         <comment>コースとレッスン</comment>
         <translation>%1 / %2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="257"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="258"/>
         <source>復習: 残り %1 問。この局面の定跡手を盤上で指してください。</source>
         <translation>Review: %1 left. Play the book move for this position on the board.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="290"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="291"/>
         <source>開始</source>
         <translation>Start</translation>
     </message>
@@ -10714,7 +10714,7 @@ File: %1</translation>
         <translation type="vanished">Use Next or the move bar to step through explanations one move at a time.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="408"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="415"/>
         <source>迷ったときは「ヒント」ボタンで動かす駒や移動先を確認できます。</source>
         <translation>If you get stuck, press Hint to see which piece to move or where to move it.</translation>
     </message>
@@ -10723,172 +10723,192 @@ File: %1</translation>
         <translation type="vanished">Move pieces on the board to proceed.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="407"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="302"/>
+        <source>変化</source>
+        <translation>Variation</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="414"/>
         <source>「次へ」・→ キー・手順バーで、1手ずつ解説を確認できます。</source>
         <translation>Use Next, the → key, or the move bar to step through explanations one move at a time.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="415"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="422"/>
         <source>この悪手に対する反撃手順（%1手）を確認できます。</source>
         <translation>You can review the %1-move refutation to this mistake.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="425"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="434"/>
+        <source>手順前後です。このコースでは %1 を先に指しますが、残りの手を指せば同じ形になります。</source>
+        <translation>A different move order. This course plays %1 first, but the remaining moves lead to the same formation.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="441"/>
         <source>あなたの手 %1: %2</source>
         <translation>Your move %1: %2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="429"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="445"/>
         <source>相手の手 %1: %2</source>
         <translation>Opponent&apos;s move %1: %2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="445"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="461"/>
         <source>変化・ワナを確認中（%1手目）</source>
         <translation>Viewing variation / trap (ply %1)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="447"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="463"/>
+        <source>変化の手順: %1 / %2 手</source>
+        <translation>Variation: move %1 of %2</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="467"/>
         <source>解説モード: %1 / %2 手</source>
         <translation>Guided mode: %1 / %2 moves</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="457"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="477"/>
         <source>復習完了！ %1 問中 %2 問を一度で正解しました。</source>
         <translation>Review complete! First-try correct: %2 of %1.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="462"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="482"/>
         <source>正解！</source>
         <translation>Correct!</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="463"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="483"/>
         <source>正解！ この問題は最後にもう一度出します。</source>
         <translation>Correct! This one will come up again at the end.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="470"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="490"/>
         <source>レッスン完了！ 正答率: %1%</source>
         <translation>Lesson complete! Accuracy: %1%</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="477"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="497"/>
         <source>正解！ 本筋の定跡手です。</source>
         <translation>Correct! Main-line joseki move.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="481"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="501"/>
         <source>正解（別解）！ 有力な手順です。</source>
         <translation>Correct (alternative)! Also a playable line.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="485"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="505"/>
+        <source>正解（手順前後）！ 同じ形に合流できます。</source>
+        <translation>Correct (move order)! You can still reach the same formation.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="509"/>
         <source>よくある悪手です。理由を確認して指し直しましょう。</source>
         <translation>Common mistake. Review the explanation and try again.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="489"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="513"/>
         <source>このレッスンの定跡外の手です。別の一手を試すかヒントを使いましょう。</source>
         <translation>Off-book move for this lesson. Try another move or use a hint.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="494"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="518"/>
         <source>あなたの番です。定跡手を盤上で指してください。</source>
         <translation>Your turn. Play the joseki move on the board.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="495"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="519"/>
         <source>相手の応手を待っています…</source>
         <translation>Waiting for opponent&apos;s reply…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="542"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="566"/>
         <source>[ワナ] </source>
         <translation>[Trap] </translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="542"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="566"/>
         <source>[変化] </source>
         <translation>[Var] </translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="583"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="607"/>
         <source>一度で正解: %1 ／ 全 %2 問</source>
         <translation>First-try correct: %1 / %2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="586"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="610"/>
         <source>手数: %1 ／ 初回正答率: %2%</source>
         <translation>Moves: %1 / First-try accuracy: %2%</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="643"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="667"/>
         <source>間違えた手をもう一度（%1 問）</source>
         <translation>Retry Missed Moves (%1)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="664"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="688"/>
         <source>復習: すべての問題を終えました。</source>
         <translation>Review: all questions finished.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="665"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="689"/>
         <source>復習: 残り %1 問。</source>
         <translation>Review: %1 left.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="779"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="803"/>
         <source>Shidare で定跡外の手を調べています…</source>
         <translation>Analyzing off-book move with Shidare…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="787"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="811"/>
         <source>[%1 簡易解析] %2</source>
         <translation>[%1 Quick Check] %2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="791"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="815"/>
         <source>（大きく悪化）</source>
         <translation>(Significant drop)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="792"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="816"/>
         <source>（やや疑問）</source>
         <translation>(Slightly dubious)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="793"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="817"/>
         <source>（有力・一局）</source>
         <translation>(Playable)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="794"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="818"/>
         <source>評価値差: %1 cp %2</source>
         <translation>Score diff: %1 cp %2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="797"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="821"/>
         <source>推奨手: %1</source>
         <translation>Best move: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="800"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="824"/>
         <source>相手の最善応手: %1</source>
         <translation>Opponent&apos;s best reply: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="803"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="827"/>
         <source>Shidare の反撃読み筋（%1手）を盤上で確認できます。</source>
         <translation>You can review Shidare&apos;s %1-move refutation line on the board.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="811"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="835"/>
         <source>Shidare 解析を実行できませんでした: %1</source>
         <translation>Could not run Shidare analysis: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="870"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="894"/>
         <source>反撃手順を確認中: %1 / %2 手</source>
         <translation>Reviewing refutation: %1 / %2 moves</translation>
     </message>

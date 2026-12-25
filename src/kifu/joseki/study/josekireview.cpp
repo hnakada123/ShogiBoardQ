@@ -77,6 +77,8 @@ CoursePositions CoursePositions::of(const JosekiCourse& course)
             const QString key = step.position.positionKey();
             const auto node = course.positions.constFind(key);
             if (node == course.positions.constEnd() || lesson.goalPositionKeys.contains(key)) continue;
+            // 手順前後の途中の局面は、コースの局面と同じ知識を問うので出題しない
+            if (node->transposed) continue;
             if (isAsked(course, lesson, step.position, key)) add(key, i, step);
 
             QStringList moves;

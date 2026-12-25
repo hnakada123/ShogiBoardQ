@@ -1,4 +1,9 @@
 {
+  "br.yagura_king.1": "The opponent pushes the edge pawn.",
+  "br.yagura_king.2": "P-1f. This is the edge on the opponent's king side, so matching the push also keeps your own edge attack available.",
+  "br.yagura_king.3": "The opponent plays P-8e, pressing the file your king is heading for. The silver on 7g guards 8f, so keep moving the king.",
+  "br.yagura_wall.1": "The opponent plays P-8e, threatening to exchange pawns with P-8f.",
+  "br.yagura_wall.2": "S-7g defends 8f. Raising the silver as soon as you see P-8e is the Yagura way.",
   "course.summary": "Learn the classic Gold Yagura build order and how to tuck the king safely inside.",
   "course.title": "Yagura Castle",
   "lesson.king.goal": "Clear the path with B-6h and march the king to 8h to complete Gold Yagura.",

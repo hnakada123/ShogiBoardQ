@@ -1,4 +1,8 @@
 {
+  "br.aiyagura_37silver.1": "The opponent pushes the edge pawn in front of their own king.",
+  "br.aiyagura_37silver.2": "P-1f. With both edge pawns advanced, an edge attack with P-1e joins your future plans.",
+  "br.aiyagura_46silver.1": "The opponent tries to chase your silver away with P-4e.",
+  "br.aiyagura_46silver.2": "Simply take with Sx4e. Nothing of the opponent's covers 4e, so you win a pawn.",
   "course.summary": "After both sides build Yagura, learn the classic S-3g, S-4f, and P-3e attack on the 3rd file.",
   "course.title": "Double Yagura (Basics)",
   "iy.l1.1": "With Yagura complete, advance P-2f to begin offensive preparations.",

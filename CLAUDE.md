@@ -44,6 +44,8 @@ cargo test --locked --workspace && cargo clippy --locked --workspace --all-targe
 
 # 定跡学習の教材（data/courses）の指し手を USI エンジンで評価し、正解・悪手・完成形が基準に合うか調べる（ctest 対象外。手順を変えたら実行する。docs/dev/joseki-study.md 9.2節）
 python3 scripts/check_joseki_courses.py
+# 手順前後の正解をエンジンで確かめて教材に書き込む（手順・相手の応手を変えたら実行する。docs/dev/joseki-study.md 3.5節）
+python3 scripts/joseki_transpositions.py
 
 # With static analysis
 cmake -B build -S . -DENABLE_CLANG_TIDY=ON

@@ -1,4 +1,8 @@
 {
+  "br.funa_basic.1": "The opponent swings to a Central Rook, planning to attack on the 5th file.",
+  "br.funa_basic.2": "The opponent chooses a Third File Rook. The castle is built the same way wherever the rook goes.",
+  "br.funa_reinforce.1": "The opponent pushes the edge pawn on your king's side.",
+  "br.funa_reinforce.2": "P-9f. The edge is the weak point of the Boat castle, so do not let the opponent take it with P-9e.",
   "course.summary": "A fast, versatile static-rook castle against Ranging Rook, ready for both quick attacks and slow games.",
   "course.title": "Boat Castle (Funagakoi)",
   "f.l1.1": "Seeing a Ranging Rook setup, move your king to the left.",

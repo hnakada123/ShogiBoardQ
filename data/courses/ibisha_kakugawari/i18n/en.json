@@ -1,4 +1,10 @@
 {
+  "br.kaku_exchange.1": "The opponent avoids the bishop trade by closing the diagonal with P-4d.",
+  "br.kaku_exchange.2": "S-4h. Even without a bishop trade, this silver can go to 4f or 4g to build an attack.",
+  "br.kaku_koshikake.1": "The opponent pushes the 9th-file edge pawn.",
+  "br.kaku_koshikake.2": "P-9f. In Bishop Exchange, the edge on your king's side matters a great deal later on.",
+  "br.kaku_koshikake.3": "The opponent pushes the 1st-file edge pawn.",
+  "br.kaku_koshikake.4": "P-1f. Matching the push keeps the edge available for your own attack.",
   "course.summary": "Exchange bishops early and build the flagship Reclining Silver (S-5f over P-5g) formation.",
   "course.title": "Bishop Exchange (Reclining Silver)",
   "k.l1.1": "Advance P-2f.",

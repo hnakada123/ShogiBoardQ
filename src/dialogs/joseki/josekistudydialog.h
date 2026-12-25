@@ -151,7 +151,7 @@ private:
     void updateLessonEndButtons();
     /// 復習で、答え終えて次の問題へ進める状態か
     bool canGoToNextQuestion() const;
-    void rebuildMainLineStrip();
+    void rebuildMoveStrip();
     void refreshDetourList();
     void applyBoardAnnotations();
     QString feedbackNote(const JosekiStudySession::Feedback& feedback) const;

@@ -1,10 +1,10 @@
 {
-  "course.title": "Snowroof Castle (Gangi)",
+  "br.gangi_attack.1": "The opponent extends with P-8e before moving the king.",
+  "br.gangi_attack.2": "B-7g defends 8f. There is still time to develop the right silver afterwards.",
+  "br.gangi_basic.1": "The opponent extends with P-8e, threatening P-8f.",
+  "br.gangi_basic.2": "B-7g guards 8f. In Gangi the silver sits on 6g, so the bishop takes care of the 8th file.",
   "course.summary": "A cornerstone of modern Double Static Rook: S-6g and twin golds build thick frontal defense and flexible attack.",
-  "lesson.basic.title": "Basic Snowroof Formation",
-  "lesson.basic.goal": "Complete the Snowroof Castle with S-6g, G4i-5h, G6i-7h, and K-6i.",
-  "lesson.attack.title": "Activating the Right Silver",
-  "lesson.attack.goal": "Develop the right silver via S-4h, P-5f, and S-5g for a balanced counterattacking setup.",
+  "course.title": "Snowroof Castle (Gangi)",
   "g.l1.1": "Develop S-6h on its way to the key 6g square.",
   "g.l1.2": "Opponent develops the silver too.",
   "g.l1.3": "S-6g is the signature square of Snowroof, protecting both the center and king head.",
@@ -23,5 +23,9 @@
   "g.l2.5": "S-5g aligns both silvers on 6g and 5g in a solid twin-silver Snowroof.",
   "g.l2.6": "Opponent's king enters 3a.",
   "g.l2.7": "Push P-2f to ready the rook file for active play.",
-  "g.l2.ng_55p": "Pushing P-5e before your pieces support 5e simply drops a pawn to Px5e."
+  "g.l2.ng_55p": "Pushing P-5e before your pieces support 5e simply drops a pawn to Px5e.",
+  "lesson.attack.goal": "Develop the right silver via S-4h, P-5f, and S-5g for a balanced counterattacking setup.",
+  "lesson.attack.title": "Activating the Right Silver",
+  "lesson.basic.goal": "Complete the Snowroof Castle with S-6g, G4i-5h, G6i-7h, and K-6i.",
+  "lesson.basic.title": "Basic Snowroof Formation"
 }

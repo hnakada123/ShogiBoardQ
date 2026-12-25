@@ -1,4 +1,10 @@
 {
+  "br.hon_mino.1": "The opponent pushes P-8e before moving the king, aiming to break through on the 8th file.",
+  "br.hon_mino.2": "B-7g guards 8f with the bishop. Once the pawn reaches 8e, defend first and return to your castle afterwards.",
+  "br.hon_mino.3": "The opponent pushes the edge pawn on your king's side.",
+  "br.hon_mino.4": "P-1f answers the edge push. With the edge pawns facing each other, the Mino king gains an escape square on 1g.",
+  "br.taka_mino.1": "The opponent asks about the edge with P-1d.",
+  "br.taka_mino.2": "Reply P-1f. If the opponent takes the edge with P-1e, your king loses its escape route.",
   "course.summary": "Learn the fundamental Ranging Rook castle, resilient against side attacks with well-balanced defenders.",
   "course.title": "Mino Castle",
   "lesson.hon_mino.goal": "Move the king to 2h and complete the Full Mino castle with S-3h and G6i-5h.",

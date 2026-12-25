@@ -276,15 +276,15 @@ void JosekiOpeningDetector::buildFromCourses(const QList<JosekiCourse>& courses)
     m_index.clear();
     m_courses.reserve(courses.size());
 
-    for (int i = 0; i < courses.size(); ++i) {
-        const JosekiCourse& c = courses.at(i);
+    for (const JosekiCourse& c : courses) {
+        if (!c.openingDetection) continue;
         CourseInfo info;
         info.storageId = c.storageId;
         info.titleKey = c.titleKey;
         info.category = c.category;
         info.translations = c.translations;
         m_courses.append(std::move(info));
-        indexCourse(i, c);
+        indexCourse(static_cast<int>(m_courses.size()) - 1, c);
     }
 }
 
@@ -307,6 +307,7 @@ void JosekiOpeningDetector::indexCourse(int courseIndex, const JosekiCourse& cou
         entry.committed = v.committed;
         entry.learnerToMove = v.position.sideToMove() == v.learner;
         entry.hasContinuation = v.hasContinuation;
+        entry.transposed = course.positions.value(it.key()).transposed;
         entry.established = entry.isGoal
             || (castle ? learnerKingLeftHome(v.position, v.learner) : learnerRookLeftHomeFile(v.position, v.learner));
         entry.learner = v.learner;
@@ -338,7 +339,10 @@ void JosekiOpeningDetector::indexCourse(int courseIndex, const JosekiCourse& cou
 
 bool JosekiOpeningDetector::isMatchable(const IndexEntry& entry)
 {
-    return entry.committed && (entry.isGoal || entry.coursePly >= kMinCoursePlyForDetection);
+    if (!entry.committed) return false;
+    if (entry.isGoal) return true;
+    // 戦法・囲いが決まる前の手順前後の局面は、ほかのコースの本来の局面と重なりやすいので、名前を決めるのに使わない
+    return entry.coursePly >= kMinCoursePlyForDetection && (!entry.transposed || entry.established);
 }
 
 int JosekiOpeningDetector::indexedPositionCount() const

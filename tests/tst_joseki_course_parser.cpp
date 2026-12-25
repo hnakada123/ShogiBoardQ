@@ -199,6 +199,38 @@ private slots:
         QVERIFY(foundDeadLink);
     }
 
+    /// 手順前後の印と、戦型の判定に使うかの指定を読むこと（書かなければ、手順前後でない・判定に使う）
+    void readsTranspositionAndOpeningDetectionFlags()
+    {
+        QTemporaryDir plainDir;
+        const auto plain = JosekiCourseParser::parseDirectory(
+            createPackDir(plainDir, QStringLiteral("sample_course"), makeMinimalValidCourse()));
+        QVERIFY(plain.ok());
+        const QString startKey = Position::hirate().positionKey();
+        QVERIFY(plain.course.openingDetection);
+        QVERIFY(!plain.course.positions.value(startKey).transposed);
+        QVERIFY(!plain.course.positions.value(startKey).acceptedMoves.first().transposition);
+
+        QJsonObject json = makeMinimalValidCourse();
+        json[QStringLiteral("openingDetection")] = false;
+        QJsonObject positions = json.value(QStringLiteral("positions")).toObject();
+        QJsonObject start = positions.value(startKey).toObject();
+        QJsonArray accepted = start.value(QStringLiteral("acceptedMoves")).toArray();
+        QJsonObject move = accepted.first().toObject();
+        move[QStringLiteral("transposition")] = true;
+        accepted[0] = move;
+        start[QStringLiteral("acceptedMoves")] = accepted;
+        start[QStringLiteral("transposed")] = true;
+        positions[startKey] = start;
+        json[QStringLiteral("positions")] = positions;
+        QTemporaryDir flaggedDir;
+        const auto flagged = JosekiCourseParser::parseDirectory(createPackDir(flaggedDir, QStringLiteral("sample_course"), json));
+        QVERIFY(flagged.ok());
+        QVERIFY(!flagged.course.openingDetection);
+        QVERIFY(flagged.course.positions.value(startKey).transposed);
+        QVERIFY(flagged.course.positions.value(startKey).acceptedMoves.first().transposition);
+    }
+
     void rejectsMissingLanguageWhenAllFourRequired()
     {
         QTemporaryDir tmp;

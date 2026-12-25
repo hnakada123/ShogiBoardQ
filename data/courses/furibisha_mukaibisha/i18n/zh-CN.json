@@ -1,4 +1,12 @@
 {
+  "br.mukaibisha_basic.1": "对手挺起我方玉将一侧的边步。",
+  "br.mukaibisha_basic.2": "▲1六步应住。入美浓围之前互挺边步，玉将的退路更宽。",
+  "br.mukaibisha_counter.1": "对手走△3三角，准备打持久战。",
+  "br.mukaibisha_counter.2": "此时走▲8六步，开始8筋的反击。飞车和角都控制着8六，所以可以挺。",
+  "br.mukaibisha_counter.3": "对手走△8六同步。",
+  "br.mukaibisha_counter.4": "▲8六同飞，要求兑换飞车。美浓围擅长抵御横向的进攻，兑飞正合我意。",
+  "br.mukaibisha_counter.5": "对手走△6四银，瞄准△7五步的急战。",
+  "br.mukaibisha_counter.6": "▲6七银守住7六步。即使对手走△7五步，也能从容应对。",
   "course.summary": "在8筋与对手飞车正面相对，凭借美浓围的坚固防线伺机在8筋反击的振飞车战法。",
   "course.title": "向飞车（基本形）",
   "lesson.basic.goal": "走▲6六步、▲7七角腾出8八位后振▲8八飞，并把玉移到2八。",

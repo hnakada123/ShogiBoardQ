@@ -30,7 +30,8 @@
         "5g5f"
       ],
       "goalPositionKeys": [
-        "ln1g1gsnl/1ks2r3/ppppp1bpp/5pp2/7P1/2P1P4/PP1P1PP1P/1BKS1S1R1/LNG2G1NL w -"
+        "ln1g1gsnl/1ks2r3/ppppp1bpp/5pp2/7P1/2P1P4/PP1P1PP1P/1BKS1S1R1/LNG2G1NL w -",
+        "ln1g1gsnl/1ks2r3/1pppp1bpp/p4pp2/7P1/P1P1P4/1P1P1PP1P/1BKS1S1R1/LNG2G1NL w -"
       ],
       "maxPlies": 15
     },
@@ -70,6 +71,16 @@
           "highlights": [
             "6h"
           ]
+        },
+        {
+          "move": "3i4h",
+          "primary": false,
+          "transposition": true
+        },
+        {
+          "move": "9g9f",
+          "primary": false,
+          "transposition": true
         }
       ]
     },
@@ -80,6 +91,12 @@
           "weight": 80,
           "tag": "main",
           "noteKey": "e.l1.2"
+        },
+        {
+          "move": "9c9d",
+          "noteKey": "br.elmo_basic.1",
+          "weight": 45,
+          "tag": "main"
         }
       ]
     },
@@ -109,6 +126,11 @@
           "highlights": [
             "4h"
           ]
+        },
+        {
+          "move": "5g5f",
+          "primary": false,
+          "transposition": true
         }
       ],
       "commonMistakes": [
@@ -159,6 +181,11 @@
           "highlights": [
             "4h"
           ]
+        },
+        {
+          "move": "5g5f",
+          "primary": false,
+          "transposition": true
         }
       ]
     },
@@ -173,6 +200,11 @@
             "7h",
             "6h"
           ]
+        },
+        {
+          "move": "5g5f",
+          "primary": false,
+          "transposition": true
         }
       ]
     },
@@ -214,6 +246,16 @@
           "highlights": [
             "5h"
           ]
+        },
+        {
+          "move": "1g1f",
+          "primary": false,
+          "transposition": true
+        },
+        {
+          "move": "9g9f",
+          "primary": false,
+          "transposition": true
         }
       ],
       "commonMistakes": [
@@ -242,6 +284,12 @@
           "weight": 80,
           "tag": "main",
           "noteKey": "e.l2.2"
+        },
+        {
+          "move": "9c9d",
+          "noteKey": "br.elmo_reinforce.1",
+          "weight": 45,
+          "tag": "main"
         }
       ]
     },
@@ -254,6 +302,11 @@
           "highlights": [
             "1f"
           ]
+        },
+        {
+          "move": "9g9f",
+          "primary": false,
+          "transposition": true
         }
       ]
     },
@@ -279,6 +332,562 @@
             "7i",
             "6h"
           ]
+        }
+      ]
+    },
+    "lnsg1gsnl/3k1r3/1pppp1bpp/p4pp2/7P1/2P6/PP1PPPP1P/1BKS3R1/LN1G1GSNL b -": {
+      "acceptedMoves": [
+        {
+          "move": "9g9f",
+          "noteKey": "br.elmo_basic.2",
+          "primary": true,
+          "highlights": [
+            "9f"
+          ]
+        }
+      ]
+    },
+    "lnsg1gsnl/3k1r3/1pppp1bpp/p4pp2/7P1/P1P6/1P1PPPP1P/1BKS3R1/LN1G1GSNL w -": {
+      "opponentReplies": [
+        {
+          "move": "6b7b",
+          "weight": 100,
+          "tag": "main",
+          "noteKey": "e.l1.2"
+        }
+      ]
+    },
+    "lnsg1gsnl/2k2r3/1pppp1bpp/p4pp2/7P1/P1P6/1P1PPPP1P/1BKS3R1/LN1G1GSNL b -": {
+      "acceptedMoves": [
+        {
+          "move": "6i7i",
+          "primary": true,
+          "noteKey": "e.l1.3",
+          "arrows": [
+            {
+              "from": "6i",
+              "to": "7i",
+              "style": "point"
+            }
+          ],
+          "highlights": [
+            "7i",
+            "7h",
+            "6h"
+          ]
+        },
+        {
+          "move": "3i4h",
+          "primary": false,
+          "transposition": true
+        },
+        {
+          "move": "5g5f",
+          "primary": false,
+          "transposition": true
+        }
+      ]
+    },
+    "lnsg1gsnl/2k2r3/1pppp1bpp/p4pp2/7P1/P1P6/1P1PPPP1P/1BKS3R1/LNG2GSNL w -": {
+      "opponentReplies": [
+        {
+          "move": "7b8b",
+          "weight": 100,
+          "tag": "main",
+          "noteKey": "e.l1.4"
+        }
+      ]
+    },
+    "lnsg1gsnl/1k3r3/1pppp1bpp/p4pp2/7P1/P1P6/1P1PPPP1P/1BKS3R1/LNG2GSNL b -": {
+      "acceptedMoves": [
+        {
+          "move": "3i4h",
+          "primary": true,
+          "noteKey": "e.l1.5",
+          "highlights": [
+            "4h"
+          ]
+        },
+        {
+          "move": "5g5f",
+          "primary": false,
+          "transposition": true
+        }
+      ]
+    },
+    "lnsg1gsnl/1k3r3/1pppp1bpp/p4pp2/7P1/P1P6/1P1PPPP1P/1BKS1S1R1/LNG2G1NL w -": {
+      "opponentReplies": [
+        {
+          "move": "7a7b",
+          "weight": 100,
+          "tag": "main",
+          "noteKey": "e.l1.6"
+        }
+      ]
+    },
+    "ln1g1gsnl/1ks2r3/1pppp1bpp/p4pp2/7P1/P1P6/1P1PPPP1P/1BKS1S1R1/LNG2G1NL b -": {
+      "acceptedMoves": [
+        {
+          "move": "5g5f",
+          "primary": true,
+          "noteKey": "e.l1.7",
+          "highlights": [
+            "5f"
+          ]
+        }
+      ]
+    },
+    "ln1g2snl/1ks1gr3/1pppp1bpp/p4pp2/7P1/2P1P4/PP1P1PP1P/1BKSGS1R1/LNG4NL b -": {
+      "acceptedMoves": [
+        {
+          "move": "9g9f",
+          "noteKey": "br.elmo_reinforce.2",
+          "primary": true,
+          "highlights": [
+            "9f"
+          ]
+        },
+        {
+          "move": "1g1f",
+          "primary": false,
+          "transposition": true
+        }
+      ]
+    },
+    "ln1g2snl/1ks1gr3/1pppp1bpp/p4pp2/7P1/P1P1P4/1P1P1PP1P/1BKSGS1R1/LNG4NL w -": {
+      "opponentReplies": [
+        {
+          "move": "1c1d",
+          "weight": 100,
+          "tag": "main",
+          "noteKey": "e.l2.2"
+        }
+      ]
+    },
+    "ln1g2snl/1ks1gr3/1pppp1bp1/p4pp1p/7P1/P1P1P4/1P1P1PP1P/1BKSGS1R1/LNG4NL b -": {
+      "acceptedMoves": [
+        {
+          "move": "1g1f",
+          "primary": true,
+          "noteKey": "e.l2.3",
+          "highlights": [
+            "1f"
+          ]
+        }
+      ]
+    },
+    "lnsg1gsnl/2k2r3/ppppp1bpp/5pp2/7P1/2P6/PP1PPPP1P/1BK2S1R1/LNSG1G1NL b -": {
+      "transposed": true,
+      "acceptedMoves": [
+        {
+          "move": "7i6h",
+          "primary": true,
+          "noteKey": "e.l1.1",
+          "arrows": [
+            {
+              "from": "7i",
+              "to": "6h",
+              "style": "point"
+            }
+          ],
+          "highlights": [
+            "6h"
+          ]
+        }
+      ]
+    },
+    "lnsg1gsnl/3k1r3/ppppp1bpp/5pp2/7P1/2P6/PP1PPPP1P/1BK2S1R1/LNSG1G1NL w -": {
+      "transposed": true,
+      "opponentReplies": [
+        {
+          "move": "6b7b",
+          "weight": 80,
+          "tag": "main",
+          "noteKey": "e.l1.2"
+        }
+      ]
+    },
+    "ln1g1gsnl/1ks2r3/ppppp1bpp/5pp2/7P1/2P1P4/PP1P1PP1P/1BKS3R1/LNG2GSNL b -": {
+      "transposed": true,
+      "acceptedMoves": [
+        {
+          "move": "3i4h",
+          "primary": true,
+          "noteKey": "e.l1.5",
+          "highlights": [
+            "4h"
+          ]
+        }
+      ]
+    },
+    "lnsg1gsnl/1k3r3/ppppp1bpp/5pp2/7P1/2P1P4/PP1P1PP1P/1BKS3R1/LNG2GSNL w -": {
+      "transposed": true,
+      "opponentReplies": [
+        {
+          "move": "7a7b",
+          "weight": 80,
+          "tag": "main",
+          "noteKey": "e.l1.6"
+        }
+      ]
+    },
+    "lnsg1gsnl/1k3r3/ppppp1bpp/5pp2/7P1/2P1P4/PP1P1PP1P/1BKS3R1/LN1G1GSNL b -": {
+      "transposed": true,
+      "acceptedMoves": [
+        {
+          "move": "6i7i",
+          "primary": true,
+          "noteKey": "e.l1.3",
+          "arrows": [
+            {
+              "from": "6i",
+              "to": "7i",
+              "style": "point"
+            }
+          ],
+          "highlights": [
+            "7i",
+            "7h",
+            "6h"
+          ]
+        },
+        {
+          "move": "3i4h",
+          "primary": false,
+          "transposition": true
+        }
+      ]
+    },
+    "ln1g1gsnl/1ks2r3/ppppp1bpp/5pp2/7P1/2P1P4/PP1P1PP1P/1BKS1S1R1/LN1G1G1NL b -": {
+      "transposed": true,
+      "acceptedMoves": [
+        {
+          "move": "6i7i",
+          "primary": true,
+          "noteKey": "e.l1.3",
+          "arrows": [
+            {
+              "from": "6i",
+              "to": "7i",
+              "style": "point"
+            }
+          ],
+          "highlights": [
+            "7i",
+            "7h",
+            "6h"
+          ]
+        }
+      ]
+    },
+    "lnsg1gsnl/1k3r3/ppppp1bpp/5pp2/7P1/2P1P4/PP1P1PP1P/1BKS1S1R1/LN1G1G1NL w -": {
+      "transposed": true,
+      "opponentReplies": [
+        {
+          "move": "7a7b",
+          "weight": 80,
+          "tag": "main",
+          "noteKey": "e.l1.6"
+        }
+      ]
+    },
+    "lnsg1gsnl/2k2r3/ppppp1bpp/5pp2/7P1/2P1P4/PP1P1PP1P/1BKS3R1/LN1G1GSNL w -": {
+      "transposed": true,
+      "opponentReplies": [
+        {
+          "move": "7b8b",
+          "weight": 80,
+          "tag": "main",
+          "noteKey": "e.l1.4"
+        }
+      ]
+    },
+    "lnsg1gsnl/3k1r3/1pppp1bpp/p4pp2/7P1/P1P6/1P1PPPP1P/1BK4R1/LNSG1GSNL b -": {
+      "transposed": true,
+      "acceptedMoves": [
+        {
+          "move": "7i6h",
+          "primary": true,
+          "noteKey": "e.l1.1",
+          "arrows": [
+            {
+              "from": "7i",
+              "to": "6h",
+              "style": "point"
+            }
+          ],
+          "highlights": [
+            "6h"
+          ]
+        }
+      ]
+    },
+    "lnsg1gsnl/3k1r3/ppppp1bpp/5pp2/7P1/P1P6/1P1PPPP1P/1BK4R1/LNSG1GSNL w -": {
+      "transposed": true,
+      "opponentReplies": [
+        {
+          "move": "9c9d",
+          "noteKey": "br.elmo_basic.1",
+          "weight": 45,
+          "tag": "main"
+        }
+      ]
+    },
+    "lnsg1gsnl/1k3r3/1pppp1bpp/p4pp2/7P1/P1P6/1P1PPPP1P/1BKS1S1R1/LN1G1G1NL b -": {
+      "transposed": true,
+      "acceptedMoves": [
+        {
+          "move": "6i7i",
+          "primary": true,
+          "noteKey": "e.l1.3",
+          "arrows": [
+            {
+              "from": "6i",
+              "to": "7i",
+              "style": "point"
+            }
+          ],
+          "highlights": [
+            "7i",
+            "7h",
+            "6h"
+          ]
+        },
+        {
+          "move": "5g5f",
+          "primary": false,
+          "transposition": true
+        }
+      ]
+    },
+    "ln1g1gsnl/1ks2r3/1pppp1bpp/p4pp2/7P1/P1P1P4/1P1P1PP1P/1BKS1S1R1/LN1G1G1NL b -": {
+      "transposed": true,
+      "acceptedMoves": [
+        {
+          "move": "6i7i",
+          "primary": true,
+          "noteKey": "e.l1.3",
+          "arrows": [
+            {
+              "from": "6i",
+              "to": "7i",
+              "style": "point"
+            }
+          ],
+          "highlights": [
+            "7i",
+            "7h",
+            "6h"
+          ]
+        }
+      ]
+    },
+    "lnsg1gsnl/1k3r3/1pppp1bpp/p4pp2/7P1/P1P1P4/1P1P1PP1P/1BKS1S1R1/LN1G1G1NL w -": {
+      "transposed": true,
+      "opponentReplies": [
+        {
+          "move": "7a7b",
+          "weight": 100,
+          "tag": "main",
+          "noteKey": "e.l1.6"
+        }
+      ]
+    },
+    "lnsg1gsnl/2k2r3/1pppp1bpp/p4pp2/7P1/P1P6/1P1PPPP1P/1BKS1S1R1/LN1G1G1NL w -": {
+      "transposed": true,
+      "opponentReplies": [
+        {
+          "move": "7b8b",
+          "weight": 100,
+          "tag": "main",
+          "noteKey": "e.l1.4"
+        }
+      ]
+    },
+    "ln1g1gsnl/1ks2r3/1pppp1bpp/p4pp2/7P1/P1P1P4/1P1P1PP1P/1BKS3R1/LNG2GSNL b -": {
+      "transposed": true,
+      "acceptedMoves": [
+        {
+          "move": "3i4h",
+          "primary": true,
+          "noteKey": "e.l1.5",
+          "highlights": [
+            "4h"
+          ]
+        }
+      ]
+    },
+    "lnsg1gsnl/1k3r3/1pppp1bpp/p4pp2/7P1/P1P1P4/1P1P1PP1P/1BKS3R1/LNG2GSNL w -": {
+      "transposed": true,
+      "opponentReplies": [
+        {
+          "move": "7a7b",
+          "weight": 100,
+          "tag": "main",
+          "noteKey": "e.l1.6"
+        }
+      ]
+    },
+    "lnsg1gsnl/1k3r3/1pppp1bpp/p4pp2/7P1/P1P1P4/1P1P1PP1P/1BKS3R1/LN1G1GSNL b -": {
+      "transposed": true,
+      "acceptedMoves": [
+        {
+          "move": "6i7i",
+          "primary": true,
+          "noteKey": "e.l1.3",
+          "arrows": [
+            {
+              "from": "6i",
+              "to": "7i",
+              "style": "point"
+            }
+          ],
+          "highlights": [
+            "7i",
+            "7h",
+            "6h"
+          ]
+        },
+        {
+          "move": "3i4h",
+          "primary": false,
+          "transposition": true
+        }
+      ]
+    },
+    "lnsg1gsnl/2k2r3/1pppp1bpp/p4pp2/7P1/P1P1P4/1P1P1PP1P/1BKS3R1/LN1G1GSNL w -": {
+      "transposed": true,
+      "opponentReplies": [
+        {
+          "move": "7b8b",
+          "weight": 100,
+          "tag": "main",
+          "noteKey": "e.l1.4"
+        }
+      ]
+    },
+    "ln1g2snl/1ks1gr3/ppppp1bp1/5pp1p/7P1/2P1P3P/PP1P1PP2/1BKS1S1R1/LNG2G1NL b -": {
+      "transposed": true,
+      "acceptedMoves": [
+        {
+          "move": "4i5h",
+          "primary": true,
+          "noteKey": "e.l2.1",
+          "arrows": [
+            {
+              "from": "4i",
+              "to": "5h",
+              "style": "point"
+            }
+          ],
+          "highlights": [
+            "5h"
+          ]
+        },
+        {
+          "move": "9g9f",
+          "primary": false,
+          "transposition": true
+        }
+      ]
+    },
+    "ln1g2snl/1ks1gr3/1pppp1bp1/p4pp1p/7P1/P1P1P3P/1P1P1PP2/1BKS1S1R1/LNG2G1NL b -": {
+      "transposed": true,
+      "acceptedMoves": [
+        {
+          "move": "4i5h",
+          "primary": true,
+          "noteKey": "e.l2.1",
+          "arrows": [
+            {
+              "from": "4i",
+              "to": "5h",
+              "style": "point"
+            }
+          ],
+          "highlights": [
+            "5h"
+          ]
+        }
+      ]
+    },
+    "ln1g2snl/1ks1gr3/ppppp1bp1/5pp1p/7P1/P1P1P3P/1P1P1PP2/1BKS1S1R1/LNG2G1NL w -": {
+      "transposed": true,
+      "opponentReplies": [
+        {
+          "move": "9c9d",
+          "weight": 80,
+          "tag": "main",
+          "noteKey": "e.l2.4"
+        }
+      ]
+    },
+    "ln1g2snl/1ks1gr3/ppppp1bpp/5pp2/7P1/2P1P3P/PP1P1PP2/1BKS1S1R1/LNG2G1NL w -": {
+      "transposed": true,
+      "opponentReplies": [
+        {
+          "move": "1c1d",
+          "weight": 80,
+          "tag": "main",
+          "noteKey": "e.l2.2"
+        }
+      ]
+    },
+    "ln1g2snl/1ks1gr3/ppppp1bp1/5pp1p/7P1/P1P1P4/1P1P1PP1P/1BKSGS1R1/LNG4NL w -": {
+      "transposed": true,
+      "opponentReplies": [
+        {
+          "move": "9c9d",
+          "weight": 80,
+          "tag": "main",
+          "noteKey": "e.l2.4"
+        }
+      ]
+    },
+    "ln1g2snl/1ks1gr3/ppppp1bp1/5pp1p/7P1/P1P1P4/1P1P1PP1P/1BKS1S1R1/LNG2G1NL b -": {
+      "transposed": true,
+      "acceptedMoves": [
+        {
+          "move": "4i5h",
+          "primary": true,
+          "noteKey": "e.l2.1",
+          "arrows": [
+            {
+              "from": "4i",
+              "to": "5h",
+              "style": "point"
+            }
+          ],
+          "highlights": [
+            "5h"
+          ]
+        },
+        {
+          "move": "1g1f",
+          "primary": false,
+          "transposition": true
+        }
+      ]
+    },
+    "ln1g2snl/1ks1gr3/ppppp1bpp/5pp2/7P1/P1P1P4/1P1P1PP1P/1BKS1S1R1/LNG2G1NL w -": {
+      "transposed": true,
+      "opponentReplies": [
+        {
+          "move": "1c1d",
+          "weight": 80,
+          "tag": "main",
+          "noteKey": "e.l2.2"
+        }
+      ]
+    },
+    "ln1g2snl/1ks1gr3/1pppp1bpp/p4pp2/7P1/2P1P3P/PP1P1PP2/1BKSGS1R1/LNG4NL w -": {
+      "transposed": true,
+      "opponentReplies": [
+        {
+          "move": "1c1d",
+          "weight": 100,
+          "tag": "main",
+          "noteKey": "e.l2.2"
         }
       ]
     }

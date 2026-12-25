@@ -62,7 +62,7 @@ private slots:
 
         const QDir dir(coursesRoot);
         const QFileInfoList entries = dir.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
-        QVERIFY2(entries.size() >= 17, "Expected all 17 official bundled courses");
+        QVERIFY2(entries.size() >= 21, "Expected all 21 official bundled courses");
 
         for (const QFileInfo& entry : entries) {
             JosekiCourseParser::ParseOptions opts;
@@ -101,11 +101,12 @@ private slots:
                                "castle_elmo", "castle_gangi",
                                "ibisha_bogin", "ibisha_yagura", "ibisha_kakugawari", "ibisha_aigakari",
                                "ibisha_migishiken", "ibisha_yokofudori", "ibisha_ureshino",
-                               "furibisha_shiken", "furibisha_nakabisha", "furibisha_hayaishida", "furibisha_mukaibisha"}) {
+                               "furibisha_shiken", "furibisha_nakabisha", "furibisha_hayaishida", "furibisha_mukaibisha",
+                               "gote_nakabisha", "gote_shiken", "gote_bogin_uke", "gote_yokofudori"}) {
             QVERIFY2(catalog.findByStorageId(QString::fromLatin1(id)) != nullptr, id);
         }
 
-        QVERIFY(catalog.courses().size() >= 17);
+        QVERIFY(catalog.courses().size() >= 21);
         QCOMPARE(catalog.courses().at(0).category, JosekiCourseCategory::Castle);
     }
 
@@ -134,10 +135,10 @@ private slots:
         QVERIFY2(!id2.isEmpty(), qPrintable(err));
         QCOMPARE(id2, QStringLiteral("custom:castle_mino-2"));
 
-        // 2. カタログから同梱 17 + カスタム 2 = 19 コースが認識されること
+        // 2. カタログから同梱 21 + カスタム 2 = 23 コースが認識されること
         JosekiCourseCatalog catalog;
         catalog.reload();
-        QCOMPARE(catalog.courses().size(), 19);
+        QCOMPARE(catalog.courses().size(), 23);
         const JosekiCourse* customCourse = catalog.findByStorageId(id1);
         QVERIFY(customCourse != nullptr);
         QCOMPARE(customCourse->sourceKind, JosekiCourseSourceKind::Custom);
@@ -159,7 +160,7 @@ private slots:
         QVERIFY2(JosekiCoursePackStorage::removeCustomCourse(id1, &err), qPrintable(err));
         QVERIFY2(JosekiCoursePackStorage::removeCustomCourse(id2, &err), qPrintable(err));
         catalog.reload();
-        QCOMPARE(catalog.courses().size(), 17);
+        QCOMPARE(catalog.courses().size(), 21);
 
         // 6. 不正なディレクトリは取り込み拒否されること
         QTemporaryDir badDir;
@@ -190,8 +191,8 @@ private slots:
         const QJsonObject allJson = QJsonDocument::fromJson(allOut).object();
         QCOMPARE(allJson.value(QStringLiteral("ok")).toBool(), true);
         QCOMPARE(allJson.value(QStringLiteral("valid")).toBool(), true);
-        QCOMPARE(allJson.value(QStringLiteral("course_count")).toInt(), 17);
-        QCOMPARE(allJson.value(QStringLiteral("valid_count")).toInt(), 17);
+        QCOMPARE(allJson.value(QStringLiteral("course_count")).toInt(), 21);
+        QCOMPARE(allJson.value(QStringLiteral("valid_count")).toInt(), 21);
         QCOMPARE(allJson.value(QStringLiteral("invalid_count")).toInt(), 0);
 
         // 2. 単一コースディレクトリを検証
@@ -242,6 +243,7 @@ private slots:
 
         JosekiOpeningDetector detector;
         detector.buildFromCatalog(catalog);
+        // 後手番コースは判定に使わない（後手の戦型は、先手のコースを先後反転して判定する）
         QCOMPARE(detector.indexedCourseCount(), 17);
         QVERIFY(detector.indexedPositionCount() > 80);
 
@@ -317,7 +319,9 @@ private slots:
         const auto onCourse = detector.detect(kakugawari.mid(0, 7), ja);
         QVERIFY(onCourse.black.opening.has_value());
         QCOMPARE(onCourse.black.opening->storageId, QStringLiteral("ibisha_yokofudori"));
-        QVERIFY(detector.detect(kakugawari.mid(0, 8), ja).isEmpty());
+        // コースには相手が角を換える変化があるので、後手（先後反転）の側は、後手が次の手を指したところで外れる
+        QVERIFY(detector.detect(kakugawari.mid(0, 8), ja).black.isEmpty());
+        QVERIFY(detector.detect(kakugawari.mid(0, 9), ja).isEmpty());
         QVERIFY(detector.detect(kakugawari, ja).isEmpty());
 
         // 2. 後手が角を換えて外れたときも、横歩取りの形（横歩を取る）になる前なら判定しない
@@ -390,7 +394,9 @@ private slots:
         QCOMPARE(id(shikenRes.white.opening), QStringLiteral("furibisha_shiken"));
         QCOMPARE(shikenRes.white.opening->side, Turn::White);
         QVERIFY(shikenRes.white.opening->mirrored);
-        QVERIFY(shikenRes.black.isEmpty());
+        // 先手は４八銀・６八玉・７八玉と、舟囲いのコースの形に組んでいる
+        QVERIFY(!shikenRes.black.opening.has_value());
+        QCOMPARE(id(shikenRes.black.castle), QStringLiteral("castle_funa"));
 
         // 2. 後手四間飛車から美濃囲い
         const QStringList goteMino = play(QStringLiteral(

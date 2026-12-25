@@ -1,4 +1,12 @@
 {
+  "br.mukaibisha_basic.1": "對手挺起我方玉將一側的邊步。",
+  "br.mukaibisha_basic.2": "▲1六步應住。入美濃圍之前互挺邊步，玉將的退路更寬。",
+  "br.mukaibisha_counter.1": "對手走△3三角，準備打持久戰。",
+  "br.mukaibisha_counter.2": "此時走▲8六步，開始8筋的反擊。飛車和角都控制著8六，所以可以挺。",
+  "br.mukaibisha_counter.3": "對手走△8六同步。",
+  "br.mukaibisha_counter.4": "▲8六同飛，要求兌換飛車。美濃圍擅長抵禦橫向的進攻，兌飛正合我意。",
+  "br.mukaibisha_counter.5": "對手走△6四銀，瞄準△7五步的急戰。",
+  "br.mukaibisha_counter.6": "▲6七銀守住7六步。即使對手走△7五步，也能從容應對。",
   "course.summary": "在8筋與對手飛車正面相對，憑藉美濃圍的堅固防線伺機在8筋反擊的振飛車戰法。",
   "course.title": "向飛車（基本形）",
   "lesson.basic.goal": "走▲6六步、▲7七角騰出8八位後振▲8八飛，並把玉移到2八。",

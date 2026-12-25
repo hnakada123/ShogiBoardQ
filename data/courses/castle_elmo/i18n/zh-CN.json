@@ -1,10 +1,10 @@
 {
-  "course.title": "Elmo围玉",
+  "br.elmo_basic.1": "对手先不动玉，抢先挺起边步。",
+  "br.elmo_basic.2": "▲9六步应住。elmo围的玉在7八，离边线很近，应住的价值很大。",
+  "br.elmo_reinforce.1": "对手先挺起我方玉将一侧的9筋边步。",
+  "br.elmo_reinforce.2": "▲9六步应住。无论先挺哪边，只要应住就会成为相同的形。",
   "course.summary": "现代对振飞车极为流行的围玉，以▲7九金、▲6八银兼顾速度与坚固度。",
-  "lesson.basic.title": "Elmo围玉的基本形",
-  "lesson.basic.goal": "组出▲6八银、▲7九金紧凑而稳固的Elmo围玉。",
-  "lesson.reinforce.title": "右金合流与边步整备",
-  "lesson.reinforce.goal": "加上▲5八金右与边步应手，形成急战与持久战兼备的阵形。",
+  "course.title": "Elmo围玉",
   "e.l1.1": "▲6八银加厚玉将上方，同时腾出7九格。",
   "e.l1.2": "对手也将玉将移向围玉。",
   "e.l1.3": "▲7九金退金是Elmo围玉的最大特色，从正下方护住玉将，极具抗急战能力。",
@@ -19,5 +19,9 @@
   "e.l2.3": "▲1六步自然应对。",
   "e.l2.4": "对手推进玉侧边步。",
   "e.l2.5": "▲9六步应住端攻，扎实完整的Elmo围玉就此完成。",
-  "e.l2.ng_24p": "在△3三角防守2四时强行▲2四步会直接白损一步。"
+  "e.l2.ng_24p": "在△3三角防守2四时强行▲2四步会直接白损一步。",
+  "lesson.basic.goal": "组出▲6八银、▲7九金紧凑而稳固的Elmo围玉。",
+  "lesson.basic.title": "Elmo围玉的基本形",
+  "lesson.reinforce.goal": "加上▲5八金右与边步应手，形成急战与持久战兼备的阵形。",
+  "lesson.reinforce.title": "右金合流与边步整备"
 }

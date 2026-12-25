@@ -221,6 +221,8 @@ bool parseMetadata(const QJsonObject& root, const ParseOptions& options, JosekiC
     readStringField(root, QStringLiteral("author"), Limits::kMaxMetaFieldLength, false, course.author, issues);
     readStringField(root, QStringLiteral("license"), Limits::kMaxMetaFieldLength, false, course.license, issues);
 
+    course.openingDetection = root.value(QStringLiteral("openingDetection")).toBool(true);
+
     if (root.contains(QStringLiteral("tags"))) {
         const QJsonValue tv = root.value(QStringLiteral("tags"));
         if (!tv.isArray() || tv.toArray().size() > Limits::kMaxTagCount) {
@@ -324,6 +326,7 @@ void parseAcceptedMoves(const QJsonObject& po, const QString& key, JosekiPositio
         }
         seen.insert(am.move);
         am.primary = mo.value(QStringLiteral("primary")).toBool(false);
+        am.transposition = mo.value(QStringLiteral("transposition")).toBool(false);
         readStringField(mo, QStringLiteral("noteKey"), Limits::kMaxMetaFieldLength, false, am.noteKey, issues);
         parseAnnotations(mo, am.arrows, am.highlights, key + QLatin1Char(':') + am.move, issues);
         node.acceptedMoves.append(am);
@@ -424,6 +427,7 @@ void parsePositions(const QJsonObject& root, JosekiCourse& course, QList<JosekiC
         }
         const QJsonObject po = it.value().toObject();
         JosekiPositionNode node;
+        node.transposed = po.value(QStringLiteral("transposed")).toBool(false);
         readStringField(po, QStringLiteral("positionNoteKey"), Limits::kMaxMetaFieldLength, false,
                         node.positionNoteKey, issues);
         parseAcceptedMoves(po, normKey, node, issues);

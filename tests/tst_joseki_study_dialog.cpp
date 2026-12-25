@@ -558,7 +558,7 @@ private slots:
         auto* preview = dialog.findChild<ScaledBoardPreviewWidget*>(QStringLiteral("josekiCoursePreview"));
         auto* bookDrillBtn = dialog.findChild<QPushButton*>(QStringLiteral("josekiCourseBookDrillBtn"));
         QVERIFY(list && preview && bookDrillBtn);
-        QCOMPARE(list->count(), 17);
+        QCOMPARE(list->count(), 21);
         QVERIFY(!bookDrillBtn->isEnabled());
 
         // 定跡を開くと「開いている定跡から練習…」が自動で有効化されること
@@ -696,7 +696,7 @@ private slots:
         auto* exportAct = dialog.findChild<QAction*>(QStringLiteral("josekiCourseExportAction"));
         auto* deleteAct = dialog.findChild<QAction*>(QStringLiteral("josekiCourseDeleteAction"));
         QVERIFY(list && catCombo && manageBtn && exportAct && deleteAct);
-        QCOMPARE(list->count(), 18);
+        QCOMPARE(list->count(), 22);
 
         // 同梱コース選択中は「削除」が無効、「書き出し」が有効
         QVERIFY(dialog.selectCourseByStorageId(QStringLiteral("castle_mino")));
@@ -713,7 +713,7 @@ private slots:
 
         // フィルタ中に対象外の同梱コースを selectCourseByStorageId すると絞り込みを解除して選択すること
         QVERIFY(dialog.selectCourseByStorageId(QStringLiteral("furibisha_shiken")));
-        QCOMPARE(list->count(), 18);
+        QCOMPARE(list->count(), 22);
         QCOMPARE(list->currentItem()->data(Qt::UserRole).toString(), QStringLiteral("furibisha_shiken"));
         dialog.reject();
 
@@ -869,7 +869,7 @@ private slots:
             practice(QStringLiteral("furibisha_shiken"), {3, 2});
         }
 
-        // 1. コース一覧ダイアログ（17 コース＋開いている定跡あり）
+        // 1. コース一覧ダイアログ（21 コース＋開いている定跡あり）
         JosekiBookSession bookSession;
         QVERIFY(bookSession.addMove(SfenUtils::hirateSfen(),
                                     {QStringLiteral("7g7f"), QStringLiteral("3c3d"), 20, 20, 120, QString()}));

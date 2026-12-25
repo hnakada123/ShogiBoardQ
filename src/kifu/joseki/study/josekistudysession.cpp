@@ -61,11 +61,21 @@ void JosekiStudySession::rebuildMainLinePositions()
     }
 }
 
+void JosekiStudySession::useMainLine()
+{
+    const bool changed = m_branchPly >= 0;
+    m_branchPly = -1;
+    m_linePositions = m_mainLinePositions;
+    m_lineMoves = m_source ? m_source->mainLine().mid(0, mainLineLength()) : QStringList();
+    if (changed) emit guidedLineChanged();
+}
+
 void JosekiStudySession::restart()
 {
     clearHintInternal();
     m_inDetour = false;
     m_detourMoveUsi.clear();
+    useMainLine();
     m_guidedPly = 0;
     m_drillHistory.clear();
     m_failedOrHintedInRun.clear();
@@ -104,8 +114,8 @@ QString JosekiStudySession::lastMoveUsi() const
 {
     if (m_mode == Mode::Guided) {
         if (m_inDetour) return m_detourMoveUsi;
-        if (!m_source || m_guidedPly <= 0 || m_guidedPly > m_source->mainLine().size()) return {};
-        return m_source->mainLine().at(m_guidedPly - 1);
+        if (m_guidedPly <= 0 || m_guidedPly > m_lineMoves.size()) return {};
+        return m_lineMoves.at(m_guidedPly - 1);
     }
     return m_drillHistory.isEmpty() ? QString() : m_drillHistory.last().lastMoveUsi;
 }
@@ -172,13 +182,12 @@ QList<JosekiStudySession::DetourOption> JosekiStudySession::detourOptions() cons
     const auto node = m_source->positionNode(m_currentPosition.positionKey());
     if (!node) return options;
 
-    const QString mainNext = (m_guidedPly < m_source->mainLine().size())
-        ? m_source->mainLine().at(m_guidedPly)
-        : QString();
+    const QString lineNext = m_guidedPly < m_lineMoves.size() ? m_lineMoves.at(m_guidedPly) : QString();
 
     if (m_currentPosition.sideToMove() == m_source->learnerSide()) {
         for (const JosekiAcceptedMove& am : node->acceptedMoves) {
-            if (am.move == mainNext) continue;
+            // 手順前後はドリルで正解にするだけで、変化としては見せない（同じ形に戻る）
+            if (am.move == lineNext || am.transposition) continue;
             options.append({am.move, false, am.primary, m_source->translate(am.noteKey)});
         }
         for (const JosekiCommonMistake& cm : node->commonMistakes) {
@@ -186,7 +195,7 @@ QList<JosekiStudySession::DetourOption> JosekiStudySession::detourOptions() cons
         }
     } else {
         for (const JosekiOpponentReply& rep : node->opponentReplies) {
-            if (rep.move == mainNext) continue;
+            if (rep.move == lineNext) continue;
             options.append({rep.move, false, false, m_source->translate(rep.noteKey)});
         }
     }
@@ -196,18 +205,20 @@ QList<JosekiStudySession::DetourOption> JosekiStudySession::detourOptions() cons
 void JosekiStudySession::goFirst() { seekPly(0); }
 void JosekiStudySession::goPrevious() { if (m_inDetour) leaveDetour(); else seekPly(m_guidedPly - 1); }
 void JosekiStudySession::goNext() { if (m_inDetour) leaveDetour(); seekPly(m_guidedPly + 1); }
-void JosekiStudySession::goLast() { seekPly(mainLineLength()); }
+void JosekiStudySession::goLast() { seekPly(guidedLineLength()); }
 
 void JosekiStudySession::seekPly(int ply)
 {
-    if (!m_source || m_mode != Mode::Guided || m_mainLinePositions.isEmpty()) return;
-    const int clamped = qBound(0, ply, mainLineLength());
+    if (!m_source || m_mode != Mode::Guided || m_linePositions.isEmpty()) return;
+    const int clamped = qBound(0, ply, guidedLineLength());
     const bool playSound = (!m_inDetour && clamped == m_guidedPly + 1);
     m_inDetour = false;
     m_detourMoveUsi.clear();
+    // 変化の手順で本筋と分かれた所まで戻ったら、本筋に戻る
+    if (clamped <= m_branchPly) useMainLine();
     m_guidedPly = clamped;
-    m_currentPosition = m_mainLinePositions.at(m_guidedPly);
-    if (m_guidedPly == mainLineLength() && !m_guidedRecordedForRun) {
+    m_currentPosition = m_linePositions.at(m_guidedPly);
+    if (!isInBranch() && m_guidedPly == mainLineLength() && !m_guidedRecordedForRun) {
         m_guidedRecordedForRun = true;
         if (m_progressRepo) m_progressRepo->recordGuidedView(m_source->courseId(), m_source->lessonId());
     }
@@ -217,13 +228,16 @@ void JosekiStudySession::seekPly(int ply)
 bool JosekiStudySession::enterDetour(const QString& usiMove)
 {
     if (!m_source || m_mode != Mode::Guided || m_inDetour) return false;
-    const Position base = m_mainLinePositions.at(m_guidedPly);
+    const Position base = m_linePositions.at(m_guidedPly);
     const auto node = m_source->positionNode(base.positionKey());
     const auto parsedMove = UsiMove::parse(usiMove);
     if (!node || !parsedMove) return false;
 
     Position next = base;
     if (!EngineMoveValidator::applyIfLegal(next, *parsedMove)) return false;
+    const bool isMistake = std::any_of(node->commonMistakes.cbegin(), node->commonMistakes.cend(),
+                                       [&usiMove](const JosekiCommonMistake& cm) { return cm.move == usiMove; });
+    if (!isMistake) return enterBranch(usiMove);
 
     m_inDetour = true;
     m_detourMoveUsi = usiMove;
@@ -231,24 +245,6 @@ bool JosekiStudySession::enterDetour(const QString& usiMove)
     m_feedback = Feedback{};
     m_feedback.playedMoveUsi = usiMove;
 
-    for (const JosekiAcceptedMove& am : node->acceptedMoves) {
-        if (am.move == usiMove) {
-            m_feedback.outcome = am.primary ? MoveOutcome::Correct : MoveOutcome::CorrectAlternative;
-            m_feedback.message = m_source->translate(am.noteKey);
-            m_feedback.arrows = am.arrows;
-            m_feedback.highlights = am.highlights;
-            break;
-        }
-    }
-    for (const JosekiOpponentReply& rep : node->opponentReplies) {
-        if (rep.move == usiMove) {
-            m_feedback.outcome = MoveOutcome::Correct;
-            m_feedback.message = m_source->translate(rep.noteKey);
-            m_feedback.arrows = rep.arrows;
-            m_feedback.highlights = rep.highlights;
-            break;
-        }
-    }
     for (const JosekiCommonMistake& cm : node->commonMistakes) {
         if (cm.move == usiMove) {
             m_feedback.outcome = MoveOutcome::CommonMistake;
@@ -266,12 +262,50 @@ bool JosekiStudySession::enterDetour(const QString& usiMove)
     return true;
 }
 
+bool JosekiStudySession::enterBranch(const QString& usiMove)
+{
+    QStringList moves = m_lineMoves.mid(0, m_guidedPly);
+    QList<Position> positions = m_linePositions.mid(0, m_guidedPly + 1);
+    QString next = usiMove;
+    // 選んだ手の後は、推奨手と相手の筆頭の応手でゴールまで進める
+    while (!next.isEmpty()) {
+        Position position = positions.last();
+        const auto move = UsiMove::parse(next);
+        if (!move || !EngineMoveValidator::applyIfLegal(position, *move)) break;
+        moves.append(next);
+        positions.append(position);
+        next.clear();
+        const QString key = position.positionKey();
+        if (m_source->isGoal(key) || moves.size() >= JosekiCourseLimits::kMaxLessonPlies) break;
+        const auto node = m_source->positionNode(key);
+        if (!node) break;
+        if (position.sideToMove() != m_source->learnerSide()) {
+            if (!node->opponentReplies.isEmpty()) next = node->opponentReplies.first().move;
+        } else {
+            next = primaryMoveOf(*node);
+        }
+    }
+    if (positions.size() <= m_guidedPly + 1) return false;
+
+    if (!isInBranch()) m_branchPly = m_guidedPly;
+    m_lineMoves = moves;
+    m_linePositions = positions;
+    emit guidedLineChanged();
+    seekPly(m_guidedPly + 1);
+    return true;
+}
+
 void JosekiStudySession::leaveDetour()
 {
-    if (!m_inDetour || m_mode != Mode::Guided) return;
+    if (m_mode != Mode::Guided) return;
+    if (isInBranch() && !m_inDetour) {
+        seekPly(m_branchPly);
+        return;
+    }
+    if (!m_inDetour) return;
     m_inDetour = false;
     m_detourMoveUsi.clear();
-    m_currentPosition = m_mainLinePositions.at(m_guidedPly);
+    m_currentPosition = m_linePositions.at(m_guidedPly);
     refreshGuidedPresentation(false);
 }
 
@@ -285,8 +319,8 @@ void JosekiStudySession::refreshGuidedPresentation(bool playSound)
             m_feedback.message = m_source->translate(node->positionNoteKey);
         }
     } else {
-        const Position& prevPos = m_mainLinePositions.at(m_guidedPly - 1);
-        const QString moveUsi = m_source->mainLine().at(m_guidedPly - 1);
+        const Position& prevPos = m_linePositions.at(m_guidedPly - 1);
+        const QString moveUsi = m_lineMoves.at(m_guidedPly - 1);
         m_feedback.playedMoveUsi = moveUsi;
         if (const auto prevNode = m_source->positionNode(prevPos.positionKey())) {
             for (const JosekiAcceptedMove& am : prevNode->acceptedMoves) {
@@ -352,15 +386,18 @@ JosekiStudySession::Feedback JosekiStudySession::submitMove(const UsiMove& move)
             const bool cleanFirstTry = !m_failedOrHintedInRun.contains(posKey) && m_hintLevel == 0;
             ++m_drillLearnerSteps;
             if (cleanFirstTry) ++m_drillFirstTryCorrect;
-            if (m_progressRepo) {
-                m_progressRepo->recordPositionAttempt(m_source->courseId(), posKey, cleanFirstTry);
-            }
+            recordAttempt(*node, posKey, cleanFirstTry);
 
             clearHintInternal();
             m_currentPosition = next;
             m_drillHistory.append(HistoryStep{next, usiStr, true});
 
-            fb.outcome = am.primary ? MoveOutcome::Correct : MoveOutcome::CorrectAlternative;
+            if (am.transposition) {
+                fb.outcome = MoveOutcome::Transposition;
+                fb.usualMoveUsi = primaryMoveOf(*node);
+            } else {
+                fb.outcome = am.primary ? MoveOutcome::Correct : MoveOutcome::CorrectAlternative;
+            }
             fb.message = m_source->translate(am.noteKey);
             fb.arrows = am.arrows;
             fb.highlights = am.highlights;
@@ -374,7 +411,7 @@ JosekiStudySession::Feedback JosekiStudySession::submitMove(const UsiMove& move)
         for (const JosekiCommonMistake& cm : node->commonMistakes) {
             if (cm.move != usiStr) continue;
             m_failedOrHintedInRun.insert(posKey);
-            if (m_progressRepo) m_progressRepo->recordPositionAttempt(m_source->courseId(), posKey, false);
+            recordAttempt(*node, posKey, false);
 
             fb.outcome = MoveOutcome::CommonMistake;
             fb.message = m_source->translate(cm.reasonKey);
@@ -390,12 +427,25 @@ JosekiStudySession::Feedback JosekiStudySession::submitMove(const UsiMove& move)
 
     // 3. 登録外の合法手
     m_failedOrHintedInRun.insert(posKey);
-    if (m_progressRepo) m_progressRepo->recordPositionAttempt(m_source->courseId(), posKey, false);
+    recordAttempt(node.value_or(JosekiPositionNode{}), posKey, false);
     fb.outcome = MoveOutcome::OffBook;
     m_feedback = fb;
     emit feedbackChanged(m_feedback);
     emit stateChanged();
     return m_feedback;
+}
+
+void JosekiStudySession::recordAttempt(const JosekiPositionNode& node, const QString& posKey, bool clean)
+{
+    if (m_progressRepo && !node.transposed) m_progressRepo->recordPositionAttempt(m_source->courseId(), posKey, clean);
+}
+
+QString JosekiStudySession::primaryMoveOf(const JosekiPositionNode& node)
+{
+    for (const JosekiAcceptedMove& am : node.acceptedMoves) {
+        if (am.primary) return am.move;
+    }
+    return node.acceptedMoves.isEmpty() ? QString() : node.acceptedMoves.first().move;
 }
 
 void JosekiStudySession::checkGoalAndAdvance(bool playSound)
@@ -500,6 +550,8 @@ bool JosekiStudySession::applyOpponentReply()
         m_feedback.learnerMessage = m_feedback.message;
         m_feedback.learnerMoveUsi = m_feedback.playedMoveUsi;
         m_feedback.learnerFromSfen = m_feedback.playedFromSfen;
+        m_feedback.learnerUsualMoveUsi = m_feedback.usualMoveUsi;
+        m_feedback.usualMoveUsi.clear();
     }
     m_feedback.message = m_source->translate(chosen->noteKey);
     m_feedback.playedMoveUsi = chosen->move;
@@ -519,11 +571,7 @@ void JosekiStudySession::requestHint()
     const auto node = m_source->positionNode(m_currentPosition.positionKey());
     if (!node || node->acceptedMoves.isEmpty()) return;
 
-    const JosekiAcceptedMove* target = &node->acceptedMoves.first();
-    for (const JosekiAcceptedMove& am : node->acceptedMoves) {
-        if (am.primary) { target = &am; break; }
-    }
-    const auto mv = UsiMove::parse(target->move);
+    const auto mv = UsiMove::parse(primaryMoveOf(*node));
     if (!mv) return;
 
     m_failedOrHintedInRun.insert(m_currentPosition.positionKey());

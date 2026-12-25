@@ -54,6 +54,7 @@ struct JosekiArrowAnnotation {
 struct JosekiAcceptedMove {
     QString move;                             ///< USI 指し手
     bool primary = false;                     ///< 主線（推奨手）か
+    bool transposition = false;               ///< 手順前後（コースでは後で指す手を先に指す。残りの手を指せばコースに戻る）
     QString noteKey;                          ///< 解説テキストキー（任意）
     QList<JosekiArrowAnnotation> arrows;      ///< 盤上矢印注釈
     QList<BoardSquare> highlights;            ///< 強調マス
@@ -79,6 +80,7 @@ struct JosekiCommonMistake {
 
 /// 1 局面（手数なし正規化 SFEN）の学習データ
 struct JosekiPositionNode {
+    bool transposed = false;                  ///< 手順前後の途中だけに現れる局面か（復習・習得の対象にしない）
     QString positionNoteKey;                  ///< 局面到達時の補足キー（任意）
     QList<JosekiAcceptedMove> acceptedMoves;  ///< 学習者番の正解手群
     QList<JosekiOpponentReply> opponentReplies; ///< 相手番の応手群
@@ -117,6 +119,7 @@ struct JosekiCourse {
     QString author;
     QString license;
     QStringList tags;
+    bool openingDetection = true;             ///< 局面を棋譜の戦型・囲いの判定に使うか（false は学ぶだけのコース）
     QList<JosekiLesson> lessons;
     QHash<QString, JosekiPositionNode> positions;                ///< 正規化 SFEN → 局面ノード
     QHash<QString, QHash<QString, QString>> translations;        ///< 言語コード → (キー → 文)

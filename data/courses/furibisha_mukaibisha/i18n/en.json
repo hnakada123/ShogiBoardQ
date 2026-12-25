@@ -1,4 +1,12 @@
 {
+  "br.mukaibisha_basic.1": "The opponent pushes the edge pawn on your king's side.",
+  "br.mukaibisha_basic.2": "P-1f. Matching the edge push before entering the Mino gives the king more room.",
+  "br.mukaibisha_counter.1": "The opponent plays B-3c and heads for a slow game.",
+  "br.mukaibisha_counter.2": "Now P-8f starts the counterattack on the 8th file. Your rook and bishop both cover 8f.",
+  "br.mukaibisha_counter.3": "The opponent takes with Px8f.",
+  "br.mukaibisha_counter.4": "Rx8f offers a rook trade. The Mino is strong against attacks from the side, so a rook trade is welcome.",
+  "br.mukaibisha_counter.5": "The opponent advances S-6d, preparing a quick attack with P-7e.",
+  "br.mukaibisha_counter.6": "S-6g protects the 7f pawn, so P-7e can be met calmly.",
   "course.summary": "Face the opponent's rook head-on along the 8th file with a sturdy Mino Castle and counterattack potential.",
   "course.title": "Opposing Rook (Basics)",
   "lesson.basic.goal": "Open 8h with B-7g, swing R-8h to oppose the enemy rook, and tuck K-2h.",

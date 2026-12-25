@@ -1,4 +1,10 @@
 {
+  "br.hayaishida_basic.1": "The opponent trades bishops with Bx8h+, planning to drop a bishop on 4e.",
+  "br.hayaishida_basic.2": "Recapture with Sx8h. Taking with the rook would abandon the 7th file.",
+  "br.hayaishida_basic.3": "B*4e! It aims to promote on both 2g and 6g.",
+  "br.hayaishida_basic.4": "B*7f is the famous reply. It guards 6g, and if Bx2g+ you make a horse of your own with Bx4c+.",
+  "br.hayaishida_honkumi.1": "The opponent pushes the edge pawn.",
+  "br.hayaishida_honkumi.2": "P-1f gives the Mino king an escape square.",
   "course.summary": "A nimble Ranging Rook opening featuring P-7e, R-7h, and R-7f to aim for the ideal Ishida formation.",
   "course.title": "Third File Rook (Quick Ishida)",
   "h.l1.1": "P-7e on move 3 announces Quick Ishida, preparing to float the rook on 7f.",

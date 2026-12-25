@@ -80,6 +80,7 @@ JosekiStudyDialog::JosekiStudyDialog(QWidget* parent)
     connect(m_session, &JosekiStudySession::boardUpdated, this, &JosekiStudyDialog::onBoardUpdated);
     connect(m_session, &JosekiStudySession::feedbackChanged, this, &JosekiStudyDialog::onFeedbackChanged);
     connect(m_session, &JosekiStudySession::stateChanged, this, &JosekiStudyDialog::onSessionStateChanged);
+    connect(m_session, &JosekiStudySession::guidedLineChanged, this, &JosekiStudyDialog::rebuildMoveStrip);
     connect(m_session, &JosekiStudySession::opponentReplyPending, this, &JosekiStudyDialog::onOpponentReplyPending);
     connect(m_session, &JosekiStudySession::lessonCompleted, this, &JosekiStudyDialog::onLessonCompleted);
 
@@ -217,7 +218,7 @@ void JosekiStudyDialog::setCustomSource(std::unique_ptr<JosekiStudySource> sourc
     m_goalLabel->setText(tr("目標: %1").arg(source->goalText()));
     m_session->setMode(initialMode);
     m_session->setSource(std::move(source), m_progressRepo);
-    rebuildMainLineStrip();
+    rebuildMoveStrip();
     updateControlStates();
     if (isVisible()) m_viewer->fitToBoardLater();
 }
@@ -275,12 +276,12 @@ void JosekiStudyDialog::loadSelectedLesson()
     m_viewer->setFlipped(source->learnerSide() == Turn::White);
     m_goalLabel->setText(tr("目標: %1").arg(source->goalText()));
     m_session->setSource(std::move(source), m_progressRepo);
-    rebuildMainLineStrip();
+    rebuildMoveStrip();
     updateControlStates();
     if (isVisible()) m_viewer->fitToBoardLater();
 }
 
-void JosekiStudyDialog::rebuildMainLineStrip()
+void JosekiStudyDialog::rebuildMoveStrip()
 {
     QStringList labels;
     if (!m_session->hasSource()) {
@@ -290,13 +291,18 @@ void JosekiStudyDialog::rebuildMainLineStrip()
     labels.append(tr("開始"));
     Position pos = Position::hirate();
     if (const auto parsed = Position::fromSfen(m_session->source()->startSfen())) pos = *parsed;
-    for (const QString& usi : m_session->source()->mainLine()) {
+    for (const QString& usi : m_session->guidedLine()) {
         labels.append(formatMoveLabel(pos.toSfen(), usi));
         const auto mv = UsiMove::parse(usi);
         if (!mv || !EngineMoveValidator::applyIfLegal(pos, *mv)) break;
     }
-    m_moveStrip->strip()->setLine(labels, {});
-    m_moveStrip->strip()->setCurrent(0);
+    PvMoveStrip::Heading heading;
+    if (m_session->isInBranch()) {
+        heading.index = m_session->branchPly() + 1;
+        heading.text = tr("変化");
+    }
+    m_moveStrip->strip()->setLine(labels, {}, heading);
+    m_moveStrip->strip()->setCurrent(m_session->isInBranch() ? m_session->currentPly() : 0);
 }
 
 QString JosekiStudyDialog::formatMoveLabel(const QString& beforeSfen, const QString& usiMove) const
@@ -320,7 +326,8 @@ void JosekiStudyDialog::submit(const BoardLocation& from, const BoardLocation& t
     clearOffBookState();
     const auto fb = m_session->submitMove(*move);
     const bool accepted = (fb.outcome == JosekiStudySession::MoveOutcome::Correct
-                           || fb.outcome == JosekiStudySession::MoveOutcome::CorrectAlternative);
+                           || fb.outcome == JosekiStudySession::MoveOutcome::CorrectAlternative
+                           || fb.outcome == JosekiStudySession::MoveOutcome::Transposition);
     m_interaction->onMoveApplied(from, to, accepted);
 
     if (fb.outcome == JosekiStudySession::MoveOutcome::OffBook) {
@@ -421,13 +428,22 @@ void JosekiStudyDialog::onFeedbackChanged(const JosekiStudySession::Feedback& fe
 
 QString JosekiStudyDialog::feedbackNote(const JosekiStudySession::Feedback& feedback) const
 {
-    if (feedback.learnerMessage.isEmpty()) return feedback.message;
+    // 手順前後の手には教材の解説がないので、コースで先に指す手を示す
+    const auto noteOf = [this](const QString& message, const QString& fromSfen, const QString& usualMoveUsi) {
+        if (usualMoveUsi.isEmpty()) return message;
+        return tr("手順前後です。このコースでは %1 を先に指しますが、残りの手を指せば同じ形になります。")
+            .arg(formatMoveLabel(fromSfen, usualMoveUsi));
+    };
+    const QString playedNote = noteOf(feedback.message, feedback.playedFromSfen, feedback.usualMoveUsi);
+    const QString learnerNote =
+        noteOf(feedback.learnerMessage, feedback.learnerFromSfen, feedback.learnerUsualMoveUsi);
+    if (learnerNote.isEmpty()) return playedNote;
     QStringList notes{tr("あなたの手 %1: %2")
                           .arg(formatMoveLabel(feedback.learnerFromSfen, feedback.learnerMoveUsi),
-                               feedback.learnerMessage)};
-    if (!feedback.message.isEmpty()) {
+                               learnerNote)};
+    if (!playedNote.isEmpty()) {
         notes.append(tr("相手の手 %1: %2")
-                         .arg(formatMoveLabel(feedback.playedFromSfen, feedback.playedMoveUsi), feedback.message));
+                         .arg(formatMoveLabel(feedback.playedFromSfen, feedback.playedMoveUsi), playedNote));
     }
     return notes.join(QLatin1Char('\n'));
 }
@@ -443,6 +459,10 @@ void JosekiStudyDialog::updateStatusBanner(const JosekiStudySession::Feedback& f
         AppTheme::setRole(m_bannerFrame, AppTheme::Role::InfoBanner);
         if (m_session->isInDetour()) {
             m_bannerLabel->setText(tr("変化・ワナを確認中（%1手目）").arg(m_session->currentPly()));
+        } else if (m_session->isInBranch()) {
+            m_bannerLabel->setText(tr("変化の手順: %1 / %2 手")
+                                       .arg(m_session->currentPly())
+                                       .arg(m_session->guidedLineLength()));
         } else {
             m_bannerLabel->setText(tr("解説モード: %1 / %2 手")
                                        .arg(m_session->currentPly())
@@ -479,6 +499,10 @@ void JosekiStudyDialog::updateStatusBanner(const JosekiStudySession::Feedback& f
     case JosekiStudySession::MoveOutcome::CorrectAlternative:
         AppTheme::setRole(m_bannerFrame, AppTheme::Role::InfoBanner);
         m_bannerLabel->setText(tr("正解（別解）！ 有力な手順です。"));
+        break;
+    case JosekiStudySession::MoveOutcome::Transposition:
+        AppTheme::setRole(m_bannerFrame, AppTheme::Role::InfoBanner);
+        m_bannerLabel->setText(tr("正解（手順前後）！ 同じ形に合流できます。"));
         break;
     case JosekiStudySession::MoveOutcome::CommonMistake:
         AppTheme::setRole(m_bannerFrame, AppTheme::Role::ErrorBanner);
@@ -547,11 +571,11 @@ void JosekiStudyDialog::refreshDetourList()
     }
     const bool hasOptions = !options.isEmpty();
     const bool showDetour = (m_session->mode() == JosekiStudySession::Mode::Guided)
-        && (hasOptions || m_session->isInDetour());
+        && (hasOptions || m_session->isInDetour() || m_session->isInBranch());
     m_detourBox->setVisible(showDetour);
     m_detourHeader->setVisible(showDetour);
     m_detourList->setVisible(hasOptions);
-    m_leaveDetourBtn->setVisible(m_session->isInDetour());
+    m_leaveDetourBtn->setVisible(m_session->isInDetour() || m_session->isInBranch());
 }
 
 void JosekiStudyDialog::updateControlStates()
@@ -569,15 +593,12 @@ void JosekiStudyDialog::updateControlStates()
 
     if (isGuided) {
         const int ply = m_session->currentPly();
-        const int len = m_session->mainLineLength();
+        const int len = m_session->guidedLineLength();
         m_firstBtn->setEnabled(!m_inRefutation && (ply > 0 || m_session->isInDetour()));
         m_prevBtn->setEnabled(!m_inRefutation && (ply > 0 || m_session->isInDetour()));
         m_nextBtn->setEnabled(!m_inRefutation && !m_session->isInDetour() && ply < len);
         m_lastBtn->setEnabled(!m_inRefutation && (ply < len || m_session->isInDetour()));
-        if (!m_session->isInDetour()) {
-            const QSignalBlocker blocker(m_moveStrip->strip());
-            m_moveStrip->strip()->setCurrent(ply);
-        }
+        if (!m_session->isInDetour()) m_moveStrip->strip()->setCurrent(ply);
     } else {
         m_drillStatsLabel->setText(reviewing
                                        ? tr("一度で正解: %1 ／ 全 %2 問")
@@ -630,7 +651,7 @@ bool JosekiStudyDialog::canGoToNextQuestion() const
 void JosekiStudyDialog::updateLessonEndButtons()
 {
     const bool lessonEnded = m_session->mode() == JosekiStudySession::Mode::Guided
-        ? (!m_session->isInDetour() && m_session->mainLineLength() > 0
+        ? (!m_session->isInDetour() && !m_session->isInBranch() && m_session->mainLineLength() > 0
            && m_session->currentPly() == m_session->mainLineLength())
         : m_session->isCompleted();
     const bool ended = lessonEnded && !m_inRefutation && (!m_review || m_review->isFinished());
