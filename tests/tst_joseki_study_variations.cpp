@@ -279,6 +279,63 @@ private slots:
         dialog.reject();
     }
 
+    /// 変化・ワナの一覧の理由が、どのコース・どの局面・どの文字の大きさでも切れないこと
+    void detourReasonsAreNotCutOff()
+    {
+        const QStringList folders =
+            QDir(QStringLiteral(SOURCE_DIR "/data/courses")).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+        JosekiStudyDialog dialog;
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        auto* session = dialog.findChild<JosekiStudySession*>();
+        auto* list = dialog.findChild<QListWidget*>(QStringLiteral("josekiStudyDetourList"));
+        QVERIFY(session && list);
+
+        QStringList cut;
+        const auto check = [&](const JosekiCourse& course, const QString& locale) {
+            for (const JosekiLesson& lesson : course.lessons) {
+                dialog.setCourse(course, lesson.id, nullptr, locale);
+                for (int ply = 0; ply <= session->mainLineLength(); ++ply) {
+                    session->seekPly(ply);
+                    if (session->detourOptions().isEmpty()) continue;
+                    for (int i = 0; i < 4; ++i) QCoreApplication::processEvents();
+                    int contents = 0;
+                    for (int row = 0; row < list->count(); ++row) {
+                        const QRect item = list->visualItemRect(list->item(row));
+                        contents = qMax(contents, item.bottom() + 1);
+                        const int textWidth = item.width() - list->iconSize().width() - 16;
+                        const int needed = list->fontMetrics()
+                                               .boundingRect(QRect(0, 0, textWidth, 10000), Qt::TextWordWrap,
+                                                             list->item(row)->text())
+                                               .height();
+                        if (item.height() < needed) {
+                            cut.append(QStringLiteral("%1 %2 ply %3: item %4 < %5")
+                                           .arg(course.id, locale).arg(ply).arg(item.height()).arg(needed));
+                        }
+                    }
+                    // 側面に空きがあれば全部見え、なければスクロールで読める
+                    const QWidget* side = list->parentWidget()->parentWidget();
+                    const bool sideIsFull = list->mapTo(side, QPoint(0, list->height())).y() >= side->height() - 12;
+                    const bool scrolls = list->verticalScrollBar()->maximum() > 0;
+                    const bool mayScroll = sideIsFull || list->height() >= list->maximumHeight();
+                    if (list->viewport()->height() < contents && !(mayScroll && scrolls)) {
+                        cut.append(QStringLiteral("%1 %2 ply %3: list %4 < %5")
+                                       .arg(course.id, locale).arg(ply).arg(list->viewport()->height()).arg(contents));
+                    }
+                }
+            }
+        };
+        for (const QString& folder : folders) {
+            const JosekiCourse course = loadCourse(folder);
+            for (const char* locale : {"ja", "en", "zh-CN", "zh-TW"}) check(course, QLatin1String(locale));
+        }
+        auto* increase = dialog.findChild<QPushButton*>(QStringLiteral("josekiStudyFontIncrease"));
+        QVERIFY(increase);
+        for (int i = 0; i < 4; ++i) increase->click();
+        check(loadCourse(QStringLiteral("ibisha_ureshino")), QStringLiteral("ja"));
+        QVERIFY2(cut.isEmpty(), qPrintable(QString::number(cut.size()) + QLatin1Char('\n') + cut.mid(0, 12).join(QLatin1Char('\n'))));
+    }
+
     /// 画面に、手順前後の知らせと、変化の手順・戻るボタンが出ること
     void dialogShowsTranspositionAndBranch()
     {

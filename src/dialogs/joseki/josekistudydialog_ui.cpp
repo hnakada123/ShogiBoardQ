@@ -6,6 +6,7 @@
 #include "apptheme.h"
 #include "boardinteractioncontroller.h"
 #include "boardviewerwidget.h"
+#include "contentheightlistwidget.h"
 #include "dialogfontscale.h"
 #include "dialoglayout.h"
 #include "fontsizehelper.h"
@@ -285,14 +286,15 @@ void JosekiStudyDialog::buildDetourControls(QVBoxLayout* layout)
     m_detourHeader->setTextFormat(Qt::PlainText);
     boxLayout->addWidget(m_detourHeader);
 
-    m_detourList = new QListWidget(m_detourBox);
+    m_detourList = new ContentHeightListWidget(m_detourBox);
     m_detourList->setObjectName(QStringLiteral("josekiStudyDetourList"));
     // 行の数だけの高さにし、多いときだけ一覧の中でスクロールする
-    m_detourList->setSizeAdjustPolicy(QAbstractScrollArea::AdjustToContents);
     m_detourList->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred); // 文の長さで側面を広げない
     m_detourList->setMinimumHeight(60);
     m_detourList->setMaximumHeight(260);
     m_detourList->setSpacing(2);
+    // 項目ごとのスクロールでは、1項目が一覧より高いときに続きを読めない
+    m_detourList->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     m_detourList->setWordWrap(true);
     m_detourList->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     connect(m_detourList, &QListWidget::itemClicked, this, &JosekiStudyDialog::onDetourItemActivated);

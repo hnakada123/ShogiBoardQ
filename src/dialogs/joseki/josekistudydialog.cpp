@@ -593,6 +593,7 @@ void JosekiStudyDialog::refreshDetourList()
     m_detourBox->setVisible(showDetour);
     m_detourHeader->setVisible(showDetour);
     m_detourList->setVisible(hasOptions);
+    if (hasOptions) m_detourList->doItemsLayout(); // 描く前に、理由の行数に合わせた高さにする
     m_leaveDetourBtn->setVisible(m_session->isInDetour() || m_session->isInBranch());
 }
 

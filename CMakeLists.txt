@@ -954,6 +954,7 @@ set(SRC_WIDGETS
     src/widgets/apptooltipfilter.cpp
     src/widgets/apptooltipfilter.h
     src/widgets/boardicon.h
+    src/widgets/contentheightlistwidget.h
     src/widgets/collapsiblegroupbox.cpp
     src/widgets/collapsiblegroupbox.h
     src/widgets/colorswatchbutton.cpp
