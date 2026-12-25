@@ -293,10 +293,10 @@ void JosekiStudyDialog::rebuildMoveStrip()
     labels.append(tr("開始"));
     Position pos = Position::hirate();
     if (const auto parsed = Position::fromSfen(m_session->source()->startSfen())) pos = *parsed;
-    for (const QString& usi : m_session->guidedLine()) {
-        labels.append(formatMoveLabel(pos.toSfen(), usi));
-        const auto mv = UsiMove::parse(usi);
-        if (!mv || !EngineMoveValidator::applyIfLegal(pos, *mv)) break;
+    const QStringList& moves = m_session->guidedLine();
+    const QList<Position> positions = EngineMoveValidator::legalPositions(pos, moves);
+    for (qsizetype i = 0; i + 1 < positions.size(); ++i) {
+        labels.append(formatMoveLabel(positions.at(i).toSfen(), moves.at(i)));
     }
     PvMoveStrip::Heading heading;
     if (m_session->isInBranch()) {
@@ -399,11 +399,8 @@ void JosekiStudyDialog::setRefutationSequence(const QString& startSfen, const QS
     m_refutationSfens.append(startSfen);
     Position sim = Position::hirate();
     if (const auto p = Position::fromSfen(startSfen)) sim = *p;
-    for (const QString& mv : pv) {
-        const auto parsed = UsiMove::parse(mv);
-        if (!parsed || !EngineMoveValidator::applyIfLegal(sim, *parsed)) break;
-        m_refutationSfens.append(sim.toSfen());
-    }
+    const QList<Position> positions = EngineMoveValidator::legalPositions(sim, pv);
+    for (qsizetype i = 1; i < positions.size(); ++i) m_refutationSfens.append(positions.at(i).toSfen());
     m_refutationIndex = 0;
     m_refutationLabel->setText(labelText);
     m_refutationBox->show();

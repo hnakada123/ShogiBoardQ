@@ -191,6 +191,18 @@ bool EngineMoveValidator::applyIfLegal(Position& position, const UsiMove& move)
     return position.apply(move);
 }
 
+QList<Position> EngineMoveValidator::legalPositions(const Position& start, const QStringList& usiMoves)
+{
+    QList<Position> positions{start};
+    Position position = start;
+    for (const QString& usi : usiMoves) {
+        const auto move = UsiMove::parse(usi);
+        if (!move || !applyIfLegal(position, *move)) break;
+        positions.append(position);
+    }
+    return positions;
+}
+
 bool EngineMoveValidator::syncContext(SimulationContext& simulation, const Position& position, Turn turn)
 {
     simulation.undoSize = 0;

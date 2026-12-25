@@ -81,7 +81,6 @@ private:
     /// 判定した戦型・囲いのコース（同じコースは 1 つ。先手の戦法・囲い、後手の戦法・囲いの順）
     QList<JosekiOpeningDetector::Match> detectedCourses() const;
     QString currentMainSfen() const;
-    QString currentLocaleCode() const;
     JosekiStudyDialog::MainWindowHandoff buildHandoff();
     bool applyPositionToMainWindow(const QString& sfen);
     bool requestPlayFromPosition(const QString& sfen, Turn learnerSide);

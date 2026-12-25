@@ -19,15 +19,10 @@ constexpr int kMateEquivalentCp = 30000;
 QStringList extractLegalPrefix(const QString& startSfen, const QStringList& rawMoves, int maxPlies)
 {
     QStringList out;
-    const auto parsed = Position::fromSfen(startSfen);
-    if (!parsed) return out;
-    Position sim = *parsed;
-    for (const QString& tok : rawMoves) {
-        if (out.size() >= maxPlies) break;
-        const auto mv = UsiMove::parse(tok);
-        if (!mv || !EngineMoveValidator::applyIfLegal(sim, *mv)) break;
-        out.append(mv->toString());
-    }
+    const auto start = Position::fromSfen(startSfen);
+    if (!start) return out;
+    const qsizetype played = EngineMoveValidator::legalPositions(*start, rawMoves.mid(0, maxPlies)).size() - 1;
+    for (qsizetype i = 0; i < played; ++i) out.append(UsiMove::fromString(rawMoves.at(i)).toString());
     return out;
 }
 

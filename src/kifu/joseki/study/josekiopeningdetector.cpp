@@ -224,31 +224,6 @@ private:
 
 } // namespace
 
-QString JosekiOpeningDetector::CourseInfo::translate(const QString& key, const QString& localeCode) const
-{
-    auto lookup = [this, &key](const QString& lang) -> QString {
-        const auto it = translations.constFind(lang);
-        if (it == translations.constEnd()) return {};
-        const auto tit = it->constFind(key);
-        return tit == it->constEnd() ? QString() : *tit;
-    };
-    if (!localeCode.isEmpty()) {
-        const QString exact = lookup(localeCode);
-        if (!exact.isEmpty()) return exact;
-    }
-    if (localeCode != QLatin1String("ja")) {
-        const QString en = lookup(QStringLiteral("en"));
-        if (!en.isEmpty()) return en;
-    }
-    const QString ja = lookup(QStringLiteral("ja"));
-    if (!ja.isEmpty()) return ja;
-    for (auto it = translations.constBegin(); it != translations.constEnd(); ++it) {
-        const auto tit = it->constFind(key);
-        if (tit != it->constEnd() && !tit->isEmpty()) return *tit;
-    }
-    return {};
-}
-
 QString JosekiOpeningDetector::flipNormalizedPositionKey(const QString& sfenOrKey)
 {
     const QString norm = SfenUtils::normalizeSfenKey(sfenOrKey);
@@ -459,7 +434,7 @@ void JosekiOpeningDetector::considerKeys(const QStringList& posKeys, int recordP
             const CourseInfo& info = m_courses.at(chosen->courseIndex);
             Match m;
             m.storageId = info.storageId;
-            m.title = info.translate(info.titleKey, localeCode);
+            m.title = JosekiCourseText::translate(info.translations, info.titleKey, localeCode);
             m.category = info.category;
             m.matchedPly = recordPly;
             m.isGoal = chosen->isGoal;

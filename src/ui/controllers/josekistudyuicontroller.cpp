@@ -5,10 +5,8 @@
 
 #include "appactivitystate.h"
 #include "appcapabilities.h"
-#include "appsettings.h"
 #include "josekibookdrillsetupdialog.h"
 #include "josekibooksession.h"
-#include "josekibookstudysource.h"
 #include "josekicoursecatalog.h"
 #include "josekicoursedialog.h"
 #include "josekistudydialog.h"
@@ -16,13 +14,10 @@
 #include "kifubranchnode.h"
 #include "kifufilecontroller.h"
 #include "kifunavigationstate.h"
-#include "notationstyle.h"
 #include "operationpolicy.h"
 #include "piecesoundplayer.h"
 
 #include <QAction>
-#include <QFileInfo>
-#include <QLocale>
 #include <QMenu>
 #include <QStatusBar>
 #include <QTimer>
@@ -101,17 +96,6 @@ QString JosekiStudyUiController::currentMainSfen() const
     return m_deps.navState ? m_deps.navState->currentSfen() : QString();
 }
 
-QString JosekiStudyUiController::currentLocaleCode() const
-{
-    const QStringList sys = QLocale::system().uiLanguages();
-    const QString resolved = NotationStyle::resolveLanguage(
-        AppSettings::language(), sys.isEmpty() ? QLocale::system().name() : sys.first());
-    if (resolved == QLatin1String("ja_JP")) return QStringLiteral("ja");
-    if (resolved == QLatin1String("zh_CN")) return QStringLiteral("zh-CN");
-    if (resolved == QLatin1String("zh_TW")) return QStringLiteral("zh-TW");
-    return QStringLiteral("en");
-}
-
 void JosekiStudyUiController::updateOpeningIndicator()
 {
     if (!m_openingButton || !m_deps.navState) return;
@@ -138,7 +122,7 @@ void JosekiStudyUiController::updateOpeningIndicator()
     }
 
     ensureDetectorBuilt();
-    m_lastDetection = m_detector.detect(sfens, currentLocaleCode());
+    m_lastDetection = m_detector.detect(sfens, JosekiCourseText::currentLocaleCode());
     if (m_lastDetection.isEmpty()) {
         m_openingButton->hide();
         return;
@@ -302,15 +286,11 @@ void JosekiStudyUiController::openCourseDialogForCourse(const QString& storageId
 
 void JosekiStudyUiController::openBookDrillFromPosition(const QString& startSfen)
 {
-    if (!canOpenStudy() || !m_deps.josekiBook || m_deps.josekiBook->isEmpty()) return;
+    if (!canOpenStudy() || !m_deps.josekiBook) return;
 
-    const QString path = m_deps.josekiBook->filePath();
-    const QString title = path.isEmpty() ? tr("開いている定跡") : QFileInfo(path).fileName();
-    const QString effectiveStart = startSfen.isEmpty() ? currentMainSfen() : startSfen;
-
-    const JosekiBookView snapshot = m_deps.josekiBook->snapshot();
-    JosekiBookDrillSetupDialog setup(snapshot, title, effectiveStart, m_deps.parentWidget);
-    if (setup.exec() != QDialog::Accepted) return;
+    auto drill = JosekiBookDrillSetupDialog::ask(
+        *m_deps.josekiBook, startSfen.isEmpty() ? currentMainSfen() : startSfen, m_deps.parentWidget);
+    if (!drill) return;
 
     JosekiStudyProgressRepository progressRepo;
     progressRepo.open();
@@ -320,8 +300,7 @@ void JosekiStudyUiController::openBookDrillFromPosition(const QString& startSfen
     if (auto* player = m_deps.pieceSoundPlayer) {
         connect(&studyDialog, &JosekiStudyDialog::movePlayed, player, &PieceSoundPlayer::playMoveSound);
     }
-    auto source = std::make_unique<JosekiBookStudySource>(snapshot, setup.selectedOptions());
-    studyDialog.setCustomSource(std::move(source), &progressRepo,
-                                JosekiStudySession::Mode::Drill, setup.selectedReplyMode());
+    studyDialog.setCustomSource(std::move(drill->source), &progressRepo,
+                                JosekiStudySession::Mode::Drill, drill->replyMode);
     studyDialog.exec();
 }

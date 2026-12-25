@@ -82,10 +82,8 @@ private:
         QString storageId;
         QString titleKey;
         JosekiCourseCategory category = JosekiCourseCategory::Other;
-        QHash<QString, QHash<QString, QString>> translations;
+        JosekiCourseText::Translations translations;
         QSet<QString> shapes;         ///< コースの局面の、先手・後手それぞれの駒の並び（一方の手でコースを外れたかを見る）
-
-        QString translate(const QString& key, const QString& localeCode) const;
     };
 
     /// コースに含まれる 1 局面（コースの手順・分岐でたどれる局面をすべて持つ）

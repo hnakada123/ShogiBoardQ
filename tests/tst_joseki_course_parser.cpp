@@ -142,6 +142,22 @@ private slots:
         QCOMPARE(res.course.translate(QStringLiteral("title"), QStringLiteral("en")), QStringLiteral("Title en"));
     }
 
+    void translationFallsBackThroughEnglishAndJapanese()
+    {
+        const QString key = QStringLiteral("k");
+        JosekiCourseText::Translations texts;
+        QVERIFY(JosekiCourseText::translate(texts, key, QStringLiteral("en")).isEmpty());
+        texts[QStringLiteral("zh-TW")][key] = QStringLiteral("tw");
+        QCOMPARE(JosekiCourseText::translate(texts, key, QStringLiteral("ja")), QStringLiteral("tw"));
+        texts[QStringLiteral("ja")][key] = QStringLiteral("ja");
+        QCOMPARE(JosekiCourseText::translate(texts, key, QStringLiteral("zh-CN")), QStringLiteral("ja"));
+        texts[QStringLiteral("en")][key] = QStringLiteral("en");
+        QCOMPARE(JosekiCourseText::translate(texts, key, QStringLiteral("zh-CN")), QStringLiteral("en"));
+        QCOMPARE(JosekiCourseText::translate(texts, key, QStringLiteral("ja")), QStringLiteral("ja"));
+        QCOMPARE(JosekiCourseText::translate(texts, key, QStringLiteral("zh-TW")), QStringLiteral("tw"));
+        QVERIFY(JosekiCourseText::translate(texts, {}, QStringLiteral("en")).isEmpty());
+    }
+
     void rejectsUnsupportedSchemaVersion()
     {
         QTemporaryDir tmp;

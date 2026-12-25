@@ -385,6 +385,7 @@ app/modules (JosekiModule)
 ### 6.2 新規クラス一覧
 
 #### ドメイン層（`src/kifu/joseki/study/` — GUI・エンジン非依存）
+- **`josekicoursetext.h/.cpp`**: 教材の文の言語（`currentLocaleCode()`）と、翻訳キーの引き方・代わりの言語の順（`translate()`）。コース・戦型判定・画面で共通。
 - **`josekicoursetypes.h`**: `JosekiCourse`, `JosekiLesson`, `JosekiPositionNode`, `JosekiAcceptedMove`, `JosekiOpponentReply`, `JosekiCommonMistake`, `JosekiBoardAnnotation`, `JosekiCourseIssue` などの純粋値型。
 - **`josekicourseparser.{h,cpp}`**: `course.json` / `i18n/*.json` のサイズ・構文・スキーマ・合法手（`EngineMoveValidator`）・到達性・翻訳整合性検証とパース。
 - **`josekicoursecatalog.{h,cpp}`**: 同梱・ユーザー 2 層の探索、キャッシュ、カスタムパックの取り込み・書き出し・削除（`PackPathGuard` 使用）。

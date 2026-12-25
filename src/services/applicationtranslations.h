@@ -14,6 +14,9 @@ public:
 
     Q_DISABLE_COPY_MOVE(ApplicationTranslations)
 
+    /// 設定（と「システムに合わせる」ときの OS の言語）で決まる表示言語（ja_JP・en・zh_CN・zh_TW）
+    static QString configuredLanguage();
+
     const QString& language() const { return m_language; }
 
 private:

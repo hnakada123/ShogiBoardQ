@@ -107,6 +107,10 @@ void JosekiCourseCatalog::reload()
         if (a.sourceKind != b.sourceKind) {
             return a.sourceKind == JosekiCourseSourceKind::Bundled;
         }
+        // 利用者が足したコースは分類で分けずに並べる
+        if (a.sourceKind == JosekiCourseSourceKind::Custom && a.difficulty != b.difficulty) {
+            return a.difficulty < b.difficulty;
+        }
         const int ca = categoryOrder(a.category);
         const int cb = categoryOrder(b.category);
         if (ca != cb) return ca < cb;

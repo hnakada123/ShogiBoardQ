@@ -52,13 +52,7 @@ void JosekiStudySession::rebuildMainLinePositions()
     if (const auto parsed = Position::fromSfen(m_source->startSfen())) {
         m_startPosition = *parsed;
     }
-    Position cur = m_startPosition;
-    m_mainLinePositions.append(cur);
-    for (const QString& moveStr : m_source->mainLine()) {
-        const auto mv = UsiMove::parse(moveStr);
-        if (!mv || !EngineMoveValidator::applyIfLegal(cur, *mv)) break;
-        m_mainLinePositions.append(cur);
-    }
+    m_mainLinePositions = EngineMoveValidator::legalPositions(m_startPosition, m_source->mainLine());
 }
 
 void JosekiStudySession::useMainLine()

@@ -6,6 +6,7 @@
 #include "apptheme.h"
 #include "dialogfontscale.h"
 #include "dialoglayout.h"
+#include "josekibooksession.h"
 #include "josekisettings.h"
 #include "sfenutils.h"
 #include "shogiposition.h"
@@ -14,6 +15,7 @@
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
+#include <QFileInfo>
 #include <QFormLayout>
 #include <QFrame>
 #include <QHBoxLayout>
@@ -22,6 +24,18 @@
 #include <QRadioButton>
 #include <QSpinBox>
 #include <QVBoxLayout>
+
+std::optional<JosekiBookDrillSetupDialog::Drill> JosekiBookDrillSetupDialog::ask(
+    const JosekiBookSession& book, const QString& currentSfen, QWidget* parent)
+{
+    if (book.isEmpty()) return std::nullopt;
+    // 条件を選ぶ間に定跡が変わっても、尋ねたときの定跡から出題する
+    const JosekiBookView snapshot = book.snapshot();
+    JosekiBookDrillSetupDialog setup(snapshot, QFileInfo(book.filePath()).fileName(), currentSfen, parent);
+    if (setup.exec() != QDialog::Accepted) return std::nullopt;
+    return Drill{std::make_unique<JosekiBookStudySource>(snapshot, setup.selectedOptions()),
+                 setup.selectedReplyMode()};
+}
 
 JosekiBookDrillSetupDialog::JosekiBookDrillSetupDialog(JosekiBookView book, const QString& bookTitle,
                                                        const QString& currentSfen, QWidget* parent)

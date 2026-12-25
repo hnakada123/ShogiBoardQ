@@ -5,6 +5,7 @@
 /// @brief 合法手の判定（ビットボードの合法手生成 fmv を使う）
 
 #include <QList>
+#include <QStringList>
 #include <array>
 
 #include "fmvposition.h"
@@ -75,6 +76,9 @@ public:
     static bool isInCheck(const Position& position, Turn turn);
     /// 手番側の合法手（成りの指定を含む）なら指して true。合法でなければ局面を変えずに false
     static bool applyIfLegal(Position& position, const UsiMove& move);
+    /// start から usiMoves（USI の語）を合法手だけ順に指した各局面。先頭は start で、最初の読めない・合法でない手の
+    /// 手前で終わる（指せた手の数は size() - 1）。合法性を見ずに読み筋を指すのは PvText::play
+    static QList<Position> legalPositions(const Position& start, const QStringList& usiMoves);
 
     /// 連続適用・取り消しのシミュレーション用コンテキスト（通常の判定では生成しない）。
     struct SimulationContext {

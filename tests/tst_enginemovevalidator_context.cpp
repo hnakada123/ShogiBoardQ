@@ -64,6 +64,18 @@ class TestEngineMoveValidatorContext : public QObject
     }
 
 private slots:
+    void legalPositionsStopsBeforeIllegalMove()
+    {
+        const Position start = Position::hirate();
+        QCOMPARE(EngineMoveValidator::legalPositions(start, {}).size(), 1);
+        const auto positions = EngineMoveValidator::legalPositions(
+            start, {QStringLiteral("7g7f"), QStringLiteral("3c3d"), QStringLiteral("5i5e"), QStringLiteral("2g2f")});
+        QCOMPARE(positions.size(), 3);
+        QCOMPARE(positions.first().toSfen(), start.toSfen());
+        QCOMPARE(positions.last().sideToMove(), Turn::Black);
+        QCOMPARE(EngineMoveValidator::legalPositions(start, {QStringLiteral("resign")}).size(), 1);
+    }
+
     /// 合法手の一覧は、1手ずつの合法手判定と同じ手の集まりになる
     void legalMoves_matchSingleMoveQueries_data()
     {

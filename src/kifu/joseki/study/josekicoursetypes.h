@@ -11,6 +11,7 @@
 #include <QStringList>
 #include <QtGlobal>
 
+#include "josekicoursetext.h"
 #include "shogitypes.h"
 #include "usimove.h"
 
@@ -122,33 +123,12 @@ struct JosekiCourse {
     bool openingDetection = true;             ///< 局面を棋譜の戦型・囲いの判定に使うか（false は学ぶだけのコース）
     QList<JosekiLesson> lessons;
     QHash<QString, JosekiPositionNode> positions;                ///< 正規化 SFEN → 局面ノード
-    QHash<QString, QHash<QString, QString>> translations;        ///< 言語コード → (キー → 文)
+    JosekiCourseText::Translations translations;                 ///< 言語コード → (キー → 文)
 
-    /// 優先言語コード（"ja", "en", "zh-CN", "zh-TW"）で翻訳キーを引く。見つからなければフォールバックする
+    /// 優先言語コード（"ja", "en", "zh-CN", "zh-TW"）で翻訳キーを引く（JosekiCourseText::translate）
     QString translate(const QString& key, const QString& localeCode = {}) const
     {
-        if (key.isEmpty()) return {};
-        const auto lookup = [this, &key](const QString& lang) -> QString {
-            const auto langIt = translations.constFind(lang);
-            if (langIt == translations.constEnd()) return {};
-            const auto textIt = langIt->constFind(key);
-            return textIt == langIt->constEnd() ? QString() : *textIt;
-        };
-        if (!localeCode.isEmpty()) {
-            const QString exact = lookup(localeCode);
-            if (!exact.isEmpty()) return exact;
-        }
-        if (localeCode != QLatin1String("ja")) {
-            const QString en = lookup(QStringLiteral("en"));
-            if (!en.isEmpty()) return en;
-        }
-        const QString ja = lookup(QStringLiteral("ja"));
-        if (!ja.isEmpty()) return ja;
-        for (auto it = translations.constBegin(); it != translations.constEnd(); ++it) {
-            const auto textIt = it->constFind(key);
-            if (textIt != it->constEnd() && !textIt->isEmpty()) return *textIt;
-        }
-        return {};
+        return JosekiCourseText::translate(translations, key, localeCode);
     }
 
     const JosekiLesson* findLesson(const QString& lessonId) const

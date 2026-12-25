@@ -49,9 +49,6 @@ public:
     /// 学習画面からのメイン画面連携（対局開始・検討）を設定する
     void setMainWindowHandoff(JosekiStudyDialog::MainWindowHandoff handoff);
 
-    /// 開いている定跡から暗記練習条件ダイアログを開き、確定したら学習画面を起動する
-    bool openBookDrill(const QString& overrideStartSfen = {});
-
 signals:
     /// 学習画面で盤上の指し手が進んだ（駒音を鳴らすため）
     void movePlayed();
@@ -90,7 +87,7 @@ private:
     void loadSavedFilters();
     void savePreferences();
     void rebuildCourseList();
-    /// 絞り込みに合うコースを、分類の見出しの下に易しい順で並べる（並べたコースの数を返す）
+    /// 絞り込みに合うコースを、カタログの順（JosekiCourseCatalog::courses）に、分類の見出しを付けて並べる（並べたコースの数を返す）
     int fillCourseList();
     void addCourseRow(const JosekiCourse& course, const QString& locale);
     bool matchesFilters(const JosekiCourse& course) const;
@@ -100,7 +97,6 @@ private:
     void updateDetailPane();
     void updatePreviewForLesson(const JosekiCourse& course, const JosekiLesson& lesson);
     const JosekiCourse* selectedCourse() const;
-    QString currentLocaleCode() const;
     static QString categoryLabel(JosekiCourseCategory category);
     static QString difficultyStars(int difficulty);
     static QString dueLabel(int due);

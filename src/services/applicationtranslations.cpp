@@ -12,12 +12,16 @@
 #include <QLibraryInfo>
 #include <QLocale>
 
-ApplicationTranslations::ApplicationTranslations(const QString& translationsDirectory)
+QString ApplicationTranslations::configuredLanguage()
 {
     const QStringList systemLanguages = QLocale::system().uiLanguages();
-    m_language = NotationStyle::resolveLanguage(AppSettings::language(),
+    return NotationStyle::resolveLanguage(AppSettings::language(),
         systemLanguages.isEmpty() ? QLocale::system().name() : systemLanguages.first());
+}
 
+ApplicationTranslations::ApplicationTranslations(const QString& translationsDirectory)
+    : m_language(configuredLanguage())
+{
     const QString qtLanguage = m_language == QStringLiteral("ja_JP") ? QStringLiteral("ja") : m_language;
     if (m_qtTranslator.load(QStringLiteral(":/translations/qt/qtbase_") + qtLanguage + QStringLiteral(".qm"))
         || m_qtTranslator.load(QStringLiteral("qtbase_") + qtLanguage, QLibraryInfo::path(QLibraryInfo::TranslationsPath)))

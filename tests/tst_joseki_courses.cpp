@@ -143,6 +143,10 @@ private slots:
         QVERIFY(customCourse != nullptr);
         QCOMPARE(customCourse->sourceKind, JosekiCourseSourceKind::Custom);
 
+        // 利用者が足したコースは同梱のコースの後に並ぶ
+        QCOMPARE(catalog.courses().at(21).storageId, id1);
+        QCOMPARE(catalog.courses().at(22).storageId, id2);
+
         // 3. カスタムコースおよび同梱コースを書き出し、書き出し先が strict validation を通ること
         QString exportedDir;
         QVERIFY2(JosekiCoursePackStorage::exportCourse(*customCourse, exportRoot.path(), &exportedDir, &err),
@@ -168,6 +172,30 @@ private slots:
         QStringList issues;
         QVERIFY(JosekiCoursePackStorage::importFromDirectory(badDir.path(), &err, &issues).isEmpty());
         QVERIFY(!issues.isEmpty());
+    }
+
+    void catalogSortsCustomCoursesByDifficultyAcrossCategories()
+    {
+        QTemporaryDir customRoot;
+        QVERIFY(customRoot.isValid());
+        const QDir courses(QStringLiteral(SOURCE_DIR "/data/courses"));
+        JosekiCourseCatalog::setBundledCoursesDirectoryOverride(courses.path());
+        JosekiCourseCatalog::setCustomCoursesDirectoryOverride(customRoot.path());
+        const auto cleanup = qScopeGuard([] {
+            JosekiCourseCatalog::setBundledCoursesDirectoryOverride(QString());
+            JosekiCourseCatalog::setCustomCoursesDirectoryOverride(QString());
+        });
+        // 囲い・難易度2、居飛車・難易度1
+        for (const char* id : {"castle_yagura", "ibisha_bogin"}) {
+            QString error;
+            QVERIFY2(!JosekiCoursePackStorage::importFromDirectory(courses.filePath(QString::fromLatin1(id)), &error).isEmpty(),
+                     qPrintable(error));
+        }
+        JosekiCourseCatalog catalog;
+        catalog.reload();
+        const qsizetype count = catalog.courses().size();
+        QCOMPARE(catalog.courses().at(count - 2).storageId, QStringLiteral("custom:ibisha_bogin"));
+        QCOMPARE(catalog.courses().at(count - 1).storageId, QStringLiteral("custom:castle_yagura"));
     }
 
     void cliValidateCoursesCommand()

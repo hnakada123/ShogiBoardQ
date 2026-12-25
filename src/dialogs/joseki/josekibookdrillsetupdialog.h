@@ -9,7 +9,10 @@
 #include "josekibookview.h"
 
 #include <QString>
+#include <memory>
+#include <optional>
 
+class JosekiBookSession;
 class QCheckBox;
 class QComboBox;
 class QDialogButtonBox;
@@ -30,6 +33,14 @@ class JosekiBookDrillSetupDialog : public AppDialog
     Q_OBJECT
 
 public:
+    /// 確定した条件で作った教材と、相手応手の選び方
+    struct Drill {
+        std::unique_ptr<JosekiStudySource> source;
+        int replyMode = 0;   ///< JosekiStudySession::ReplySelectionMode
+    };
+    /// 開いている定跡 book の出題条件を尋ねて教材を作る（定跡が空・取りやめなら nullopt）
+    static std::optional<Drill> ask(const JosekiBookSession& book, const QString& currentSfen, QWidget* parent);
+
     JosekiBookDrillSetupDialog(JosekiBookView book, const QString& bookTitle,
                                const QString& currentSfen, QWidget* parent = nullptr);
 

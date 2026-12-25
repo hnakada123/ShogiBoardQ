@@ -4,19 +4,16 @@
 #include "josekicoursedialog.h"
 
 #include "appnotice.h"
-#include "appsettings.h"
 #include "apptheme.h"
 #include "dialogutils.h"
 #include "enginemovevalidator.h"
 #include "josekibookdrillsetupdialog.h"
 #include "josekibooksession.h"
-#include "josekibookstudysource.h"
 #include "josekicourselistdelegate.h"
 #include "josekicoursepackstorage.h"
 #include "josekisettings.h"
 #include "josekistudydialog.h"
 #include "josekistudyprogressrepository.h"
-#include "notationstyle.h"
 #include "plaintooltip.h"
 #include "scaledboardpreviewwidget.h"
 #include "shogiposition.h"
@@ -27,7 +24,6 @@
 #include <QDesktopServices>
 #include <QDialogButtonBox>
 #include <QFileDialog>
-#include <QFileInfo>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -42,7 +38,6 @@
 #include <QStackedWidget>
 #include <QUrl>
 #include <QVBoxLayout>
-#include <algorithm>
 
 JosekiCourseDialog::JosekiCourseDialog(QWidget* parent)
     : AppDialog(parent)
@@ -72,17 +67,6 @@ void JosekiCourseDialog::done(int result)
     savePreferences();
     m_prefsSaved = true;
     QDialog::done(result);
-}
-
-QString JosekiCourseDialog::currentLocaleCode() const
-{
-    const QStringList sys = QLocale::system().uiLanguages();
-    const QString resolved = NotationStyle::resolveLanguage(
-        AppSettings::language(), sys.isEmpty() ? QLocale::system().name() : sys.first());
-    if (resolved == QLatin1String("ja_JP")) return QStringLiteral("ja");
-    if (resolved == QLatin1String("zh_CN")) return QStringLiteral("zh-CN");
-    if (resolved == QLatin1String("zh_TW")) return QStringLiteral("zh-TW");
-    return QStringLiteral("en");
 }
 
 QString JosekiCourseDialog::categoryLabel(JosekiCourseCategory category)
@@ -467,33 +451,23 @@ bool JosekiCourseDialog::matchesFilters(const JosekiCourse& course) const
 
 int JosekiCourseDialog::fillCourseList()
 {
-    // 同梱のコースを分類ごとに、その後に利用者が足したコースを並べる
-    const auto groupOf = [](const JosekiCourse& course) {
-        return course.sourceKind == JosekiCourseSourceKind::Custom ? 4 : static_cast<int>(course.category);
-    };
-    static_assert(static_cast<int>(JosekiCourseCategory::Other) == 3);
-
-    QList<const JosekiCourse*> shown;
+    const QString locale = JosekiCourseText::currentLocaleCode();
+    QString heading;
+    int shown = 0;
     for (const JosekiCourse& course : m_catalog.courses()) {
-        if (matchesFilters(course)) shown.append(&course);
-    }
-    std::stable_sort(shown.begin(), shown.end(), [&groupOf](const JosekiCourse* a, const JosekiCourse* b) {
-        return std::pair(groupOf(*a), a->difficulty) < std::pair(groupOf(*b), b->difficulty);
-    });
-
-    const QString locale = currentLocaleCode();
-    int group = -1;
-    for (const JosekiCourse* course : std::as_const(shown)) {
-        if (groupOf(*course) != group) {
-            group = groupOf(*course);
-            const bool custom = course->sourceKind == JosekiCourseSourceKind::Custom;
-            auto* header = new QListWidgetItem(custom ? tr("カスタム") : categoryLabel(course->category), m_courseList);
+        if (!matchesFilters(course)) continue;
+        const bool custom = course.sourceKind == JosekiCourseSourceKind::Custom;
+        const QString group = custom ? tr("カスタム") : categoryLabel(course.category);
+        if (group != heading) {
+            heading = group;
+            auto* header = new QListWidgetItem(heading, m_courseList);
             header->setFlags(Qt::NoItemFlags);
             header->setData(JosekiCourseListDelegate::IsHeaderRole, true);
         }
-        addCourseRow(*course, locale);
+        addCourseRow(course, locale);
+        ++shown;
     }
-    return static_cast<int>(shown.size());
+    return shown;
 }
 
 void JosekiCourseDialog::addCourseRow(const JosekiCourse& course, const QString& locale)
@@ -577,7 +551,7 @@ void JosekiCourseDialog::updateDetailPane()
         return;
     }
 
-    const QString locale = currentLocaleCode();
+    const QString locale = JosekiCourseText::currentLocaleCode();
     m_detailTitle->setText(course->translate(course->titleKey, locale));
     QStringList metaParts = {
         categoryLabel(course->category),
@@ -629,17 +603,15 @@ void JosekiCourseDialog::updatePreviewForLesson(const JosekiCourse& course, cons
     Q_UNUSED(course);
     Position pos = Position::hirate();
     if (const auto p = Position::fromSfen(lesson.startSfen)) pos = *p;
+    const QList<Position> positions = EngineMoveValidator::legalPositions(pos, lesson.mainLine);
     std::optional<UsiMove> lastMove;
     Turn lastMover = Turn::Black;
-    for (const QString& usi : lesson.mainLine) {
-        const auto mv = UsiMove::parse(usi);
-        if (!mv) break;
-        lastMover = pos.sideToMove();
-        if (!EngineMoveValidator::applyIfLegal(pos, *mv)) break;
-        lastMove = *mv;
+    if (const qsizetype played = positions.size() - 1; played > 0) {
+        lastMove = UsiMove::parse(lesson.mainLine.at(played - 1));
+        lastMover = positions.at(played - 1).sideToMove();
     }
     m_preview->setFlipped(lesson.learnerSide == Turn::White);
-    m_preview->setPosition(pos, lastMove, lastMover);
+    m_preview->setPosition(positions.last(), lastMove, lastMover);
 }
 
 void JosekiCourseDialog::onFilterChanged() { rebuildCourseList(); }
@@ -703,7 +675,7 @@ void JosekiCourseDialog::onStartStudyClicked()
     JosekiSettings::josekiStudyLastCourseId.set(course->storageId);
 
     ensureStudyDialog();
-    m_studyDialog->setCourse(*course, lessonId, m_progressRepo, currentLocaleCode());
+    m_studyDialog->setCourse(*course, lessonId, m_progressRepo, JosekiCourseText::currentLocaleCode());
     m_studyDialog->exec();
     rebuildCourseList();
 }
@@ -712,7 +684,7 @@ void JosekiCourseDialog::onReviewClicked()
 {
     QList<JosekiReview::Item> items;
     for (const JosekiCourse& course : m_catalog.courses()) {
-        items.append(JosekiReview::items(course, reviewStatus(course).duePositions, currentLocaleCode()));
+        items.append(JosekiReview::items(course, reviewStatus(course).duePositions, JosekiCourseText::currentLocaleCode()));
     }
     if (items.isEmpty()) return;
     // 手順どおりに並べると、前の問題の答えが次の問題の局面から分かってしまう
@@ -726,29 +698,16 @@ void JosekiCourseDialog::onReviewClicked()
 
 void JosekiCourseDialog::onBookDrillClicked()
 {
-    (void)openBookDrill();
-}
+    if (!m_bookSession) return;
+    auto drill = JosekiBookDrillSetupDialog::ask(
+        *m_bookSession, m_currentSfenProvider ? m_currentSfenProvider() : QString(), this);
+    if (!drill) return;
 
-bool JosekiCourseDialog::openBookDrill(const QString& overrideStartSfen)
-{
-    if (!m_bookSession || m_bookSession->isEmpty()) return false;
-    const QString path = m_bookSession->filePath();
-    const QString title = path.isEmpty() ? tr("開いている定跡") : QFileInfo(path).fileName();
-    const QString startSfen = !overrideStartSfen.isEmpty()
-        ? overrideStartSfen
-        : (m_currentSfenProvider ? m_currentSfenProvider() : QString());
-
-    const JosekiBookView snapshot = m_bookSession->snapshot();
-    JosekiBookDrillSetupDialog setup(snapshot, title, startSfen, this);
-    if (setup.exec() != QDialog::Accepted) return false;
-
-    auto source = std::make_unique<JosekiBookStudySource>(snapshot, setup.selectedOptions());
     ensureStudyDialog();
-    m_studyDialog->setCustomSource(std::move(source), m_progressRepo,
-                                   JosekiStudySession::Mode::Drill, setup.selectedReplyMode());
+    m_studyDialog->setCustomSource(std::move(drill->source), m_progressRepo,
+                                   JosekiStudySession::Mode::Drill, drill->replyMode);
     m_studyDialog->exec();
     rebuildCourseList();
-    return true;
 }
 
 void JosekiCourseDialog::onStudyHandoffCompleted()
@@ -765,7 +724,7 @@ void JosekiCourseDialog::onResetCourseProgressClicked()
 {
     const JosekiCourse* course = selectedCourse();
     if (!course) return;
-    const QString title = course->translate(course->titleKey, currentLocaleCode());
+    const QString title = course->translate(course->titleKey, JosekiCourseText::currentLocaleCode());
     if (!DialogUtils::confirmAction(this, tr("進捗のリセット"),
                                     tr("コース「%1」の学習履歴をリセットしますか？").arg(title),
                                     tr("リセット"))) {
@@ -821,7 +780,7 @@ void JosekiCourseDialog::onImportCourseTriggered()
     reloadCatalog();
     selectCourseByStorageId(importedId);
     const JosekiCourse* imported = m_catalog.findByStorageId(importedId);
-    const QString title = imported ? imported->translate(imported->titleKey, currentLocaleCode()) : importedId;
+    const QString title = imported ? imported->translate(imported->titleKey, JosekiCourseText::currentLocaleCode()) : importedId;
     AppNotice::show(this, AppNotice::Kind::Information, tr("定跡コースの取り込み"),
                     tr("カスタム定跡コース「%1」を取り込みました。").arg(title));
 }
@@ -850,7 +809,7 @@ void JosekiCourseDialog::onDeleteCourseTriggered()
     if (!course || course->sourceKind != JosekiCourseSourceKind::Custom) return;
 
     const QString storageId = course->storageId;
-    const QString title = course->translate(course->titleKey, currentLocaleCode());
+    const QString title = course->translate(course->titleKey, JosekiCourseText::currentLocaleCode());
     if (!DialogUtils::confirmAction(
             this,
             tr("カスタムコースの削除"),

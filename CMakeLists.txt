@@ -407,6 +407,8 @@ set(SRC_JOSEKI_STUDY
     src/kifu/joseki/study/josekicoursepackstorage.h
     src/kifu/joseki/study/josekicourseparser.cpp
     src/kifu/joseki/study/josekicourseparser.h
+    src/kifu/joseki/study/josekicoursetext.cpp
+    src/kifu/joseki/study/josekicoursetext.h
     src/kifu/joseki/study/josekicoursetypes.h
     src/kifu/joseki/study/josekiopeningdetector.cpp
     src/kifu/joseki/study/josekiopeningdetector.h
