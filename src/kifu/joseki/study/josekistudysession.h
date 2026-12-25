@@ -61,6 +61,10 @@ public:
         MoveOutcome outcome = MoveOutcome::NotAcceptingInput;
         QString message;                       ///< 解説または誤答理由（PlainText）
         QString playedMoveUsi;                 ///< 指された手（USI）
+        QString playedFromSfen;                ///< playedMoveUsi を指す前の局面
+        QString learnerMessage;                ///< ドリルで相手が応じた後の、直前の自分の手の解説（なければ空）
+        QString learnerMoveUsi;                ///< learnerMessage の手（USI）
+        QString learnerFromSfen;               ///< learnerMoveUsi を指す前の局面
         QStringList refutationPv;              ///< 誤答時の反撃手順（USI 列）
         QString refutationStartSfen;           ///< 反撃手順の開始局面（誤答着手後の SFEN）
         QList<JosekiArrowAnnotation> arrows;   ///< 盤上矢印

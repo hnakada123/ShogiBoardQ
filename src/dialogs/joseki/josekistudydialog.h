@@ -29,6 +29,7 @@ class QLabel;
 class QListWidget;
 class QListWidgetItem;
 class QPushButton;
+class QShortcut;
 class QShowEvent;
 class QVBoxLayout;
 
@@ -95,6 +96,9 @@ private slots:
     void onOpponentReplyPending();
     void onOpponentReplyTimer();
     void onLessonCompleted(int accuracyPercent);
+    void onNextLessonClicked();
+    void onPreviousKey();
+    void onNextKey();
     void onBoardTransformed();
     void onBoardSizeChanged();
     void onFontSizeChanged();
@@ -129,6 +133,7 @@ private:
     void buildDetourControls(QVBoxLayout* layout);
     void buildDrillControls(QVBoxLayout* layout);
     void buildRefutationBar(QVBoxLayout* layout);
+    void buildShortcuts();
     void fitSidePanelMetrics();
     void updateSidePanelWidth();
 
@@ -137,6 +142,8 @@ private:
     void rebuildMainLineStrip();
     void refreshDetourList();
     void applyBoardAnnotations();
+    QString feedbackNote(const JosekiStudySession::Feedback& feedback) const;
+    bool hasNextLesson() const;
     void updateStatusBanner(const JosekiStudySession::Feedback& feedback);
     void updateControlStates();
     void setRefutationSequence(const QString& startSfen, const QStringList& pv, const QString& labelText);
@@ -194,6 +201,15 @@ private:
     QPushButton* m_restartBtn = nullptr;
     QPushButton* m_analyzeOffBookBtn = nullptr;
     QCheckBox* m_autoAnalyzeCheck = nullptr;
+
+    // レッスンを終えたときの案内
+    QPushButton* m_nextLessonBtn = nullptr;
+
+    // 手順を送るキー（解説モードの手順と、反撃手順の再生）
+    QShortcut* m_firstKey = nullptr;
+    QShortcut* m_prevKey = nullptr;
+    QShortcut* m_nextKey = nullptr;
+    QShortcut* m_lastKey = nullptr;
 
     // フッター連携ボタン
     QPushButton* m_playFromHereBtn = nullptr;

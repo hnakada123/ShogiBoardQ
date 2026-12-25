@@ -348,7 +348,13 @@ QPushButton[sbqRole="menuRemove"]:disabled, QToolButton[sbqRole="menuRemove"]:di
   background-color: {{menuRemoveDisabledBg}}; color: {{menuRemoveDisabledText}}; border: 1px solid {{menuRemoveDisabledBg}};
 }
 
-QLabel[sbqRole="infoBanner"] { background: {{infoBannerBg}}; color: {{infoBannerText}}; border-radius: 4px; padding: 10px; }
+QFrame[sbqRole="infoBanner"] {
+  background: {{infoBannerBg}}; color: {{infoBannerText}}; border: 1px solid {{infoBannerBg}}; border-radius: 4px;
+}
+QFrame[sbqRole="infoBanner"] > QLabel { color: {{infoBannerText}}; }
+QLabel[sbqRole="infoBanner"] {
+  background: {{infoBannerBg}}; color: {{infoBannerText}}; border: none; border-radius: 4px; padding: 10px;
+}
 QLabel[sbqRole="muted"] { color: {{mutedText}}; }
 QLabel[sbqRole="bold"] { font-weight: bold; }
 QLabel[sbqRole="accent"] { color: {{accentText}}; }
@@ -365,9 +371,14 @@ QLabel[sbqRole="menuChecked"] { color: {{menuCheckedText}}; font-weight: bold; }
 QFrame[sbqRole="warningBanner"] {
   background: {{warningBannerBg}}; color: {{warningBannerText}}; border: 1px solid {{warningBannerBorder}}; border-radius: 4px;
 }
+QFrame[sbqRole="warningBanner"] > QLabel { color: {{warningBannerText}}; }
 QLabel[sbqRole="warningBanner"] {
   background: {{warningBannerBg}}; color: {{warningBannerText}}; border: 1px solid {{warningBannerBorder}}; border-radius: 4px; padding: 10px;
 }
+QFrame[sbqRole="errorBanner"] {
+  background: {{errorBannerBg}}; color: {{errorBannerText}}; border: 1px solid {{errorBannerBorder}}; border-radius: 4px;
+}
+QFrame[sbqRole="errorBanner"] > QLabel { color: {{errorBannerText}}; }
 QLabel[sbqRole="errorBanner"] {
   background: {{errorBannerBg}}; color: {{errorBannerText}}; border: 1px solid {{errorBannerBorder}}; border-radius: 4px; padding: 10px;
 }

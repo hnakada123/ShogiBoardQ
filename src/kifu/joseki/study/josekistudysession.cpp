@@ -328,6 +328,7 @@ JosekiStudySession::Feedback JosekiStudySession::submitMove(const UsiMove& move)
     const QString posKey = m_currentPosition.positionKey();
     const QString usiStr = move.toString();
     fb.playedMoveUsi = usiStr;
+    fb.playedFromSfen = m_currentPosition.toSfen();
     const auto node = m_source->positionNode(posKey);
 
     // 1. 正解手（主線・別解・手順前後合流を含む）
@@ -481,12 +482,17 @@ bool JosekiStudySession::applyOpponentReply()
     Position next = m_currentPosition;
     if (!mv || !EngineMoveValidator::applyIfLegal(next, *mv)) return false;
 
+    // 相手がすぐに応じても自分の手の解説を読めるように、相手の手の解説と別に残す
+    if (m_drillHistory.last().byLearner) {
+        m_feedback.learnerMessage = m_feedback.message;
+        m_feedback.learnerMoveUsi = m_feedback.playedMoveUsi;
+        m_feedback.learnerFromSfen = m_feedback.playedFromSfen;
+    }
+    m_feedback.message = m_source->translate(chosen->noteKey);
+    m_feedback.playedMoveUsi = chosen->move;
+    m_feedback.playedFromSfen = m_currentPosition.toSfen();
     m_currentPosition = next;
     m_drillHistory.append(HistoryStep{next, chosen->move, false});
-
-    const QString replyNote = m_source->translate(chosen->noteKey);
-    if (!replyNote.isEmpty()) m_feedback.message = replyNote;
-    m_feedback.playedMoveUsi = chosen->move;
     m_feedback.arrows = chosen->arrows;
     m_feedback.highlights = chosen->highlights;
 

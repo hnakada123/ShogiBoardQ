@@ -286,9 +286,17 @@ private slots:
 
         QVERIFY(session.applyOpponentReply());
         QCOMPARE(session.lastMoveUsi(), QStringLiteral("3c3d"));
+        // 相手が応じた後も、自分の手の解説を手と一緒に残す
+        const auto& afterReply = session.currentFeedback();
+        QCOMPARE(afterReply.learnerMessage, fb1.message);
+        QCOMPARE(afterReply.learnerMoveUsi, QStringLiteral("7g7f"));
+        QCOMPARE(afterReply.learnerFromSfen, s0);
+        QCOMPARE(afterReply.playedMoveUsi, QStringLiteral("3c3d"));
+        QVERIFY(afterReply.message != fb1.message);
 
         const auto fb3 = session.submitMove(UsiMove::fromString(QStringLiteral("2g2f")));
         QCOMPARE(fb3.outcome, JosekiStudySession::MoveOutcome::Correct);
+        QVERIFY(fb3.learnerMessage.isEmpty());
         QVERIFY(session.isCompleted());
     }
 

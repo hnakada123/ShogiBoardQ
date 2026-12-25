@@ -23,6 +23,7 @@
 #include <QLabel>
 #include <QListWidget>
 #include <QPushButton>
+#include <QShortcut>
 #include <QShowEvent>
 #include <QSignalBlocker>
 
@@ -175,7 +176,11 @@ void JosekiStudyDialog::setCourse(const JosekiCourse& course, const QString& les
         }
         m_lessonCombo->setCurrentIndex(initialIndex);
     }
+    // 画面は使い回すので、前回ドリルで終えていても解説から始める
+    m_session->setMode(JosekiStudySession::Mode::Guided);
     loadSelectedLesson();
+    // レッスンの一覧にフォーカスがあると、↑↓ キーでレッスンが替わってしまう
+    m_nextBtn->setFocus();
 }
 
 void JosekiStudyDialog::setCustomSource(std::unique_ptr<JosekiStudySource> source,
@@ -354,10 +359,10 @@ void JosekiStudyDialog::setRefutationSequence(const QString& startSfen, const QS
 void JosekiStudyDialog::onFeedbackChanged(const JosekiStudySession::Feedback& feedback)
 {
     updateStatusBanner(feedback);
-    QString note = feedback.message;
+    QString note = feedbackNote(feedback);
     if (note.isEmpty()) {
         note = (m_session->mode() == JosekiStudySession::Mode::Guided)
-            ? tr("「次へ」または手順バーから1手ずつ解説を確認できます。")
+            ? tr("「次へ」・→ キー・手順バーで、1手ずつ解説を確認できます。")
             : tr("迷ったときは「ヒント」ボタンで動かす駒や移動先を確認できます。");
     }
     m_noteLabel->setText(note);
@@ -370,6 +375,24 @@ void JosekiStudyDialog::onFeedbackChanged(const JosekiStudySession::Feedback& fe
         m_refutationBox->hide();
     }
     applyBoardAnnotations();
+}
+
+QString JosekiStudyDialog::feedbackNote(const JosekiStudySession::Feedback& feedback) const
+{
+    if (feedback.learnerMessage.isEmpty()) return feedback.message;
+    QStringList notes{tr("あなたの手 %1: %2")
+                          .arg(formatMoveLabel(feedback.learnerFromSfen, feedback.learnerMoveUsi),
+                               feedback.learnerMessage)};
+    if (!feedback.message.isEmpty()) {
+        notes.append(tr("相手の手 %1: %2")
+                         .arg(formatMoveLabel(feedback.playedFromSfen, feedback.playedMoveUsi), feedback.message));
+    }
+    return notes.join(QLatin1Char('\n'));
+}
+
+bool JosekiStudyDialog::hasNextLesson() const
+{
+    return !m_usingCustomSource && m_lessonCombo->currentIndex() + 1 < m_lessonCombo->count();
 }
 
 void JosekiStudyDialog::updateStatusBanner(const JosekiStudySession::Feedback& feedback)
@@ -513,6 +536,19 @@ void JosekiStudyDialog::updateControlStates()
         m_analyzeOffBookBtn->setEnabled(canAnalyze);
     }
 
+    const bool lessonEnded = isGuided
+        ? (!m_session->isInDetour() && m_session->mainLineLength() > 0
+           && m_session->currentPly() == m_session->mainLineLength())
+        : m_session->isCompleted();
+    const bool showNextLesson = lessonEnded && !m_inRefutation && hasNextLesson();
+    if (showNextLesson) m_nextLessonBtn->setToolTip(m_lessonCombo->itemText(m_lessonCombo->currentIndex() + 1));
+    m_nextLessonBtn->setVisible(showNextLesson);
+
+    m_firstKey->setEnabled(isGuided && m_firstBtn->isEnabled());
+    m_lastKey->setEnabled(isGuided && m_lastBtn->isEnabled());
+    m_prevKey->setEnabled(isGuided || m_inRefutation);
+    m_nextKey->setEnabled(isGuided || m_inRefutation);
+
     if (m_playFromHereBtn) m_playFromHereBtn->setEnabled(m_session->hasSource());
     if (m_considerFromHereBtn) m_considerFromHereBtn->setEnabled(m_session->hasSource());
 
@@ -540,6 +576,27 @@ void JosekiStudyDialog::onLessonCompleted(int)
 {
     updateStatusBanner(m_session->currentFeedback());
     updateControlStates();
+}
+
+void JosekiStudyDialog::onNextLessonClicked()
+{
+    if (!hasNextLesson()) return;
+    // 初めてのレッスンなので解説から始める
+    m_session->setMode(JosekiStudySession::Mode::Guided);
+    m_lessonCombo->setCurrentIndex(m_lessonCombo->currentIndex() + 1);
+    m_nextBtn->setFocus();
+}
+
+void JosekiStudyDialog::onPreviousKey()
+{
+    if (m_inRefutation) onRefutationPrevClicked();
+    else if (m_prevBtn->isEnabled()) onGoPrevious();
+}
+
+void JosekiStudyDialog::onNextKey()
+{
+    if (m_inRefutation) onRefutationNextClicked();
+    else if (m_nextBtn->isEnabled()) onGoNext();
 }
 
 void JosekiStudyDialog::onBoardTransformed() { m_interaction->cancelInput(); }

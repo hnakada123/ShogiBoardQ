@@ -7,6 +7,7 @@
 #include "applicationfonts.h"
 #include "applicationtranslations.h"
 #include "appsettings.h"
+#include "apptheme.h"
 #include "boardsquaresize.h"
 #include "boardviewerwidget.h"
 #include "enginemovevalidator.h"
@@ -39,6 +40,7 @@
 #include <QComboBox>
 #include <QDir>
 #include <QDoubleSpinBox>
+#include <QFrame>
 #include <QLabel>
 #include <QListWidget>
 #include <QMainWindow>
@@ -297,6 +299,83 @@ private slots:
         QCOMPARE(nextBtn->mapTo(&dialog, QPoint()), baseNext);
 
         dialog.reject();
+    }
+
+    /// 矢印キーで手順を送れて（レッスンは替わらない）、終わると次のレッスンへ進め、開き直すと解説モードに戻ること
+    void keysStepMovesAndNextLessonStartsGuided()
+    {
+        const JosekiCourse mino = loadMinoCourse();
+        JosekiStudyDialog dialog;
+        dialog.setCourse(mino, QStringLiteral("hon_mino"), nullptr, QStringLiteral("ja"));
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowActive(&dialog));
+
+        auto* lessonCombo = dialog.findChild<QComboBox*>(QStringLiteral("josekiStudyLessonCombo"));
+        auto* guidedBtn = dialog.findChild<QPushButton*>(QStringLiteral("josekiStudyGuidedBtn"));
+        auto* drillBtn = dialog.findChild<QPushButton*>(QStringLiteral("josekiStudyDrillBtn"));
+        auto* prevBtn = dialog.findChild<QPushButton*>(QStringLiteral("josekiStudyPrevBtn"));
+        auto* nextBtn = dialog.findChild<QPushButton*>(QStringLiteral("josekiStudyNextBtn"));
+        auto* nextLessonBtn = dialog.findChild<QPushButton*>(QStringLiteral("josekiStudyNextLessonBtn"));
+        auto* banner = dialog.findChild<QFrame*>(QStringLiteral("josekiStudyBanner"));
+        QVERIFY(banner);
+        const QLabel* status = banner->findChild<QLabel*>();
+        QVERIFY(lessonCombo && guidedBtn && drillBtn && prevBtn && nextBtn && nextLessonBtn && status);
+        QCOMPARE(lessonCombo->currentIndex(), 0);
+        QCOMPARE(dialog.focusWidget(), nextBtn);
+
+        QTest::keyClick(dialog.focusWidget(), Qt::Key_Down);
+        QCOMPARE(lessonCombo->currentIndex(), 0);
+        nextBtn->setFocus();
+        QTest::keyClick(dialog.focusWidget(), Qt::Key_Right);
+        QTest::keyClick(dialog.focusWidget(), Qt::Key_Right);
+        QVERIFY2(status->text().contains(QStringLiteral(": 2 /")), qPrintable(status->text()));
+        lessonCombo->setFocus();
+        QTest::keyClick(lessonCombo, Qt::Key_Left);
+        QVERIFY2(status->text().contains(QStringLiteral(": 1 /")), qPrintable(status->text()));
+        QVERIFY(!nextLessonBtn->isVisible());
+        QTest::keyClick(lessonCombo, Qt::Key_End);
+        QCOMPARE(lessonCombo->currentIndex(), 0);
+        QVERIFY(!nextBtn->isEnabled());
+        QVERIFY(nextLessonBtn->isVisible());
+        saveSnapshotIfRequested(&dialog, QStringLiteral("study_guided_end"));
+        QTest::keyClick(lessonCombo, Qt::Key_Home);
+        QVERIFY(!prevBtn->isEnabled());
+
+        // 終えたレッスンから次のレッスンへ。最後のレッスンでは出さない
+        QTest::keyClick(lessonCombo, Qt::Key_End);
+        nextLessonBtn->click();
+        QCOMPARE(lessonCombo->currentIndex(), 1);
+        QVERIFY2(status->text().contains(QStringLiteral(": 0 /")), qPrintable(status->text()));
+        QVERIFY(!nextLessonBtn->isVisible());
+        QTest::keyClick(dialog.focusWidget(), Qt::Key_End);
+        QVERIFY(!nextBtn->isEnabled());
+        QCOMPARE(nextLessonBtn->isVisible(), lessonCombo->count() > 2);
+
+        // ドリルのまま閉じて開き直しても解説から始まる
+        drillBtn->click();
+        QVERIFY(drillBtn->isChecked());
+        dialog.reject();
+        dialog.setCourse(mino, QStringLiteral("hon_mino"), nullptr, QStringLiteral("ja"));
+        QVERIFY(guidedBtn->isChecked());
+        QVERIFY(!drillBtn->isChecked());
+    }
+
+    /// 状態の帯（QFrame）が、案内・悪手の色で塗られること
+    void statusBannerIsPainted()
+    {
+        QFrame frame;
+        frame.resize(80, 40);
+        AppTheme::setRole(&frame, AppTheme::Role::InfoBanner);
+        const QColor info = frame.grab().toImage().pixelColor(40, 20);
+        AppTheme::setRole(&frame, AppTheme::Role::ErrorBanner);
+        const QColor error = frame.grab().toImage().pixelColor(40, 20);
+        AppTheme::setRole(&frame, AppTheme::Role::WarningBanner);
+        const QColor warning = frame.grab().toImage().pixelColor(40, 20);
+        QFrame plainFrame;
+        plainFrame.resize(80, 40);
+        const QColor plain = plainFrame.grab().toImage().pixelColor(40, 20);
+        QVERIFY(info != plain && error != plain && warning != plain);
+        QVERIFY(info != error && error != warning && info != warning);
     }
 
     /// 解説矢印に候補手順位バッジ（priority >= 1）が付かず、▲５八金(69)で紛らわしい4九→5八矢印が出ないこと

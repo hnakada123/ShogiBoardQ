@@ -23,6 +23,7 @@
 #include <QLabel>
 #include <QListWidget>
 #include <QPushButton>
+#include <QShortcut>
 #include <QVBoxLayout>
 #include <functional>
 
@@ -93,6 +94,7 @@ void JosekiStudyDialog::buildUi()
     if (DialogFontScale* scale = setupFontScale(JosekiSettings::josekiStudyFontSize, fontOpts)) {
         connect(scale->fontSize(), &FontSizeHelper::fontSizeChanged, this, &JosekiStudyDialog::onFontSizeChanged);
     }
+    buildShortcuts();
     standardizeAppearance();
     fitSidePanelMetrics();
 }
@@ -169,6 +171,13 @@ QWidget* JosekiStudyDialog::buildSidePanel()
     buildGuidedControls(layout);
     buildDrillControls(layout);
 
+    m_nextLessonBtn = new QPushButton(tr("次のレッスンへ ▶"), m_sidePanel);
+    m_nextLessonBtn->setObjectName(QStringLiteral("josekiStudyNextLessonBtn"));
+    AppTheme::setRole(m_nextLessonBtn, AppTheme::Role::PrimaryAction);
+    connect(m_nextLessonBtn, &QPushButton::clicked, this, &JosekiStudyDialog::onNextLessonClicked);
+    m_nextLessonBtn->hide();
+    layout->addWidget(m_nextLessonBtn);
+
     auto* noteBox = new QFrame(m_sidePanel);
     noteBox->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
     AppTheme::setRole(noteBox, AppTheme::Role::PlainBox);
@@ -214,6 +223,10 @@ void JosekiStudyDialog::buildGuidedControls(QVBoxLayout* layout)
         AppTheme::setRole(b, AppTheme::Role::SecondaryAction);
         navRow->addWidget(b);
     }
+    m_firstBtn->setToolTip(tr("開始局面へ戻ります（Home キー）。"));
+    m_prevBtn->setToolTip(tr("1手戻ります（← キー）。"));
+    m_nextBtn->setToolTip(tr("1手進めます（→ キー）。"));
+    m_lastBtn->setToolTip(tr("最後の局面へ進みます（End キー）。"));
     connect(m_firstBtn, &QPushButton::clicked, this, &JosekiStudyDialog::onGoFirst);
     connect(m_prevBtn, &QPushButton::clicked, this, &JosekiStudyDialog::onGoPrevious);
     connect(m_nextBtn, &QPushButton::clicked, this, &JosekiStudyDialog::onGoNext);
@@ -339,6 +352,19 @@ void JosekiStudyDialog::buildRefutationBar(QVBoxLayout* layout)
 
     m_refutationBox->hide();
     layout->addWidget(m_refutationBox);
+}
+
+void JosekiStudyDialog::buildShortcuts()
+{
+    // 一覧やボタンにフォーカスがあっても手順を送れるように、部品のキー処理より先に受ける
+    m_firstKey = new QShortcut(QKeySequence(Qt::Key_Home), this);
+    m_prevKey = new QShortcut(QKeySequence(Qt::Key_Left), this);
+    m_nextKey = new QShortcut(QKeySequence(Qt::Key_Right), this);
+    m_lastKey = new QShortcut(QKeySequence(Qt::Key_End), this);
+    connect(m_firstKey, &QShortcut::activated, this, &JosekiStudyDialog::onGoFirst);
+    connect(m_prevKey, &QShortcut::activated, this, &JosekiStudyDialog::onPreviousKey);
+    connect(m_nextKey, &QShortcut::activated, this, &JosekiStudyDialog::onNextKey);
+    connect(m_lastKey, &QShortcut::activated, this, &JosekiStudyDialog::onGoLast);
 }
 
 void JosekiStudyDialog::fitSidePanelMetrics()
