@@ -344,6 +344,8 @@ void JosekiStudyDialog::clearOffBookState()
 {
     m_lastOffBookBeforeSfen.clear();
     m_lastOffBookMoveUsi.clear();
+    m_bestMoveText.clear();
+    m_revealBestBtn->hide();
     if (m_deviationAnalyzer && m_deviationAnalyzer->isRunning()) {
         m_deviationAnalyzer->cancel();
     }
@@ -506,11 +508,13 @@ void JosekiStudyDialog::updateStatusBanner(const JosekiStudySession::Feedback& f
         break;
     case JosekiStudySession::MoveOutcome::CommonMistake:
         AppTheme::setRole(m_bannerFrame, AppTheme::Role::ErrorBanner);
-        m_bannerLabel->setText(tr("よくある悪手です。理由を確認して指し直しましょう。"));
+        m_bannerLabel->setText(tr("%1 は悪手です。\n手は戻してあります。指し直してください。")
+                                   .arg(formatMoveLabel(feedback.playedFromSfen, feedback.playedMoveUsi)));
         break;
     case JosekiStudySession::MoveOutcome::OffBook:
         AppTheme::setRole(m_bannerFrame, AppTheme::Role::WarningBanner);
-        m_bannerLabel->setText(tr("このレッスンの定跡外の手です。別の一手を試すかヒントを使いましょう。"));
+        m_bannerLabel->setText(tr("%1 は定跡にない手です。\n手は戻してあります。別の手を指してください。")
+                                   .arg(formatMoveLabel(feedback.playedFromSfen, feedback.playedMoveUsi)));
         break;
     default:
         AppTheme::setRole(m_bannerFrame, AppTheme::Role::InfoBanner);
@@ -581,12 +585,15 @@ void JosekiStudyDialog::refreshDetourList()
 void JosekiStudyDialog::updateControlStates()
 {
     const bool isGuided = (m_session->mode() == JosekiStudySession::Mode::Guided);
+    const bool forwardHadFocus = m_nextBtn->hasFocus() || m_lastBtn->hasFocus();
     m_guidedBtn->setChecked(isGuided);
     m_drillBtn->setChecked(!isGuided);
     const bool reviewing = m_review.has_value();
     m_guidedBtn->setVisible(!reviewing);
     m_drillBtn->setVisible(!reviewing);
     m_replyModeCombo->setVisible(!isGuided && !reviewing);
+    // レッスンの目標には答えの手が書かれているので、ドリルでは出さない
+    m_goalLabel->setVisible(isGuided || m_usingCustomSource || reviewing);
     m_guidedBox->setVisible(isGuided);
     if (!isGuided && m_detourBox) m_detourBox->hide();
     m_drillBox->setVisible(!isGuided);
@@ -607,11 +614,9 @@ void JosekiStudyDialog::updateControlStates()
                                        : tr("手数: %1 ／ 初回正答率: %2%")
                                              .arg(m_session->currentPly())
                                              .arg(m_session->drillAccuracyPercent()));
-        // 復習は 1 問 1 手で、間違えた問題は最後にもう一度出るので、戻す・やり直すは要らない
-        m_undoBtn->setVisible(!reviewing);
+        // 復習は 1 問 1 手で、間違えた問題は最後にもう一度出るので、やり直すは要らない
         m_restartBtn->setVisible(!reviewing);
         m_hintBtn->setEnabled(!m_inRefutation && m_session->acceptsLearnerMove() && m_session->hintLevel() < 2);
-        m_undoBtn->setEnabled(!m_inRefutation && m_session->canUndoDrill());
         m_restartBtn->setEnabled(m_session->hasSource());
 
         const bool engineAvailable = m_deviationAnalyzer && m_deviationAnalyzer->isAvailable();
@@ -624,6 +629,8 @@ void JosekiStudyDialog::updateControlStates()
     }
 
     updateLessonEndButtons();
+    // 最後の手まで進むと「次へ」が押せなくなり、フォーカスが離れた所へ移るので、次の操作へ渡す
+    if (forwardHadFocus && !m_nextBtn->isEnabled() && m_startDrillBtn->isVisible()) m_startDrillBtn->setFocus();
 
     m_firstKey->setEnabled(isGuided && m_firstBtn->isEnabled());
     m_lastKey->setEnabled(isGuided && m_lastBtn->isEnabled());
@@ -656,7 +663,16 @@ void JosekiStudyDialog::updateLessonEndButtons()
         : m_session->isCompleted();
     const bool ended = lessonEnded && !m_inRefutation && (!m_review || m_review->isFinished());
 
+    // 解説を見終えたら、次のレッスンより先に、同じ手順を盤で指す練習を勧める
+    const bool showStartDrill = ended && m_session->mode() == JosekiStudySession::Mode::Guided;
+    const bool startDrillHadFocus = m_startDrillBtn->hasFocus();
+    m_startDrillBtn->setVisible(showStartDrill);
+    if (startDrillHadFocus && !showStartDrill) {
+        (m_nextBtn->isVisible() && m_nextBtn->isEnabled() ? m_nextBtn : m_hintBtn)->setFocus();
+    }
+
     const bool showNextLesson = ended && hasNextLesson();
+    AppTheme::setRole(m_nextLessonBtn, showStartDrill ? AppTheme::Role::SecondaryAction : AppTheme::Role::PrimaryAction);
     if (showNextLesson) m_nextLessonBtn->setToolTip(m_lessonCombo->itemText(m_lessonCombo->currentIndex() + 1));
     m_nextLessonBtn->setVisible(showNextLesson);
 
@@ -768,14 +784,6 @@ void JosekiStudyDialog::onGoNext() { exitRefutationInternal(false); m_session->g
 void JosekiStudyDialog::onGoLast() { exitRefutationInternal(false); m_session->goLast(); }
 void JosekiStudyDialog::onHintClicked() { m_session->requestHint(); }
 
-void JosekiStudyDialog::onUndoClicked()
-{
-    m_replyTimer.stop();
-    clearOffBookState();
-    exitRefutationInternal(false);
-    m_session->undoDrillMove();
-}
-
 void JosekiStudyDialog::onRestartClicked()
 {
     m_replyTimer.stop();
@@ -798,6 +806,8 @@ void JosekiStudyDialog::onAutoAnalyzeToggled(bool checked)
 void JosekiStudyDialog::onDeviationAnalysisStarted()
 {
     m_noteLabel->setText(tr("Shidare で定跡外の手を調べています…"));
+    m_bestMoveText.clear();
+    m_revealBestBtn->hide();
     updateControlStates();
 }
 
@@ -815,7 +825,8 @@ void JosekiStudyDialog::onDeviationAnalysisReady(const JosekiDeviationAnalyzer::
         lines.append(tr("評価値差: %1 cp %2").arg(formatSignedCp(diff), verdict));
     }
     if (!result.bestMoveUsi.isEmpty()) {
-        lines.append(tr("推奨手: %1").arg(formatMoveLabel(result.beforeSfen, result.bestMoveUsi)));
+        // 答えになることが多いので、見るかどうかは利用者が決める
+        m_bestMoveText = tr("おすすめの手: %1").arg(formatMoveLabel(result.beforeSfen, result.bestMoveUsi));
     }
     if (!result.refutationPv.isEmpty()) {
         lines.append(tr("相手の最善応手: %1").arg(formatMoveLabel(result.afterSfen, result.refutationPv.first())));
@@ -824,7 +835,14 @@ void JosekiStudyDialog::onDeviationAnalysisReady(const JosekiDeviationAnalyzer::
             tr("Shidare の反撃読み筋（%1手）を盤上で確認できます。").arg(result.refutationPv.size()));
     }
     m_noteLabel->setText(lines.join(QLatin1Char('\n')));
+    m_revealBestBtn->setVisible(!m_bestMoveText.isEmpty());
     updateControlStates();
+}
+
+void JosekiStudyDialog::onRevealBestClicked()
+{
+    m_noteLabel->setText(m_noteLabel->text() + QLatin1Char('\n') + m_bestMoveText);
+    m_revealBestBtn->hide();
 }
 
 void JosekiStudyDialog::onDeviationAnalysisFailed(const QString& reason)

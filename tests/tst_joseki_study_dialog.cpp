@@ -118,6 +118,7 @@ private slots:
 
         const QString goalBody = mino.translate(mino.lessons.first().goalKey, QStringLiteral("ja"));
         QVERIFY(goalLabel->text().contains(goalBody));
+        QVERIFY(goalLabel->isVisible());
         QVERIFY2(!noteLabel->text().contains(goalBody),
                  qPrintable(QStringLiteral("Guided note duplicated goal: %1").arg(noteLabel->text())));
         saveSnapshotIfRequested(&dialog, QStringLiteral("study_guided_default"));
@@ -126,6 +127,11 @@ private slots:
         QTest::qWait(80);
         QVERIFY2(!noteLabel->text().contains(goalBody),
                  qPrintable(QStringLiteral("Drill note duplicated goal: %1").arg(noteLabel->text())));
+        // 目標には答えの手が書かれているので、ドリルでは出さない
+        QVERIFY(!goalLabel->isVisible());
+        dialog.findChild<QPushButton*>(QStringLiteral("josekiStudyGuidedBtn"))->click();
+        QVERIFY(goalLabel->isVisible());
+        drillBtn->click();
         saveSnapshotIfRequested(&dialog, QStringLiteral("study_drill_default"));
 
         dialog.reject();
@@ -337,7 +343,22 @@ private slots:
         QCOMPARE(lessonCombo->currentIndex(), 0);
         QVERIFY(!nextBtn->isEnabled());
         QVERIFY(nextLessonBtn->isVisible());
+        // 主ボタンは同じレッスンの練習で、次のレッスンはその下
+        auto* startDrillBtn = dialog.findChild<QPushButton*>(QStringLiteral("josekiStudyStartDrillBtn"));
+        QVERIFY(startDrillBtn && startDrillBtn->isVisible());
+        QVERIFY(startDrillBtn->y() < nextLessonBtn->y());
         saveSnapshotIfRequested(&dialog, QStringLiteral("study_guided_end"));
+        startDrillBtn->click();
+        QVERIFY(drillBtn->isChecked());
+        QVERIFY(!startDrillBtn->isVisible() && !nextLessonBtn->isVisible());
+        guidedBtn->click();
+        QVERIFY(!startDrillBtn->isVisible());
+
+        // 「次へ」で最後まで進むと、フォーカスは練習のボタンへ移る
+        nextBtn->setFocus();
+        for (int i = 0; i < 40 && nextBtn->isEnabled(); ++i) nextBtn->click();
+        QVERIFY(!nextBtn->isEnabled());
+        QCOMPARE(dialog.focusWidget(), startDrillBtn);
         QTest::keyClick(lessonCombo, Qt::Key_Home);
         QVERIFY(!prevBtn->isEnabled());
 
@@ -395,7 +416,6 @@ private slots:
         QVERIFY(session->acceptsLearnerMove());
         QVERIFY(!goal->text().contains(shiken.translate(lesson.goalKey, QStringLiteral("ja"))));
         QVERIFY(!button("josekiStudyDrillBtn")->isVisible());
-        QVERIFY(!button("josekiStudyUndoBtn")->isVisible());
         QVERIFY(button("josekiStudyLeaveReviewBtn")->isVisible());
         session->submitMove(*UsiMove::parse(lesson.mainLine.first()));
         QVERIFY(session->isCompleted());
@@ -409,6 +429,61 @@ private slots:
         QVERIFY(goal->text().contains(shiken.translate(lesson.goalKey, QStringLiteral("ja"))));
         QCOMPARE(session->currentPly(), 0);
         QCOMPARE(repo.lessonProgress(shiken.storageId, lesson.id).drillClears, 1);
+    }
+
+    /// 悪手・定跡外の手は、手の名前と戻してあることを出し、おすすめの手は押すまで出さないこと
+    void wrongMovesAreNamedAndBestMoveIsHiddenUntilAsked()
+    {
+        const JosekiCourse funa = loadCourse(QStringLiteral("castle_funa"));
+        JosekiStudyDialog dialog;
+        dialog.setDeviationEngineOverrideForTesting(QStringLiteral(SHIDARE_EXECUTABLE), 300);
+        dialog.setCourse(funa, funa.lessons.first().id, nullptr, QStringLiteral("ja"));
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        auto* session = dialog.findChild<JosekiStudySession*>();
+        auto* view = dialog.findChild<ShogiView*>(QStringLiteral("josekiStudyBoardView"));
+        auto* banner = dialog.findChild<QFrame*>(QStringLiteral("josekiStudyBanner"));
+        auto* note = dialog.findChild<QLabel*>(QStringLiteral("josekiStudyNoteLabel"));
+        auto* reveal = dialog.findChild<QPushButton*>(QStringLiteral("josekiStudyRevealBestBtn"));
+        auto* analyze = dialog.findChild<QPushButton*>(QStringLiteral("josekiStudyAnalyzeBtn"));
+        QVERIFY(session && view && banner && note && reveal && analyze);
+        const QLabel* status = banner->findChild<QLabel*>();
+        dialog.findChild<QPushButton*>(QStringLiteral("josekiStudyDrillBtn"))->click();
+
+        // 悪手の登録がある局面まで正解を指し進める
+        auto node = session->source()->positionNode(session->currentPositionKey());
+        while (node && (!session->acceptsLearnerMove() || node->commonMistakes.isEmpty())) {
+            if (session->acceptsLearnerMove()) session->submitMove(*UsiMove::parse(node->acceptedMoves.first().move));
+            else QVERIFY(session->applyOpponentReply());
+            QVERIFY(!session->isCompleted());
+            node = session->source()->positionNode(session->currentPositionKey());
+        }
+        QVERIFY(node.has_value());
+        const QString before = session->currentSfen();
+        session->submitMove(*UsiMove::parse(node->commonMistakes.first().move));
+        QVERIFY2(status->text().contains(QStringLiteral("悪手です")) && status->text().contains(QStringLiteral("戻してあります")),
+                 qPrintable(status->text()));
+        QCOMPARE(session->currentSfen(), before);
+        saveSnapshotIfRequested(&dialog, QStringLiteral("study_drill_mistake"));
+
+        // 盤で定跡にない手（▲９六歩）を指し、Shidare で調べる
+        emit view->clicked(BoardLocation::board(9, 7));
+        emit view->clicked(BoardLocation::board(9, 6));
+        QVERIFY2(status->text().contains(QStringLiteral("９六歩")) && status->text().contains(QStringLiteral("戻してあります")),
+                 qPrintable(status->text()));
+        QCOMPARE(session->currentSfen(), before);
+        QTRY_VERIFY(analyze->isEnabled());
+        analyze->click();
+        QTRY_VERIFY_WITH_TIMEOUT(reveal->isVisible(), 20000);
+        QVERIFY2(!note->text().contains(QStringLiteral("おすすめの手")), qPrintable(note->text()));
+        saveSnapshotIfRequested(&dialog, QStringLiteral("study_drill_analyzed"));
+        reveal->click();
+        QVERIFY(note->text().contains(QStringLiteral("おすすめの手")));
+        QVERIFY(!reveal->isVisible());
+
+        // 正解を指したら、調べた結果の案内は残らない
+        session->submitMove(*UsiMove::parse(node->acceptedMoves.first().move));
+        QVERIFY(!reveal->isVisible());
     }
 
     /// 今日の復習: 期限の来た局面がボタンに数えられ、間違えた問題が最後にもう一度出ること

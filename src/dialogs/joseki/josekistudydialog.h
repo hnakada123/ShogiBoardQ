@@ -118,9 +118,9 @@ private slots:
     void onGoNext();
     void onGoLast();
     void onHintClicked();
-    void onUndoClicked();
     void onRestartClicked();
     void onAnalyzeOffBookClicked();
+    void onRevealBestClicked();
     void onAutoAnalyzeToggled(bool checked);
     void onDeviationAnalysisStarted();
     void onDeviationAnalysisReady(const JosekiDeviationAnalyzer::Result& result);
@@ -211,7 +211,6 @@ private:
     QWidget* m_drillBox = nullptr;
     QLabel* m_drillStatsLabel = nullptr;
     QPushButton* m_hintBtn = nullptr;
-    QPushButton* m_undoBtn = nullptr;
     QPushButton* m_restartBtn = nullptr;
     QPushButton* m_analyzeOffBookBtn = nullptr;
     QCheckBox* m_autoAnalyzeCheck = nullptr;
@@ -220,6 +219,7 @@ private:
     QPushButton* m_retryMissedBtn = nullptr;
     QPushButton* m_nextQuestionBtn = nullptr;
     QPushButton* m_leaveReviewBtn = nullptr;
+    QPushButton* m_startDrillBtn = nullptr;
     QPushButton* m_nextLessonBtn = nullptr;
 
     // 手順を送るキー（解説モードの手順と、反撃手順の再生）
@@ -235,6 +235,9 @@ private:
     // 登録外手の Shidare 解析対象
     QString m_lastOffBookBeforeSfen;
     QString m_lastOffBookMoveUsi;
+    /// Shidare のおすすめの手の文（「おすすめの手を見る」を押すまで出さない）
+    QString m_bestMoveText;
+    QPushButton* m_revealBestBtn = nullptr;
 
     // 反撃手順の盤上再生バー（誤答時・Shidare 解析時に表示）
     QWidget* m_refutationBox = nullptr;

@@ -192,6 +192,14 @@ QWidget* JosekiStudyDialog::buildSidePanel()
         layout->addWidget(b);
     }
 
+    m_startDrillBtn = new QPushButton(tr("盤で練習する ▶"), m_sidePanel);
+    m_startDrillBtn->setObjectName(QStringLiteral("josekiStudyStartDrillBtn"));
+    m_startDrillBtn->setToolTip(tr("解説で見た手順を、ドリルモードで実際に指して練習します。"));
+    AppTheme::setRole(m_startDrillBtn, AppTheme::Role::PrimaryAction);
+    connect(m_startDrillBtn, &QPushButton::clicked, this, &JosekiStudyDialog::onDrillModeClicked);
+    m_startDrillBtn->hide();
+    layout->addWidget(m_startDrillBtn);
+
     m_nextLessonBtn = new QPushButton(tr("次のレッスンへ ▶"), m_sidePanel);
     m_nextLessonBtn->setObjectName(QStringLiteral("josekiStudyNextLessonBtn"));
     AppTheme::setRole(m_nextLessonBtn, AppTheme::Role::PrimaryAction);
@@ -210,6 +218,13 @@ QWidget* JosekiStudyDialog::buildSidePanel()
     m_noteLabel->setAlignment(Qt::AlignTop | Qt::AlignLeft);
     noteLayout->addWidget(m_noteLabel);
     layout->addWidget(noteBox);
+
+    m_revealBestBtn = new QPushButton(tr("おすすめの手を見る"), m_sidePanel);
+    m_revealBestBtn->setObjectName(QStringLiteral("josekiStudyRevealBestBtn"));
+    AppTheme::setRole(m_revealBestBtn, AppTheme::Role::SecondaryAction);
+    connect(m_revealBestBtn, &QPushButton::clicked, this, &JosekiStudyDialog::onRevealBestClicked);
+    m_revealBestBtn->hide();
+    layout->addWidget(m_revealBestBtn);
 
     buildRefutationBar(layout);
     buildDetourControls(layout);
@@ -306,18 +321,12 @@ void JosekiStudyDialog::buildDrillControls(QVBoxLayout* layout)
     AppTheme::setRole(m_hintBtn, AppTheme::Role::SecondaryAction);
     connect(m_hintBtn, &QPushButton::clicked, this, &JosekiStudyDialog::onHintClicked);
 
-    m_undoBtn = new QPushButton(tr("一手戻す"), m_drillBox);
-    m_undoBtn->setObjectName(QStringLiteral("josekiStudyUndoBtn"));
-    AppTheme::setRole(m_undoBtn, AppTheme::Role::SecondaryAction);
-    connect(m_undoBtn, &QPushButton::clicked, this, &JosekiStudyDialog::onUndoClicked);
-
     m_restartBtn = new QPushButton(tr("最初から"), m_drillBox);
     m_restartBtn->setObjectName(QStringLiteral("josekiStudyRestartBtn"));
     AppTheme::setRole(m_restartBtn, AppTheme::Role::DangerAction);
     connect(m_restartBtn, &QPushButton::clicked, this, &JosekiStudyDialog::onRestartClicked);
 
     actionRow->addWidget(m_hintBtn);
-    actionRow->addWidget(m_undoBtn);
     actionRow->addWidget(m_restartBtn);
     boxLayout->addLayout(actionRow);
 
@@ -402,8 +411,7 @@ void JosekiStudyDialog::updateSidePanelWidth()
     if (!m_sidePanel) return;
     const int guidedBtnsW = m_firstBtn->sizeHint().width() + m_prevBtn->sizeHint().width()
         + m_nextBtn->sizeHint().width() + m_lastBtn->sizeHint().width() + 3 * 6;
-    const int drillBtnsW = m_hintBtn->sizeHint().width() + m_undoBtn->sizeHint().width()
-        + m_restartBtn->sizeHint().width() + 2 * 6;
+    const int drillBtnsW = m_hintBtn->sizeHint().width() + m_restartBtn->sizeHint().width() + 6;
     const int analyzeRowW = m_analyzeOffBookBtn->sizeHint().width() + m_autoAnalyzeCheck->sizeHint().width() + 12;
     const int refutationBtnsW = m_refutationPrevBtn->sizeHint().width()
         + m_refutationNextBtn->sizeHint().width() + m_refutationExitBtn->sizeHint().width() + 2 * 6 + 16;

@@ -145,15 +145,6 @@ bool JosekiStudySession::needsOpponentReply() const
     return node.has_value() && !node->opponentReplies.isEmpty();
 }
 
-bool JosekiStudySession::canUndoDrill() const
-{
-    if (m_mode != Mode::Drill || m_drillHistory.size() <= 1) return false;
-    for (qsizetype i = m_drillHistory.size() - 1; i >= 1; --i) {
-        if (m_drillHistory.at(i).byLearner) return true;
-    }
-    return false;
-}
-
 int JosekiStudySession::drillAccuracyPercent() const
 {
     if (m_drillLearnerSteps <= 0) return 100;
@@ -607,28 +598,4 @@ void JosekiStudySession::clearHintInternal()
     m_hintLevel = 0;
     m_hintLocations.clear();
     m_hintArrows.clear();
-}
-
-bool JosekiStudySession::undoDrillMove()
-{
-    if (!canUndoDrill()) return false;
-    clearHintInternal();
-    m_completed = false;
-
-    while (m_drillHistory.size() > 1) {
-        const bool wasLearner = m_drillHistory.last().byLearner;
-        m_drillHistory.removeLast();
-        if (wasLearner) break;
-    }
-    m_currentPosition = m_drillHistory.last().position;
-    m_feedback = Feedback{};
-    if (m_source) {
-        if (const auto node = m_source->positionNode(m_currentPosition.positionKey())) {
-            m_feedback.message = m_source->translate(node->positionNoteKey);
-        }
-    }
-    emit boardUpdated(m_currentPosition.toSfen(), lastMoveUsi(), false);
-    emit feedbackChanged(m_feedback);
-    emit stateChanged();
-    return true;
 }

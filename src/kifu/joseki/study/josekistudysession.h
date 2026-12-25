@@ -123,7 +123,6 @@ public:
     int branchPly() const { return m_branchPly; }
     bool acceptsLearnerMove() const;
     bool needsOpponentReply() const;
-    bool canUndoDrill() const;
     int drillAccuracyPercent() const;
 
     /// 間違えた（ヒントを使った）局面
@@ -161,8 +160,6 @@ public:
     /// ヒントを 1 段階進める（0 → 1: 駒ハイライト、1 → 2: 正解矢印）
     void requestHint();
     void clearHint();
-    /// 直前の学習者着手前へ戻す
-    bool undoDrillMove();
 
 signals:
     void stateChanged();

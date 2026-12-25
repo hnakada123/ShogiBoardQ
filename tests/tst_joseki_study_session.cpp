@@ -168,7 +168,7 @@ private slots:
         QCOMPARE(repo.lessonProgress(course.storageId, QStringLiteral("main")).guidedViews, 1);
     }
 
-    void drillModeHandlesMistakesHintsTranspositionAndUndo()
+    void drillModeHandlesMistakesHintsTranspositionAndRestart()
     {
         QTemporaryDir tmp;
         const JosekiCourse course = buildRichTestCourse(tmp);
@@ -207,9 +207,8 @@ private slots:
         QVERIFY(session.applyOpponentReply());
         QCOMPARE(session.currentPly(), 2);
 
-        // Undo で学習者着手前（ply 0）へ戻る
-        QVERIFY(session.canUndoDrill());
-        QVERIFY(session.undoDrillMove());
+        // 最初からやり直す
+        session.restart();
         QCOMPARE(session.currentPly(), 0);
 
         // 本筋で完走
