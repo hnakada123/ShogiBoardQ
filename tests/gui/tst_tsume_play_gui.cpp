@@ -26,6 +26,7 @@
 #include <QWindow>
 #include <QTableView>
 #include <QTranslator>
+#include "tsumeanalysisservice.h"
 #include "tsumelinereplay.h"
 #include "kifuloadparser.h"
 #include "tsumereplylistwindow.h"
@@ -1479,6 +1480,9 @@ private slots:
         view->installEventFilter(this);
         paintedBoardRects.clear();
         trackBoardLayout = true;
+        // 判定エンジンは問題の判定で起動したまま使い回す。模擬エンジンは環境変数を起動のときだけ読むので、
+        // 一度終わらせて、正解手順の確認で応答の遅いエンジンを起動させる
+        window.findChild<TsumeAnalysisService*>()->cancelAll();
         qputenv("SHOGI_TEST_MATE_MODE", "slow");
         window.findChild<QPushButton*>(QStringLiteral("tsumeShowSolution"))->click();
         QTest::qWait(100);
