@@ -868,6 +868,12 @@ if(ENABLE_P2P_PLAY)
         PEER_EXECUTABLE="$<TARGET_FILE_DIR:tst_p2p_endtoend>/${SBQ_PEER_NAME}"
         PEER_SELFTEST_EXECUTABLE="$<TARGET_FILE_DIR:tst_p2p_endtoend>/${SBQ_PEER_SELFTEST_NAME}")
     add_dependencies(tst_p2p_sandbox tst_p2p_peer_copy shogiboardq_peer_selftest)
+    if(MSVC)
+        # この試験だけをビルドしたときも動くように、libsodium の DLL を隣に置く（ほかは tst_p2p_protocol が置く）
+        add_custom_command(TARGET tst_p2p_sandbox POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different ${SODIUM_RUNTIME_DLL} $<TARGET_FILE_DIR:tst_p2p_sandbox>
+            VERBATIM)
+    endif()
     set_tests_properties(tst_p2p_sandbox PROPERTIES TIMEOUT 120)
 
     # 画面（ウィンドウ・条件確認画面・プレイヤー鍵のダイアログ）
