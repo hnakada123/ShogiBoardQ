@@ -14,6 +14,10 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/hnakada123/ShogiBoardQ/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://github.com/hnakada123/ShogiBoardQ/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push" alt="CI"></a>
+</p>
+
+<p align="center">
   <code>Qt 6.7+</code>&nbsp;
   <code>C++17</code>&nbsp;
   <code>USI対応</code>&nbsp;
