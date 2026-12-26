@@ -40,6 +40,8 @@ if(WIN32)
         set(_shogi_windows_font_dir "C:/Windows/Fonts")
     endif()
     string(APPEND SHOGI_TEST_OFFSCREEN_ENV ";QT_QPA_FONTDIR=${_shogi_windows_font_dir}")
+    # コンソールの無い ctest では、Qt Test は結果をデバッガーにだけ書き、失敗の理由が ctest のログに残らない。標準出力に書かせる
+    string(APPEND SHOGI_TEST_OFFSCREEN_ENV ";QT_FORCE_STDERR_LOGGING=1")
 endif()
 
 # ---- Helper function to add a test ----
