@@ -9,6 +9,7 @@
 #include "dialoglayout.h"
 #include "josekidrillstrip.h"
 #include "josekistudystatuspresenter.h"
+#include "plaintooltip.h"
 
 #include <QCheckBox>
 #include <QHBoxLayout>
@@ -227,7 +228,7 @@ void JosekiStudyNextStepPanel::setControls(const JosekiStudyCoordinator::Control
     m_startDrill->setVisible(states.startDrill);
     // 練習を先に勧めるときは、次のレッスンを目立たせない
     AppTheme::setRole(m_nextLesson, states.startDrill ? AppTheme::Role::SecondaryAction : AppTheme::Role::PrimaryAction);
-    m_nextLesson->setToolTip(nextLessonTitle);
+    m_nextLesson->setToolTip(plainToolTip(nextLessonTitle)); // 取り込んだコースの文字列なので HTML として読ませない
     m_nextLesson->setVisible(states.nextLesson);
     setVisible(states.nextQuestion || states.retryMissed > 0 || states.leaveReview || states.startDrill
                || states.nextLesson);

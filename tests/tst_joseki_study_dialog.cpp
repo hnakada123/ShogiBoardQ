@@ -22,12 +22,14 @@
 #include "josekicourseparser.h"
 #include "josekisettings.h"
 #include "josekistudydialog.h"
+#include "josekistudypanels.h"
 #include "josekistudyprogressrepository.h"
 #include "josekiopeningpresenter.h"
 #include "kifubranchnode.h"
 #include "kifubranchtree.h"
 #include "kifunavigationstate.h"
 #include "operationpolicy.h"
+#include "plaintooltip.h"
 #include "scaledboardpreviewwidget.h"
 #include "settingscommon.h"
 #include "sfenutils.h"
@@ -105,6 +107,24 @@ private slots:
     {
         QVERIFY(SettingsCommon::resetAllSettings());
         ApplicationFonts::initialize();
+    }
+
+    /// 取り込んだコースのレッスン名を、「次のレッスン」のツールチップが HTML として読まないこと
+    /// （読むと <img src="file://…"> で外のファイル・サーバーを開く。監査 2026-12-26）
+    void nextLessonToolTipShowsCourseTextLiterally()
+    {
+        JosekiStudyNextStepPanel panel;
+        JosekiStudyCoordinator::ControlStates states;
+        states.nextLesson = true;
+        const QString title = QStringLiteral("<img src=\"file://server/share/a.png\"><b>美濃 & 矢倉</b>");
+        panel.setControls(states, title);
+        const auto* button = panel.findChild<QPushButton*>(QStringLiteral("josekiStudyNextLessonBtn"));
+        QVERIFY(button);
+        QVERIFY2(!button->toolTip().contains(QStringLiteral("<img")), qPrintable(button->toolTip()));
+        QCOMPARE(shownToolTipText(button->toolTip()), title);
+
+        panel.setControls(states, QString());
+        QVERIFY(button->toolTip().isEmpty());
     }
 
     /// 解説・ドリル初期表示で目標テキストがノート欄に重複しないこと

@@ -5,6 +5,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QRegularExpression>
+#include <QSet>
 #include <QMap>
 #include <QTextStream>
 
@@ -658,6 +659,54 @@ private slots:
             }
         }
         QVERIFY2(offenders.isEmpty(), qPrintable(offenders.join(QStringLiteral(", "))));
+    }
+
+    // ================================================================
+    // i2b) setToolTip に変数をそのまま渡さない
+    //     Qt はツールチップの文を HTML として読むので、棋譜・定跡・コースなど外から来た文字列に
+    //     <img src="file://…"> があると、そのファイル・サーバーを開く（監査 2026-12-26）。plainToolTip で包む。
+    //     翻訳文だけ・plainToolTip を通した文だけが入ると確かめた変数は、下の表に足す
+    // ================================================================
+    void toolTipVariablesAreEscaped()
+    {
+        static const QSet<QString> reviewed{
+            QStringLiteral("boardchromewidget.cpp:tips[side]"),
+            QStringLiteral("boardviewerwidget.cpp:tip.second"),
+            QStringLiteral("boardviewerwidget.cpp:toolTip"),
+            QStringLiteral("filepickerrow.cpp:config.toolTip"),
+            QStringLiteral("fontsizecontrol.cpp:b.toolTip"),
+            QStringLiteral("gameinfopane.cpp:tip"),
+            QStringLiteral("josekidrillstrip.cpp:summary"),
+            QStringLiteral("josekistatusbar.cpp:tip"),
+            QStringLiteral("josekitoolbar.cpp:toolTip"),
+            QStringLiteral("josekitreebutton.h:toolTip"),
+            QStringLiteral("josekitreenodeitem.cpp:content.tooltip"),
+            QStringLiteral("sliderspinbox.cpp:tip"),
+            QStringLiteral("timecontrolpanel.cpp:entry.toolTip"),
+            QStringLiteral("tsumeproblemcard.cpp:lengthToolTip"),
+            QStringLiteral("tsumeproblemcard.cpp:progressToolTip"),
+        };
+        const QRegularExpression pattern(
+            QStringLiteral("\\bsetToolTip\\(\\s*([A-Za-z_][\\w.]*(?:->\\w+)*(?:\\[\\w+\\])?)\\s*\\)"));
+        QStringList offenders;
+        QSet<QString> found;
+        QDirIterator it(QStringLiteral(SOURCE_DIR) + QStringLiteral("/src"), {QStringLiteral("*.cpp"), QStringLiteral("*.h")},
+                        QDir::Files, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            const QString path = it.next();
+            QFile file(path);
+            QVERIFY2(file.open(QIODevice::ReadOnly | QIODevice::Text), qPrintable(path));
+            const QString text = QString::fromUtf8(file.readAll());
+            auto calls = pattern.globalMatch(text);
+            while (calls.hasNext()) {
+                const QString key = QFileInfo(path).fileName() + QLatin1Char(':') + calls.next().captured(1);
+                found.insert(key);
+                if (!reviewed.contains(key)) offenders.append(key);
+            }
+        }
+        QVERIFY2(offenders.isEmpty(), qPrintable(offenders.join(QStringLiteral(", "))));
+        const QStringList stale = (reviewed - found).values();
+        QVERIFY2(stale.isEmpty(), qPrintable(QStringLiteral("not used any more: ") + stale.join(QStringLiteral(", "))));
     }
 
     // ================================================================
