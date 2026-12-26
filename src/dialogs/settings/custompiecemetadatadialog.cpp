@@ -17,6 +17,12 @@
 CustomPieceMetadataDialog::CustomPieceMetadataDialog(const CustomPiecePack::Metadata& initial, QWidget* parent)
     : AppDialog(parent)
     , m_initial(initial)
+    , m_nameEdit(new QLineEdit(initial.name, this))
+    , m_authorEdit(new QLineEdit(initial.author, this))
+    , m_licenseEdit(new QLineEdit(initial.license, this))
+    , m_descriptionEdit(new QPlainTextEdit(initial.description, this))
+    , m_buttons(new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this))
+    , m_okButton(m_buttons->button(QDialogButtonBox::Ok))
 {
     setWindowTitle(tr("カスタム駒の情報編集"));
     setMinimumWidth(420);
@@ -25,31 +31,25 @@ CustomPieceMetadataDialog::CustomPieceMetadataDialog(const CustomPiecePack::Meta
     auto* form = new QFormLayout;
     form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
 
-    m_nameEdit = new QLineEdit(initial.name, this);
     m_nameEdit->setObjectName(QStringLiteral("customPieceNameEdit"));
     m_nameEdit->setMaxLength(CustomPiecePack::kMaxMetadataFieldLength);
     form->addRow(tr("表示名"), m_nameEdit);
 
-    m_authorEdit = new QLineEdit(initial.author, this);
     m_authorEdit->setObjectName(QStringLiteral("customPieceAuthorEdit"));
     m_authorEdit->setMaxLength(CustomPiecePack::kMaxMetadataFieldLength);
     form->addRow(tr("作者"), m_authorEdit);
 
-    m_licenseEdit = new QLineEdit(initial.license, this);
     m_licenseEdit->setObjectName(QStringLiteral("customPieceLicenseEdit"));
     m_licenseEdit->setMaxLength(CustomPiecePack::kMaxMetadataFieldLength);
     m_licenseEdit->setPlaceholderText(tr("例: CC-BY-4.0"));
     form->addRow(tr("ライセンス"), m_licenseEdit);
 
-    m_descriptionEdit = new QPlainTextEdit(initial.description, this);
     m_descriptionEdit->setObjectName(QStringLiteral("customPieceDescriptionEdit"));
     m_descriptionEdit->setMinimumHeight(88);
     form->addRow(tr("説明"), m_descriptionEdit);
 
     layout->addLayout(form, 1);
 
-    m_buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
-    m_okButton = m_buttons->button(QDialogButtonBox::Ok);
     connect(m_buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(m_buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     layout->addWidget(m_buttons);

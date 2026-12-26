@@ -53,6 +53,8 @@
 #include "startgamedialog.h"
 #include "ui_mainwindow.h"
 
+#include <memory>
+
 class TestAutomationSecurity : public QObject
 {
     Q_OBJECT
@@ -165,7 +167,7 @@ private slots:
     {
         QDialog dialog;
         dialog.setObjectName(QStringLiteral("testClickDialog"));
-        auto* other = new QPushButton(QStringLiteral("Other"), &dialog);
+        QPushButton other(QStringLiteral("Other"), &dialog);
         auto* target = new QPushButton(QStringLiteral("Accept"), &dialog);
         target->setObjectName(QStringLiteral("acceptBtn"));
         dialog.show();
@@ -178,7 +180,7 @@ private slots:
                                       {QStringLiteral("widget"), QStringLiteral("acceptBtn")},
                                       {QStringLiteral("index"), 0}});
         QVERIFY(!res.contains(QStringLiteral("error")));
-        QVERIFY(AutomationSelectorRegistry::instance().existingSelector(other).isEmpty());
+        QVERIFY(AutomationSelectorRegistry::instance().existingSelector(&other).isEmpty());
         QVERIFY(AutomationSelectorRegistry::instance().existingSelector(target).isEmpty());
     }
 
@@ -203,23 +205,23 @@ private slots:
         QWidget root;
         auto* named = new QLabel(QStringLiteral("hello"), &root);
         named->setObjectName(QStringLiteral("namedLabel"));
-        auto* unnamed = new QPushButton(QStringLiteral("ok"), &root);
+        auto unnamed = std::make_unique<QPushButton>(QStringLiteral("ok"), &root);
 
         // objectName 検索は未登録ウィジェットに動的プロパティやセレクタを付与しない
         QCOMPARE(AutomationWidgets::findWidget(&root, QStringLiteral("namedLabel")), named);
         QVERIFY(AutomationSelectorRegistry::instance().existingSelector(named).isEmpty());
-        QVERIFY(AutomationSelectorRegistry::instance().existingSelector(unnamed).isEmpty());
+        QVERIFY(AutomationSelectorRegistry::instance().existingSelector(unnamed.get()).isEmpty());
         QVERIFY(named->dynamicPropertyNames().isEmpty());
 
         // selector() で発行した ID は O(1) で逆引きでき、動的プロパティを増やさない
-        const QString id = AutomationWidgets::selector(unnamed);
+        const QString id = AutomationWidgets::selector(unnamed.get());
         QVERIFY(id.startsWith(QStringLiteral("@widget-")));
         QVERIFY(unnamed->dynamicPropertyNames().isEmpty());
-        QCOMPARE(AutomationWidgets::findWidget(&root, id), unnamed);
-        QCOMPARE(AutomationSelectorRegistry::instance().lookup(id), unnamed);
+        QCOMPARE(AutomationWidgets::findWidget(&root, id), unnamed.get());
+        QCOMPARE(AutomationSelectorRegistry::instance().lookup(id), unnamed.get());
 
         // 破棄後はレジストリから自動除去される
-        delete unnamed;
+        unnamed.reset();
         QCOMPARE(AutomationSelectorRegistry::instance().lookup(id), nullptr);
         QCOMPARE(AutomationWidgets::findWidget(&root, id), nullptr);
     }
@@ -336,18 +338,18 @@ private slots:
 
         // MainWindow とは別トップレベル（浮動ドック相当）にボタンを配置しても QAction 紐付けが効く
         QDialog floatingDock;
-        auto* allowedBtn = new MenuButtonWidget(ui.actionFlipBoard, &floatingDock);
-        auto* deniedBtn = new MenuButtonWidget(ui.actionQuit, &floatingDock);
+        MenuButtonWidget allowedBtn(ui.actionFlipBoard, &floatingDock);
+        MenuButtonWidget deniedBtn(ui.actionQuit, &floatingDock);
         auto* untaggedAction = new QAction(QStringLiteral("Untagged"), &mainWindow);
         untaggedAction->setObjectName(QStringLiteral("actionCustomUntagged"));
-        auto* untaggedBtn = new MenuButtonWidget(untaggedAction, &floatingDock);
+        MenuButtonWidget untaggedBtn(untaggedAction, &floatingDock);
         auto* nameOnlyBtn = new QPushButton(QStringLiteral("NameOnly"), &floatingDock);
         AutomationMeta::bindActionName(nameOnlyBtn, QStringLiteral("actionFlipBoard"));
         floatingDock.show();
 
-        auto* allowedMain = allowedBtn->findChild<QPushButton*>();
-        auto* deniedMain = deniedBtn->findChild<QPushButton*>();
-        auto* untaggedMain = untaggedBtn->findChild<QPushButton*>();
+        auto* allowedMain = allowedBtn.findChild<QPushButton*>();
+        auto* deniedMain = deniedBtn.findChild<QPushButton*>();
+        auto* untaggedMain = untaggedBtn.findChild<QPushButton*>();
         QVERIFY(allowedMain && deniedMain && untaggedMain);
 
         AutomationWidgets::requireInteractive(allowedMain);

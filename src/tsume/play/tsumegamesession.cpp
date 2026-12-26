@@ -17,8 +17,8 @@ TsumeGameSession::TsumeGameSession(TsumeAnalysisService* sharedService, QObject*
     : QObject(parent)
     , m_ownedService(sharedService ? nullptr : new TsumeAnalysisService(this))
     , m_service(sharedService ? sharedService : m_ownedService)
+    , m_replyEvaluator(new TsumeReplyBatchEvaluator(m_service, this))
 {
-    m_replyEvaluator = new TsumeReplyBatchEvaluator(m_service, this);
     connect(m_replyEvaluator, &TsumeReplyBatchEvaluator::itemEvaluated,
             this, &TsumeGameSession::onDefenseEvaluated);
     connect(m_replyEvaluator, &TsumeReplyBatchEvaluator::finished,

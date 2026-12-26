@@ -33,6 +33,10 @@
 RecordModule::RecordModule(QMainWindow& window, QStatusBar* statusBar, AppCoreServices& core)
     : QObject(nullptr)
     , m_core(core)
+    , m_recordPane(new RecordPane(&window))
+    , m_commentEditor(new CommentEditorPanel(&window))
+    , m_branchTreeView(new BranchTreeView(&window))
+    , m_gameInfoPane(new GameInfoPane(&window))
 {
     KifuBranchTree* branchTree = m_core.branchTree();
     KifuNavigationState* navState = m_core.navState();
@@ -42,11 +46,7 @@ RecordModule::RecordModule(QMainWindow& window, QStatusBar* statusBar, AppCoreSe
     m_kifuRecord = std::make_unique<KifuRecordListModel>(branchTree);
     m_kifuBranch = std::make_unique<KifuBranchListModel>(branchTree);
 
-    m_recordPane = new RecordPane(&window);
     m_recordPane->setModels(m_kifuRecord.get(), m_kifuBranch.get());
-    m_commentEditor = new CommentEditorPanel(&window);
-    m_branchTreeView = new BranchTreeView(&window);
-    m_gameInfoPane = new GameInfoPane(&window);
 
     KifuDisplayPresenter::Deps dd;
     dd.navState = navState;

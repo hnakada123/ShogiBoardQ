@@ -53,6 +53,10 @@ PlayerSetupWidget::PlayerSetupWidget(int side, const GameSettings::StartGame::Pl
     : QWidget(parent)
     , m_saved(saved)
     , m_side(side)
+    , m_kindCombo(new QComboBox(this))
+    , m_humanName(new QLineEdit(this))
+    , m_labelPages(new QStackedWidget(this))
+    , m_inputPages(new QStackedWidget(this))
 {
     const QString n = QString::number(side);
     auto* grid = new QGridLayout(this);
@@ -64,15 +68,13 @@ PlayerSetupWidget::PlayerSetupWidget(int side, const GameSettings::StartGame::Pl
     auto* typeLabel = new QLabel(tr("対局者"), this);
     typeLabel->setObjectName(QStringLiteral("labelPlayerType") + n);
     typeLabel->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
-    auto* combo = new QComboBox(this);
-    combo->setObjectName(QStringLiteral("comboBoxPlayer") + n);
-    combo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    combo->setMinimumWidth(200);
-    typeLabel->setBuddy(combo);
+    m_kindCombo->setObjectName(QStringLiteral("comboBoxPlayer") + n);
+    m_kindCombo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    m_kindCombo->setMinimumWidth(200);
+    typeLabel->setBuddy(m_kindCombo);
 
     auto* nameLabel = new QLabel(tr("名前"), this);
     nameLabel->setObjectName(QStringLiteral("labelPlayer") + n);
-    m_humanName = new QLineEdit(this);
     m_humanName->setObjectName(QStringLiteral("lineEditHumanName") + n);
     nameLabel->setBuddy(m_humanName);
     m_engineSettings = new QPushButton(tr("エンジン設定"), this);
@@ -98,19 +100,17 @@ PlayerSetupWidget::PlayerSetupWidget(int side, const GameSettings::StartGame::Pl
     engineLayout->addWidget(m_josekiConditions);
 
     // 人間なら「名前」と入力欄、エンジンなら「エンジン設定」と定跡を出す（見出しの列は空ける）
-    m_labelPages = new QStackedWidget(this);
     m_labelPages->setObjectName(QStringLiteral("stackedWidgetLabel") + n);
     m_labelPages->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     m_labelPages->addWidget(makePage(m_labelPages, QStringLiteral("pageLabelHuman") + n, nameLabel));
     m_labelPages->addWidget(makePage(m_labelPages, QStringLiteral("pageLabelEngine") + n, nullptr));
-    m_inputPages = new QStackedWidget(this);
     m_inputPages->setObjectName(QStringLiteral("stackedWidgetPlayer") + n);
     m_inputPages->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     m_inputPages->addWidget(makePage(m_inputPages, QStringLiteral("pageHuman") + n, m_humanName));
     m_inputPages->addWidget(makePage(m_inputPages, QStringLiteral("pageEngine") + n, engineRow));
 
     grid->addWidget(typeLabel, 0, 0);
-    grid->addWidget(combo, 0, 1);
+    grid->addWidget(m_kindCombo, 0, 1);
     grid->addWidget(m_labelPages, 1, 0);
     grid->addWidget(m_inputPages, 1, 1);
     setJosekiBookName(QString());
@@ -119,7 +119,7 @@ PlayerSetupWidget::PlayerSetupWidget(int side, const GameSettings::StartGame::Pl
     EngineSelector::Options options;
     options.keys = {saved.engineName.key(), saved.engineNumber.key(), saved.enginePath.key()};
     options.builtinLabel = tr("人間");
-    m_selector = new EngineSelector({combo, m_engineSettings, nullptr}, options, this);
+    m_selector = new EngineSelector({m_kindCombo, m_engineSettings, nullptr}, options, this);
     connect(m_selector, &EngineSelector::selectionChanged, this, &PlayerSetupWidget::updatePages);
     connect(m_selector, &EngineSelector::selectionChanged, this, &PlayerSetupWidget::kindChanged);
     connect(m_selector, &EngineSelector::selectionChanged, this, &PlayerSetupWidget::choiceChanged);

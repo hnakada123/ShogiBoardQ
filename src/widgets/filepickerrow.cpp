@@ -14,11 +14,11 @@ FilePickerRow::FilePickerRow(const Config& config, QWidget* parent)
     : QWidget(parent)
     , m_config(config)
     , m_saveMode(config.saveMode)
+    , m_edit(new QLineEdit(this))
 {
     auto* row = new QHBoxLayout(this);
     row->setContentsMargins(0, 0, 0, 0);
 
-    m_edit = new QLineEdit(this);
     if (!config.editObjectName.isEmpty()) m_edit->setObjectName(config.editObjectName);
     if (!config.placeholder.isEmpty()) m_edit->setPlaceholderText(config.placeholder);
     if (!config.toolTip.isEmpty()) m_edit->setToolTip(config.toolTip);

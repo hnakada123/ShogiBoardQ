@@ -201,7 +201,8 @@ constexpr char pieceAsciiLetter(Piece p) noexcept
 {
     if (p == Piece::None) return ' ';
     constexpr char kLetters[] = "PLNSGBRK";
-    const char letter = kLetters[static_cast<int>(pieceKind(demote(p)))];
+    // 成りを戻した駒の種類は 0〜7（歩〜玉）。& 7 で、静的解析にも表の範囲に収まることが分かる
+    const char letter = kLetters[static_cast<int>(pieceKind(demote(p))) & 7];
     return isWhitePiece(p) ? static_cast<char>(letter - 'A' + 'a') : letter;
 }
 

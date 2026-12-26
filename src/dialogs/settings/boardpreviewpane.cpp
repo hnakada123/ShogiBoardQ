@@ -14,27 +14,27 @@
 
 BoardPreviewPane::BoardPreviewPane(const Config& config, QWidget* parent)
     : QWidget(parent)
+    , m_layout(new QVBoxLayout(this))
+    , m_positionCombo(new QComboBox(this))
+    , m_flipButton(new QPushButton(config.flipLabel, this))
+    , m_preview(new BoardAppearancePreview(this))
 {
-    m_layout = new QVBoxLayout(this);
     m_layout->setContentsMargins(0, 0, 0, 0);
 
     auto* toolbar = new QHBoxLayout;
     toolbar->addWidget(new QLabel(config.previewLabel, this));
     toolbar->addStretch();
 
-    m_positionCombo = new QComboBox(this);
     m_positionCombo->setObjectName(config.positionObjectName);
     m_positionCombo->addItems({config.initialPositionLabel, config.samplePositionLabel});
     toolbar->addWidget(m_positionCombo);
 
-    m_flipButton = new QPushButton(config.flipLabel, this);
     m_flipButton->setObjectName(config.flipObjectName);
     m_flipButton->setCheckable(true);
     m_flipButton->setAutoDefault(false);
     toolbar->addWidget(m_flipButton);
     m_layout->addLayout(toolbar);
 
-    m_preview = new BoardAppearancePreview(this);
     if (!config.previewObjectName.isEmpty()) m_preview->setObjectName(config.previewObjectName);
     DialogFontScale::exclude(m_preview);
     m_layout->addWidget(m_preview, 1);

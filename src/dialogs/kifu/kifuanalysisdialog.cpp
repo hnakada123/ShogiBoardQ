@@ -17,6 +17,8 @@
 KifuAnalysisDialog::KifuAnalysisDialog(QWidget *parent)
     : AppDialog(parent)
     , ui(std::make_unique<Ui::KifuAnalysisDialog>())
+    , m_savedStartPly(AnalysisSettings::kifuAnalysisStartPly())
+    , m_savedEndPly(AnalysisSettings::kifuAnalysisEndPly())
 {
     // UIをセットアップする。
     ui->setupUi(this);
@@ -49,10 +51,6 @@ KifuAnalysisDialog::KifuAnalysisDialog(QWidget *parent)
     m_form.add(ui->byoyomiSec, AnalysisSettings::kifuAnalysisByoyomiSec);
     m_form.add(ui->radioButtonRangePosition, ui->radioButtonInitPosition, AnalysisSettings::kifuAnalysisFullRange);
     m_form.load();
-
-    // 前回の開始・終了手数（欄の上限が決まる setMaxPly で入れる）
-    m_savedStartPly = AnalysisSettings::kifuAnalysisStartPly();
-    m_savedEndPly = AnalysisSettings::kifuAnalysisEndPly();
 
     // 条件を確かめ・保存してからダイアログを閉じる。
     connect(ui->buttonBox, &QDialogButtonBox::accepted, this, &KifuAnalysisDialog::accept);

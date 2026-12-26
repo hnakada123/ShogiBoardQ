@@ -1224,7 +1224,7 @@ private slots:
             }
             QVERIFY(v1.result().status != TsumeshogiVerifier::Status::Running);
             QVERIFY(firstQueries > 0);
-            QVERIFY(shared.size() > 0);
+            QVERIFY(!shared.empty());
         }
         {
             TsumeshogiVerifier v2;
@@ -2525,7 +2525,7 @@ private slots:
         QVERIFY(runner.isRunning());
         QTRY_VERIFY_WITH_TIMEOUT(finishedSpy.size() == 1, 30000);
         QVERIFY(!runner.isRunning());
-        QVERIFY(foundSpy.size() >= 1);
+        QVERIFY(!foundSpy.isEmpty());
         const auto found = foundSpy.at(0).at(0).value<TsumeGenerationFound>();
         QCOMPARE(found.pv.size(), 9);
         QVERIFY(TsumeCollection::validMateLine(found.sfen, found.pv));

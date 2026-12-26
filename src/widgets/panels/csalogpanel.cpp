@@ -22,10 +22,10 @@ LogPanel::Names csaNames()
 
 CsaLogPanel::CsaLogPanel(QWidget* parent)
     : LogPanel(LogSettings::csaLogFontSize, LogSettings::csaLogWrapLines, csaNames(), parent)
+    , m_connectionStatus(new QLabel(this))
 {
     logView()->setAccessibleName(tr("CSA通信ログ"));
     logView()->setPlaceholderText(tr("CSAサーバーとの送受信内容がここに表示されます。"));
-    m_connectionStatus = new QLabel(this);
     m_connectionStatus->setObjectName(QStringLiteral("csaConnectionStatus"));
     m_connectionStatus->setContentsMargins(8, 0, 8, 0);
     addToolbarWidget(m_connectionStatus);

@@ -98,42 +98,48 @@ void messageHandler(QtMsgType type, const QMessageLogContext& context, const QSt
 void messageHandler(QtMsgType, const QMessageLogContext&, const QString&) {}
 #endif
 
-} // namespace
-
-ApplicationLogging::ApplicationLogging(const QString& filePath)
+/// ログのファイルを開く。ハンドラを登録してよければ true（Release はファイルを使わないのでいつも true）
+bool openLogFile(const QString& filePath)
 {
 #ifdef QT_DEBUG
     auto& state = logState();
     const QMutexLocker lock(&state.mutex);
     // アプリ全体で1つだけ登録する。既存の管理オブジェクトを上書きしない。
-    if (state.file.isOpen()) return;
+    if (state.file.isOpen()) return false;
     const QString resolvedPath = filePath.isEmpty() ? defaultDebugLogPath() : filePath;
-    if (resolvedPath.isEmpty()) return;
+    if (resolvedPath.isEmpty()) return false;
     // 開けない場合やシンボリックリンク・特殊ファイルの場合は従来のハンドラを維持する。
 #ifdef Q_OS_UNIX
     const QByteArray nativePath = QFile::encodeName(resolvedPath);
     const int fd = ::open(nativePath.constData(), O_WRONLY | O_CREAT | O_APPEND | O_NOFOLLOW | O_CLOEXEC, 0600);
-    if (fd < 0) return;
+    if (fd < 0) return false;
     struct stat st{};
     if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) {
         ::close(fd);
-        return;
+        return false;
     }
     if (!state.file.open(fd, QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text,
                          QFileDevice::AutoCloseHandle)) {
         ::close(fd);
-        return;
+        return false;
     }
 #else
-    if (QFileInfo(resolvedPath).isSymLink()) return;
+    if (QFileInfo(resolvedPath).isSymLink()) return false;
     state.file.setFileName(resolvedPath);
-    if (!state.file.open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text)) return;
+    if (!state.file.open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text)) return false;
 #endif
 #else
     Q_UNUSED(filePath)
 #endif
-    m_previousHandler = qInstallMessageHandler(messageHandler);
-    m_installed = true;
+    return true;
+}
+
+} // namespace
+
+ApplicationLogging::ApplicationLogging(const QString& filePath)
+    : m_installed(openLogFile(filePath))
+    , m_previousHandler(m_installed ? qInstallMessageHandler(messageHandler) : nullptr)
+{
 }
 
 ApplicationLogging::~ApplicationLogging()

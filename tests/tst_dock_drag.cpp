@@ -25,37 +25,40 @@ private:
     struct Setup {
         ShogiBoard board;
         QMainWindow window;
-        ShogiView* view = nullptr;
-        MainWindowAppearanceController* appearance = nullptr;
-        DockRegistry* registry = nullptr;
-        QDockWidget* record = nullptr;
-        QDockWidget* thinking = nullptr;
+        ShogiView* view = new ShogiView;
+        MainWindowAppearanceController* appearance = placeBoard();
+        DockRegistry* registry = createDocks(&window);
+        QDockWidget* record = registry->dock(Id::Record);
+        QDockWidget* thinking = registry->dock(Id::Thinking);
 
-        Setup()
+    private:
+        /// 盤を主画面の中央に置く
+        MainWindowAppearanceController* placeBoard()
         {
             window.setDockNestingEnabled(true);
             auto* central = new QWidget;
             window.setCentralWidget(central);
             board.setSfen(SfenUtils::hirateSfen());
-            view = new ShogiView;
             view->setBoard(&board);
             MainWindowAppearanceController::Deps ad;
             ad.window = &window;
             ad.centralWidget = central;
             ad.shogiView = view;
-            appearance = new MainWindowAppearanceController(ad, &window);
+            return new MainWindowAppearanceController(ad, &window);
+        }
 
-            registry = new DockRegistry(&window, nullptr, &window);
+        static DockRegistry* createDocks(QMainWindow* window)
+        {
+            auto* registry = new DockRegistry(window, nullptr, window);
             DockRegistry::Contents contents{};
-            auto* recordContent = new QWidget(&window);
+            auto* recordContent = new QWidget(window);
             recordContent->setMinimumSize(320, 200);
-            auto* thinkingContent = new QWidget(&window);
+            auto* thinkingContent = new QWidget(window);
             thinkingContent->setMinimumSize(100, 100);
             contents.at(static_cast<std::size_t>(Id::Record)) = recordContent;
             contents.at(static_cast<std::size_t>(Id::Thinking)) = thinkingContent;
             registry->createAll(contents);
-            record = registry->dock(Id::Record);
-            thinking = registry->dock(Id::Thinking);
+            return registry;
         }
     };
 

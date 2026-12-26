@@ -26,10 +26,10 @@
 
 AppCoreServices::AppCoreServices()
     : QObject(nullptr)
+    , m_engines(std::make_unique<EngineSlots>())
+    , m_document(std::make_unique<KifuDocument>())
+    , m_branchTree(m_document->tree())
 {
-    m_engines = std::make_unique<EngineSlots>();
-    m_document = std::make_unique<KifuDocument>();
-    m_branchTree = m_document->tree();
     m_navState = std::make_unique<KifuNavigationState>(m_branchTree);
     m_liveGameSession = std::make_unique<LiveGameSession>(m_branchTree, m_navState.get());
 

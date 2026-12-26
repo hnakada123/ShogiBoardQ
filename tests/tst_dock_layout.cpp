@@ -33,38 +33,36 @@ private:
     /// テスト用の QMainWindow と、棋譜・思考・評価値グラフの3つのドック
     struct TestSetup {
         QMainWindow mainWindow;
-        DockRegistry* registry = nullptr;
-        QDockWidget* dock1 = nullptr;  ///< 棋譜（右）
-        QDockWidget* dock2 = nullptr;  ///< 思考（下）
-        QDockWidget* dock3 = nullptr;  ///< 評価値グラフ（下。思考のタブに重なる）
-        DockLayoutManager* manager = nullptr;
+        DockRegistry* registry = createDocks(&mainWindow);
+        QDockWidget* dock1 = registry->dock(Id::Record);     ///< 棋譜（右）
+        QDockWidget* dock2 = registry->dock(Id::Thinking);   ///< 思考（下）
+        QDockWidget* dock3 = registry->dock(Id::EvalChart);  ///< 評価値グラフ（下。思考のタブに重なる）
+        DockLayoutManager* manager = new DockLayoutManager(&mainWindow, registry, nullptr, &mainWindow);
 
-        TestSetup()
+        static DockRegistry* createDocks(QMainWindow* window)
         {
-            registry = new DockRegistry(&mainWindow, nullptr, &mainWindow);
+            auto* registry = new DockRegistry(window, nullptr, window);
             DockRegistry::Contents contents{};
             for (Id id : {Id::Record, Id::Thinking, Id::EvalChart})
-                contents.at(static_cast<std::size_t>(id)) = new QWidget(&mainWindow);
+                contents.at(static_cast<std::size_t>(id)) = new QWidget(window);
             registry->createAll(contents);
-            dock1 = registry->dock(Id::Record);
-            dock2 = registry->dock(Id::Thinking);
-            dock3 = registry->dock(Id::EvalChart);
-            manager = new DockLayoutManager(&mainWindow, registry, nullptr, &mainWindow);
+            return registry;
         }
     };
 
     /// すべてのドックを作った QMainWindow
     struct FullSetup {
         QMainWindow window;
-        DockRegistry* registry = nullptr;
+        DockRegistry* registry = createDocks(&window);
 
-        FullSetup()
+        static DockRegistry* createDocks(QMainWindow* window)
         {
-            window.setCentralWidget(new QWidget(&window));
-            registry = new DockRegistry(&window, nullptr, &window);
+            window->setCentralWidget(new QWidget(window));
+            auto* registry = new DockRegistry(window, nullptr, window);
             DockRegistry::Contents contents{};
-            for (auto& content : contents) content = new QWidget(&window);
+            for (auto& content : contents) content = new QWidget(window);
             registry->createAll(contents);
+            return registry;
         }
 
         /// 思考のドックを含む下段のタブの題名（current には前面のタブ）

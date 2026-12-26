@@ -17,15 +17,15 @@
 
 JosekiAnalysisRegisterDialog::JosekiAnalysisRegisterDialog(int minPly, int maxPly, QWidget *parent)
     : AppDialog(parent)
+    , m_fromPly(new QSpinBox(this))
+    , m_toPly(new QSpinBox(this))
 {
     setWindowTitle(tr("結果をまとめて定跡に登録"));
     auto *mainLayout = new QVBoxLayout(this);
     auto *form = new QFormLayout;
     mainLayout->addLayout(form);
 
-    m_fromPly = new QSpinBox(this);
     m_fromPly->setObjectName(QStringLiteral("josekiRegisterFromPly"));
-    m_toPly = new QSpinBox(this);
     m_toPly->setObjectName(QStringLiteral("josekiRegisterToPly"));
     for (QSpinBox *spin : {m_fromPly, m_toPly}) spin->setRange(minPly, qMax(minPly, maxPly));
     m_fromPly->setValue(minPly);

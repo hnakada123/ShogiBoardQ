@@ -204,11 +204,13 @@ QString chipStyle(KifuAnalysisRow::MoveQuality quality)
 
 KifuAnalysisSummaryView::KifuAnalysisSummaryView(QWidget* parent)
     : QWidget(parent)
+    , m_grid(new QWidget(this))
+    , m_lossBox(new QFrame(this))
+    , m_lossItems(new QVBoxLayout)
 {
     // 狭いドックでは一覧を隠し、表は切れるに任せる（主画面の幅を広げさせない）
     setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
 
-    m_grid = new QWidget(this);
     auto* grid = new QGridLayout(m_grid);
     grid->setContentsMargins(0, 0, 0, 0);
     grid->setHorizontalSpacing(18);
@@ -251,7 +253,6 @@ KifuAnalysisSummaryView::KifuAnalysisSummaryView(QWidget* parent)
 
     // 損失の大きかった手
     // 見出しは左の表の見出しと同じ行、手は先手・後手の行と同じ高さに並べる
-    m_lossBox = new QFrame(this);
     m_lossBox->setObjectName(QStringLiteral("analysisLargestLosses"));
     auto* lossLayout = new QVBoxLayout(m_lossBox);
     lossLayout->setContentsMargins(0, 0, 0, 0);
@@ -260,7 +261,6 @@ KifuAnalysisSummaryView::KifuAnalysisSummaryView(QWidget* parent)
     lossTitle->setParent(m_lossBox);
     lossTitle->setMinimumHeight(fontMetrics().height());   // 「?」のある見出しと同じ高さ
     lossLayout->addWidget(lossTitle);
-    m_lossItems = new QVBoxLayout;
     m_lossItems->setSpacing(2);
     lossLayout->addLayout(m_lossItems);
     m_noLosses = new QLabel(tr("判定のついた手はありません"), m_lossBox);

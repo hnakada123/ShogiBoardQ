@@ -11,6 +11,7 @@
 
 class EngineSelector;
 class QCheckBox;
+class QComboBox;
 class QLineEdit;
 class QPushButton;
 class QStackedWidget;
@@ -69,6 +70,7 @@ private:
     int m_side = 1;
     JosekiPlayOptions m_joseki;   ///< 定跡を使う条件（enabled はチェックが持つ）
     EngineSelector* m_selector = nullptr;
+    QComboBox* m_kindCombo = nullptr;   ///< 対局者（「人間」と登録エンジン）
     QLineEdit* m_humanName = nullptr;
     QStackedWidget* m_labelPages = nullptr;
     QStackedWidget* m_inputPages = nullptr;

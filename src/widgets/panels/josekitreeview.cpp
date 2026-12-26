@@ -26,12 +26,12 @@
 JosekiTreeView::JosekiTreeView(QWidget *parent)
     : ShogiTreeGraphicsView(parent)
     , m_diagram(scene())
+    , m_compactLayout(JosekiSettings::josekiTreeCompactLayout())
 {
     setObjectName(QStringLiteral("josekiTreeView"));
     setMouseTracking(true);
 
     m_style.subLabelMode = static_cast<SubLabelMode>(JosekiSettings::josekiTreeSubLabelMode());
-    m_compactLayout = JosekiSettings::josekiTreeCompactLayout();
     m_style.edgeWeightEnabled = JosekiSettings::josekiTreeEdgeWeightEnabled();
     m_style.evalAccentEnabled = JosekiSettings::josekiTreeEvalAccentEnabled();
     configureZoom(JosekiSettings::josekiTreeZoomPercent.minimum(),

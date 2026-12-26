@@ -41,14 +41,7 @@ LogPanel::LogPanel(const BoundedSetting<int>& fontSize, const Setting<bool>& wra
     buildToolbar(names);
     layout->addWidget(m_toolbar);
 
-    m_logView = new QPlainTextEdit(this);
-    m_logView->setObjectName(names.view);
-    m_logView->setReadOnly(true);
-    // 対局・検討を繰り返しても通信履歴でメモリーが増え続けないようにする。
-    m_logView->setMaximumBlockCount(5000);
-    m_logView->setFont(ApplicationFonts::monospaceFont());
-    m_logView->setLineWrapMode(m_wrapAction->isChecked() ? QPlainTextEdit::WidgetWidth : QPlainTextEdit::NoWrap);
-    m_logView->document()->setDocumentMargin(6);
+    buildLogView(names);
     layout->addWidget(m_logView, 1);
     connect(m_logView, &QPlainTextEdit::textChanged, this, &LogPanel::updateLogActions);
 
@@ -59,6 +52,18 @@ LogPanel::LogPanel(const BoundedSetting<int>& fontSize, const Setting<bool>& wra
     updateLogActions();
     connect(&SettingsNotifier::instance(), &SettingsNotifier::settingChanged,
             this, &LogPanel::onSettingChanged);
+}
+
+void LogPanel::buildLogView(const Names& names)
+{
+    m_logView = new QPlainTextEdit(this);
+    m_logView->setObjectName(names.view);
+    m_logView->setReadOnly(true);
+    // 対局・検討を繰り返しても通信履歴でメモリーが増え続けないようにする。
+    m_logView->setMaximumBlockCount(5000);
+    m_logView->setFont(ApplicationFonts::monospaceFont());
+    m_logView->setLineWrapMode(m_wrapAction->isChecked() ? QPlainTextEdit::WidgetWidth : QPlainTextEdit::NoWrap);
+    m_logView->document()->setDocumentMargin(6);
 }
 
 LogPanel::~LogPanel() = default;

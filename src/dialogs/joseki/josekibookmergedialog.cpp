@@ -23,13 +23,13 @@
 JosekiBookMergeDialog::JosekiBookMergeDialog(const QString &directory, QWidget *parent)
     : AppDialog(parent)
     , m_directory(directory)
+    , m_path(new QLineEdit(this))
 {
     setWindowTitle(tr("定跡ファイルを足す"));
     auto *mainLayout = new QVBoxLayout(this);
     auto *form = new QFormLayout;
     mainLayout->addLayout(form);
 
-    m_path = new QLineEdit(this);
     m_path->setObjectName(QStringLiteral("josekiBookMergePath"));
     AutomationMeta::setAccess(m_path, AutomationMeta::Access::Forbidden);
     auto *browseButton = new QPushButton(tr("参照..."), this);

@@ -22,28 +22,28 @@
 
 JosekiCourseDetailPane::JosekiCourseDetailPane(QWidget* parent)
     : QWidget(parent)
+    , m_title(new QLabel(this))
+    , m_meta(new QLabel(this))
+    , m_summary(new QLabel(this))
+    , m_progress(new QProgressBar(this))
 {
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(8, 0, 0, 0);
     layout->setSpacing(8);
 
-    m_title = new QLabel(this);
     m_title->setTextFormat(Qt::PlainText);
     QFont bold = m_title->font();
     bold.setBold(true);
     m_title->setFont(bold);
     layout->addWidget(m_title);
 
-    m_meta = new QLabel(this);
     m_meta->setTextFormat(Qt::PlainText);
     layout->addWidget(m_meta);
 
-    m_summary = new QLabel(this);
     m_summary->setTextFormat(Qt::PlainText);
     m_summary->setWordWrap(true);
     layout->addWidget(m_summary);
 
-    m_progress = new QProgressBar(this);
     m_progress->setObjectName(QStringLiteral("josekiCourseProgressBar"));
     m_progress->setRange(0, 100);
     m_progress->setToolTip(tr("ヒントなしで一度で正解し、日をあけた復習でも一度で正解した局面を「習得」と数えます。"));

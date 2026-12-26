@@ -40,31 +40,31 @@ PositionInfo describePosition(const QString &sfen)
 
 JosekiPositionBar::JosekiPositionBar(QWidget *parent)
     : QWidget(parent)
+    , m_positionSummaryLabel(new QLabel(tr("(未設定)"), this))
+    , m_sfenLabel(new ElideLabel(this))
+    , m_copySfenButton(new QPushButton(tr("コピー"), this))
+    , m_registeredPliesLabel(new QLabel(this))
+    , m_deviationButton(new QPushButton(this))
 {
     auto *layout = new QHBoxLayout(this);
     layout->setContentsMargins(2, 0, 2, 0);
     layout->setSpacing(6);
     layout->addWidget(new QLabel(tr("局面:"), this));
-    m_positionSummaryLabel = new QLabel(tr("(未設定)"), this);
     AppTheme::setRole(m_positionSummaryLabel, AppTheme::Role::AccentBoldText);
     layout->addWidget(m_positionSummaryLabel);
     // SFEN は局面の行の中に置き、表の位置を動かさない。行が足りなければ SFEN から省略する
-    m_sfenLabel = new ElideLabel(this);
     m_sfenLabel->setObjectName(QStringLiteral("josekiSfen"));
     AppTheme::setRole(m_sfenLabel, AppTheme::Role::MutedText);
     layout->addWidget(m_sfenLabel, 1);
-    m_copySfenButton = new QPushButton(tr("コピー"), this);
     m_copySfenButton->setToolTip(tr("局面のSFENをコピー"));
     AppTheme::setRole(m_copySfenButton, AppTheme::Role::PanelToolCompact);
     m_copySfenButton->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     m_copySfenButton->setObjectName(QStringLiteral("josekiCopySfen"));
     m_copySfenButton->setEnabled(false);
     layout->addWidget(m_copySfenButton);
-    m_registeredPliesLabel = new QLabel(this);
     m_registeredPliesLabel->setObjectName(QStringLiteral("josekiRegisteredPlies"));
     m_registeredPliesLabel->setVisible(false);
     layout->addWidget(m_registeredPliesLabel);
-    m_deviationButton = new QPushButton(this);
     m_deviationButton->setObjectName(QStringLiteral("josekiDeviation"));
     m_deviationButton->setFlat(true);
     m_deviationButton->setCursor(Qt::PointingHandCursor);

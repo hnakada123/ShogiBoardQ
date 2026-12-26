@@ -22,12 +22,12 @@
 PieceCreatorSurfaceTab::PieceCreatorSurfaceTab(QColorDialog* sharedPicker, QWidget* parent)
     : QWidget(parent)
     , m_colorPicker(sharedPicker)
+    , m_surfacePresetCombo(new QComboBox(this))
 {
     auto* layout = new QVBoxLayout(this);
 
     auto* presetForm = new QFormLayout;
     presetForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
-    m_surfacePresetCombo = new QComboBox(this);
     m_surfacePresetCombo->setObjectName(QStringLiteral("pieceCreatorSurfacePresetCombo"));
     DialogUtils::configureCompactCombo(m_surfacePresetCombo);
     const auto presets = PieceSetRecipe::surfacePresets();

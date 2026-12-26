@@ -11,15 +11,15 @@
 SliderSpinBox::SliderSpinBox(const QString& namePrefix, int minimum, int maximum,
                              const QString& suffix, QWidget* parent)
     : QWidget(parent)
+    , m_slider(new QSlider(Qt::Horizontal, this))
+    , m_spin(new QSpinBox(this))
 {
     auto* row = new QHBoxLayout(this);
     row->setContentsMargins(0, 0, 0, 0);
 
-    m_slider = new QSlider(Qt::Horizontal, this);
     m_slider->setObjectName(namePrefix + QStringLiteral("Slider"));
     m_slider->setRange(minimum, maximum);
 
-    m_spin = new QSpinBox(this);
     m_spin->setObjectName(namePrefix + QStringLiteral("Spin"));
     m_spin->setRange(minimum, maximum);
     if (!suffix.isEmpty()) m_spin->setSuffix(suffix);

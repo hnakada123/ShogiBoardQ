@@ -86,11 +86,11 @@ QPen pathEdgePen() { return QPen(QColor(40, 110, 210), 2.6); }
 
 BranchTreeView::BranchTreeView(QWidget* parent)
     : ShogiTreeGraphicsView(parent)
+    , m_compactLayout(AnalysisSettings::branchTreeCompactLayout())
 {
     setObjectName(QStringLiteral("branchTreeView"));
     AutomationMeta::markBranchTreeView(this);
 
-    m_compactLayout = AnalysisSettings::branchTreeCompactLayout();
     configureZoom(AnalysisSettings::branchTreeZoomPercent.minimum(),
                   AnalysisSettings::branchTreeZoomPercent.maximum(),
                   AnalysisSettings::branchTreeZoomPercent.defaultValue(),

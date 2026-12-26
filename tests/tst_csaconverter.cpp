@@ -66,7 +66,7 @@ private slots:
         bool ok = KifuFile::parse<KifuFormat::Csa>(
             fixturePath(QStringLiteral("test_basic.csa")), result, &warn);
         QVERIFY(ok);
-        QVERIFY(result.mainline.usiMoves().size() >= 1);
+        QVERIFY(!result.mainline.usiMoves().isEmpty());
         QCOMPARE(result.mainline.usiMoves().at(0), QStringLiteral("7g7f"));
     }
 
@@ -360,7 +360,7 @@ private slots:
         bool ok = KifuFile::parse<KifuFormat::Csa>(tmp.fileName(), result, &warn);
         QVERIFY(ok);
         // First move should succeed, second fails, third succeeds
-        QVERIFY(result.mainline.usiMoves().size() >= 1);
+        QVERIFY(!result.mainline.usiMoves().isEmpty());
     }
 
     // ========================================

@@ -15,6 +15,8 @@
 #include <QVBoxLayout>
 
 namespace {
+using S = EvaluationChartSettings;
+
 QSpinBox* spinBox(QWidget* parent, const char* name, int min, int max, int value)
 {
     auto* spin = new QSpinBox(parent);
@@ -28,28 +30,27 @@ QSpinBox* spinBox(QWidget* parent, const char* name, int min, int max, int value
 EvaluationChartSettingsDialog::EvaluationChartSettingsDialog(const EvaluationChartSettings& current,
                                                              const EvaluationChartAxes& axes, QWidget* parent)
     : AppDialog(parent)
+    , m_automatic(new QComboBox(this))
+    , m_displayMode(new QComboBox(this))
+    , m_yLimit(spinBox(this, "evalYLimit", S::kMinYLimit, S::kMaxYLimit, current.yLimit))
+    , m_xLimit(spinBox(this, "evalXLimit", S::kMinXLimit, S::kMaxXLimit, current.xLimit))
+    , m_yInterval(spinBox(this, "evalYInterval", 0, S::kMaxYInterval, current.yInterval))
+    , m_xInterval(spinBox(this, "evalXInterval", 0, S::kMaxXInterval, current.xInterval))
+    , m_fontSize(spinBox(this, "evalFontSize", S::kMinFontSize, S::kMaxFontSize, current.labelFontSize))
 {
-    using S = EvaluationChartSettings;
     setObjectName(QStringLiteral("evalChartSettings"));
     setWindowTitle(tr("評価値グラフの表示設定"));
     auto* layout = new QVBoxLayout(this);
     auto* form = new QFormLayout;
-    m_automatic = new QComboBox(this);
     m_automatic->setObjectName(QStringLiteral("evalAutomaticRange"));
     m_automatic->addItems({tr("自動"), tr("手動固定")});
     m_automatic->setCurrentIndex(current.automatic ? 0 : 1);
-    m_displayMode = new QComboBox(this);
     m_displayMode->setObjectName(QStringLiteral("evalDisplayMode"));
     m_displayMode->addItems({tr("評価値"), tr("勝率 (%)")});
     m_displayMode->setCurrentIndex(current.winRateMode ? 1 : 0);
-    m_yLimit = spinBox(this, "evalYLimit", S::kMinYLimit, S::kMaxYLimit, current.yLimit);
     m_yLimit->setPrefix(QStringLiteral("±"));
-    m_xLimit = spinBox(this, "evalXLimit", S::kMinXLimit, S::kMaxXLimit, current.xLimit);
-    m_yInterval = spinBox(this, "evalYInterval", 0, S::kMaxYInterval, current.yInterval);
-    m_xInterval = spinBox(this, "evalXInterval", 0, S::kMaxXInterval, current.xInterval);
     m_yInterval->setSpecialValueText(tr("自動"));
     m_xInterval->setSpecialValueText(tr("自動"));
-    m_fontSize = spinBox(this, "evalFontSize", S::kMinFontSize, S::kMaxFontSize, current.labelFontSize);
     m_fontSize->setSuffix(QStringLiteral(" pt"));
     connect(m_automatic, &QComboBox::currentIndexChanged, this, &EvaluationChartSettingsDialog::updateFieldStates);
     connect(m_displayMode, &QComboBox::currentIndexChanged, this, &EvaluationChartSettingsDialog::updateFieldStates);

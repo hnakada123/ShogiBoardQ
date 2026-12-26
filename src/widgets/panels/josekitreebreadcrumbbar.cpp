@@ -30,8 +30,8 @@ QToolButton *makeBreadcrumbButton(const QString &text, int ply, QWidget *parent)
 
 JosekiTreeBreadcrumbBar::JosekiTreeBreadcrumbBar(QWidget *parent)
     : QWidget(parent)
+    , m_layout(new QHBoxLayout(this))
 {
-    m_layout = new QHBoxLayout(this);
     m_layout->setContentsMargins(2, 0, 2, 0);
     m_layout->setSpacing(2);
     setVisible(false);

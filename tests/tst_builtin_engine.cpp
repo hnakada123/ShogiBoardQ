@@ -466,7 +466,7 @@ private slots:
         QVERIFY(engine);
         QCOMPARE(engine->engineName(), expectedDisplay);
         QSignalSpy sent(engine->process(), &EngineProcessManager::commandSent);
-        QTRY_VERIFY_WITH_TIMEOUT(harness.sink.records.size() >= 1, 15000);
+        QTRY_VERIFY_WITH_TIMEOUT(!harness.sink.records.isEmpty(), 15000);
         bool sentSlowMover = false;
         for (const QList<QVariant>& args : std::as_const(sent)) {
             if (args.first().toString() == QStringLiteral("setoption name SlowMover value 80")) {

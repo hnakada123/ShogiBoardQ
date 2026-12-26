@@ -27,15 +27,15 @@ namespace Samples = BoardAppearanceSamples;
 AppearanceDetailsTab::AppearanceDetailsTab(QColorDialog* sharedPicker, QWidget* parent)
     : QTabWidget(parent)
     , m_picker(sharedPicker)
+    , m_presetLabel(new QLabel(this))
+    , m_presetCombo(new QComboBox(this))
 {
     setObjectName(QStringLiteral("boardColorTabs"));
     setTabPosition(QTabWidget::West);
 
     m_presets = BoardColorPresets::palettes();
 
-    m_presetLabel = new QLabel(this);
     m_presetLabel->setObjectName(QStringLiteral("boardColorPresetLabel"));
-    m_presetCombo = new QComboBox(this);
     m_presetCombo->setObjectName(QStringLiteral("boardColorPresetCombo"));
     m_presetCombo->setPlaceholderText(
         QCoreApplication::translate("BoardAppearanceDialog", "カスタム（個別に指定）"));

@@ -10,6 +10,7 @@
 CollapsibleGroupBox::CollapsibleGroupBox(const QString& title, QWidget* parent)
     : QWidget(parent)
     , m_toggleButton(new QPushButton(this))
+    , m_badge(new QLabel(m_toggleButton))
     , m_contentFrame(new QFrame(this))
     , m_contentLayout(new QVBoxLayout(m_contentFrame))
     , m_animationGroup(new QParallelAnimationGroup(this))
@@ -34,7 +35,6 @@ CollapsibleGroupBox::CollapsibleGroupBox(const QString& title, QWidget* parent)
     auto* badgeLayout = new QHBoxLayout(m_toggleButton);
     badgeLayout->setContentsMargins(0, 0, 12, 0);
     badgeLayout->addStretch();
-    m_badge = new QLabel(m_toggleButton);
     m_badge->setTextFormat(Qt::PlainText);
     m_badge->setAttribute(Qt::WA_TransparentForMouseEvents);
     AppTheme::setRole(m_badge, AppTheme::Role::ChangeBadge);

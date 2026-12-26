@@ -43,9 +43,9 @@ public:
 
 private:
     QVBoxLayout* m_layout = nullptr;
-    BoardAppearancePreview* m_preview = nullptr;
     QComboBox* m_positionCombo = nullptr;
     QPushButton* m_flipButton = nullptr;
+    BoardAppearancePreview* m_preview = nullptr;
 };
 
 #endif // BOARDPREVIEWPANE_H

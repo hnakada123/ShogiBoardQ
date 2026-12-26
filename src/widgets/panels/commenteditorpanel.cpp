@@ -42,13 +42,7 @@ CommentEditorPanel::CommentEditorPanel(QWidget* parent)
     buildCommentToolbar(this);
     commentLayout->addWidget(m_commentToolbar);
 
-    m_comment = new QTextEdit(this);
-    m_comment->setObjectName(QStringLiteral("kifuCommentEdit"));
-    m_comment->setReadOnly(false);
-    m_comment->setAcceptRichText(false);
-    m_comment->setPlaceholderText(tr("この局面のコメントを入力できます"));
-    m_comment->setToolTip(tr("リンクは Ctrl+クリックで開きます"));
-    m_comment->document()->setDocumentMargin(10);
+    buildCommentEdit();
     commentLayout->addWidget(m_comment);
 
     if (m_comment->viewport()) {
@@ -83,6 +77,17 @@ CommentEditorPanel::CommentEditorPanel(QWidget* parent)
     }
 
     applyCommentFontSize(m_fontSize.fontSize());
+}
+
+void CommentEditorPanel::buildCommentEdit()
+{
+    m_comment = new QTextEdit(this);
+    m_comment->setObjectName(QStringLiteral("kifuCommentEdit"));
+    m_comment->setReadOnly(false);
+    m_comment->setAcceptRichText(false);
+    m_comment->setPlaceholderText(tr("この局面のコメントを入力できます"));
+    m_comment->setToolTip(tr("リンクは Ctrl+クリックで開きます"));
+    m_comment->document()->setDocumentMargin(10);
 }
 
 CommentEditorPanel::~CommentEditorPanel()

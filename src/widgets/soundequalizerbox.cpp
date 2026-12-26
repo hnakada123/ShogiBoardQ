@@ -22,7 +22,8 @@ SoundEqualizerBox::SoundEqualizerBox(const QString& namePrefix, QWidget* parent)
         {tr("高音"), QLatin1String("High")},
     };
 
-    auto* layout = new QHBoxLayout(this);
+    auto* layout = new QHBoxLayout;
+    setLayout(layout);
     for (std::size_t i = 0; i < m_bands.size(); ++i) {
         Band& band = m_bands[i];
         band.slider = new QSlider(Qt::Vertical, this);

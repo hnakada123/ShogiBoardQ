@@ -27,13 +27,15 @@ ByoyomiSoundSettingsDialog::ByoyomiSoundSettingsDialog(int volume, const SoundEq
     , m_initialVolume(volume)
     , m_initialEqualizer(equalizer.clamped())
     , m_initialVoiceDir(voiceDir)
+    , m_volumeSlider(new QSlider(Qt::Horizontal, this))
+    , m_volumeValue(new QSpinBox(this))
+    , m_voiceDirEdit(new QLineEdit(voiceDir, this))
 {
     setWindowTitle(tr("秒読み音声の設定"));
     setModal(true);
     setSizeGripEnabled(true);
 
     // --- 音量（横スライダーと数値の欄。駒音の設定と同じ） ---
-    m_volumeSlider = new QSlider(Qt::Horizontal, this);
     m_volumeSlider->setObjectName(QStringLiteral("byoyomiSoundVolume"));
     m_volumeSlider->setRange(SoundSettings::byoyomiSoundVolume.minimum(), SoundSettings::byoyomiSoundVolume.maximum());
     m_volumeSlider->setPageStep(10);
@@ -42,14 +44,12 @@ ByoyomiSoundSettingsDialog::ByoyomiSoundSettingsDialog(int volume, const SoundEq
     m_volumeSlider->setMinimumWidth(280);
     m_volumeSlider->setValue(volume);
 
-    m_volumeValue = new QSpinBox(this);
     m_volumeValue->setObjectName(QStringLiteral("byoyomiSoundVolumeValue"));
     m_volumeValue->setRange(m_volumeSlider->minimum(), m_volumeSlider->maximum());
     m_volumeValue->setSuffix(QStringLiteral(" %"));
     m_volumeValue->setKeyboardTracking(false);
     updateVolumeValue();
 
-    m_voiceDirEdit = new QLineEdit(voiceDir, this);
     m_voiceDirEdit->setObjectName(QStringLiteral("byoyomiVoiceDir"));
     m_voiceDirEdit->setPlaceholderText(tr("（内蔵の対局時計音を使用）"));
     AutomationMeta::setAccess(m_voiceDirEdit, AutomationMeta::Access::Forbidden);

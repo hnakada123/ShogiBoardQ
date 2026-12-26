@@ -42,12 +42,12 @@ QVBoxLayout* createColumn(QWidget* panel, int spacing)
 
 JosekiStudyGuidedPanel::JosekiStudyGuidedPanel(QWidget* parent)
     : QWidget(parent)
+    , m_strip(new PvMoveStripArea(this))
 {
     using Role = AppTheme::Role;
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     auto* column = createColumn(this, 8);
 
-    m_strip = new PvMoveStripArea(this);
     m_strip->setObjectName(QStringLiteral("josekiStudyMoveStrip"));
     m_strip->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     connect(m_strip->strip(), &PvMoveStrip::positionRequested, this, &JosekiStudyGuidedPanel::positionRequested);
@@ -115,17 +115,17 @@ bool JosekiStudyGuidedPanel::focusNext()
 
 JosekiStudyDrillPanel::JosekiStudyDrillPanel(QWidget* parent)
     : QWidget(parent)
+    , m_stats(new QLabel(this))
+    , m_strip(new JosekiDrillStrip(this))
 {
     using Role = AppTheme::Role;
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     auto* column = createColumn(this, 8);
 
-    m_stats = new QLabel(this);
     m_stats->setObjectName(QStringLiteral("josekiStudyDrillStats"));
     m_stats->setTextFormat(Qt::PlainText);
     column->addWidget(m_stats);
 
-    m_strip = new JosekiDrillStrip(this);
     m_strip->setObjectName(QStringLiteral("josekiStudyDrillStrip"));
     column->addWidget(m_strip);
 
@@ -289,6 +289,7 @@ int JosekiStudyRefutationBar::buttonsWidth() const
 
 JosekiStudyVariationPanel::JosekiStudyVariationPanel(QWidget* parent)
     : QWidget(parent)
+    , m_list(new ContentHeightListWidget(this))
 {
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
     auto* column = createColumn(this, 6);
@@ -297,7 +298,6 @@ JosekiStudyVariationPanel::JosekiStudyVariationPanel(QWidget* parent)
     heading->setTextFormat(Qt::PlainText);
     column->addWidget(heading);
 
-    m_list = new ContentHeightListWidget(this);
     m_list->setObjectName(QStringLiteral("josekiStudyDetourList"));
     // 行の数だけの高さにし、多いときだけ一覧の中でスクロールする
     m_list->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred); // 文の長さで側面を広げない

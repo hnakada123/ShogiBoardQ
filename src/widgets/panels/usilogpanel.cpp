@@ -29,6 +29,9 @@ LogPanel::Names usiNames()
 
 UsiLogPanel::UsiLogPanel(QWidget* parent)
     : LogPanel(AnalysisSettings::usiLogFontSize, AnalysisSettings::usiLogWrapLines, usiNames(), parent)
+    , m_engine1Label(new ElideLabel(this))
+    , m_engine2Label(new ElideLabel(this))
+    , m_targetCombo(new QComboBox(this))
 {
     logView()->setAccessibleName(tr("USI通信ログ"));
     logView()->setPlaceholderText(tr("エンジンとの通信ログを表示します（▶ 送信 / ◀ 受信）"));
@@ -37,10 +40,8 @@ UsiLogPanel::UsiLogPanel(QWidget* parent)
     AutomationMeta::setAccess(sendButton(), AutomationMeta::Access::Forbidden);
 
     // 操作列のエンジン名（エンジンごとのログの色）
-    m_engine1Label = new ElideLabel(this);
     m_engine1Label->setFullText(QStringLiteral("E1: ---"));
     m_engine1Label->setStyleSheet(QStringLiteral("QLabel { color: %1; font-weight: bold; }").arg(kEngine1Color.name()));
-    m_engine2Label = new ElideLabel(this);
     m_engine2Label->setFullText(QStringLiteral("E2: ---"));
     m_engine2Label->setStyleSheet(QStringLiteral("QLabel { color: %1; font-weight: bold; }").arg(kEngine2Color.name()));
     for (auto* label : {m_engine1Label, m_engine2Label}) {
@@ -52,7 +53,6 @@ UsiLogPanel::UsiLogPanel(QWidget* parent)
     }
 
     // コマンドの送信先
-    m_targetCombo = new QComboBox(this);
     m_targetCombo->setObjectName(QStringLiteral("usiCommandTarget"));
     m_targetCombo->addItem(QStringLiteral("E1"), 0);
     m_targetCombo->addItem(QStringLiteral("E2"), 1);

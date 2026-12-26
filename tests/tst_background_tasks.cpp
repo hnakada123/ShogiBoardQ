@@ -133,7 +133,7 @@ private slots:
 
         // 手放すと枠が空く（自分には知らせない）。移したリースは元が空になる
         EngineLease moved = std::move(b);
-        QVERIFY(!b.engine());
+        QVERIFY(!b.engine());   // NOLINT(clang-analyzer-cplusplus.Move): 移した元が空になることを確かめる
         QVERIFY(moved.engine());
         moved.reset();
         QVERIFY(!engines.engineInSlot(1));
@@ -310,8 +310,8 @@ private slots:
     void protocolInitializationTimeoutAndCancel()
     {
         UsiProtocolMachine machine;
-        QVERIFY(machine.beginStartup(30, false).size() >= 1);
-        QVERIFY(machine.onProcessStarted().size() >= 1);
+        QVERIFY(!machine.beginStartup(30, false).empty());
+        QVERIFY(!machine.onProcessStarted().empty());
         QVERIFY(machine.isInitializing());
         const UsiEffects timeoutEffects = machine.onPhaseTimerFired(QStringLiteral("mock"));
         QVERIFY(!machine.isInitializing());

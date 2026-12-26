@@ -24,14 +24,14 @@ EvaluationChartWidget::EvaluationChartWidget(QWidget* parent)
     : QWidget(parent)
     , m_chartView(new EvaluationChartView(this))
     , m_settings(AnalysisSettings::evalChart())
+    , m_flushTimer(new QTimer(this))
+    , m_ownSeries(new EvaluationSeries(this))
 {
     m_axes = EvaluationChartRange::compute(m_settings, 0, 0, m_plotSize);
     m_chartView->setAxes(m_axes, m_settings.winRateMode);
     setupChartViewAndLayout();
-    m_flushTimer = new QTimer(this);
     m_flushTimer->setSingleShot(true);
     connect(m_flushTimer, &QTimer::timeout, this, &EvaluationChartWidget::flushPendingScores);
-    m_ownSeries = new EvaluationSeries(this);
     setSeries(m_ownSeries);
     applyFontSize();
     refreshData();

@@ -13,6 +13,10 @@
 
 TsumeProblemCard::TsumeProblemCard(BoardStaticLayer::SharedCache* sharedCache, QWidget* parent)
     : QPushButton(parent)
+    , m_title(new QLabel(this))
+    , m_preview(new TsumePositionPreview(QString(), this, sharedCache))
+    , m_length(new QLabel(this))
+    , m_progress(new QLabel(this))
 {
     setObjectName(QStringLiteral("tsumeProblemCard"));
     setMinimumWidth(kMinCardWidth);
@@ -28,20 +32,16 @@ TsumeProblemCard::TsumeProblemCard(BoardStaticLayer::SharedCache* sharedCache, Q
     setAutoFillBackground(true);
 
     auto* contents = new QVBoxLayout(this);
-    m_title = new QLabel(this);
     m_title->setAttribute(Qt::WA_TransparentForMouseEvents);
     contents->addWidget(m_title);
 
-    m_preview = new TsumePositionPreview(QString(), this, sharedCache);
     contents->addWidget(m_preview);
 
-    m_length = new QLabel(this);
     m_length->setObjectName(QStringLiteral("cardLength"));
     m_length->setWordWrap(true);
     m_length->setAttribute(Qt::WA_TransparentForMouseEvents);
     contents->addWidget(m_length);
 
-    m_progress = new QLabel(this);
     m_progress->setObjectName(QStringLiteral("cardProgress"));
     m_progress->setWordWrap(true);
     m_progress->setAttribute(Qt::WA_TransparentForMouseEvents);

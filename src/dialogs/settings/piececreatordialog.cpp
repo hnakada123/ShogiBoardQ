@@ -42,6 +42,10 @@ PieceCreatorDialog::PieceCreatorDialog(const PieceSetRecipe& initial, const QStr
     , m_colorPicker(DialogUtils::createFontScaledColorDialog(this, QStringLiteral("pieceCreatorColorPicker"),
                                                              AppearanceSettings::colorPickerDialogFontSize,
                                                              AppearanceSettings::boardColorPickerSize))
+    , m_controlTabs(new QTabWidget(this))
+    , m_basicTab(new PieceCreatorBasicTab(m_controlTabs))
+    , m_surfaceTab(new PieceCreatorSurfaceTab(m_colorPicker, m_controlTabs))
+    , m_imagePanel(new PieceImagePanel(m_controlTabs))
     , m_previewTimer(new QTimer(this))
 {
     setWindowTitle(m_overwriteStyleId.isEmpty() ? tr("オリジナル駒を制作") : tr("オリジナル駒を編集"));
@@ -54,12 +58,10 @@ PieceCreatorDialog::PieceCreatorDialog(const PieceSetRecipe& initial, const QStr
     auto* root = new QVBoxLayout(this);
     auto* content = new QHBoxLayout;
 
-    m_controlTabs = new QTabWidget(this);
     m_controlTabs->setObjectName(QStringLiteral("pieceCreatorTabs"));
     m_controlTabs->setMinimumWidth(410);
     m_controlTabs->setMaximumWidth(520);
 
-    m_basicTab = new PieceCreatorBasicTab(m_controlTabs);
     connect(m_basicTab, &PieceCreatorBasicTab::changed, this, &PieceCreatorDialog::schedulePreviewUpdate);
     connect(m_basicTab, &PieceCreatorBasicTab::nameChanged, this, &PieceCreatorDialog::updateSaveButtonState);
     connect(m_basicTab, &PieceCreatorBasicTab::letteringPresetActivated,
@@ -67,12 +69,10 @@ PieceCreatorDialog::PieceCreatorDialog(const PieceSetRecipe& initial, const QStr
     m_controlTabs->addTab(wrapScrollPage(m_controlTabs, m_basicTab, QStringLiteral("pieceCreatorBasicScroll")),
                           tr("書体・文字"));
 
-    m_surfaceTab = new PieceCreatorSurfaceTab(m_colorPicker, m_controlTabs);
     connect(m_surfaceTab, &PieceCreatorSurfaceTab::changed, this, &PieceCreatorDialog::schedulePreviewUpdate);
     m_controlTabs->addTab(wrapScrollPage(m_controlTabs, m_surfaceTab, QStringLiteral("pieceCreatorSurfaceScroll")),
                           tr("駒面・木目・配色"));
 
-    m_imagePanel = new PieceImagePanel(m_controlTabs);
     m_imagePanel->setObjectName(QStringLiteral("pieceCreatorImagePanel"));
     connect(m_imagePanel, &PieceImagePanel::changed, this, &PieceCreatorDialog::schedulePreviewUpdate);
     m_controlTabs->addTab(wrapScrollPage(m_controlTabs, m_imagePanel, QStringLiteral("pieceCreatorImageScroll")),
@@ -86,6 +86,18 @@ PieceCreatorDialog::PieceCreatorDialog(const PieceSetRecipe& initial, const QStr
     buildPreviewPane(content);
     root->addLayout(content, 1);
 
+    buildButtons(root);
+
+    populateFromRecipe(initial);
+    rebuildPreview();
+
+    DialogFontScale::Options opts;
+    opts.size = AppearanceSettings::pieceCreatorDialogSize;
+    setupFontScale(AppearanceSettings::pieceCreatorDialogFontSize, opts);
+}
+
+void PieceCreatorDialog::buildButtons(QVBoxLayout* root)
+{
     m_buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, this);
     auto* resetButton = m_buttons->addButton(tr("初期値に戻す"), QDialogButtonBox::ResetRole);
     resetButton->setObjectName(QStringLiteral("resetPieceCreatorButton"));
@@ -95,13 +107,6 @@ PieceCreatorDialog::PieceCreatorDialog(const PieceSetRecipe& initial, const QStr
     connect(m_saveButton, &QPushButton::clicked, this, &PieceCreatorDialog::saveAndAccept);
     connect(m_buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     root->addWidget(m_buttons);
-
-    populateFromRecipe(initial);
-    rebuildPreview();
-
-    DialogFontScale::Options opts;
-    opts.size = AppearanceSettings::pieceCreatorDialogSize;
-    setupFontScale(AppearanceSettings::pieceCreatorDialogFontSize, opts);
 }
 
 void PieceCreatorDialog::buildPreviewPane(QHBoxLayout* content)

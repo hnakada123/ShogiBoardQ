@@ -38,17 +38,17 @@ QString toolTipText(const QAction& action, const QString& text)
 
 MenuButtonFace::MenuButtonFace(QPushButton* button)
     : m_button(button)
+    , m_iconLabel(new QLabel(button))
+    , m_textLabel(new QLabel(button))
 {
     auto* layout = new QVBoxLayout(button);
     layout->setContentsMargins(10, 10, 10, 10);
     layout->setSpacing(6);
 
-    m_iconLabel = new QLabel(button);
     m_iconLabel->setAlignment(Qt::AlignCenter);
     m_iconLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
     layout->addWidget(m_iconLabel, 0, Qt::AlignCenter);
 
-    m_textLabel = new QLabel(button);
     m_textLabel->setObjectName(QStringLiteral("menuActionText"));
     m_textLabel->setTextFormat(Qt::PlainText);
     m_textLabel->setAlignment(Qt::AlignHCenter | Qt::AlignTop);

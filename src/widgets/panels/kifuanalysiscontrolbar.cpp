@@ -15,6 +15,9 @@
 
 KifuAnalysisControlBar::KifuAnalysisControlBar(FontSizeHelper* fontSize, QWidget* parent)
     : QWidget(parent)
+    , m_engineLabel(new ElideLabel(this))
+    , m_statusLabel(new QLabel(this))
+    , m_progressBar(new QProgressBar(this))
 {
     auto* fontDecrease = new QPushButton(this);
     auto* fontIncrease = new QPushButton(this);
@@ -34,15 +37,12 @@ KifuAnalysisControlBar::KifuAnalysisControlBar(FontSizeHelper* fontSize, QWidget
     PanelButton::setup(helpButton);
     connect(helpButton, &QPushButton::clicked, this, &KifuAnalysisControlBar::helpRequested);
 
-    m_engineLabel = new ElideLabel(this);
     m_engineLabel->setObjectName(QStringLiteral("analysisEngineLabel"));
     m_engineLabel->setTextFormat(Qt::PlainText);
 
-    m_statusLabel = new QLabel(this);
     m_statusLabel->setObjectName(QStringLiteral("analysisStatusLabel"));
     m_statusLabel->setMinimumWidth(1);
 
-    m_progressBar = new QProgressBar(this);
     m_progressBar->setObjectName(QStringLiteral("analysisProgressBar"));
     m_progressBar->setAccessibleName(tr("解析の進捗"));
     m_progressBar->setRange(0, 1);

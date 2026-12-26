@@ -13,6 +13,8 @@
 
 JosekiTreePreviewPane::JosekiTreePreviewPane(QWidget *parent)
     : QWidget(parent)
+    , m_headingLabel(new ElideLabel(this))
+    , m_boardLayout(new QVBoxLayout())
 {
     setMinimumWidth(200);
     auto *layout = new QVBoxLayout(this);
@@ -24,7 +26,6 @@ JosekiTreePreviewPane::JosekiTreePreviewPane(QWidget *parent)
     headerLayout->setContentsMargins(0, 0, 0, 0);
     headerLayout->setSpacing(4);
 
-    m_headingLabel = new ElideLabel(this);
     m_headingLabel->setFullText(tr("局面プレビュー"));
     AppTheme::setRole(m_headingLabel, AppTheme::Role::AccentBoldText);
     headerLayout->addWidget(m_headingLabel, 1);
@@ -42,7 +43,6 @@ JosekiTreePreviewPane::JosekiTreePreviewPane(QWidget *parent)
 
     layout->addLayout(headerLayout);
 
-    m_boardLayout = new QVBoxLayout();
     m_boardLayout->setContentsMargins(0, 0, 0, 0);
     layout->addLayout(m_boardLayout, 1);
 }

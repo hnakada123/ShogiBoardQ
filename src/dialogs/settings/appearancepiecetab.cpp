@@ -50,10 +50,10 @@ void noticeFixedImagePieces(QWidget* parent, const QString& title, const QString
 
 AppearancePieceTab::AppearancePieceTab(QWidget* parent)
     : QWidget(parent)
+    , m_pieceFilter(new QComboBox(this))
 {
     auto* layout = new QVBoxLayout(this);
 
-    m_pieceFilter = new QComboBox(this);
     m_pieceFilter->setObjectName(QStringLiteral("appearancePieceFilter"));
     // 項目のデータは PieceStyleCatalog::Family の値（0 は「すべて」）。並びは PieceStyleCatalog::filterFamilies()
     m_pieceFilter->addItem(

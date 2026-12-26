@@ -51,6 +51,7 @@ private slots:
 
 private:
     void buildPreviewPane(QHBoxLayout* content);
+    void buildButtons(QVBoxLayout* root);
     void populateFromRecipe(const PieceSetRecipe& recipe);
     void updateValidationUi(const PieceSetGenerator::FontCheckResult& check);
 
@@ -58,12 +59,12 @@ private:
     QString m_savedStyleId;
     PieceSetGenerator::PreviewSet m_previewSet;
 
+    QColorDialog* m_colorPicker = nullptr;
     QTabWidget* m_controlTabs = nullptr;
     PieceCreatorBasicTab* m_basicTab = nullptr;
     PieceCreatorSurfaceTab* m_surfaceTab = nullptr;
     PieceImagePanel* m_imagePanel = nullptr;
 
-    QColorDialog* m_colorPicker = nullptr;
     BoardPreviewPane* m_previewPane = nullptr;
     QDialogButtonBox* m_buttons = nullptr;
     QPushButton* m_saveButton = nullptr;

@@ -69,6 +69,7 @@ private:
     static QString convertUrlsToLinks(const QString& text);
 
     void buildCommentToolbar(QWidget* parentWidget);
+    void buildCommentEdit();
     void updateEditingIndicator();
     void fixPositionLabelSize();
     bool showsAppliedHtml(const QString& html) const;

@@ -114,12 +114,13 @@ QString toRgba(const QColor& c)
 PlayerCard::PlayerCard(Turn side, QWidget* parent)
     : QFrame(parent)
     , m_side(side)
+    , m_badge(new QLabel(tr("手番"), this))
+    , m_name(new ElideLabel(this))
 {
     const bool black = side == Turn::Black;
     setObjectName(black ? QStringLiteral("blackPlayerCard") : QStringLiteral("whitePlayerCard"));
     hide();
 
-    m_badge = new QLabel(tr("手番"), this);
     m_badge->setObjectName(black ? QStringLiteral("turnLabelBlack") : QStringLiteral("turnLabelWhite"));
     m_badge->setAlignment(Qt::AlignCenter);
     m_badge->setAttribute(Qt::WA_TransparentForMouseEvents, true);
@@ -130,7 +131,6 @@ PlayerCard::PlayerCard(Turn side, QWidget* parent)
     m_badge->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     m_badge->hide();
 
-    m_name = new ElideLabel(this);
     m_name->setObjectName(black ? QStringLiteral("blackNameLabel") : QStringLiteral("whiteNameLabel"));
     m_name->setElideMode(Qt::ElideRight);
     m_name->setWordWrap(true);

@@ -22,13 +22,13 @@ MenuButtonWidget::MenuButtonWidget(QAction* action, int buttonSize, int fontSize
     , m_action(action)
     , m_mainButton(new QPushButton(this))
     , m_face(m_mainButton)
+    , m_drag(new MenuFavoriteDrag(m_mainButton, this))
 {
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(2, 2, 2, 2);
     AutomationMeta::bindAction(m_mainButton, m_action);
     m_mainButton->setFlat(true);
     AppTheme::setRole(m_mainButton, AppTheme::Role::MenuMain);
-    m_drag = new MenuFavoriteDrag(m_mainButton, this);
     setFocusProxy(m_mainButton);
     layout->addWidget(m_mainButton);
 

@@ -16,26 +16,26 @@
 
 JosekiExpandDialog::JosekiExpandDialog(QWidget *parent)
     : AppDialog(parent)
+    , m_maxPlies(new QSpinBox(this))
+    , m_movesPerPosition(new QSpinBox(this))
+    , m_minRatio(new QDoubleSpinBox(this))
 {
     setWindowTitle(tr("定跡を棋譜に展開"));
     auto *mainLayout = new QVBoxLayout(this);
     auto *form = new QFormLayout;
     mainLayout->addLayout(form);
 
-    m_maxPlies = new QSpinBox(this);
     m_maxPlies->setObjectName(QStringLiteral("josekiExpandMaxPlies"));
     m_maxPlies->setRange(1, 60);
     m_maxPlies->setSuffix(tr(" 手先まで"));
     form->addRow(tr("展開する手数:"), m_maxPlies);
 
-    m_movesPerPosition = new QSpinBox(this);
     m_movesPerPosition->setObjectName(QStringLiteral("josekiExpandMovesPerPosition"));
     m_movesPerPosition->setRange(1, 20);
     m_movesPerPosition->setSuffix(tr(" 手まで"));
     m_movesPerPosition->setToolTip(tr("1つの局面から展開する定跡手の数（定跡の表の上から）"));
     form->addRow(tr("1局面の定跡手:"), m_movesPerPosition);
 
-    m_minRatio = new QDoubleSpinBox(this);
     m_minRatio->setObjectName(QStringLiteral("josekiExpandMinRatio"));
     m_minRatio->setRange(0.0, 100.0);
     m_minRatio->setDecimals(1);

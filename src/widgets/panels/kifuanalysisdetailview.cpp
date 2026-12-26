@@ -45,6 +45,12 @@ QString sideName(Turn side)
 
 KifuAnalysisDetailView::KifuAnalysisDetailView(QWidget* parent)
     : QWidget(parent)
+    , m_content(new QWidget(this))
+    , m_heading(new QLabel(m_content))
+    , m_move(new QLabel(m_content))
+    , m_badge(new KifuAnalysisBadge(m_content))
+    , m_transition(new QLabel(m_content))
+    , m_bestNote(new QLabel(m_content))
 {
     setObjectName(QStringLiteral("analysisDetailView"));
     setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
@@ -57,23 +63,18 @@ KifuAnalysisDetailView::KifuAnalysisDetailView(QWidget* parent)
     palette.setColor(QPalette::WindowText, KifuAnalysisStyle::mutedText());
     m_placeholder->setPalette(palette);
 
-    m_content = new QWidget(this);
     auto* header = new QHBoxLayout;
     header->setSpacing(10);
-    m_heading = new QLabel(m_content);
     m_heading->setObjectName(QStringLiteral("analysisDetailHeading"));
     m_heading->setPalette(palette);
-    m_move = new QLabel(m_content);
     m_move->setObjectName(QStringLiteral("analysisDetailMove"));
     m_move->setTextFormat(Qt::PlainText);
-    m_badge = new KifuAnalysisBadge(m_content);
     m_badge->setObjectName(QStringLiteral("analysisDetailBadge"));
     header->addWidget(m_heading);
     header->addWidget(m_move);
     header->addWidget(m_badge, 0, Qt::AlignVCenter);
     header->addStretch(1);
 
-    m_transition = new QLabel(m_content);
     m_transition->setObjectName(QStringLiteral("analysisDetailTransition"));
     m_transition->setTextFormat(Qt::RichText);
     m_transition->setWordWrap(true);
@@ -83,7 +84,6 @@ KifuAnalysisDetailView::KifuAnalysisDetailView(QWidget* parent)
     m_best = makeLineBox(QStringLiteral("analysisDetailBest"), QStringLiteral("#F3F8F7"));
     connect(m_actual.board, &QPushButton::clicked, this, &KifuAnalysisDetailView::onActualBoardClicked);
     connect(m_best.board, &QPushButton::clicked, this, &KifuAnalysisDetailView::onBestBoardClicked);
-    m_bestNote = new QLabel(m_content);
     m_bestNote->setObjectName(QStringLiteral("analysisDetailBestNote"));
     m_bestNote->setWordWrap(true);
     m_bestNote->setStyleSheet(QStringLiteral(

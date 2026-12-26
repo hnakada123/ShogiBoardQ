@@ -14,33 +14,33 @@
 
 JosekiStudyTopBar::JosekiStudyTopBar(int replyMode, QWidget* parent)
     : QWidget(parent)
+    , m_courseLabel(new QLabel(this))
+    , m_lessonCombo(new QComboBox(this))
+    , m_guidedBtn(new QPushButton(tr("解説モード"), this))
+    , m_drillBtn(new QPushButton(tr("ドリルモード"), this))
+    , m_replyModeCombo(new QComboBox(this))
 {
     auto* row = new QHBoxLayout(this);
     row->setContentsMargins(0, 0, 0, 0);
     row->setSpacing(8);
 
-    m_courseLabel = new QLabel(this);
     m_courseLabel->setTextFormat(Qt::PlainText);
     QFont bold = m_courseLabel->font();
     bold.setBold(true);
     m_courseLabel->setFont(bold);
 
-    m_lessonCombo = new QComboBox(this);
     m_lessonCombo->setObjectName(QStringLiteral("josekiStudyLessonCombo"));
     m_lessonCombo->setAccessibleName(tr("レッスン選択"));
 
-    m_guidedBtn = new QPushButton(tr("解説モード"), this);
     m_guidedBtn->setObjectName(QStringLiteral("josekiStudyGuidedBtn"));
     m_guidedBtn->setCheckable(true);
     m_guidedBtn->setChecked(true);
     AppTheme::setRole(m_guidedBtn, AppTheme::Role::PanelToolPadded);
 
-    m_drillBtn = new QPushButton(tr("ドリルモード"), this);
     m_drillBtn->setObjectName(QStringLiteral("josekiStudyDrillBtn"));
     m_drillBtn->setCheckable(true);
     AppTheme::setRole(m_drillBtn, AppTheme::Role::PanelToolPadded);
 
-    m_replyModeCombo = new QComboBox(this);
     m_replyModeCombo->setObjectName(QStringLiteral("josekiStudyReplyModeCombo"));
     m_replyModeCombo->setAccessibleName(tr("相手の応手"));
     m_replyModeCombo->addItems({tr("応手: 本筋"), tr("応手: ランダム"), tr("応手: 未習得優先")});

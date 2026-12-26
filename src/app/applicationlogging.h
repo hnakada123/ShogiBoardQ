@@ -16,8 +16,8 @@ public:
     Q_DISABLE_COPY_MOVE(ApplicationLogging)
 
 private:
-    QtMessageHandler m_previousHandler = nullptr;
     bool m_installed = false;
+    QtMessageHandler m_previousHandler = nullptr;
 };
 
 #endif // APPLICATIONLOGGING_H

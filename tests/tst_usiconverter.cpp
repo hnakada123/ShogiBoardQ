@@ -58,7 +58,7 @@ private slots:
         QStringList moves = KifuFile::usiMoves<KifuFormat::Usi>(
             fixturePath(QStringLiteral("test_basic.usi")), &error);
         QVERIFY2(error.isEmpty(), qPrintable(error));
-        QVERIFY(moves.size() >= 1);
+        QVERIFY(!moves.isEmpty());
         QCOMPARE(moves.at(0), QStringLiteral("7g7f"));
     }
 

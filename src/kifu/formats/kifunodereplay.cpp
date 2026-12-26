@@ -6,8 +6,8 @@
 #include "kifubranchnode.h"
 
 KifuNodeReplay::KifuNodeReplay(const QString& startSfen, const QString& fallbackSfen)
+    : m_synced(m_board.assignSfen(startSfen) || (!fallbackSfen.isEmpty() && m_board.assignSfen(fallbackSfen)))
 {
-    m_synced = m_board.assignSfen(startSfen) || (!fallbackSfen.isEmpty() && m_board.assignSfen(fallbackSfen));
 }
 
 KifuNodeReplay KifuNodeReplay::after(const KifuBranchNode* node)

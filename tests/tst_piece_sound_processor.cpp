@@ -4,6 +4,7 @@
 /// WAV のデコード/エンコード、音の高さ（リサンプリング）、3バンドEQ（駒音と秒読み音声の帯域）、
 /// クリップ防止、パラメータの丸めを検証する。
 
+#include <QtMath>
 #include <QtTest>
 
 #include <cmath>
@@ -41,7 +42,9 @@ private:
     static double bandPower(const QVector<float>& x, double lo, double hi)
     {
         double total = 0.0;
-        for (double f = lo; f < hi; f += 250.0) {
+        const int steps = qCeil((hi - lo) / 250.0);
+        for (int i = 0; i < steps; ++i) {
+            const double f = lo + 250.0 * i;
             const double w = 2.0 * M_PI * f / kSampleRate;
             const double coeff = 2.0 * std::cos(w);
             double s0 = 0.0, s1 = 0.0, s2 = 0.0;

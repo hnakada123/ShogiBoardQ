@@ -271,7 +271,7 @@ void TestTsumeshogiGenerator::generate_noAttackerKing()
         const QString sfen = gen.generate();
         QVERIFY(!sfen.isEmpty());
         const QStringList tokens = sfen.split(QLatin1Char(' '), Qt::SkipEmptyParts);
-        QVERIFY(tokens.size() >= 1);
+        QVERIFY(!tokens.isEmpty());
         // 盤面部分に大文字 K（先手の玉）がないことを確認
         const int kingCount = countPieceInBoard(tokens[0], QLatin1Char('K'));
         QCOMPARE(kingCount, 0);
@@ -290,7 +290,7 @@ void TestTsumeshogiGenerator::generate_hasDefenderKing()
         const QString sfen = gen.generate();
         QVERIFY(!sfen.isEmpty());
         const QStringList tokens = sfen.split(QLatin1Char(' '), Qt::SkipEmptyParts);
-        QVERIFY(tokens.size() >= 1);
+        QVERIFY(!tokens.isEmpty());
         // 盤面部分に小文字 k（後手の玉）が1つあることを確認
         const int kingCount = countPieceInBoard(tokens[0], QLatin1Char('k'));
         QCOMPARE(kingCount, 1);

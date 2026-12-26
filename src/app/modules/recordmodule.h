@@ -82,8 +82,8 @@ private:
 
     // パネル（QMainWindow / ドックが所有）
     QPointer<RecordPane> m_recordPane;
-    QPointer<BranchTreeView> m_branchTreeView;
     QPointer<CommentEditorPanel> m_commentEditor;
+    QPointer<BranchTreeView> m_branchTreeView;
     QPointer<GameInfoPane> m_gameInfoPane;
 
     // 依存順（破棄は逆順 LIFO）

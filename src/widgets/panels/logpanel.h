@@ -95,6 +95,7 @@ private:
     };
 
     void buildToolbar(const Names& names);
+    void buildLogView(const Names& names);
     void buildCommandBar(const Names& names);
     void applyFontSize();
     void applyWrapMode(bool checked);

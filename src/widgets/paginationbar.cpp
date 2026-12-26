@@ -10,13 +10,13 @@
 
 PaginationBar::PaginationBar(const Config& config, QWidget* parent)
     : QWidget(parent)
+    , m_first(new QPushButton(config.firstLabel, this))
+    , m_previous(new QPushButton(config.previousLabel, this))
+    , m_page(new QSpinBox(this))
 {
     auto* row = new QHBoxLayout(this);
     row->setContentsMargins(0, 0, 0, 0);
 
-    m_first = new QPushButton(config.firstLabel, this);
-    m_previous = new QPushButton(config.previousLabel, this);
-    m_page = new QSpinBox(this);
     if (!config.pageSpinObjectName.isEmpty()) m_page->setObjectName(config.pageSpinObjectName);
     m_page->setRange(1, 1);
     m_next = new QPushButton(config.nextLabel, this);

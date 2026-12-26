@@ -74,25 +74,7 @@ GameInfoPane::GameInfoPane(QWidget* parent)
     buildToolbar();
     mainLayout->addWidget(m_toolbar);
 
-    m_table = new QTableView(this);
-    m_table->setObjectName(QStringLiteral("gameInfoTable"));
-    QHeaderView* header = m_table->horizontalHeader();
-    header->setSectionsClickable(true);
-    header->setHighlightSections(true);
-    m_table->setModel(m_model);
-    header->setStretchLastSection(true);
-    header->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    header->setMinimumSectionSize(60);
-    m_table->verticalHeader()->setVisible(false);
-    m_table->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
-    m_table->setSelectionBehavior(QAbstractItemView::SelectItems);
-    m_table->setSelectionMode(QAbstractItemView::SingleSelection);
-    m_table->setWordWrap(true);
-    m_table->setShowGrid(false);
-    m_table->setAlternatingRowColors(true);
-    m_table->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
-    m_table->setAccessibleName(tr("対局情報"));
-    m_table->setItemDelegate(new GameInfoValueDelegate(m_table));
+    buildTable();
     mainLayout->addWidget(m_table, 1);
 
     const auto addShortcut = [this](const QKeySequence& key, void (GameInfoPane::*slot)()) {
@@ -118,6 +100,7 @@ GameInfoPane::GameInfoPane(QWidget* parent)
             this, &GameInfoPane::updateEditingIndicator);
     connect(m_table->selectionModel(), &QItemSelectionModel::currentChanged,
             this, &GameInfoPane::updateEditingIndicator);
+    QHeaderView* header = m_table->horizontalHeader();
     // 内容の列の幅が変わると折り返しが変わるので行の高さを合わせ、利用者が決めた項目名の列幅は保存する
     connect(header, &QHeaderView::sectionResized, m_table, &QTableView::resizeRowsToContents);
     // 利用者が項目名の列幅を変えたら覚えて保存する（値の列は残りの幅に伸ばす）
@@ -129,6 +112,29 @@ GameInfoPane::GameInfoPane(QWidget* parent)
     connect(&m_fontSize, &FontSizeHelper::fontSizeChanged, this, &GameInfoPane::applyFontSize);
 
     applyFontSize();
+}
+
+void GameInfoPane::buildTable()
+{
+    m_table = new QTableView(this);
+    m_table->setObjectName(QStringLiteral("gameInfoTable"));
+    QHeaderView* header = m_table->horizontalHeader();
+    header->setSectionsClickable(true);
+    header->setHighlightSections(true);
+    m_table->setModel(m_model);
+    header->setStretchLastSection(true);
+    header->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    header->setMinimumSectionSize(60);
+    m_table->verticalHeader()->setVisible(false);
+    m_table->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    m_table->setSelectionBehavior(QAbstractItemView::SelectItems);
+    m_table->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_table->setWordWrap(true);
+    m_table->setShowGrid(false);
+    m_table->setAlternatingRowColors(true);
+    m_table->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    m_table->setAccessibleName(tr("対局情報"));
+    m_table->setItemDelegate(new GameInfoValueDelegate(m_table));
 }
 
 GameInfoPane::~GameInfoPane()

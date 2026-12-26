@@ -45,10 +45,10 @@ void selectData(QComboBox *combo, int value)
 
 JosekiTreeToolBar::JosekiTreeToolBar(QWidget *parent)
     : QWidget(parent)
+    , m_rootModeCombo(new QComboBox(this))
 {
     auto *flow = new FlowLayout(this, 0, 8, 4);
 
-    m_rootModeCombo = new QComboBox(this);
     m_rootModeCombo->setObjectName(QStringLiteral("josekiTreeRootMode"));
     m_rootModeCombo->addItem(tr("現在局面から"), static_cast<int>(RootMode::FollowCurrent));
     m_rootModeCombo->addItem(tr("開始局面から"), static_cast<int>(RootMode::StartPosition));

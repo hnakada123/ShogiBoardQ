@@ -27,6 +27,16 @@ int rankLabelWidth(const QFont& base, int pixelSize, int squareSize)
     for (const char16_t rank : u"一二三四五六七八九") widest = std::max(widest, metrics.horizontalAdvance(QChar(rank)));
     return widest + std::max(2, int(squareSize * 0.12)) * 2;
 }
+
+/// 範囲の外の値を端に寄せた条件
+BoardGeometry::Params withinLimits(BoardGeometry::Params params)
+{
+    params.squareSize = std::clamp(params.squareSize, BoardSquareSize::kMin, BoardSquareSize::kMax);
+    params.standGapCols = qBound(0.0, params.standGapCols, 2.0);
+    params.standColumns = qBound(1.0, params.standColumns, 4.0);
+    params.standRows = std::clamp(params.standRows, 1, params.ranks);
+    return params;
+}
 } // namespace
 
 BoardGeometry::BoardGeometry()
@@ -35,16 +45,12 @@ BoardGeometry::BoardGeometry()
 }
 
 BoardGeometry::BoardGeometry(const Params& params)
-    : m_params(params)
+    : m_params(withinLimits(params))
+    , m_field(m_params.squareSize, qRound(m_params.squareSize * kSquareAspectRatio))
+    , m_coordinateBand(qRound(m_field.width() * 0.50))
+    , m_labelPixelSize(std::max(8, qRound(m_field.width() * 0.24)))
 {
-    m_params.squareSize = std::clamp(m_params.squareSize, BoardSquareSize::kMin, BoardSquareSize::kMax);
-    m_params.standGapCols = qBound(0.0, m_params.standGapCols, 2.0);
-    m_params.standColumns = qBound(1.0, m_params.standColumns, 4.0);
-    m_params.standRows = std::clamp(m_params.standRows, 1, m_params.ranks);
     const int sq = m_params.squareSize;
-    m_field = QSize(sq, qRound(sq * kSquareAspectRatio));
-    m_labelPixelSize = std::max(8, qRound(m_field.width() * 0.24));
-    m_coordinateBand = qRound(m_field.width() * 0.50);
 
     // 盤と駒台の間。段の文字が収まる幅より狭くしない
     const int gapPx = std::max(qRound(sq * m_params.standGapCols), rankLabelWidth(m_params.font, m_labelPixelSize, sq));

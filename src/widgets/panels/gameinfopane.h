@@ -79,6 +79,7 @@ private slots:
 
 private:
     void buildToolbar();
+    void buildTable();
     QLineEdit* activeEditor() const;
     /// フォーカスのあるセルの入力欄（切り取り・コピー・貼り付けは入力欄の選択範囲に効かせる）
     QLineEdit* focusedEditor() const;

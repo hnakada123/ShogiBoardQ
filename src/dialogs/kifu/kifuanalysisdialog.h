@@ -74,8 +74,8 @@ private:
     int m_maxPly = 0;
 
     // 設定から読み込んだ開始・終了手数（setMaxPly時に適用）
-    int m_savedStartPly = 0;
-    int m_savedEndPly = 0;
+    int m_savedStartPly = 0;   ///< 前回の開始手数（欄の上限が決まる setMaxPly で入れる）
+    int m_savedEndPly = 0;     ///< 前回の終了手数（同上）
 
 
     // 範囲指定の数値欄の前後に置く文字列を設定する
