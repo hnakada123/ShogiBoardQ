@@ -556,8 +556,13 @@ jobs:
         run: cd build && ctest --output-on-failure
 
       - name: Generate Coverage Report
+        # CMake がコンパイラを調べたときのファイルは対象のソースが無いので外す。並列に動く部分の分岐の回数は
+        # 負の値になることがあり（GCC の不具合 68080）、gcovr はそこで止まるので、警告にして続ける
         run: |
+          set -o pipefail
           gcovr --root src --object-directory build \
+            --gcov-exclude-directories '.*/CompilerIdCXX$' \
+            --gcov-ignore-parse-errors=negative_hits.warn_once_per_file \
             --xml build/coverage.xml \
             --html-details build/coverage.html \
             --print-summary \
