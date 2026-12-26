@@ -104,6 +104,6 @@ RHEL 9 系では、AppImage 版も glibc が古いため動きません。
 
 ## ソースコードとライセンス
 
-ShogiBoardQ は GPL-3.0 で配布しています（`LICENSE`）。このパッケージはリリースタグ `2026.12.26` のソースから、同じフォルダの `build-rpm.sh` と `shogiboardq.spec` でビルドしました。
+ShogiBoardQ は GPL-3.0 で配布しています（`LICENSE`）。このパッケージはリリースタグ `2026.12.27` のソースから、同じフォルダの `build-rpm.sh` と `shogiboardq.spec` でビルドしました。
 
-<https://github.com/hnakada123/ShogiBoardQ/tree/2026.12.26>
+<https://github.com/hnakada123/ShogiBoardQ/tree/2026.12.27>

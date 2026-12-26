@@ -16,7 +16,7 @@ Docker が必要です。このフォルダで次を実行すると、`out/` に
 
 ```bash
 mkdir -p out
-commit=$(git rev-parse '2026.12.26^{commit}')
+commit=$(git rev-parse '2026.12.27^{commit}')
 for image in fedora:44 almalinux:10; do
   docker pull "$image"
   docker run --rm -e EXPECTED_COMMIT="$commit" \

@@ -25,7 +25,7 @@
 %global source_date_epoch_from_changelog 0
 
 Name:           shogiboardq
-Version:        2026.12.26
+Version:        2026.12.27
 Release:        1%{?dist}
 Summary:        Shogi board GUI for playing, kifu management and analysis
 License:        GPL-3.0-only
@@ -132,5 +132,5 @@ if objdump -T %{buildroot}%{appdir}/ShogiBoardQ %{buildroot}%{appdir}/shogiboard
 %license %{_datadir}/licenses/%{name}/
 
 %changelog
-* Sat Dec 26 2026 hnakada123 <hnakada123@gmail.com> - 2026.12.26-1
-- First RPM package, built from the release tag 2026.12.26
+* Sun Dec 27 2026 hnakada123 <hnakada123@gmail.com> - 2026.12.27-1
+- First RPM package, built from the release tag 2026.12.27
