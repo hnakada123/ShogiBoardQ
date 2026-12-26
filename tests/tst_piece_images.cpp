@@ -333,7 +333,7 @@ private slots:
     }
 
     /// 同梱の中国語の字の駒（simplified_*・traditional_twochar_*）は、駒の制作の生成器が今のレシピで書き出す画像と
-    /// 合っている。書体は同梱していないので、簡体字の1文字駒は OS に Noto Serif CJK SC があるとき、2文字駒は
+    /// 合っている。書体は同梱していないので、簡体字の1文字駒は OS に Noto Serif CJK SC の Black があるとき、2文字駒は
     /// 環境変数（簡体字は SHOGIBOARDQ_LXGW_WENKAI_MEDIUM、繁体字は SHOGIBOARDQ_LXGW_WENKAI_TC_MEDIUM）に書体の
     /// ファイルを渡したときだけ比べる。文字の組み方（PieceLettering）や木肌のプリセットを変えたら、
     /// tests/generate_chinese_pieces で書き出し直す
@@ -357,7 +357,7 @@ private slots:
             const auto font = BundledChinesePieces::fontFile(kind);
             const QString fontPath = font ? fontFileFromEnvironment(*font) : QString();
             const bool available =
-                font ? !fontPath.isEmpty() : QFontDatabase::families().contains(BundledChinesePieces::systemFontFamily());
+                font ? !fontPath.isEmpty() : BundledChinesePieces::hasSystemFont();
             if (!available) {
                 qInfo("skipped %s: font not available",
                       qPrintable(BundledChinesePieces::styleId(kind, surfaces.constFirst())));

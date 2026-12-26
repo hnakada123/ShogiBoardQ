@@ -78,8 +78,8 @@ int main(int argc, char* argv[])
 
     using BundledChinesePieces::Kind;
     // OS の書体が見つからないと Qt は別の書体で描くので、書き出す前に確かめる
-    if (!QFontDatabase::families().contains(BundledChinesePieces::systemFontFamily())) {
-        err << "書体がありません: " << BundledChinesePieces::systemFontFamily() << "\n";
+    if (!BundledChinesePieces::hasSystemFont()) {
+        err << "書体がありません: " << BundledChinesePieces::systemFontFamily() << " Black\n";
         return 1;
     }
     const auto fontPathOf = [&args](Kind kind) {

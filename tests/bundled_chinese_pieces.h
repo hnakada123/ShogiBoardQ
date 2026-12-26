@@ -19,8 +19,12 @@
 #include "piecestylecatalog.h"
 
 #include <QFont>
+#include <QFontDatabase>
 #include <QList>
 #include <QString>
+#include <QStringList>
+
+#include <algorithm>
 #include <array>
 #include <optional>
 
@@ -43,9 +47,21 @@ struct FontFile {
 };
 
 /// 簡体字の1文字駒の書体（OS の書体として探す）
+inline constexpr QFont::Weight kSystemFontWeight = QFont::Black;
+
 inline QString systemFontFamily()
 {
     return QStringLiteral("Noto Serif CJK SC");
+}
+
+/// 簡体字の1文字駒の書体が、使う太さまで入っているか。太さの足りない OS（Ubuntu の fonts-noto-cjk は Regular と
+/// Bold だけで、Black は fonts-noto-cjk-extra にある）では、別の太さの字になる
+inline bool hasSystemFont()
+{
+    const QStringList styles = QFontDatabase::styles(systemFontFamily());
+    return std::any_of(styles.cbegin(), styles.cend(), [](const QString& style) {
+        return QFontDatabase::weight(systemFontFamily(), style) == kSystemFontWeight;
+    });
 }
 
 /// 種類の書体のファイル（OS の書体を使う簡体字の1文字駒は nullopt）
@@ -109,7 +125,7 @@ inline PieceSetRecipe recipe(Kind kind, const PieceSetRecipe::SurfacePreset& sur
     if (kind == Kind::Simplified) {
         result.fontSource = PieceSetRecipe::FontSource::System;
         result.fontFamily = systemFontFamily();
-        result.fontWeight = QFont::Black;
+        result.fontWeight = kSystemFontWeight;
         result.thickening = 0;
     } else {
         result.fontSource = PieceSetRecipe::FontSource::File;
