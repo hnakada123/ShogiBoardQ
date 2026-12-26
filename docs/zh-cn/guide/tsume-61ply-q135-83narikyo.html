@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>61 手诘 第 135 题“▲８三成香”的作用解说 - ShogiBoardQ</title>
+    <meta name="description" content="以局面图、手顺播放视频和判定逻辑，详细解说 ShogiBoardQ 61 手诘第 135 题中，攻方的 ▲８三成香 在“此棋子的作用”列表中为何会列出第 32 手 △１二玉・△１三玉。">
+    <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/tsume-61ply-q135-83narikyo.html">
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/tsume-61ply-q135-83narikyo.html">
+    <meta property="og:title" content="61 手诘 第 135 题“▲８三成香”的作用解说 - ShogiBoardQ">
+    <meta property="og:description" content="为何第 32 手 △１二玉・△１三玉 会作为 ▲８三成香 的作用被列出？用局面图、手顺视频和判定逻辑为您解说。">
+    <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/tsume-61ply-q135-83narikyo/fig04a_with_83.png">
+    <meta property="og:locale" content="zh_CN">
+    <meta property="og:site_name" content="ShogiBoardQ">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="61 手诘 第 135 题“▲８三成香”的作用解说 - ShogiBoardQ">
+    <meta name="twitter:description" content="为何第 32 手 △１二玉・△１三玉 会作为 ▲８三成香 的作用被列出？用局面图、手顺视频和判定逻辑为您解说。">
+    <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/tsume-61ply-q135-83narikyo/fig04a_with_83.png">
+    <link rel="icon" type="image/png" href="../../images/shogiboardq-icon.png">
+    <link rel="stylesheet" href="../../css/style.css">
+    <style>
+        /* Page-specific additions strictly derived from ../../css/style.css tokens */
+        .tsume-play-guide .guide-step[id],
+        .tsume-play-guide .video-item[id] {
+            scroll-margin-top: 4.5rem;
+        }
+
+        .tsume-case-content {
+            max-width: 960px;
+            margin: 0 auto;
+        }
+
+        .case-callout {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-border);
+            border-left: 4px solid var(--color-accent);
+            border-radius: 8px;
+            padding: 1.25rem 1.5rem;
+            margin: 1.25rem 0 1.75rem;
+            box-shadow: 0 2px 8px var(--color-card-shadow);
+        }
+
+        .case-callout--board {
+            border-left-color: var(--color-board);
+        }
+
+        .case-callout--arrow {
+            border-left-color: var(--color-arrow);
+        }
+
+        .case-callout-title {
+            font-family: var(--font-heading);
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--color-heading);
+            margin-bottom: 0.45rem;
+        }
+
+        .case-callout p {
+            font-size: 0.94rem;
+            line-height: 1.8;
+            color: var(--color-text);
+        }
+
+        .case-callout p + p {
+            margin-top: 0.6rem;
+        }
+
+        .move-strip {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-border);
+            border-radius: 8px;
+            padding: 1rem 1.25rem;
+            margin: 1rem 0;
+            font-size: 0.94rem;
+            line-height: 1.9;
+            box-shadow: 0 2px 8px var(--color-card-shadow);
+        }
+
+        .move-strip-note {
+            display: block;
+            margin-top: 0.35rem;
+            font-size: 0.85rem;
+            color: var(--color-text-muted);
+            line-height: 1.7;
+        }
+
+        .move-hl {
+            display: inline-block;
+            padding: 0 0.4rem;
+            border-radius: 4px;
+            font-weight: 700;
+        }
+
+        .move-hl--accent {
+            background: var(--color-accent-light);
+            color: var(--color-accent-deeper);
+            border: 1px solid rgba(75, 101, 79, 0.35);
+        }
+
+        .move-hl--arrow {
+            background: #fae8e5;
+            color: #9e2d1d;
+            border: 1px solid rgba(200, 67, 47, 0.35);
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            margin: 1rem 0 1.5rem;
+        }
+
+        .info-table tr.row-focus {
+            background: #f9f3e4;
+        }
+
+        .status-pill {
+            display: inline-block;
+            padding: 0.1rem 0.55rem;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .status-pill--mate {
+            background: var(--color-accent-light);
+            color: var(--color-accent-deeper);
+            border: 1px solid rgba(75, 101, 79, 0.35);
+        }
+
+        .status-pill--nomate {
+            background: #fae8e5;
+            color: #9e2d1d;
+            border: 1px solid rgba(200, 67, 47, 0.35);
+        }
+
+        a.status-pill {
+            text-decoration: none;
+            transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+        }
+
+        a.status-pill:hover {
+            text-decoration: none;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 6px rgba(40, 45, 35, 0.16);
+        }
+
+        a.status-pill--mate:hover {
+            background: #d3e2cd;
+            border-color: var(--color-accent);
+            color: var(--color-accent-deeper);
+        }
+
+        a.status-pill--nomate:hover {
+            background: #f5d4cf;
+            border-color: var(--color-arrow);
+            color: #7d2013;
+        }
+
+        .screenshot-item img {
+            cursor: zoom-in;
+        }
+
+        /* Video Player styled to match .screenshot-item */
+        .video-item {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-border);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 16px var(--color-card-shadow);
+            margin: 1.75rem auto;
+            max-width: 960px;
+        }
+
+        .video-item-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            padding: 0.8rem 1.25rem;
+            background: var(--color-bg-alt);
+            border-bottom: 1px solid var(--color-border);
+        }
+
+        .video-item-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-family: var(--font-heading);
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--color-heading);
+        }
+
+        .video-tag {
+            display: inline-block;
+            padding: 0.15rem 0.6rem;
+            border-radius: 4px;
+            font-family: var(--font-main);
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: #fff;
+            background: var(--color-accent);
+        }
+
+        .video-tag--arrow {
+            background: var(--color-arrow);
+        }
+
+        .speed-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            font-size: 0.8rem;
+            color: var(--color-text-muted);
+        }
+
+        .speed-btn {
+            border: 1px solid var(--color-border);
+            background: var(--color-card-bg);
+            color: var(--color-text);
+            border-radius: 4px;
+            padding: 0.15rem 0.5rem;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .speed-btn:hover {
+            border-color: var(--color-accent);
+            color: var(--color-accent-dark);
+        }
+
+        .speed-btn.active {
+            background: var(--color-accent);
+            color: #fff;
+            border-color: var(--color-accent);
+        }
+
+        .video-stage {
+            background: #2b3329;
+            display: flex;
+            justify-content: center;
+        }
+
+        .video-stage video {
+            display: block;
+            width: 100%;
+            max-width: 780px;
+            height: auto;
+            background: #2b3329;
+        }
+
+        /* Code block & details aligned with .build-steps */
+        .code-panel {
+            background: var(--color-code-block);
+            color: var(--color-code-block-text);
+            padding: 1.25rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: "JetBrains Mono", "Cascadia Code", "Fira Code", ui-monospace, monospace;
+            font-size: 0.84rem;
+            line-height: 1.65;
+            margin: 1rem 0 1.25rem;
+        }
+
+        .code-panel .code-cm { color: #9db09a; }
+        .code-panel .code-kw { color: #f2c278; }
+        .code-panel .code-hl {
+            display: block;
+            background: rgba(224, 187, 121, 0.16);
+            margin: 0 -1.25rem;
+            padding: 0 1.25rem;
+            border-left: 3px solid var(--color-board);
+        }
+
+        .tsume-case-content code {
+            background: var(--color-code-bg);
+            padding: 0.1em 0.35em;
+            border-radius: 4px;
+            font-size: 0.88em;
+            font-family: "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
+        }
+
+        .code-panel code {
+            background: transparent;
+            padding: 0;
+            font-size: inherit;
+        }
+
+        .appendix-details {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-border);
+            border-radius: 8px;
+            padding: 0.9rem 1.25rem;
+            margin-top: 1rem;
+            box-shadow: 0 2px 8px var(--color-card-shadow);
+        }
+
+        .appendix-details summary {
+            cursor: pointer;
+            font-weight: 700;
+            color: var(--color-accent-dark);
+            font-size: 0.95rem;
+        }
+
+        .back-link-group {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 0.75rem 2rem;
+            padding-bottom: 2.5rem;
+        }
+
+        /* Lightbox */
+        .lightbox {
+            position: fixed;
+            inset: 0;
+            background: rgba(28, 34, 27, 0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            padding: 1.25rem;
+            cursor: zoom-out;
+        }
+
+        .lightbox.open {
+            display: flex;
+        }
+
+        .lightbox img {
+            max-width: 96vw;
+            max-height: 92vh;
+            border-radius: 6px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .lightbox-hint {
+            position: fixed;
+            bottom: 1rem;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 0.82rem;
+            background: rgba(35, 43, 34, 0.85);
+            padding: 0.3rem 0.9rem;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+
+        @media (max-width: 768px) {
+            .case-callout,
+            .move-strip {
+                padding: 1rem;
+            }
+
+            .video-item-header {
+                padding: 0.7rem 1rem;
+            }
+        }
+    </style>
+    <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/tsume-61ply-q135-83narikyo.html">
+    <link rel="alternate" hreflang="en" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/tsume-61ply-q135-83narikyo.html">
+    <link rel="alternate" hreflang="zh-Hans" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/tsume-61ply-q135-83narikyo.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/tsume-61ply-q135-83narikyo.html">
+    <link rel="alternate" hreflang="x-default" href="https://hnakada123.github.io/ShogiBoardQ/guide/tsume-61ply-q135-83narikyo.html">
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a href="../index.html" class="nav-logo">ShogiBoardQ</a>
+        <details class="lang-menu">
+            <summary aria-label="界面语言"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span>简体中文</span></summary>
+            <ul>
+                <li><a href="../../guide/tsume-61ply-q135-83narikyo.html" lang="ja" hreflang="ja">日本語</a></li>
+                <li><a href="../../en/guide/tsume-61ply-q135-83narikyo.html" lang="en" hreflang="en">English</a></li>
+                <li><a href="tsume-61ply-q135-83narikyo.html" lang="zh-Hans" hreflang="zh-Hans" aria-current="page">简体中文</a></li>
+                <li><a href="../../zh-tw/guide/tsume-61ply-q135-83narikyo.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a></li>
+            </ul>
+        </details>
+        <button class="nav-toggle" aria-label="菜单" aria-controls="guide-nav" aria-expanded="false" onclick="const menu = document.getElementById('guide-nav'); this.setAttribute('aria-expanded', menu.classList.toggle('open'));">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
+            <li><a href="../index.html">首页</a></li>
+            <li><a href="index.html">使用指南</a></li>
+            <li><a href="tsume-play.html">诘棋练习</a></li>
+            <li><a href="#conclusion">结论</a></li>
+            <li><a href="#ply32-main">第 32 手主线</a></li>
+            <li><a href="#core-52k">核心：△５二玉</a></li>
+            <li><a href="#why-not-merged">合流判定</a></li>
+            <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main class="tsume-play-guide">
+
+<!-- Hero -->
+<section class="hero hero--sub">
+    <div class="hero-content">
+        <h1>61 手诘 第 135 题“▲８三成香”的作用解说</h1>
+        <p class="hero-subtitle">为什么“此棋子的作用”会列出看似毫不相干的第 32 手 △１二玉・△１三玉</p>
+        <div class="hero-badges">
+            <span class="badge">tsume_61ply_1000_20261206.txt 第 135 题</span>
+            <span class="badge">61 手诘</span>
+            <span class="badge">对象棋子：▲８三成香（杏）</span>
+            <span class="badge">附局面图与手顺视频</span>
+        </div>
+        <p class="screenshot-note">“此棋子的作用”窗口截图在 Linux 上以简体中文界面拍摄。局面图与手顺播放视频与日文版共用，图内及视频中的注释和棋子名称为日文记法。</p>
+    </div>
+</section>
+
+<!-- Table of Contents -->
+<nav class="guide-toc" aria-label="目录">
+    <div class="guide-toc-inner">
+        <p class="guide-toc-title">目录</p>
+        <ol class="guide-toc-list">
+            <li><a href="#conclusion">结论：没有 ▲８三成香 时，第 32 手的变化确实无法将死</a></li>
+            <li><a href="#overview">疑问的起点：初始局面与“此棋子的作用”一览</a></li>
+            <li><a href="#ply32-main">第 32 手的分岔与全部合法王手验证（15 手诘・23 手诘）</a></li>
+            <li><a href="#core-52k">核心分支变化“第 40 手 △５二玉”（有 vs 无）</a></li>
+            <li><a href="#no83-proof">没有 ▲８三成香 时的不诘证明：▲２三成银・▲２四桂打（配置不可或缺的理由）</a></li>
+            <li><a href="#why-not-merged">为什么不与解答第 44 手合并去重</a></li>
+            <li><a href="#ply44-46">解答第 44 手・第 46 手中 ▲８三成香 的作用</a></li>
+            <li><a href="#appendix">第 135 题的原始数据（SFEN・手顺）</a></li>
+        </ol>
+    </div>
+</nav>
+
+<!-- Section 0: Conclusion -->
+<section id="conclusion" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">结论</h2>
+        <p class="section-desc">并非误判或程序缺陷：没有 ▲８三成香，第 32 手的变化确实无法将死</p>
+
+        <div class="tsume-case-content">
+            <div class="case-callout">
+                <p class="case-callout-title">调查结论（一句话总结）</p>
+                <p>
+                    <strong>第 32 手 △１二玉(22)・△１三玉(22) 的变化，如果没有 ▲８三成香，实际上完全无法将死</strong>（无论将 ▲８三成香 移入防守方持驹，还是仅从棋盘移入棋子盒，结果都是完全无法将死）。
+                </p>
+                <p>
+                    之所以乍看之下显得毫无关系，是因为棋理上的手顺性质与“此棋子的作用”的去重规则这<strong>两个原因</strong>叠加在了一起。
+                </p>
+            </div>
+
+            <div class="features-grid features-grid--two">
+                <div class="feature-card">
+                    <h3>原因① “15 手诘的主线”中不会出现 ▲８三成香</h3>
+                    <p>
+                        从第 32 手 △１二玉（△１三玉）推进 7 手到 <strong>第 39 手 ▲５四と</strong> 后，若防守方走 <strong>△５二玉</strong> 向左逃逸，▲８三成香 会封锁 ７二・８二 并将死对方。但正因为有 ▲８三成香 时 △５二玉 再过 5 手就会很快被将死，防守方坚持最久的应手（15 手诘主线）反而是向右退回的 <strong>△３四玉</strong>。点击表格该行显示的主线里完全没有向左逃逸的过程，因此看起来毫无关系。
+                    </p>
+                </div>
+                <div class="feature-card">
+                    <h3>原因② 与解答第 44 手的盘面并不严格一致</h3>
+                    <p>
+                        “此棋子的作用”仅在变化的将死手顺与解答途中的某一局面完全一致（合流，<code>joinsSolution()</code>）时，才将其作为重复项排除。第 32 手的变化没有经过解答的 <strong>第 33～36 手（▲２一金 △同玉 ▲３一步成 △１二玉）</strong>，盘面上 <strong>３一金・３二步仍然保留</strong>，因此被判定为不同局面，作为独立变化留在表中。
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Section 1: Overview -->
+<section id="overview" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">疑问的起点：初始局面与“此棋子的作用”一览</h2>
+        <p class="section-desc">远离玉将的 ▲８三成香 在 61 手的解答中一次也没有移动</p>
+
+        <div class="tsume-case-content">
+            <p class="guide-step-text">
+                在第 135 题（<code>data/tsumeshogi/tsume_61ply_1000_20261206.txt</code> 第 148 行）的初始局面中，攻方的 <strong>▲８三成香（杏）</strong> 位于远离玉将（１四）的左侧，在 61 手解答中从头到尾一次都没有移动。然而执行<a href="tsume-play.html#variation">“检查此棋子的作用”</a>时，列表最前面却列出了看似仅发生在棋盘右端的 <strong>第 32 手 △１二玉(22)・△１三玉(22)</strong>。
+            </p>
+
+            <div class="screenshot-gallery screenshot-gallery--comparison">
+                <div class="screenshot-item">
+                    <img src="../../images/tsume-61ply-q135-83narikyo/fig01_start.png" alt="第 135 题初始局面（红框标出 ▲８三成香）" loading="lazy">
+                    <p class="screenshot-caption">图 1：第 135 题（61 手诘）的初始局面。▲８三成香 看似孤立在棋盘左上方（点击图片可放大）。</p>
+                </div>
+                <div class="screenshot-item">
+                    <img src="../../images/zh-cn/tsume-61ply-q135-83narikyo/fig01_piece_role_window.png" alt="“此棋子的作用”窗口的检查结果" width="760" height="560" loading="lazy">
+                    <p class="screenshot-caption">ShogiBoardQ 的“此棋子的作用”检查结果。第 32 手的 △１二玉(22)・△１三玉(22) 显示在列表顶部。</p>
+                </div>
+            </div>
+
+            <div class="guide-step" style="margin-top: 2.25rem;">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <h3 class="guide-step-title">“此棋子的作用”列出的 5 种变化</h3>
+                </div>
+                <div class="table-wrap">
+                    <table class="info-table info-table--label-nowrap">
+                        <thead>
+                            <tr>
+                                <th scope="col">手数</th>
+                                <th scope="col">防守方的应手</th>
+                                <th scope="col">有此棋子</th>
+                                <th scope="col">移除后</th>
+                                <th scope="col">▲８三成香 发挥作用的场景</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="row-focus">
+                                <td><strong>第 32 手</strong></td>
+                                <td><strong>△１二玉(22)</strong></td>
+                                <td><span class="status-pill status-pill--mate">15 手后将死</span></td>
+                                <td><span class="status-pill status-pill--nomate">无法将死</span></td>
+                                <td>第 39 手 ▲５四と → <strong>△５二玉</strong> 的分支变化中封锁 ７二・８二（<a href="#core-52k">前往核心变化</a>）</td>
+                            </tr>
+                            <tr class="row-focus">
+                                <td><strong>第 32 手</strong></td>
+                                <td><strong>△１三玉(22)</strong></td>
+                                <td><span class="status-pill status-pill--mate">15 手后将死</span></td>
+                                <td><span class="status-pill status-pill--nomate">无法将死</span></td>
+                                <td>第 33 手 ▲２三成银 → 第 34 手 △同玉 后与 △１二玉 变化完全合流（<a href="#core-52k">前往核心变化</a>）</td>
+                            </tr>
+                            <tr>
+                                <td>第 44 手</td>
+                                <td>△５二玉(43)</td>
+                                <td><span class="status-pill status-pill--mate">5 手后将死</span></td>
+                                <td><span class="status-pill status-pill--nomate">无法将死</span></td>
+                                <td>▲５三と △６一玉 ▲７三桂打 时封锁 ７二・８二（<a href="#ply44-46">前往第 44・46 手解说</a>）</td>
+                            </tr>
+                            <tr>
+                                <td>第 46 手</td>
+                                <td>△５一玉(42)</td>
+                                <td><span class="status-pill status-pill--mate">5 手后将死</span></td>
+                                <td><span class="status-pill status-pill--nomate">无法将死</span></td>
+                                <td>▲６三と △５八飞打 ▲同香 △６一玉 后为 <strong>▲７二と</strong> 提供生根保护（<a href="#ply44-46">前往第 44・46 手解说</a>）</td>
+                            </tr>
+                            <tr>
+                                <td>第 46 手</td>
+                                <td>△５二玉(42)</td>
+                                <td><span class="status-pill status-pill--mate">7 手后将死</span></td>
+                                <td><span class="status-pill status-pill--nomate">无法将死</span></td>
+                                <td>▲６四桂打 △６一玉 后为 <strong>▲７二桂成</strong> 提供生根保护（<a href="#ply44-46">前往第 44・46 手解说</a>）</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="video-item">
+                <div class="video-item-header">
+                    <span class="video-item-title">
+                        <span class="video-tag">视频 1</span>
+                        61 手诘解答（从初始局面到第 61 手将死全程播放）
+                    </span>
+                    <div class="speed-controls" data-target="vid1">
+                        <span>速度:</span>
+                        <button type="button" class="speed-btn" data-rate="0.5">0.5x</button>
+                        <button type="button" class="speed-btn active" data-rate="1">1x</button>
+                        <button type="button" class="speed-btn" data-rate="1.5">1.5x</button>
+                        <button type="button" class="speed-btn" data-rate="2">2x</button>
+                    </div>
+                </div>
+                <div class="video-stage">
+                    <video id="vid1" controls playsinline preload="metadata" poster="../../images/tsume-61ply-q135-83narikyo/fig01_start.png">
+                        <source src="../../videos/tsume-61ply-q135-83narikyo/video01_solution_61ply.mp4" type="video/mp4">
+                    </video>
+                </div>
+                <p class="screenshot-caption">
+                    防守方的玉最初位于 1～2 筋，在中盘（第 31～43 手）被逼向中央偏左。▲８三成香（红框）一步未动，却在终盘牢牢封住了玉向左翼逃脱的路线。
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Section 2: Ply 32 Main Line -->
+<section id="ply32-main" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">第 32 手的分岔与“15 手诘的主线”</h2>
+        <p class="section-desc">为什么点击列表行在棋盘上查看 15 手诘主线时看不到 ▲８三成香</p>
+
+        <div class="tsume-case-content">
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <h3 class="guide-step-title">第 31 手 ▲３三银成(44) 之后：防守方只有 3 种合法应手</h3>
+                </div>
+                <p class="guide-step-text">
+                    图 2 是将解答推进到第 31 手 <strong>▲３三银成(44)</strong> 后的局面。位于 ２二 的玉受到 ３一金・３二步・３三成银・４三成银 的控制，防守方的合法应手仅有 <strong>△１一玉（解答）</strong>、<strong>△１二玉</strong>、<strong>△１三玉</strong> 这 3 种。
+                </p>
+                <div class="screenshot-gallery">
+                    <div class="screenshot-item">
+                        <img src="../../images/tsume-61ply-q135-83narikyo/fig02_ply31_branch.png" alt="第 31 手 ▲３三银成 之后的局面及 3 种合法应手" loading="lazy">
+                        <p class="screenshot-caption">图 2：第 31 手 ▲３三银成(44) 之后。玉能移动的位置只有 １一・１二・１三 三个格子。此时防守方手中已经持有 1 枚香车。</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <h3 class="guide-step-title">针对第 32 手 △１二玉・△１三玉 的全部合法王手验证</h3>
+                </div>
+                <p class="guide-step-text">
+                    针对第 32 手 △１二玉(22)，攻方的合法王手严格来说只有 <strong>3 种</strong>（▲２三成银・▲２四桂打・▲２二成银；注意 ▲２一金 由于金将无法控制斜后方的 １二，并不构成王手）；针对 △１三玉(22)，合法王手则只有 <strong>1 种</strong>（▲２三成银）。下表汇总了使用内置引擎<a href="shidare.html">Shidare</a>对全部合法王手及防守方全部应手进行验证的结果。
+                </p>
+                <div class="table-wrap">
+                    <table class="info-table info-table--label-nowrap">
+                        <thead>
+                            <tr>
+                                <th scope="col">第 32 手</th>
+                                <th scope="col">第 33 手（合法王手）</th>
+                                <th scope="col">有 ▲８三成香</th>
+                                <th scope="col">无 ▲８三成香</th>
+                                <th scope="col">将死理由（有）与不诘理由（无）</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="row-focus">
+                                <td rowspan="3"><strong>△１二玉(22)</strong></td>
+                                <td><strong>▲２三成银(33)</strong>（最短）</td>
+                                <td><a href="#vid2-box" class="status-pill status-pill--mate">15 手后将死 &rarr;</a></td>
+                                <td><a href="#no83-proof" class="status-pill status-pill--nomate">无法将死 &rarr;</a></td>
+                                <td>有：△同玉 后至第 39 手 ▲５四と → △３四玉 以下 15 手诘（△５二玉 会因 ▲８三成香 被将死／<a href="#vid2-box">视频 2</a>・<a href="#core-52k">视频 3</a>）。△１一玉 为 11 手诘（<a href="#ply32-others">视频 6</a>）。<br>无：△同玉 以下第 40 手 <strong>△５二玉</strong> 后全部 7 种王手均无法将死（<a href="#no83-proof">不诘证明・视频 7</a>）。</td>
+                            </tr>
+                            <tr class="row-focus">
+                                <td><strong>▲２四桂打</strong>（长手数）</td>
+                                <td><a href="#ply32-n2d" class="status-pill status-pill--mate">23 手后将死 &rarr;</a></td>
+                                <td><a href="#no83-proof-n2d" class="status-pill status-pill--nomate">无法将死 &rarr;</a></td>
+                                <td>有：对 △１三玉 弃桂后至第 45 手 ▲５四と → △５二玉 → <strong>▲６四桂打</strong>。△６一玉 走 <strong>▲７二成香(83)</strong>、△６二玉 走 <strong>▲７二桂成</strong> 均将死，最长应手 △４二玉 以下 23 手诘（<a href="#ply32-n2d">视频 5</a>）。△１一玉 为 11 手诘。<br>无：第 46 手 <strong>△５二玉</strong> 后全部 7 种王手均无法将死（<a href="#no83-proof-n2d">不诘证明・视频 8</a>）。</td>
+                            </tr>
+                            <tr>
+                                <td>▲２二成银(33)</td>
+                                <td><a href="#ply32-others" class="status-pill status-pill--nomate">无法将死 &rarr;</a></td>
+                                <td><a href="#ply32-others" class="status-pill status-pill--nomate">无法将死 &rarr;</a></td>
+                                <td>第 34 手被 <strong>△同玉(12)</strong> 白吃而无法将死（<a href="#ply32-others">视频 6</a>）。</td>
+                            </tr>
+                            <tr class="row-focus">
+                                <td><strong>△１三玉(22)</strong></td>
+                                <td><strong>▲２三成银(33)</strong>（唯一）</td>
+                                <td><a href="#ply32-others" class="status-pill status-pill--mate">15 手后将死 &rarr;</a></td>
+                                <td><a href="#no83-proof" class="status-pill status-pill--nomate">无法将死 &rarr;</a></td>
+                                <td>有：△１四玉 为 5 手诘；△同玉 与 △１二玉 的第 34 手盘面完全一致，为 15 手诘（<a href="#ply32-others">视频 6</a>・<a href="#vid2-box">视频 2</a>・<a href="#core-52k">视频 3</a>）。<br>无：△同玉 以下同样在第 40 手 <strong>△５二玉</strong> 后全部王手均无法将死（<a href="#no83-proof">不诘证明・视频 7</a>）。</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="case-callout case-callout--board">
+                    <p class="case-callout-title">为什么只看最短手顺（▲２三成银・15 手诘）看不到 ▲８三成香</p>
+                    <p>
+                        有 ▲８三成香 在棋盘上时，针对第 39 手 ▲５四と 若逃向 <strong>△５二玉</strong>，再过 <strong>5 手（共计 13 手）</strong> 就会很快被将死。因此防守方坚持最久的应手是退回右侧的 <strong>第 40 手 △３四玉</strong>，点击列表行所展示的 15 手诘主线（视频 2）中也就完全不会出现向左逃逸的变化。
+                    </p>
+                </div>
+
+                <div class="video-item" id="vid2-box">
+                    <div class="video-item-header">
+                        <span class="video-item-title">
+                            <span class="video-tag">视频 2</span>
+                            第 32 手 △１二玉(22) → 第 33 手 ▲２三成银 ── 15 手诘主线（▲８三成香 不露面的原因）
+                        </span>
+                        <div class="speed-controls" data-target="vid2">
+                            <span>速度:</span>
+                            <button type="button" class="speed-btn" data-rate="0.5">0.5x</button>
+                            <button type="button" class="speed-btn active" data-rate="1">1x</button>
+                            <button type="button" class="speed-btn" data-rate="1.5">1.5x</button>
+                            <button type="button" class="speed-btn" data-rate="2">2x</button>
+                        </div>
+                    </div>
+                    <div class="video-stage">
+                        <video id="vid2" controls playsinline preload="metadata" poster="../../images/tsume-61ply-q135-83narikyo/fig03_var32_ply39.png">
+                            <source src="../../videos/tsume-61ply-q135-83narikyo/video02_var32_main15.mp4" type="video/mp4">
+                        </video>
+                    </div>
+                    <p class="screenshot-caption">
+                        点击“此棋子的作用”第 1 行时在棋盘上显示的 15 手诘手顺。由于第 39 手 ▲５四と 之后玉退回了 △３四玉，仅看主线会觉得与 ▲８三成香 毫无关联。
+                    </p>
+                </div>
+
+                <div class="screenshot-gallery">
+                    <div class="screenshot-item">
+                        <img src="../../images/tsume-61ply-q135-83narikyo/fig03_var32_ply39.png" alt="第 32 手 △１二玉 变化中第 39 手 ▲５四と 的两个分岔" loading="lazy">
+                        <p class="screenshot-caption">图 3：第 32 手 △１二玉(22) → ▲２三成银 → △同玉 → ▲２四步 → △３四玉 → ▲４五と → △４三玉 → 第 39 手 ▲５四と(45)。这里才是真正的分岔点。</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="guide-step" id="ply32-n2d">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <h3 class="guide-step-title">另一种能将死的王手“第 33 手 ▲２四桂打”在有 ▲８三成香 时的手顺（23 手诘）</h3>
+                </div>
+                <p class="guide-step-text">
+                    针对第 32 手 △１二玉(22)，如果不走最短的 ▲２三成银，而是选择 <strong>第 33 手 ▲２四桂打</strong>，只要有 ▲８三成香 依然可在 <strong>共计 23 手</strong> 内将死（没有 ▲８三成香 则无法将死）。这条变化中途会弃掉 1 枚桂马再进入第 45 手 ▲５四と，先手持驹只剩 1 枚桂马，因此 <strong>第 46 手 △５二玉 → 第 47 手 ▲６四桂打</strong> 会直接出现在主线之中。
+                </p>
+
+                <div class="move-strip">
+                    <strong>■ 主线（23 手诘）：</strong><br>
+                    第 32 手 △１二玉(22) → 第 33 手 <span class="move-hl move-hl--accent">▲２四桂打</span> → 第 34 手 △１三玉(12) → 第 35 手 ▲１二桂成(24) → 第 36 手 △１四玉(13) → 第 37 手 ▲１三成桂(12) → 第 38 手 △同玉(14) → 第 39 手 ▲２三成银(33) → 第 40 手 △同玉(13) → 第 41 手 ▲２四步(25) → 第 42 手 △３四玉(23) → 第 43 手 ▲４五と(46) → 第 44 手 △４三玉(34) → 第 45 手 ▲５四と(45) → 第 46 手 <span class="move-hl move-hl--arrow">△５二玉(43)</span> → 第 47 手 <span class="move-hl move-hl--accent">▲６四桂打</span> → 第 48 手 △４二玉(52) → 第 49 手 ▲５三と(54) → 第 50 手 △３三玉(42) → 第 51 手 ▲２三步成(24) → 第 52 手 △３四玉(33) → 第 53 手 ▲２四と(23) → 第 54 手 △４四玉(34) → 第 55 手 ▲５四と(53) 将死
+                    <span class="move-strip-note">
+                        ※对第 47 手 ▲６四桂打，若走 <strong>第 48 手 △６一玉</strong> 向左逃逸，则 <strong>第 49 手 ▲７二成香(83)</strong>（▲８三成香 本身直接出动！）→ △５一玉（唯一应手）→ ▲５二桂成 → △同玉 → ▲５三と → △５一玉 → ▲５二と 将死。<br>
+                        ※对第 47 手 ▲６四桂打 走 <strong>第 48 手 △６二玉</strong> 时，▲５三と → △６一玉 → <strong>▲７二桂成(64)</strong>（依靠 ▲８三成香 生根！）→ △５一玉 → ▲５二と 同样将死。没有 ▲８三成香 时，△６一玉 与 △６二玉 均无法将死。
+                    </span>
+                </div>
+
+                <div class="screenshot-gallery">
+                    <div class="screenshot-item">
+                        <img src="../../images/tsume-61ply-q135-83narikyo/fig03b_n2d_72narikyo.png" alt="第 33 手 ▲２四桂打 变化：对第 48 手 △６一玉 直接走第 49 手 ▲７二成香(83) 的局面" loading="lazy">
+                        <p class="screenshot-caption">图 3b：在第 33 手 ▲２四桂打 的变化中，对第 48 手 △６一玉 可直接由 ▲８三成香 走第 49 手 ▲７二成香(83) 将死对方。</p>
+                    </div>
+                </div>
+
+                <div class="video-item">
+                    <div class="video-item-header">
+                        <span class="video-item-title">
+                            <span class="video-tag video-tag--arrow">视频 5</span>
+                            第 32 手 △１二玉 → 第 33 手 ▲２四桂打（23 手诘主线 ＋ △６一玉 ▲７二成香 ／ △６二玉 ▲７二桂成）
+                        </span>
+                        <div class="speed-controls" data-target="vid5">
+                            <span>速度:</span>
+                            <button type="button" class="speed-btn" data-rate="0.5">0.5x</button>
+                            <button type="button" class="speed-btn active" data-rate="1">1x</button>
+                            <button type="button" class="speed-btn" data-rate="1.5">1.5x</button>
+                            <button type="button" class="speed-btn" data-rate="2">2x</button>
+                        </div>
+                    </div>
+                    <div class="video-stage">
+                        <video id="vid5" controls playsinline preload="metadata" poster="../../images/tsume-61ply-q135-83narikyo/fig03b_n2d_72narikyo.png">
+                            <source src="../../videos/tsume-61ply-q135-83narikyo/video05_var32_n2d_23ply.mp4" type="video/mp4">
+                        </video>
+                    </div>
+                    <p class="screenshot-caption">
+                        在播放 23 手诘主线之后，紧接着演示针对第 47 手 ▲６四桂打 的两条左翼逃逸变化（△６一玉 → ▲７二成香、△６二玉 → ▲７二桂成）。
+                    </p>
+                </div>
+            </div>
+
+            <div class="guide-step" id="ply32-others">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">4</span>
+                    <h3 class="guide-step-title">其余应手与无法将死的王手（△１三玉・△１一玉・▲２二成银）</h3>
+                </div>
+                <p class="guide-step-text">
+                    验证表中的其余分支（① 第 32 手 △１三玉 → ▲２三成银 的全部应手、② 第 32 手 △１二玉 → ▲２三成银／▲２四桂打 → 第 34 手 △１一玉 的 11 手诘、③ 第 33 手 ▲２二成银 → △同玉 的不诘）也汇总在视频 6 中。
+                </p>
+
+                <div class="video-item">
+                    <div class="video-item-header">
+                        <span class="video-item-title">
+                            <span class="video-tag">视频 6</span>
+                            第 32 手全部王手的其余应手汇总（△１三玉 5 手诘与合流 ／ △１一玉 11 手诘 ／ ▲２二成银 不诘）
+                        </span>
+                        <div class="speed-controls" data-target="vid6">
+                            <span>速度:</span>
+                            <button type="button" class="speed-btn" data-rate="0.5">0.5x</button>
+                            <button type="button" class="speed-btn active" data-rate="1">1x</button>
+                            <button type="button" class="speed-btn" data-rate="1.5">1.5x</button>
+                            <button type="button" class="speed-btn" data-rate="2">2x</button>
+                        </div>
+                    </div>
+                    <div class="video-stage">
+                        <video id="vid6" controls playsinline preload="metadata" poster="../../images/tsume-61ply-q135-83narikyo/fig02_ply31_branch.png">
+                            <source src="../../videos/tsume-61ply-q135-83narikyo/video06_var32_other_replies.mp4" type="video/mp4">
+                        </video>
+                    </div>
+                    <p class="screenshot-caption">
+                        可以确认：第 32 手 △１三玉 → ▲２三成银 → △同玉 与 △１二玉 的第 34 手局面完全一致；△１一玉 与 ▲８三成香 无关均为 11 手诘；▲２二成银 被 △同玉 吃掉后无法将死。
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Section 3: Core Sub-variation △5二玉 -->
+<section id="core-52k" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">核心分支变化“第 40 手 △５二玉”</h2>
+        <p class="section-desc">有无 ▲８三成香 直接决定“将死”与“不诘”的关键瞬间</p>
+
+        <div class="tsume-case-content">
+            <p class="guide-step-text">
+                从图 3（第 39 手 ▲５四と）出发，对比在有、无 ▲８三成香 两种情况下，防守方企图向左翼逃脱而走 <strong>第 40 手 △５二玉(43)</strong> 后的结果。
+            </p>
+
+            <div class="move-strip">
+                <strong>■ 有 ▲８三成香（5 手后将死）：</strong><br>
+                第 40 手 <span class="move-hl move-hl--arrow">△５二玉(43)</span> → 第 41 手 ▲５三と(54) → 第 42 手 △６一玉(52) → 第 43 手 <span class="move-hl move-hl--accent">▲７三桂打</span> → 第 44 手 △５一玉(61) → 第 45 手 ▲５二と(53) 将死
+                <span class="move-strip-note">
+                    ※对第 43 手 ▲７三桂打，<strong>△７二玉</strong> 因受到 ▲８三成香 控制而不能走；走 <strong>△７一玉</strong> 也会被 <strong>▲６三桂打</strong> 将死（８二・７二由 ▲８三成香 封锁，８一由 ７三桂 封锁）。
+                </span>
+            </div>
+
+            <div class="move-strip">
+                <strong>■ 无 ▲８三成香（无法将死）：</strong><br>
+                第 40 手 <span class="move-hl move-hl--arrow">△５二玉(43)</span> → 第 41 手 ▲５三と(54) → 第 42 手 △６一玉(52) → 第 43 手 ▲７三桂打 → 第 44 手 <span class="move-hl move-hl--arrow">△７二玉(61)</span> 向左翼脱逃（无法将死）
+                <span class="move-strip-note">
+                    ※即使第 41 手改走 ▲６四桂打，在 △６一玉 之后 ▲７二桂成 没有保护，会被 △同玉 白吃，依然无法将死。
+                </span>
+            </div>
+
+            <div class="screenshot-gallery screenshot-gallery--comparison" style="margin-top: 1.5rem;">
+                <div class="screenshot-item">
+                    <img src="../../images/tsume-61ply-q135-83narikyo/fig04a_with_83.png" alt="有 ▲８三成香：第 43 手 ▲７三桂打 时封锁 ７二・８二" loading="lazy">
+                    <p class="screenshot-caption">图 4a：【有 ▲８三成香】由于控制着 ７二・８二，无法走 △７二玉；走 △７一玉 也会被 ▲６三桂打 将死。</p>
+                </div>
+                <div class="screenshot-item">
+                    <img src="../../images/tsume-61ply-q135-83narikyo/fig04b_without_83.png" alt="无 ▲８三成香：对第 43 手 ▲７三桂打 走 △７二玉 脱逃" loading="lazy">
+                    <p class="screenshot-caption">图 4b：【无 ▲８三成香】失去对 ７二 的控制，被 △７二玉 向左翼穿出，完全无法将死。</p>
+                </div>
+            </div>
+
+            <div class="video-item">
+                <div class="video-item-header">
+                    <span class="video-item-title">
+                        <span class="video-tag video-tag--arrow">视频 3</span>
+                        核心变化“△５二玉”连续对比 ── 前半：有 ▲８三成香（将死） ／ 后半：无（脱逃・不诘）
+                    </span>
+                    <div class="speed-controls" data-target="vid3">
+                        <span>速度:</span>
+                        <button type="button" class="speed-btn" data-rate="0.5">0.5x</button>
+                        <button type="button" class="speed-btn active" data-rate="1">1x</button>
+                        <button type="button" class="speed-btn" data-rate="1.5">1.5x</button>
+                        <button type="button" class="speed-btn" data-rate="2">2x</button>
+                    </div>
+                </div>
+                <div class="video-stage">
+                    <video id="vid3" controls playsinline preload="metadata" poster="../../images/tsume-61ply-q135-83narikyo/fig04a_with_83.png">
+                        <source src="../../videos/tsume-61ply-q135-83narikyo/video03_var32_52k_compare.mp4" type="video/mp4">
+                    </video>
+                </div>
+                <p class="screenshot-caption">
+                    前半段演示第 43 手 ▲７三桂打 时 ▲８三成香 封锁 ７二・８二 将死的过程（含 △７一玉 → ▲６三桂打 补充），后半段演示没有 ▲８三成香 时玉借 △７二玉 脱逃的过程。
+                </p>
+            </div>
+
+            <div class="guide-step" id="no83-proof" style="margin-top: 2.5rem;">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <h3 class="guide-step-title">没有 ▲８三成香 时 ▲２三成银 无论如何都无法将死的证明</h3>
+                </div>
+                <p class="guide-step-text">
+                    为了回答“如果换走 ▲５三と 以外的王手，没有 ▲８三成香 是不是也能将死？”这一疑问，我们在<strong>移除 ▲８三成香 后的盘面</strong>上，验证了第 32 手 △１二玉 → 第 33 手 ▲２三成银 → 第 34 手 △同玉 之后的全部合法王手。途中第 35・37・39 手换走其他王手都容易被逃脱，因此到第 39 手 ▲５四と 为一本道；在 <strong>第 40 手 △５二玉(43)</strong> 的局面下，攻方的合法王手共有 <strong>7 种</strong>。
+                </p>
+                <p class="guide-step-text">
+                    但没有 ▲８三成香 时，<strong>全部 7 种王手均会被“第 42 手 △６一玉(52)”一手破解</strong>；即使继续追击，７二 既无控制也无保护，最终防守方的玉会钻进原本摆放着 ▲８三成香 的 <strong>８三（或 ９四）格，导致攻方合法王手数为 0（完全不诘）</strong>。
+                </p>
+
+                <div class="table-wrap">
+                    <table class="info-table info-table--label-nowrap">
+                        <thead>
+                            <tr>
+                                <th scope="col">第 41 手（全部 7 种）</th>
+                                <th scope="col">防守方逃脱手</th>
+                                <th scope="col">因缺少 ▲８三成香 而无法将死的手顺（直至断王）</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="row-focus">
+                                <td><strong>① ▲５三と(54)</strong></td>
+                                <td><strong>第 42 手 △６一玉</strong></td>
+                                <td>第 43 手 ▲７三桂打 → 第 44 手 <strong>△７二玉</strong>（失去控制！）→ 第 45 手 ▲８四桂打 → 第 46 手 <strong>△８三玉</strong>（王手 0 手）。第 45 手改走 ▲６三と 也会被 △８三玉 ▲９五桂打 △９四玉 逃脱（王手 0 手）。</td>
+                            </tr>
+                            <tr class="row-focus">
+                                <td><strong>② ▲６四桂打</strong></td>
+                                <td><strong>第 42 手 △６一玉</strong></td>
+                                <td>第 43 手 ▲７二桂成 → 第 44 手 <strong>△同玉</strong>（无保护被白吃！）→ 第 45 手 ▲８四桂打 → 第 46 手 <strong>△８三玉</strong>（王手 0 手）。▲７三桂打・▲５二桂成 也均因 △７一玉 而无法将死。</td>
+                            </tr>
+                            <tr class="row-focus">
+                                <td><strong>③ ▲６三と(54)</strong><br>（５九香的闪将）</td>
+                                <td><strong>第 42 手 △６一玉</strong></td>
+                                <td>第 43 手 ▲７二と → 第 44 手 <strong>△同玉</strong>（无保护被白吃！）→ 第 45 手 ▲８四桂打 △８三玉 ▲９五桂打 <strong>△９四玉</strong>（王手 0 手）。▲５二香成・▲７三桂打 也因 △７一玉 而无法将死。</td>
+                            </tr>
+                            <tr>
+                                <td>④ ▲４三と / ▲６四と / ▲４四と<br>（其余 3 种闪将）</td>
+                                <td><strong>第 42 手 △６一玉</strong></td>
+                                <td>即便打开 5 筋，▲５二香成・▲５一香成・▲７三桂打 都会被 <strong>△７一玉 / △７二玉</strong> 向左翼脱逃而无法将死。</td>
+                            </tr>
+                            <tr>
+                                <td>⑤ ▲４四桂打</td>
+                                <td><strong>第 42 手 △６一玉</strong></td>
+                                <td>▲５二桂成・▲７三桂打・▲５三桂打 都会被 <strong>△７一玉 / △７二玉</strong> 向左翼脱逃而无法将死。</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="screenshot-gallery">
+                    <div class="screenshot-item">
+                        <img src="../../images/tsume-61ply-q135-83narikyo/fig04c_no83_escape_83k.png" alt="无 ▲８三成香 时第 46 手 △８三玉 脱逃，合法王手 0 手完全不诘的局面" loading="lazy">
+                        <p class="screenshot-caption">图 4c：【无 ▲８三成香】41 ▲５三と △６一玉 ▲７三桂打 △７二玉 ▲８四桂打 第 46 手 △８三玉。玉直接走进了原本摆放 ▲８三成香 的 ８三 格，攻方王手 0 手，完全不诘。</p>
+                    </div>
+                </div>
+
+                <div class="video-item">
+                    <div class="video-item-header">
+                        <span class="video-item-title">
+                            <span class="video-tag video-tag--arrow">视频 7</span>
+                            无 ▲８三成香：▲２三成银 无论如何都无法将死的全部手顺（证明至王手 0 手）
+                        </span>
+                        <div class="speed-controls" data-target="vid7">
+                            <span>速度:</span>
+                            <button type="button" class="speed-btn" data-rate="0.5">0.5x</button>
+                            <button type="button" class="speed-btn active" data-rate="1">1x</button>
+                            <button type="button" class="speed-btn" data-rate="1.5">1.5x</button>
+                            <button type="button" class="speed-btn" data-rate="2">2x</button>
+                        </div>
+                    </div>
+                    <div class="video-stage">
+                        <video id="vid7" controls playsinline preload="metadata" poster="../../images/tsume-61ply-q135-83narikyo/fig04c_no83_escape_83k.png">
+                            <source src="../../videos/tsume-61ply-q135-83narikyo/video07_var32_23s_no83_nomate.mp4" type="video/mp4">
+                        </video>
+                    </div>
+                    <p class="screenshot-caption">
+                        连续播放针对第 40 手 △５二玉 的有力王手 ①▲５三と、②▲６四桂打、③▲６三と（闪将）及补充 ▲６三と 追击，全部经由 △６一玉 → △７二玉 → △８三玉（／△９四玉）陷入王手 0 手的过程。由此可见，<strong>▲８三成香 是棋盘上绝不能省略的必需配置</strong>。
+                    </p>
+                </div>
+            </div>
+
+            <div class="guide-step" id="no83-proof-n2d" style="margin-top: 2.5rem;">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <h3 class="guide-step-title">没有 ▲８三成香 时 ▲２四桂打 同样无论如何都无法将死的证明</h3>
+                </div>
+                <p class="guide-step-text">
+                    对于另一种能将死的王手 <strong>第 33 手 ▲２四桂打</strong>（有 ▲８三成香 时 23 手诘），我们同样在<strong>移除 ▲８三成香 后的盘面</strong>上验证了全部合法王手。对第 34 手 △１三玉，第 35 手 ▲２三成银 因 △同玉・△１四玉 而不诘，只能走第 35 手 ▲１二桂成 以下进入第 45 手 ▲５四と；此时先手持驹已减少到只有 1 枚桂马，因此在 <strong>第 46 手 △５二玉(43)</strong> 之后，全部 7 种王手比 ▲２三成银 的变化更早断王。
+                </p>
+                <p class="guide-step-text">
+                    这里同样是<strong>全部 7 种王手均被“第 48 手 △６一玉(52)”一手逃脱</strong>（对第 47 手 ▲６四桂打 走 △６二玉 也能逃脱）；由于没有 ▲８三成香，<strong>既无法走第 49 手 ▲７二成香(83)，▲７二桂成 和 ▲７二と 也都没有保护</strong>，被玉白吃后立刻王手 0 手（完全不诘）。
+                </p>
+
+                <div class="table-wrap">
+                    <table class="info-table info-table--label-nowrap">
+                        <thead>
+                            <tr>
+                                <th scope="col">第 47 手（全部 7 种）</th>
+                                <th scope="col">防守方逃脱手</th>
+                                <th scope="col">因缺少 ▲８三成香 而无法将死的手顺（直至断王）</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="row-focus">
+                                <td><strong>① ▲６四桂打</strong><br>（有此棋子时唯一将死手）</td>
+                                <td><strong>第 48 手 △６一玉</strong><br>（或 △６二玉）</td>
+                                <td>・△６一玉：无法走 ▲７二成香，49 ▲７二桂成 无保护被 <strong>50 △同玉</strong>（无持驹）→ 51 ▲６三と △８三玉 53 ▲７三と <strong>54 △同玉</strong>（王手 0 手）。<br>・△６二玉：▲５三と △６一玉 ▲７二桂成 <strong>52 △同玉</strong>（无保护）→ ▲６三と △８三玉 ▲７三と <strong>56 △同玉</strong>（王手 0 手）。</td>
+                            </tr>
+                            <tr class="row-focus">
+                                <td><strong>② ▲５三と(54)</strong></td>
+                                <td><strong>第 48 手 △６一玉</strong></td>
+                                <td>49 ▲７三桂打 → <strong>50 △７二玉</strong>（无控制且无持驹）→ 51 ▲６三と → <strong>52 △８三玉</strong>（王手 0 手）。</td>
+                            </tr>
+                            <tr class="row-focus">
+                                <td><strong>③ ▲６三と(54)</strong><br>（５九香的闪将）</td>
+                                <td><strong>第 48 手 △６一玉</strong></td>
+                                <td>49 ▲７二と → <strong>50 △同玉</strong>（无保护被白吃！）→ 51 ▲８四桂打 → <strong>52 △８三玉</strong>（王手 0 手）。</td>
+                            </tr>
+                            <tr>
+                                <td>④ ▲４三と / ▲６四と / ▲４四と<br>（其余 3 种闪将）</td>
+                                <td><strong>第 48 手 △６一玉</strong></td>
+                                <td>即便打开 5 筋，▲５二香成・▲５一香成・▲７三桂打 都会被 <strong>△７一玉 / △７二玉</strong> 向左翼脱逃而无法将死。</td>
+                            </tr>
+                            <tr>
+                                <td>⑤ ▲４四桂打</td>
+                                <td><strong>第 48 手 △６一玉</strong></td>
+                                <td>▲５二桂成・▲７三桂打・▲５三桂打 都会被 <strong>△７一玉 / △７二玉</strong> 向左翼脱逃而无法将死。</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="screenshot-gallery">
+                    <div class="screenshot-item">
+                        <img src="../../images/tsume-61ply-q135-83narikyo/fig03c_n2d_no83_nomate.png" alt="无 ▲８三成香 时第 33 手 ▲２四桂打 变化中第 49 手 ▲７二桂成 被第 50 手 △同玉 白吃而不诘的局面" loading="lazy">
+                        <p class="screenshot-caption">图 3c：【无 ▲８三成香】33 ▲２四桂打 变化。47 ▲６四桂打 △６一玉 后无法走 ▲７二成香，49 ▲７二桂成 也无保护，被 50 △同玉 白吃后断王。</p>
+                    </div>
+                </div>
+
+                <div class="video-item">
+                    <div class="video-item-header">
+                        <span class="video-item-title">
+                            <span class="video-tag video-tag--arrow">视频 8</span>
+                            无 ▲８三成香：▲２四桂打 无论如何都无法将死的全部手顺（证明至王手 0 手）
+                        </span>
+                        <div class="speed-controls" data-target="vid8">
+                            <span>速度:</span>
+                            <button type="button" class="speed-btn" data-rate="0.5">0.5x</button>
+                            <button type="button" class="speed-btn active" data-rate="1">1x</button>
+                            <button type="button" class="speed-btn" data-rate="1.5">1.5x</button>
+                            <button type="button" class="speed-btn" data-rate="2">2x</button>
+                        </div>
+                    </div>
+                    <div class="video-stage">
+                        <video id="vid8" controls playsinline preload="metadata" poster="../../images/tsume-61ply-q135-83narikyo/fig03c_n2d_no83_nomate.png">
+                            <source src="../../videos/tsume-61ply-q135-83narikyo/video08_var32_n2d_no83_nomate.mp4" type="video/mp4">
+                        </video>
+                    </div>
+                    <p class="screenshot-caption">
+                        连续播放针对第 46 手 △５二玉 的有力王手 ①▲６四桂打（△６一玉）、②▲６四桂打（△６二玉）、③▲５三と、④▲６三と（闪将）全部王手 0 手的过程。无论是更短的 ▲２三成银 还是较长的 ▲２四桂打，<strong>没有 ▲８三成香 都无法成立，说明 ▲８三成香 是棋盘上不可或缺的棋子</strong>。
+                    </p>
+                </div>
+            </div>
+
+            <div class="case-callout">
+                <p class="case-callout-title">已验证：并非“防守方持驹增加一枚香车”所致</p>
+                <p>
+                    “此棋子的作用”原则上与“将移除的棋子放入防守方持驹的局面”进行比较，但第 32 手时防守方手里原本就有 1 枚香车。我们也实际用 Shidare 验证了<strong>仅将 ▲８三成香 从棋盘移走（放入棋子盒的局面）</strong>，结果 △１二玉(22)・△１三玉(22) 同样返回 <code>checkmate nomate</code>（不诘），确认决定胜负的<strong>纯粹是棋盘上 ▲８三成香 本身的控制力</strong>。
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Section 4: Why not merged -->
+<section id="why-not-merged" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">为什么不与解答第 44 手合并去重</h2>
+        <p class="section-desc">3 筋的盘面与防守方金将数量不同，严格意义上并未合流，因此作为独立变化保留</p>
+
+        <div class="tsume-case-content">
+            <p class="guide-step-text">
+                第 32 手变化中的第 39 手 ▲５四と（图 5a）与解答中的第 43 手 ▲５四と（图 5b），玉将和攻方棋子的棋形几乎一模一样，▲８三成香 的作用在本质上也相同。但 3 筋与防守方的持驹存在明显差异。
+            </p>
+
+            <div class="screenshot-gallery screenshot-gallery--comparison">
+                <div class="screenshot-item">
+                    <img src="../../images/tsume-61ply-q135-83narikyo/fig05a_var32_3file.png" alt="第 32 手变化的第 39 手 ▲５四と：保留 ３一金・３二步，防守方持驹有 2 枚金" loading="lazy">
+                    <p class="screenshot-caption">图 5a：【第 32 手变化】第 39 手 ▲５四と。盘面仍保留 <strong>３一金・３二步</strong>，防守方持驹中的金将为 <strong>2 枚</strong>。</p>
+                </div>
+                <div class="screenshot-item">
+                    <img src="../../images/tsume-61ply-q135-83narikyo/fig05b_sol_3file.png" alt="解答的第 43 手 ▲５四と：３一と・３二空，防守方持驹有 3 枚金" loading="lazy">
+                    <p class="screenshot-caption">图 5b：【解答】第 43 手 ▲５四と。盘面为 <strong>３一と・３二空</strong>，防守方持驹中的金将为 <strong>3 枚</strong>。</p>
+                </div>
+            </div>
+
+            <div class="guide-step" style="margin-top: 2rem;">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <h3 class="guide-step-title">判定代码（<code>TsumePieceRole::joinsSolution</code>）的机制</h3>
+                </div>
+                <p class="guide-step-text">
+                    在 <code>src/tsume/play/tsumepiecerole.cpp</code> 中，只有当原图中的将死手顺与解答途中的某个局面在<strong>盘面、手番、持驹全部完全一致（合流）</strong>时，才会将其视为“与解答在同一处发挥作用的变化”并从表中排除。
+                </p>
+
+<pre class="code-panel"><code><span class="code-cm">// src/tsume/play/tsumepiecerole.cpp (L520-L524)</span>
+<span class="code-cm">// 原图中合流至解答局面的应手，视为与解答在同一处发挥作用而排除</span>
+<span class="code-hl"><span class="code-kw">if</span> (candidate.original.kind == Kind::Mate
+    &amp;&amp; joinsSolution(candidate.originalAfterSfen, candidate.original.line)) {
+    <span class="code-kw">return</span>;
+}</span>
+
+<span class="code-cm">// src/tsume/play/tsumepiecerole.cpp (L537-L554)</span>
+<span class="code-kw">bool</span> TsumePieceRole::joinsSolution(<span class="code-kw">const</span> QString&amp; afterSfen, <span class="code-kw">const</span> QStringList&amp; line) <span class="code-kw">const</span>
+{
+    shogi::Position position;
+    <span class="code-kw">if</span> (!readPosition(afterSfen, &amp;position)) <span class="code-kw">return false</span>;
+    <span class="code-kw">const auto</span> matchesSolution = [<span class="code-kw">this</span>](<span class="code-kw">const</span> shogi::Position&amp; pos) {
+        <span class="code-kw">if</span> (m_solutionKeys.count(pos.position_key()) == 0) <span class="code-kw">return false</span>;
+        <span class="code-kw">for</span> (<span class="code-kw">const</span> CachedPosition&amp; sol : m_originalPositions) {
+            <span class="code-kw">if</span> (TsumePositionOps::samePosition(pos, sol.position)) <span class="code-kw">return true</span>;
+        }
+        <span class="code-kw">return false</span>;
+    };
+    <span class="code-kw">if</span> (matchesSolution(position)) <span class="code-kw">return true</span>;
+    <span class="code-kw">for</span> (qsizetype i = 0; i + 1 &lt; line.size(); ++i) {
+        <span class="code-kw">if</span> (!playMove(position, line.at(i))) <span class="code-kw">return false</span>;
+        <span class="code-kw">if</span> (matchesSolution(position)) <span class="code-kw">return true</span>;
+    }
+    <span class="code-kw">return false</span>;
+}</code></pre>
+
+                <p class="guide-step-text">
+                    解答会先经过 <strong>第 32 手 △１一玉 → 第 33 手 ▲２一金 → 第 34 手 △同玉 → 第 35 手 ▲３一步成 → 第 36 手 △１二玉</strong> 这 4 手，再走 ▲２三成银 以下。而第 32 手 △１二玉・△１三玉 的变化不经这 4 手就直接走 ▲２三成银，因此 3 筋的形状和金将数量一直与解答不同，直到将死。于是 <code>joinsSolution()</code> 返回 <code>false</code>，它们便作为独立变化留在表中。
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Section 5: Ply 44 & 46 -->
+<section id="ply44-46" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">解答第 44 手・第 46 手中 ▲８三成香 的作用</h2>
+        <p class="section-desc">列表其余 3 行中，▲８三成香 同样一以贯之地控制着 ７二・８二</p>
+
+        <div class="tsume-case-content">
+            <p class="guide-step-text">
+                在“此棋子的作用”表的其余 3 行（第 44 手 △５二玉、第 46 手 △５一玉、第 46 手 △５二玉）中，▲８三成香 同样承担着<strong>控制 ７二・８二（封锁逃路与为攻子生根）</strong>的任务。而在解答第 46 手 △３一玉(42) 退回右侧之后，即使没有 ▲８三成香 也能以相同的剩余 15 手将死，因此“解答中没有此棋子就无法以相同手数将死的最后局面”是 <strong>第 44 手 △４二玉(43) 之后</strong>。
+            </p>
+
+            <div class="screenshot-gallery screenshot-gallery--comparison">
+                <div class="screenshot-item">
+                    <img src="../../images/tsume-61ply-q135-83narikyo/fig06a_ply46_51k.png" alt="第 46 手 △５一玉 变化：第 51 手 ▲７二と 将死（▲８三成香 生根）" loading="lazy">
+                    <p class="screenshot-caption">图 6a：第 46 手 △５一玉 → ▲６三と → △５八飞打 → ▲同香 → △６一玉 → ▲７二と 将死（依靠 ▲８三成香 生根）。</p>
+                </div>
+                <div class="screenshot-item">
+                    <img src="../../images/tsume-61ply-q135-83narikyo/fig06b_ply46_52k.png" alt="第 46 手 △５二玉 变化：第 49 手 ▲７二桂成（▲８三成香 生根）" loading="lazy">
+                    <p class="screenshot-caption">图 6b：第 46 手 △５二玉 → ▲６四桂打 → △６一玉 → ▲７二桂成（依靠 ▲８三成香 生根）以下 7 手诘。</p>
+                </div>
+            </div>
+
+            <div class="video-item">
+                <div class="video-item-header">
+                    <span class="video-item-title">
+                        <span class="video-tag">视频 4</span>
+                        解答第 44 手 △５二玉・第 46 手 △５一玉／△５二玉 三种变化连续播放
+                    </span>
+                    <div class="speed-controls" data-target="vid4">
+                        <span>速度:</span>
+                        <button type="button" class="speed-btn" data-rate="0.5">0.5x</button>
+                        <button type="button" class="speed-btn active" data-rate="1">1x</button>
+                        <button type="button" class="speed-btn" data-rate="1.5">1.5x</button>
+                        <button type="button" class="speed-btn" data-rate="2">2x</button>
+                    </div>
+                </div>
+                <div class="video-stage">
+                    <video id="vid4" controls playsinline preload="metadata" poster="../../images/tsume-61ply-q135-83narikyo/fig06a_ply46_51k.png">
+                        <source src="../../videos/tsume-61ply-q135-83narikyo/video04_ply44_46_roles.mp4" type="video/mp4">
+                    </video>
+                </div>
+                <p class="screenshot-caption">
+                    连续播放“此棋子的作用”表的第 3～5 行。可以看到在每条变化中，▲８三成香 都从棋盘左上方稳稳控制着 ７二・８二。
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Section 6: Appendix -->
+<section id="appendix" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">第 135 题的原始数据</h2>
+        <p class="section-desc">data/tsumeshogi/tsume_61ply_1000_20261206.txt（第 148 行 ／ 除去开头 13 行注释后的第 135 题）</p>
+
+        <div class="tsume-case-content">
+            <details class="appendix-details">
+                <summary>展开初始局面 SFEN 与 61 手解答（USI）</summary>
+<pre class="code-panel"><code>SFEN:
+6GBB/6P1n/1+L3+S1nS/4nS1Nk/6+RP1/5+PG+L+s/3R4p/8+p/4L2L1 b Gg13p 1
+
+moves (61 plies):
+G*1e 2c1e 2f1e 1f1e N*2f 1e2f 6g1g 2f1g P*1e 1d1e
+3e2f 1e1d 2f1g 1h1g S*2c 1d2c 1c1b 2c1d 1b2c 1d2c
+2a1b+ 2c1d 1b1c 1d1c 2d1b+ 1c1d 1b1c 1d1c 1a2b+ 1c2b
+4d3c+ 2b1a 3a2a 1a2a 3b3a+ 2a1b 3c2c 1b2c 2e2d 2c3d
+4f4e 3d4c 4e5d 4c4b N*3d 4b3a N*4c 3a4a 3d4b+ 4a4b
+5d5c 4b4a 5c5b 4a3b 2d2c+ 3b4c 5b5c 4c4d 5c5d 4d3d
+2c2d</code></pre>
+            </details>
+
+            <details class="appendix-details">
+                <summary>展开第 32 手 △１二玉(22) 变化的验证手顺（USI）</summary>
+<pre class="code-panel"><code>■ 第 33 手 ▲2三成银 主线（15 手后将死 / 有 ▲8三成香）:
+32: 2b1b (△1二玉)
+33-47: 3c2c 1b2c 2e2d 2c3d 4f4e 3d4c 4e5d 4c3d N*4f 3d3c 2d2c+ 3c4b 5d5c 4b5a 5c5b
+
+■ 第 33 手 ▲2三成银 核心分支变化（第 39 手 ▲5四と → 第 40 手 △5二玉）:
+- 有 ▲8三成香: 4c5b 5d5c 5b6a N*7c 6a5a 5c5b（将死 / 第 44 手 6a7a 走 N*6c 将死）
+- 无 ▲8三成香（全部 7 种王手均被第 42 手 △6一玉 破解，至王手 0 手的代表手顺）:
+  ① 41 ▲5三と: 5d5c 5b6a N*7c 6a7b N*8d 7b8c（王手 0 手） / 45 ▲6三と 则 5c6c 7b8c N*9e 8c9d（王手 0 手）
+  ② 41 ▲6四桂打: N*6d 5b6a 6d7b+ 6a7b N*8d 7b8c（王手 0 手）
+  ③ 41 ▲6三と: 5d6c 5b6a 6c7b 6a7b N*8d 7b8c N*9e 8c9d（王手 0 手）
+
+■ 第 33 手 ▲2四桂打 主线（23 手后将死 / 有 ▲8三成香）:
+33-55: N*2d 1b1c 2d1b+ 1c1d 1b1c 1d1c 3c2c 1c2c 2e2d 2c3d 4f4e 3d4c 4e5d 4c5b N*6d 5b4b 5d5c 4b3c 2d2c+ 3c3d 2c2d 3d4d 5c5d
+
+■ 第 33 手 ▲2四桂打 第 46 手 △5二玉 之后的左翼逃逸变化:
+- 有 ▲8三成香（47 ▲6四桂打 之后）:
+  ・第 48 手 △6一玉 (5b6a): 8c7b 6a5a 6d5b+ 5a5b 5d5c 5b5a 5c5b（将死）
+  ・第 48 手 △6二玉 (5b6b): 5d5c 6b6a 6d7b+ 6a5a 5c5b（将死）
+- 无 ▲8三成香（全部 7 种王手均被第 48 手 △6一玉 破解，至王手 0 手的代表手顺）:
+  ① 47 ▲6四桂打（△6一玉）: N*6d 5b6a 6d7b+ 6a7b 5d6c 7b8c 6c7c 8c7c（王手 0 手）
+  ② 47 ▲6四桂打（△6二玉）: N*6d 5b6b 5d5c 6b6a 6d7b+ 6a7b 5c6c 7b8c 6c7c 8c7c（王手 0 手）
+  ③ 47 ▲5三と: 5d5c 5b6a N*7c 6a7b 5c6c 7b8c（王手 0 手）
+  ④ 47 ▲6三と: 5d6c 5b6a 6c7b 6a7b N*8d 7b8c（王手 0 手）</code></pre>
+            </details>
+        </div>
+    </div>
+</section>
+
+</main>
+
+<!-- Back Link -->
+<div class="back-link-section">
+    <div class="back-link-group">
+        <a href="../index.html#columns" class="back-link">&larr; 返回首页的专栏</a>
+        <a href="tsume-play.html#variation" class="back-link">&larr; 诘棋练习（检查此棋子的作用）</a>
+        <a href="index.html#columns" class="back-link">&larr; 使用指南的专栏</a>
+    </div>
+</div>
+
+<!-- Footer -->
+<footer class="site-footer">
+    <p>&copy; 2025 ShogiBoardQ</p>
+</footer>
+
+<!-- Image Lightbox -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="放大图片">
+    <img id="lightbox-img" src="" alt="">
+    <div class="lightbox-hint">点击或按 Esc 键关闭</div>
+</div>
+
+<script>
+document.addEventListener('click', function (event) {
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+    });
+});
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        menu.removeAttribute('open');
+        menu.querySelector('summary').focus();
+    });
+});
+
+document.querySelectorAll('.speed-controls').forEach(function (group) {
+    var vid = document.getElementById(group.getAttribute('data-target'));
+    if (!vid) return;
+    group.querySelectorAll('.speed-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            vid.playbackRate = parseFloat(btn.getAttribute('data-rate'));
+            group.querySelectorAll('.speed-btn').forEach(function (b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+        });
+    });
+});
+
+var lb = document.getElementById('lightbox');
+var lbImg = document.getElementById('lightbox-img');
+document.querySelectorAll('.screenshot-item img').forEach(function (img) {
+    img.addEventListener('click', function () {
+        lbImg.src = img.src;
+        lbImg.alt = img.alt;
+        lb.classList.add('open');
+    });
+});
+lb.addEventListener('click', function () {
+    lb.classList.remove('open');
+});
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') lb.classList.remove('open');
+});
+</script>
+
+</body>
+</html>

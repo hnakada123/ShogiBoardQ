@@ -365,6 +365,11 @@
             }
         }
     </style>
+    <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/tsume-61ply-q135-83narikyo.html">
+    <link rel="alternate" hreflang="en" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/tsume-61ply-q135-83narikyo.html">
+    <link rel="alternate" hreflang="zh-Hans" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/tsume-61ply-q135-83narikyo.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/tsume-61ply-q135-83narikyo.html">
+    <link rel="alternate" hreflang="x-default" href="https://hnakada123.github.io/ShogiBoardQ/guide/tsume-61ply-q135-83narikyo.html">
 </head>
 <body>
 
@@ -372,6 +377,15 @@
 <nav class="site-nav">
     <div class="nav-inner">
         <a href="../index.html" class="nav-logo">ShogiBoardQ</a>
+        <details class="lang-menu">
+            <summary aria-label="表示言語"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span>日本語</span></summary>
+            <ul>
+                <li><a href="tsume-61ply-q135-83narikyo.html" lang="ja" hreflang="ja" aria-current="page">日本語</a></li>
+                <li><a href="../en/guide/tsume-61ply-q135-83narikyo.html" lang="en" hreflang="en">English</a></li>
+                <li><a href="../zh-cn/guide/tsume-61ply-q135-83narikyo.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></li>
+                <li><a href="../zh-tw/guide/tsume-61ply-q135-83narikyo.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a></li>
+            </ul>
+        </details>
         <button class="nav-toggle" aria-label="メニュー" aria-controls="guide-nav" aria-expanded="false" onclick="const menu = document.getElementById('guide-nav'); this.setAttribute('aria-expanded', menu.classList.toggle('open'));">
             <span></span><span></span><span></span>
         </button>
@@ -1030,22 +1044,29 @@
                     <code>src/tsume/play/tsumepiecerole.cpp</code> では、原図での詰み手順が正解手順の途中の局面と<strong>盤面・手番・持駒まで含めて完全一致（合流）</strong>する場合に限り、「正解手順と同じ所で効いている変化」として表から除外します。
                 </p>
 
-<pre class="code-panel"><code><span class="code-cm">// src/tsume/play/tsumepiecerole.cpp (L425-L429)</span>
+<pre class="code-panel"><code><span class="code-cm">// src/tsume/play/tsumepiecerole.cpp (L520-L524)</span>
 <span class="code-cm">// 原図で正解手順の局面に合流する応手は、正解手順と同じ所で効いている</span>
 <span class="code-hl"><span class="code-kw">if</span> (candidate.original.kind == Kind::Mate
-    &amp;&amp; joinsSolution(m_originalAfter.at(index), candidate.original.line)) {
+    &amp;&amp; joinsSolution(candidate.originalAfterSfen, candidate.original.line)) {
     <span class="code-kw">return</span>;
 }</span>
 
-<span class="code-cm">// src/tsume/play/tsumepiecerole.cpp (L447-L458)</span>
+<span class="code-cm">// src/tsume/play/tsumepiecerole.cpp (L537-L554)</span>
 <span class="code-kw">bool</span> TsumePieceRole::joinsSolution(<span class="code-kw">const</span> QString&amp; afterSfen, <span class="code-kw">const</span> QStringList&amp; line) <span class="code-kw">const</span>
 {
     shogi::Position position;
     <span class="code-kw">if</span> (!readPosition(afterSfen, &amp;position)) <span class="code-kw">return false</span>;
-    <span class="code-kw">if</span> (m_solutionKeys.count(TsumeMateCache::normalizeKey(afterSfen)) &gt; 0) <span class="code-kw">return true</span>;
+    <span class="code-kw">const auto</span> matchesSolution = [<span class="code-kw">this</span>](<span class="code-kw">const</span> shogi::Position&amp; pos) {
+        <span class="code-kw">if</span> (m_solutionKeys.count(pos.position_key()) == 0) <span class="code-kw">return false</span>;
+        <span class="code-kw">for</span> (<span class="code-kw">const</span> CachedPosition&amp; sol : m_originalPositions) {
+            <span class="code-kw">if</span> (TsumePositionOps::samePosition(pos, sol.position)) <span class="code-kw">return true</span>;
+        }
+        <span class="code-kw">return false</span>;
+    };
+    <span class="code-kw">if</span> (matchesSolution(position)) <span class="code-kw">return true</span>;
     <span class="code-kw">for</span> (qsizetype i = 0; i + 1 &lt; line.size(); ++i) {
         <span class="code-kw">if</span> (!playMove(position, line.at(i))) <span class="code-kw">return false</span>;
-        <span class="code-kw">if</span> (m_solutionKeys.count(TsumeMateCache::normalizeKey(position.to_sfen())) &gt; 0) <span class="code-kw">return true</span>;
+        <span class="code-kw">if</span> (matchesSolution(position)) <span class="code-kw">return true</span>;
     }
     <span class="code-kw">return false</span>;
 }</code></pre>
@@ -1182,6 +1203,19 @@ G*1e 2c1e 2f1e 1f1e N*2f 1e2f 6g1g 2f1g P*1e 1d1e
 </div>
 
 <script>
+document.addEventListener('click', function (event) {
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+    });
+});
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        menu.removeAttribute('open');
+        menu.querySelector('summary').focus();
+    });
+});
+
 document.querySelectorAll('.speed-controls').forEach(function (group) {
     var vid = document.getElementById(group.getAttribute('data-target'));
     if (!vid) return;

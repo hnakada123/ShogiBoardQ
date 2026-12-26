@@ -271,8 +271,11 @@ T["en"] = {
     "more": "Learn more",
     "columns": {
         "title": "Columns",
-        "desc": "Articles about ShogiBoardQ, such as how the characters of the Chinese pieces were chosen.",
+        "desc": "In-depth articles about ShogiBoardQ, including tsume shogi analysis and how the Chinese piece characters were chosen.",
         "articles": [
+            ("piece", "tsume-61ply-q135-83narikyo", "Mate in 61, Problem 135: Role of ▲+L8c",
+             "Explains with diagrams and move-replay videos why the seemingly unrelated move 32 △K-1b and △K-1c appear under “Role of This Piece” and why ▲+L8c is indispensable.",
+             "Explains with diagrams, move-replay videos, and detection logic why the seemingly unrelated move 32 △K-1b and △K-1c appear under “Role of This Piece” and why ▲+L8c is indispensable."),
             ("language", "chinese-piece-characters", "Chinese Piece Characters: Simplified and Traditional Pieces, and Why the Promoted Pawn Stays と",
              "Which characters the Simplified and Traditional Chinese pieces change from the Japanese pieces, why the promoted pawn stays と, and why the pieces use Chinese typefaces, explained with piece images and glyph comparisons.",
              "Which characters the Simplified and Traditional Chinese pieces change from the Japanese pieces, why the promoted pawn stays と, and why the pieces use Chinese typefaces, explained with piece images and glyph comparisons."),
@@ -422,8 +425,11 @@ T["zh-cn"] = {
     "more": "了解更多",
     "columns": {
         "title": "专栏",
-        "desc": "汇集与 ShogiBoardQ 相关的解说文章，例如中文棋子文字的选择方法。",
+        "desc": "汇集与 ShogiBoardQ 相关的解说文章，包括诘棋解析以及中文棋子文字的选择方法。",
         "articles": [
+            ("piece", "tsume-61ply-q135-83narikyo", "61 手诘 第 135 题“▲８三成香”的作用解说",
+             "用局面图和手顺播放视频详细解说“此棋子的作用”中为何会出现看似无关的第 32 手 △１二玉・△１三玉，以及 ▲８三成香 为何不可或缺。",
+             "用局面图、手顺播放视频和判定逻辑解说“此棋子的作用”中为何会列出看似无关的第 32 手 △１二玉・△１三玉，以及 ▲８三成香 为何不可或缺。"),
             ("language", "chinese-piece-characters", "中文棋子文字：简体字・繁体字棋子，以及と金仍写作“と”的理由",
              "用棋子图片和字形对照，解说简体字・繁体字棋子换了日文棋子的哪些字、と金为什么仍写作“と”，以及为什么使用中文字体绘制。",
              "用棋子图片和字形对照，解说简体字・繁体字棋子换了日文棋子的哪些字、と金为什么仍写作“と”，以及为什么使用中文字体绘制。"),
@@ -573,8 +579,11 @@ T["zh-tw"] = {
     "more": "了解更多",
     "columns": {
         "title": "專欄",
-        "desc": "彙整與 ShogiBoardQ 相關的解說文章，例如中文棋子文字的選擇方式。",
+        "desc": "彙整與 ShogiBoardQ 相關的解說文章，包含詰棋解析以及中文棋子文字的選擇方式。",
         "articles": [
+            ("piece", "tsume-61ply-q135-83narikyo", "61 手詰 第 135 題「▲８三成香」的作用解說",
+             "以局面圖與手順播放影片詳細解說「此棋子的作用」中為何會出現看似無關的第 32 手 △１二玉・△１三玉，以及 ▲８三成香 為何不可或缺。",
+             "以局面圖、手順播放影片與判定邏輯解說「此棋子的作用」中為何會列出看似無關的第 32 手 △１二玉・△１三玉，以及 ▲８三成香 為何不可或缺。"),
             ("language", "chinese-piece-characters", "中文棋子文字：簡體字・繁體字棋子，以及と金仍寫作「と」的理由",
              "以棋子圖片和字形對照，解說簡體字・繁體字棋子換了日文棋子的哪些字、と金為什麼仍寫作「と」，以及為什麼以中文字型繪製。",
              "以棋子圖片和字形對照，解說簡體字・繁體字棋子換了日文棋子的哪些字、と金為什麼仍寫作「と」，以及為什麼以中文字型繪製。"),

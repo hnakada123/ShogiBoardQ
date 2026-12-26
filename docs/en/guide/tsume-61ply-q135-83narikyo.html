@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mate in 61, Problem 135: Role of ▲+L8c - ShogiBoardQ</title>
+    <meta name="description" content="Why ShogiBoardQ&#x27;s Role of This Piece lists move 32 △K-1b and △K-1c for the attacking promoted lance ▲+L8c in Mate in 61, Problem 135—explained with diagrams, move-replay videos, and detection logic.">
+    <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/tsume-61ply-q135-83narikyo.html">
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/en/guide/tsume-61ply-q135-83narikyo.html">
+    <meta property="og:title" content="Mate in 61, Problem 135: Role of ▲+L8c - ShogiBoardQ">
+    <meta property="og:description" content="Why move 32 △K-1b and △K-1c are listed under the role of ▲+L8c, explained with board diagrams, move-replay videos, and detection logic.">
+    <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/tsume-61ply-q135-83narikyo/fig04a_with_83.png">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:site_name" content="ShogiBoardQ">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Mate in 61, Problem 135: Role of ▲+L8c - ShogiBoardQ">
+    <meta name="twitter:description" content="Why move 32 △K-1b and △K-1c are listed under the role of ▲+L8c, explained with board diagrams, move-replay videos, and detection logic.">
+    <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/tsume-61ply-q135-83narikyo/fig04a_with_83.png">
+    <link rel="icon" type="image/png" href="../../images/shogiboardq-icon.png">
+    <link rel="stylesheet" href="../../css/style.css">
+    <style>
+        /* Page-specific additions strictly derived from ../../css/style.css tokens */
+        .tsume-play-guide .guide-step[id],
+        .tsume-play-guide .video-item[id] {
+            scroll-margin-top: 4.5rem;
+        }
+
+        .tsume-case-content {
+            max-width: 960px;
+            margin: 0 auto;
+        }
+
+        .case-callout {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-border);
+            border-left: 4px solid var(--color-accent);
+            border-radius: 8px;
+            padding: 1.25rem 1.5rem;
+            margin: 1.25rem 0 1.75rem;
+            box-shadow: 0 2px 8px var(--color-card-shadow);
+        }
+
+        .case-callout--board {
+            border-left-color: var(--color-board);
+        }
+
+        .case-callout--arrow {
+            border-left-color: var(--color-arrow);
+        }
+
+        .case-callout-title {
+            font-family: var(--font-heading);
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--color-heading);
+            margin-bottom: 0.45rem;
+        }
+
+        .case-callout p {
+            font-size: 0.94rem;
+            line-height: 1.8;
+            color: var(--color-text);
+        }
+
+        .case-callout p + p {
+            margin-top: 0.6rem;
+        }
+
+        .move-strip {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-border);
+            border-radius: 8px;
+            padding: 1rem 1.25rem;
+            margin: 1rem 0;
+            font-size: 0.94rem;
+            line-height: 1.9;
+            box-shadow: 0 2px 8px var(--color-card-shadow);
+        }
+
+        .move-strip-note {
+            display: block;
+            margin-top: 0.35rem;
+            font-size: 0.85rem;
+            color: var(--color-text-muted);
+            line-height: 1.7;
+        }
+
+        .move-hl {
+            display: inline-block;
+            padding: 0 0.4rem;
+            border-radius: 4px;
+            font-weight: 700;
+        }
+
+        .move-hl--accent {
+            background: var(--color-accent-light);
+            color: var(--color-accent-deeper);
+            border: 1px solid rgba(75, 101, 79, 0.35);
+        }
+
+        .move-hl--arrow {
+            background: #fae8e5;
+            color: #9e2d1d;
+            border: 1px solid rgba(200, 67, 47, 0.35);
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            margin: 1rem 0 1.5rem;
+        }
+
+        .info-table tr.row-focus {
+            background: #f9f3e4;
+        }
+
+        .status-pill {
+            display: inline-block;
+            padding: 0.1rem 0.55rem;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .status-pill--mate {
+            background: var(--color-accent-light);
+            color: var(--color-accent-deeper);
+            border: 1px solid rgba(75, 101, 79, 0.35);
+        }
+
+        .status-pill--nomate {
+            background: #fae8e5;
+            color: #9e2d1d;
+            border: 1px solid rgba(200, 67, 47, 0.35);
+        }
+
+        a.status-pill {
+            text-decoration: none;
+            transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+        }
+
+        a.status-pill:hover {
+            text-decoration: none;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 6px rgba(40, 45, 35, 0.16);
+        }
+
+        a.status-pill--mate:hover {
+            background: #d3e2cd;
+            border-color: var(--color-accent);
+            color: var(--color-accent-deeper);
+        }
+
+        a.status-pill--nomate:hover {
+            background: #f5d4cf;
+            border-color: var(--color-arrow);
+            color: #7d2013;
+        }
+
+        .screenshot-item img {
+            cursor: zoom-in;
+        }
+
+        /* Video Player styled to match .screenshot-item */
+        .video-item {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-border);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 16px var(--color-card-shadow);
+            margin: 1.75rem auto;
+            max-width: 960px;
+        }
+
+        .video-item-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            padding: 0.8rem 1.25rem;
+            background: var(--color-bg-alt);
+            border-bottom: 1px solid var(--color-border);
+        }
+
+        .video-item-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-family: var(--font-heading);
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--color-heading);
+        }
+
+        .video-tag {
+            display: inline-block;
+            padding: 0.15rem 0.6rem;
+            border-radius: 4px;
+            font-family: var(--font-main);
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: #fff;
+            background: var(--color-accent);
+        }
+
+        .video-tag--arrow {
+            background: var(--color-arrow);
+        }
+
+        .speed-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            font-size: 0.8rem;
+            color: var(--color-text-muted);
+        }
+
+        .speed-btn {
+            border: 1px solid var(--color-border);
+            background: var(--color-card-bg);
+            color: var(--color-text);
+            border-radius: 4px;
+            padding: 0.15rem 0.5rem;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .speed-btn:hover {
+            border-color: var(--color-accent);
+            color: var(--color-accent-dark);
+        }
+
+        .speed-btn.active {
+            background: var(--color-accent);
+            color: #fff;
+            border-color: var(--color-accent);
+        }
+
+        .video-stage {
+            background: #2b3329;
+            display: flex;
+            justify-content: center;
+        }
+
+        .video-stage video {
+            display: block;
+            width: 100%;
+            max-width: 780px;
+            height: auto;
+            background: #2b3329;
+        }
+
+        /* Code block & details aligned with .build-steps */
+        .code-panel {
+            background: var(--color-code-block);
+            color: var(--color-code-block-text);
+            padding: 1.25rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: "JetBrains Mono", "Cascadia Code", "Fira Code", ui-monospace, monospace;
+            font-size: 0.84rem;
+            line-height: 1.65;
+            margin: 1rem 0 1.25rem;
+        }
+
+        .code-panel .code-cm { color: #9db09a; }
+        .code-panel .code-kw { color: #f2c278; }
+        .code-panel .code-hl {
+            display: block;
+            background: rgba(224, 187, 121, 0.16);
+            margin: 0 -1.25rem;
+            padding: 0 1.25rem;
+            border-left: 3px solid var(--color-board);
+        }
+
+        .tsume-case-content code {
+            background: var(--color-code-bg);
+            padding: 0.1em 0.35em;
+            border-radius: 4px;
+            font-size: 0.88em;
+            font-family: "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
+        }
+
+        .code-panel code {
+            background: transparent;
+            padding: 0;
+            font-size: inherit;
+        }
+
+        .appendix-details {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-border);
+            border-radius: 8px;
+            padding: 0.9rem 1.25rem;
+            margin-top: 1rem;
+            box-shadow: 0 2px 8px var(--color-card-shadow);
+        }
+
+        .appendix-details summary {
+            cursor: pointer;
+            font-weight: 700;
+            color: var(--color-accent-dark);
+            font-size: 0.95rem;
+        }
+
+        .back-link-group {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 0.75rem 2rem;
+            padding-bottom: 2.5rem;
+        }
+
+        /* Lightbox */
+        .lightbox {
+            position: fixed;
+            inset: 0;
+            background: rgba(28, 34, 27, 0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            padding: 1.25rem;
+            cursor: zoom-out;
+        }
+
+        .lightbox.open {
+            display: flex;
+        }
+
+        .lightbox img {
+            max-width: 96vw;
+            max-height: 92vh;
+            border-radius: 6px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .lightbox-hint {
+            position: fixed;
+            bottom: 1rem;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 0.82rem;
+            background: rgba(35, 43, 34, 0.85);
+            padding: 0.3rem 0.9rem;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+
+        @media (max-width: 768px) {
+            .case-callout,
+            .move-strip {
+                padding: 1rem;
+            }
+
+            .video-item-header {
+                padding: 0.7rem 1rem;
+            }
+        }
+    </style>
+    <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/tsume-61ply-q135-83narikyo.html">
+    <link rel="alternate" hreflang="en" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/tsume-61ply-q135-83narikyo.html">
+    <link rel="alternate" hreflang="zh-Hans" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/tsume-61ply-q135-83narikyo.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/tsume-61ply-q135-83narikyo.html">
+    <link rel="alternate" hreflang="x-default" href="https://hnakada123.github.io/ShogiBoardQ/guide/tsume-61ply-q135-83narikyo.html">
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a href="../index.html" class="nav-logo">ShogiBoardQ</a>
+        <details class="lang-menu">
+            <summary aria-label="Language"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span>English</span></summary>
+            <ul>
+                <li><a href="../../guide/tsume-61ply-q135-83narikyo.html" lang="ja" hreflang="ja">日本語</a></li>
+                <li><a href="tsume-61ply-q135-83narikyo.html" lang="en" hreflang="en" aria-current="page">English</a></li>
+                <li><a href="../../zh-cn/guide/tsume-61ply-q135-83narikyo.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></li>
+                <li><a href="../../zh-tw/guide/tsume-61ply-q135-83narikyo.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a></li>
+            </ul>
+        </details>
+        <button class="nav-toggle" aria-label="Menu" aria-controls="guide-nav" aria-expanded="false" onclick="const menu = document.getElementById('guide-nav'); this.setAttribute('aria-expanded', menu.classList.toggle('open'));">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
+            <li><a href="../index.html">Home</a></li>
+            <li><a href="index.html">User Guide</a></li>
+            <li><a href="tsume-play.html">Tsume Shogi Play</a></li>
+            <li><a href="#conclusion">Conclusion</a></li>
+            <li><a href="#ply32-main">Move 32 Line</a></li>
+            <li><a href="#core-52k">Core: △K-5b</a></li>
+            <li><a href="#why-not-merged">Transposition</a></li>
+            <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main class="tsume-play-guide">
+
+<!-- Hero -->
+<section class="hero hero--sub">
+    <div class="hero-content">
+        <h1>Mate in 61, Problem 135: Role of ▲+L8c</h1>
+        <p class="hero-subtitle">Why “Role of This Piece” lists the seemingly unrelated move 32 △K-1b and △K-1c</p>
+        <div class="hero-badges">
+            <span class="badge">tsume_61ply_1000_20261206.txt #135</span>
+            <span class="badge">Mate in 61</span>
+            <span class="badge">Target piece: ▲+L8c (杏)</span>
+            <span class="badge">Diagrams &amp; Videos</span>
+        </div>
+        <p class="screenshot-note">The Role of This Piece screenshot was captured on Linux with the English interface. The board diagrams and move-replay videos are shared with the Japanese edition and contain Japanese labels and Japanese move notation (the text below uses Western notation, where 8c = ８三, 7b = ７二, 1b = １二, and so on).</p>
+    </div>
+</section>
+
+<!-- Table of Contents -->
+<nav class="guide-toc" aria-label="Table of Contents">
+    <div class="guide-toc-inner">
+        <p class="guide-toc-title">Contents</p>
+        <ol class="guide-toc-list">
+            <li><a href="#conclusion">Conclusion: Move 32 variations genuinely fail to mate without ▲+L8c</a></li>
+            <li><a href="#overview">Starting Point: Initial Position and the “Role of This Piece” Table</a></li>
+            <li><a href="#ply32-main">The Move 32 Branch and All Legal Checks (Mate in 15 / Mate in 23)</a></li>
+            <li><a href="#core-52k">Core Sub-Variation “Move 40 △K-5b” (With vs. Without ▲+L8c)</a></li>
+            <li><a href="#no83-proof">Proof of No Mate Without ▲+L8c: ▲+S-2c and ▲N*2d (Why Placement Is Essential)</a></li>
+            <li><a href="#why-not-merged">Why It Is Not Deduplicated Against Move 44 of the Solution</a></li>
+            <li><a href="#ply44-46">Role of ▲+L8c at Moves 44 and 46 of the Solution</a></li>
+            <li><a href="#appendix">Source Data for Problem 135 (SFEN &amp; Moves)</a></li>
+        </ol>
+    </div>
+</nav>
+
+<!-- Section 0: Conclusion -->
+<section id="conclusion" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">Conclusion</h2>
+        <p class="section-desc">This is neither a false positive nor a bug: without ▲+L8c, the move 32 variations genuinely have no mate</p>
+
+        <div class="tsume-case-content">
+            <div class="case-callout">
+                <p class="case-callout-title">Key Takeaway</p>
+                <p>
+                    <strong>The variations after move 32 △K-1b and △K-1c genuinely fail to mate without ▲+L8c</strong> (whether ▲+L8c is moved to the defender's hand or simply removed to the piece box, both positions have no forced mate).
+                </p>
+                <p>
+                    They look completely unrelated at first glance because <strong>two factors</strong> overlap: a property of the mating lines themselves, and the transposition-filtering rule in “Role of This Piece”.
+                </p>
+            </div>
+
+            <div class="features-grid features-grid--two">
+                <div class="feature-card">
+                    <h3>Reason 1: ▲+L8c never appears in the 15-ply main line</h3>
+                    <p>
+                        Seven plies after move 32 △K-1b (or △K-1c), at <strong>move 39 ▲+Px5d</strong>, if the defender flees left with <strong>△K-5b</strong>, ▲+L8c seals off 7b and 8b and forces mate. Because ▲+L8c mates △K-5b quickly in 5 more plies, the defender's longest resistance (the 15-ply main line) retreats right with <strong>△K-3d</strong> instead. Clicking the table row displays that main line, where the left-side escape never occurs—making ▲+L8c look unrelated.
+                    </p>
+                </div>
+                <div class="feature-card">
+                    <h3>Reason 2: The board does not exactly match move 44 of the solution</h3>
+                    <p>
+                        “Role of This Piece” excludes a variation as redundant only when its mating line transposes into an exact position of the solution (<code>joinsSolution()</code>). The move 32 variations skip <strong>moves 33–36 of the solution (▲G-2a △Kx2a ▲P-3a+ △K-1b)</strong>, leaving the <strong>gold on 3a and pawn on 3b intact</strong>. Because the position differs, it is treated as an independent variation and stays in the table.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Section 1: Overview -->
+<section id="overview" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">Starting Point: Initial Position and the “Role of This Piece” Table</h2>
+        <p class="section-desc">Far away from the king, ▲+L8c never moves once during the 61-ply solution</p>
+
+        <div class="tsume-case-content">
+            <p class="guide-step-text">
+                In the starting position of Problem 135 (line 148 of <code>data/tsumeshogi/tsume_61ply_1000_20261206.txt</code>), the attacker's promoted lance <strong>▲+L8c (杏)</strong> sits far to the left of the defending king on 1d and never moves once across the 61-ply solution. Yet when you run <a href="tsume-play.html#variation">Examine this piece's role</a>, <strong>move 32 △K-1b and △K-1c</strong>—which look like play restricted to the right edge—appear right at the top of the list.
+            </p>
+
+            <div class="screenshot-gallery screenshot-gallery--comparison">
+                <div class="screenshot-item">
+                    <img src="../../images/tsume-61ply-q135-83narikyo/fig01_start.png" alt="Problem 135 starting position with ▲+L8c highlighted in a red frame" loading="lazy">
+                    <p class="screenshot-caption">Fig. 1: Starting position of Problem 135 (mate in 61). ▲+L8c (red box) appears isolated in the upper-left area (click any diagram to zoom).</p>
+                </div>
+                <div class="screenshot-item">
+                    <img src="../../images/en/tsume-61ply-q135-83narikyo/fig01_piece_role_window.png" alt="Role of This Piece window in ShogiBoardQ showing results for ▲+L8c" width="780" height="560" loading="lazy">
+                    <p class="screenshot-caption">ShogiBoardQ's “Role of This Piece” window for ▲+L8c. Move 32 △K-1b and △K-1c appear at the top of the table.</p>
+                </div>
+            </div>
+
+            <div class="guide-step" style="margin-top: 2.25rem;">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <h3 class="guide-step-title">The 5 Variations Listed in “Role of This Piece”</h3>
+                </div>
+                <div class="table-wrap">
+                    <table class="info-table info-table--label-nowrap">
+                        <thead>
+                            <tr>
+                                <th scope="col">Ply</th>
+                                <th scope="col">Defender's reply</th>
+                                <th scope="col">With piece</th>
+                                <th scope="col">Without</th>
+                                <th scope="col">Where ▲+L8c takes effect</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="row-focus">
+                                <td><strong>Move 32</strong></td>
+                                <td><strong>△K-1b</strong></td>
+                                <td><span class="status-pill status-pill--mate">Mate in 15</span></td>
+                                <td><span class="status-pill status-pill--nomate">No mate</span></td>
+                                <td>Seals 7b and 8b in the move 39 ▲+Px5d → <strong>△K-5b</strong> sub-variation (<a href="#core-52k">Core variation</a>)</td>
+                            </tr>
+                            <tr class="row-focus">
+                                <td><strong>Move 32</strong></td>
+                                <td><strong>△K-1c</strong></td>
+                                <td><span class="status-pill status-pill--mate">Mate in 15</span></td>
+                                <td><span class="status-pill status-pill--nomate">No mate</span></td>
+                                <td>Transposes directly into △K-1b after move 33 ▲+S-2c → move 34 △Kx2c (<a href="#core-52k">Core variation</a>)</td>
+                            </tr>
+                            <tr>
+                                <td>Move 44</td>
+                                <td>△K-5b</td>
+                                <td><span class="status-pill status-pill--mate">Mate in 5</span></td>
+                                <td><span class="status-pill status-pill--nomate">No mate</span></td>
+                                <td>Seals 7b and 8b after ▲+P-5c △K-6a ▲N*7c (<a href="#ply44-46">Moves 44 &amp; 46</a>)</td>
+                            </tr>
+                            <tr>
+                                <td>Move 46</td>
+                                <td>△K-5a</td>
+                                <td><span class="status-pill status-pill--mate">Mate in 5</span></td>
+                                <td><span class="status-pill status-pill--nomate">No mate</span></td>
+                                <td>Protects the mating <strong>▲+P-7b</strong> after ▲+P-6c △R*5h ▲Lx5h △K-6a (<a href="#ply44-46">Moves 44 &amp; 46</a>)</td>
+                            </tr>
+                            <tr>
+                                <td>Move 46</td>
+                                <td>△K-5b</td>
+                                <td><span class="status-pill status-pill--mate">Mate in 7</span></td>
+                                <td><span class="status-pill status-pill--nomate">No mate</span></td>
+                                <td>Protects <strong>▲N-7b+</strong> after ▲N*6d △K-6a (<a href="#ply44-46">Moves 44 &amp; 46</a>)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="video-item">
+                <div class="video-item-header">
+                    <span class="video-item-title">
+                        <span class="video-tag">Video 1</span>
+                        Full 61-Ply Solution (Start to Checkmate)
+                    </span>
+                    <div class="speed-controls" data-target="vid1">
+                        <span>Speed:</span>
+                        <button type="button" class="speed-btn" data-rate="0.5">0.5x</button>
+                        <button type="button" class="speed-btn active" data-rate="1">1x</button>
+                        <button type="button" class="speed-btn" data-rate="1.5">1.5x</button>
+                        <button type="button" class="speed-btn" data-rate="2">2x</button>
+                    </div>
+                </div>
+                <div class="video-stage">
+                    <video id="vid1" controls playsinline preload="metadata" poster="../../images/tsume-61ply-q135-83narikyo/fig01_start.png">
+                        <source src="../../videos/tsume-61ply-q135-83narikyo/video01_solution_61ply.mp4" type="video/mp4">
+                    </video>
+                </div>
+                <p class="screenshot-caption">
+                    The king starts on files 1–2, then gets driven toward the center and left in the middle phase (moves 31–43). ▲+L8c (red box) never moves, quietly sealing off the left-side escape in the endgame.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Section 2: Ply 32 Main Line -->
+<section id="ply32-main" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">The Move 32 Branch and the “15-Ply Main Line”</h2>
+        <p class="section-desc">Why ▲+L8c never shows up when you click the table row and replay the 15-ply main line</p>
+
+        <div class="tsume-case-content">
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <h3 class="guide-step-title">Right After Move 31 ▲S-3c+: Only 3 Legal Replies</h3>
+                </div>
+                <p class="guide-step-text">
+                    Figure 2 shows the solution advanced to move 31 <strong>▲S-3c+</strong>. The king on 2b is hemmed in by the gold on 3a, pawn on 3b, and promoted silvers on 3c and 4c, leaving only three legal replies: <strong>△K-1a (solution)</strong>, <strong>△K-1b</strong>, and <strong>△K-1c</strong>.
+                </p>
+                <div class="screenshot-gallery">
+                    <div class="screenshot-item">
+                        <img src="../../images/tsume-61ply-q135-83narikyo/fig02_ply31_branch.png" alt="Position right after move 31 ▲S-3c+ showing the 3 legal king replies" loading="lazy">
+                        <p class="screenshot-caption">Fig. 2: Immediately after move 31 ▲S-3c+. The king can only move to 1a, 1b, or 1c. Notice that the defender already holds one lance in hand at this point.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <h3 class="guide-step-title">Exhaustive Check Verification After Move 32 △K-1b and △K-1c</h3>
+                </div>
+                <p class="guide-step-text">
+                    After move 32 △K-1b, the attacker has strictly <strong>three legal checks</strong> (▲+S-2c, ▲N*2d, and ▲+S-2b; note that ▲G-2a does not give check because a gold cannot attack diagonally backward to 1b). After move 32 △K-1c, there is only <strong>one legal check</strong> (▲+S-2c). The table below summarizes the verification of every legal check and every defending reply using the built-in engine <a href="shidare.html">Shidare</a>.
+                </p>
+                <div class="table-wrap">
+                    <table class="info-table info-table--label-nowrap">
+                        <thead>
+                            <tr>
+                                <th scope="col">Move 32</th>
+                                <th scope="col">Move 33 (legal checks)</th>
+                                <th scope="col">With ▲+L8c</th>
+                                <th scope="col">Without ▲+L8c</th>
+                                <th scope="col">Why it mates (with) vs. fails to mate (without)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="row-focus">
+                                <td rowspan="3"><strong>△K-1b</strong></td>
+                                <td><strong>▲+S-2c</strong> (shortest)</td>
+                                <td><a href="#vid2-box" class="status-pill status-pill--mate">Mate in 15 &rarr;</a></td>
+                                <td><a href="#no83-proof" class="status-pill status-pill--nomate">No mate &rarr;</a></td>
+                                <td>With: △Kx2c leads to move 39 ▲+Px5d → △K-3d (mate in 15; △K-5b is mated via ▲+L8c / <a href="#vid2-box">Video 2</a>, <a href="#core-52k">Video 3</a>). △K-1a is mate in 11 (<a href="#ply32-others">Video 6</a>).<br>Without: After △Kx2c and move 40 <strong>△K-5b</strong>, all 7 legal checks fail to mate (<a href="#no83-proof">Proof &amp; Video 7</a>).</td>
+                            </tr>
+                            <tr class="row-focus">
+                                <td><strong>▲N*2d</strong> (longer)</td>
+                                <td><a href="#ply32-n2d" class="status-pill status-pill--mate">Mate in 23 &rarr;</a></td>
+                                <td><a href="#no83-proof-n2d" class="status-pill status-pill--nomate">No mate &rarr;</a></td>
+                                <td>With: After △K-1c and a knight sacrifice, move 45 ▲+Px5d → △K-5b → <strong>▲N*6d</strong>. △K-6a loses to <strong>▲+L-7b</strong> and △K-6b loses to <strong>▲N-7b+</strong>, so the longest defense is △K-4b (mate in 23; <a href="#ply32-n2d">Video 5</a>). △K-1a is mate in 11.<br>Without: After move 46 <strong>△K-5b</strong>, all 7 legal checks fail to mate (<a href="#no83-proof-n2d">Proof &amp; Video 8</a>).</td>
+                            </tr>
+                            <tr>
+                                <td>▲+S-2b</td>
+                                <td><a href="#ply32-others" class="status-pill status-pill--nomate">No mate &rarr;</a></td>
+                                <td><a href="#ply32-others" class="status-pill status-pill--nomate">No mate &rarr;</a></td>
+                                <td>Move 34 <strong>△Kx2b</strong> captures the promoted silver for free (<a href="#ply32-others">Video 6</a>).</td>
+                            </tr>
+                            <tr class="row-focus">
+                                <td><strong>△K-1c</strong></td>
+                                <td><strong>▲+S-2c</strong> (only check)</td>
+                                <td><a href="#ply32-others" class="status-pill status-pill--mate">Mate in 15 &rarr;</a></td>
+                                <td><a href="#no83-proof" class="status-pill status-pill--nomate">No mate &rarr;</a></td>
+                                <td>With: △K-1d is mate in 5; △Kx2c produces the exact same position as move 34 of the △K-1b line (mate in 15; <a href="#ply32-others">Video 6</a>, <a href="#vid2-box">Video 2</a>, <a href="#core-52k">Video 3</a>).<br>Without: After △Kx2c, all checks likewise fail after move 40 <strong>△K-5b</strong> (<a href="#no83-proof">Proof &amp; Video 7</a>).</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="case-callout case-callout--board">
+                    <p class="case-callout-title">Why ▲+L8c never appears in the shortest line (▲+S-2c, mate in 15)</p>
+                    <p>
+                        With ▲+L8c on the board, fleeing left with <strong>△K-5b</strong> after move 39 ▲+Px5d gets mated in <strong>5 more plies (13 plies total)</strong>. Because that is shorter, the defender's longest reply is retreating right with <strong>move 40 △K-3d</strong>. Therefore, the 15-ply main line shown when you click the table row (Video 2) never contains a left-side escape at all.
+                    </p>
+                </div>
+
+                <div class="video-item" id="vid2-box">
+                    <div class="video-item-header">
+                        <span class="video-item-title">
+                            <span class="video-tag">Video 2</span>
+                            Move 32 △K-1b → Move 33 ▲+S-2c — The 15-Ply Main Line (Why ▲+L8c Stays Hidden)
+                        </span>
+                        <div class="speed-controls" data-target="vid2">
+                            <span>Speed:</span>
+                            <button type="button" class="speed-btn" data-rate="0.5">0.5x</button>
+                            <button type="button" class="speed-btn active" data-rate="1">1x</button>
+                            <button type="button" class="speed-btn" data-rate="1.5">1.5x</button>
+                            <button type="button" class="speed-btn" data-rate="2">2x</button>
+                        </div>
+                    </div>
+                    <div class="video-stage">
+                        <video id="vid2" controls playsinline preload="metadata" poster="../../images/tsume-61ply-q135-83narikyo/fig03_var32_ply39.png">
+                            <source src="../../videos/tsume-61ply-q135-83narikyo/video02_var32_main15.mp4" type="video/mp4">
+                        </video>
+                    </div>
+                    <p class="screenshot-caption">
+                        This is the 15-ply main line shown when you click the first row of “Role of This Piece”. Because the king retreats to 3d right after move 39 ▲+Px5d, viewing only the main line makes ▲+L8c seem completely uninvolved.
+                    </p>
+                </div>
+
+                <div class="screenshot-gallery">
+                    <div class="screenshot-item">
+                        <img src="../../images/tsume-61ply-q135-83narikyo/fig03_var32_ply39.png" alt="Move 39 ▲+Px5d in the move 32 △K-1b variation showing the two king branches" loading="lazy">
+                        <p class="screenshot-caption">Fig. 3: Move 32 △K-1b → ▲+S-2c → △Kx2c → ▲P-2d → △K-3d → ▲+P-4e → △Kx4c → move 39 ▲+Px5d. This is the real turning point.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="guide-step" id="ply32-n2d">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <h3 class="guide-step-title">The Other Mating Check “Move 33 ▲N*2d” With ▲+L8c (Mate in 23)</h3>
+                </div>
+                <p class="guide-step-text">
+                    Even if the attacker plays <strong>move 33 ▲N*2d</strong> instead of the shortest ▲+S-2c against move 32 △K-1b, it still forces mate in <strong>23 plies</strong> with ▲+L8c present (and fails without ▲+L8c). Because this line sacrifices a knight before reaching move 45 ▲+Px5d, the attacker only has one knight left in hand, so <strong>move 46 △K-5b → move 47 ▲N*6d</strong> appears directly in the main line.
+                </p>
+
+                <div class="move-strip">
+                    <strong>Main line (mate in 23):</strong><br>
+                    32 △K-1b → 33 <span class="move-hl move-hl--accent">▲N*2d</span> → 34 △K-1c → 35 ▲N-1b+ → 36 △K-1d → 37 ▲+N-1c → 38 △Kx1c → 39 ▲+S-2c → 40 △Kx2c → 41 ▲P-2d → 42 △K-3d → 43 ▲+P-4e → 44 △Kx4c → 45 ▲+Px5d → 46 <span class="move-hl move-hl--arrow">△K-5b</span> → 47 <span class="move-hl move-hl--accent">▲N*6d</span> → 48 △K-4b → 49 ▲+P-5c → 50 △K-3c → 51 ▲P-2c+ → 52 △K-3d → 53 ▲+P-2d → 54 △K-4d → 55 ▲+P-5d (mate)
+                    <span class="move-strip-note">
+                        * If the king flees left with <strong>48 △K-6a</strong> after 47 ▲N*6d, then <strong>49 ▲+L-7b</strong> (▲+L8c itself moves directly!) → △K-5a (forced) → ▲N-5b+ → △Kx5b → ▲+P-5c → △K-5a → ▲+P-5b mates.<br>
+                        * Against <strong>48 △K-6b</strong>, ▲+P-5c → △K-6a → <strong>▲N-7b+</strong> (protected by ▲+L8c!) → △K-5a → ▲+P-5b also mates. Without ▲+L8c, both △K-6a and △K-6b escape mate.
+                    </span>
+                </div>
+
+                <div class="screenshot-gallery">
+                    <div class="screenshot-item">
+                        <img src="../../images/tsume-61ply-q135-83narikyo/fig03b_n2d_72narikyo.png" alt="Move 33 ▲N*2d variation: after 48 △K-6a, ▲+L8c moves directly with 49 ▲+L-7b" loading="lazy">
+                        <p class="screenshot-caption">Fig. 3b: In the move 33 ▲N*2d variation, after 48 △K-6a, ▲+L8c moves directly to 7b (49 ▲+L-7b) to deliver check and force mate.</p>
+                    </div>
+                </div>
+
+                <div class="video-item">
+                    <div class="video-item-header">
+                        <span class="video-item-title">
+                            <span class="video-tag video-tag--arrow">Video 5</span>
+                            Move 32 △K-1b → Move 33 ▲N*2d (23-Ply Main Line + △K-6a ▲+L-7b / △K-6b ▲N-7b+)
+                        </span>
+                        <div class="speed-controls" data-target="vid5">
+                            <span>Speed:</span>
+                            <button type="button" class="speed-btn" data-rate="0.5">0.5x</button>
+                            <button type="button" class="speed-btn active" data-rate="1">1x</button>
+                            <button type="button" class="speed-btn" data-rate="1.5">1.5x</button>
+                            <button type="button" class="speed-btn" data-rate="2">2x</button>
+                        </div>
+                    </div>
+                    <div class="video-stage">
+                        <video id="vid5" controls playsinline preload="metadata" poster="../../images/tsume-61ply-q135-83narikyo/fig03b_n2d_72narikyo.png">
+                            <source src="../../videos/tsume-61ply-q135-83narikyo/video05_var32_n2d_23ply.mp4" type="video/mp4">
+                        </video>
+                    </div>
+                    <p class="screenshot-caption">
+                        Replays the 23-ply main line followed by both left-side escapes after move 47 ▲N*6d (△K-6a → ▲+L-7b and △K-6b → ▲N-7b+).
+                    </p>
+                </div>
+            </div>
+
+            <div class="guide-step" id="ply32-others">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">4</span>
+                    <h3 class="guide-step-title">Remaining Replies and the Non-Mating Check (△K-1c, △K-1a, ▲+S-2b)</h3>
+                </div>
+                <p class="guide-step-text">
+                    Video 6 gathers the remaining branches from the verification table: (1) all replies after move 32 △K-1c → ▲+S-2c, (2) the 11-ply mates after move 32 △K-1b → ▲+S-2c / ▲N*2d → move 34 △K-1a, and (3) the refutation move 33 ▲+S-2b → △Kx2b.
+                </p>
+
+                <div class="video-item">
+                    <div class="video-item-header">
+                        <span class="video-item-title">
+                            <span class="video-tag">Video 6</span>
+                            Remaining Move 32 Branches (△K-1c 5-Ply &amp; Transposition / △K-1a 11-Ply / ▲+S-2b No Mate)
+                        </span>
+                        <div class="speed-controls" data-target="vid6">
+                            <span>Speed:</span>
+                            <button type="button" class="speed-btn" data-rate="0.5">0.5x</button>
+                            <button type="button" class="speed-btn active" data-rate="1">1x</button>
+                            <button type="button" class="speed-btn" data-rate="1.5">1.5x</button>
+                            <button type="button" class="speed-btn" data-rate="2">2x</button>
+                        </div>
+                    </div>
+                    <div class="video-stage">
+                        <video id="vid6" controls playsinline preload="metadata" poster="../../images/tsume-61ply-q135-83narikyo/fig02_ply31_branch.png">
+                            <source src="../../videos/tsume-61ply-q135-83narikyo/video06_var32_other_replies.mp4" type="video/mp4">
+                        </video>
+                    </div>
+                    <p class="screenshot-caption">
+                        Confirms that move 32 △K-1c → ▲+S-2c → △Kx2c reaches the exact same position as move 34 of △K-1b, that △K-1a is mate in 11 regardless of ▲+L8c, and that ▲+S-2b fails immediately to △Kx2b.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Section 3: Core Sub-variation △K-5b -->
+<section id="core-52k" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">Core Sub-Variation “Move 40 △K-5b”</h2>
+        <p class="section-desc">The decisive moment where ▲+L8c separates checkmate from escape</p>
+
+        <div class="tsume-case-content">
+            <p class="guide-step-text">
+                From Figure 3 (move 39 ▲+Px5d), compare what happens with and without ▲+L8c when the defender tries to break out to the left via <strong>move 40 △K-5b</strong>.
+            </p>
+
+            <div class="move-strip">
+                <strong>With ▲+L8c (mate in 5 more plies):</strong><br>
+                40 <span class="move-hl move-hl--arrow">△K-5b</span> → 41 ▲+P-5c → 42 △K-6a → 43 <span class="move-hl move-hl--accent">▲N*7c</span> → 44 △K-5a → 45 ▲+P-5b (mate)
+                <span class="move-strip-note">
+                    * After 43 ▲N*7c, <strong>△K-7b</strong> is illegal because ▲+L8c attacks 7b, and <strong>△K-7a</strong> is mated by <strong>▲N*6c</strong> (▲+L8c seals 8b and 7b while the knight on 7c seals 8a).
+                </span>
+            </div>
+
+            <div class="move-strip">
+                <strong>Without ▲+L8c (no mate):</strong><br>
+                40 <span class="move-hl move-hl--arrow">△K-5b</span> → 41 ▲+P-5c → 42 △K-6a → 43 ▲N*7c → 44 <span class="move-hl move-hl--arrow">△K-7b</span> escapes to the left (no mate)
+                <span class="move-strip-note">
+                    * Even if the attacker switches to 41 ▲N*6d, after △K-6a there is no defender on 7b for ▲N-7b+, so △Kx7b captures it for free.
+                </span>
+            </div>
+
+            <div class="screenshot-gallery screenshot-gallery--comparison" style="margin-top: 1.5rem;">
+                <div class="screenshot-item">
+                    <img src="../../images/tsume-61ply-q135-83narikyo/fig04a_with_83.png" alt="With ▲+L8c: after 43 ▲N*7c, ▲+L8c seals 7b and 8b" loading="lazy">
+                    <p class="screenshot-caption">Fig. 4a: [With ▲+L8c] Because ▲+L8c controls 7b and 8b, △K-7b is illegal and △K-7a loses to ▲N*6c.</p>
+                </div>
+                <div class="screenshot-item">
+                    <img src="../../images/tsume-61ply-q135-83narikyo/fig04b_without_83.png" alt="Without ▲+L8c: after 43 ▲N*7c, the king escapes with △K-7b" loading="lazy">
+                    <p class="screenshot-caption">Fig. 4b: [Without ▲+L8c] Control of 7b vanishes, allowing △K-7b to break out to the left with no forced mate.</p>
+                </div>
+            </div>
+
+            <div class="video-item">
+                <div class="video-item-header">
+                    <span class="video-item-title">
+                        <span class="video-tag video-tag--arrow">Video 3</span>
+                        Side-by-Side Comparison of “△K-5b” — First Half: With ▲+L8c (Mate) / Second Half: Without (Escape)
+                    </span>
+                    <div class="speed-controls" data-target="vid3">
+                        <span>Speed:</span>
+                        <button type="button" class="speed-btn" data-rate="0.5">0.5x</button>
+                        <button type="button" class="speed-btn active" data-rate="1">1x</button>
+                        <button type="button" class="speed-btn" data-rate="1.5">1.5x</button>
+                        <button type="button" class="speed-btn" data-rate="2">2x</button>
+                    </div>
+                </div>
+                <div class="video-stage">
+                    <video id="vid3" controls playsinline preload="metadata" poster="../../images/tsume-61ply-q135-83narikyo/fig04a_with_83.png">
+                        <source src="../../videos/tsume-61ply-q135-83narikyo/video03_var32_52k_compare.mp4" type="video/mp4">
+                    </video>
+                </div>
+                <p class="screenshot-caption">
+                    The first half shows how ▲+L8c seals 7b and 8b after 43 ▲N*7c (including the △K-7a → ▲N*6c sub-line); the second half shows how removing ▲+L8c lets the king slip out with △K-7b.
+                </p>
+            </div>
+
+            <div class="guide-step" id="no83-proof" style="margin-top: 2.5rem;">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <h3 class="guide-step-title">Proof That ▲+S-2c Cannot Mate by Any Check Without ▲+L8c</h3>
+                </div>
+                <p class="guide-step-text">
+                    To answer “couldn't some other check besides ▲+P-5c still mate without ▲+L8c?”, we verified every legal check starting from move 32 △K-1b → move 33 ▲+S-2c → move 34 △Kx2c <strong>with ▲+L8c removed</strong>. Alternative checks on moves 35, 37, and 39 all allow trivial escapes, forcing the line down to move 39 ▲+Px5d. After <strong>move 40 △K-5b</strong>, the attacker has <strong>7 legal checks in total</strong>.
+                </p>
+                <p class="guide-step-text">
+                    Without ▲+L8c, however, <strong>every single one of the 7 checks is refuted by the same move: 42 △K-6a</strong>. No matter how the attacker chases, 7b lacks both control and protection, and the king ultimately steps onto <strong>8c—the very square ▲+L8c originally occupied—(or 9d) with 0 legal checks remaining (no mate)</strong>.
+                </p>
+
+                <div class="table-wrap">
+                    <table class="info-table info-table--label-nowrap">
+                        <thead>
+                            <tr>
+                                <th scope="col">Move 41 (all 7 checks)</th>
+                                <th scope="col">Refutation</th>
+                                <th scope="col">How the attack runs out of checks without ▲+L8c</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="row-focus">
+                                <td><strong>1. ▲+P-5c</strong></td>
+                                <td><strong>42 △K-6a</strong></td>
+                                <td>43 ▲N*7c → 44 <strong>△K-7b</strong> (uncontrolled!) → 45 ▲N*8d → 46 <strong>△K-8c</strong> (0 checks). Even 45 ▲+P-6c allows △K-8c ▲N*9e △K-9d (0 checks).</td>
+                            </tr>
+                            <tr class="row-focus">
+                                <td><strong>2. ▲N*6d</strong></td>
+                                <td><strong>42 △K-6a</strong></td>
+                                <td>43 ▲N-7b+ → 44 <strong>△Kx7b</strong> (unprotected—captured for free!) → 45 ▲N*8d → 46 <strong>△K-8c</strong> (0 checks). ▲N*7c and ▲N-5b+ also fail to △K-7a.</td>
+                            </tr>
+                            <tr class="row-focus">
+                                <td><strong>3. ▲+P-6c</strong><br>(discovered check by 5i lance)</td>
+                                <td><strong>42 △K-6a</strong></td>
+                                <td>43 ▲+P-7b → 44 <strong>△Kx7b</strong> (unprotected—captured for free!) → 45 ▲N*8d △K-8c ▲N*9e <strong>△K-9d</strong> (0 checks). ▲L-5b+ and ▲N*7c also fail to △K-7a.</td>
+                            </tr>
+                            <tr>
+                                <td>4. ▲+P-4c / ▲+P-6d / ▲+P-4d<br>(3 other discovered checks)</td>
+                                <td><strong>42 △K-6a</strong></td>
+                                <td>Even with the 5-file opened, ▲L-5b+, ▲L-5a+, and ▲N*7c all allow <strong>△K-7a / △K-7b</strong> to escape to the left.</td>
+                            </tr>
+                            <tr>
+                                <td>5. ▲N*4d</td>
+                                <td><strong>42 △K-6a</strong></td>
+                                <td>▲N-5b+, ▲N*7c, and ▲N*5c all allow <strong>△K-7a / △K-7b</strong> to escape to the left.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="screenshot-gallery">
+                    <div class="screenshot-item">
+                        <img src="../../images/tsume-61ply-q135-83narikyo/fig04c_no83_escape_83k.png" alt="Without ▲+L8c: after 46 △K-8c, the attacker has 0 legal checks left" loading="lazy">
+                        <p class="screenshot-caption">Fig. 4c: [Without ▲+L8c] 41 ▲+P-5c △K-6a ▲N*7c △K-7b ▲N*8d 46 △K-8c. The king walks right onto 8c—where ▲+L8c originally stood—leaving the attacker with 0 legal checks.</p>
+                    </div>
+                </div>
+
+                <div class="video-item">
+                    <div class="video-item-header">
+                        <span class="video-item-title">
+                            <span class="video-tag video-tag--arrow">Video 7</span>
+                            Without ▲+L8c: All Lines After ▲+S-2c Run Out of Checks (Proof Down to 0 Checks)
+                        </span>
+                        <div class="speed-controls" data-target="vid7">
+                            <span>Speed:</span>
+                            <button type="button" class="speed-btn" data-rate="0.5">0.5x</button>
+                            <button type="button" class="speed-btn active" data-rate="1">1x</button>
+                            <button type="button" class="speed-btn" data-rate="1.5">1.5x</button>
+                            <button type="button" class="speed-btn" data-rate="2">2x</button>
+                        </div>
+                    </div>
+                    <div class="video-stage">
+                        <video id="vid7" controls playsinline preload="metadata" poster="../../images/tsume-61ply-q135-83narikyo/fig04c_no83_escape_83k.png">
+                            <source src="../../videos/tsume-61ply-q135-83narikyo/video07_var32_23s_no83_nomate.mp4" type="video/mp4">
+                        </video>
+                    </div>
+                    <p class="screenshot-caption">
+                        Replays every serious check after 40 △K-5b—(1) ▲+P-5c, (2) ▲N*6d, (3) ▲+P-6c (discovered check), plus the ▲+P-6c follow-up—all ending in 0 checks via △K-6a → △K-7b → △K-8c (or △K-9d). This proves <strong>▲+L8c is an indispensable piece on the board</strong>.
+                    </p>
+                </div>
+            </div>
+
+            <div class="guide-step" id="no83-proof-n2d" style="margin-top: 2.5rem;">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <h3 class="guide-step-title">Proof That ▲N*2d Also Fails by Any Check Without ▲+L8c</h3>
+                </div>
+                <p class="guide-step-text">
+                    We also verified every legal check for the other mating try, <strong>move 33 ▲N*2d</strong> (mate in 23 with ▲+L8c), <strong>with ▲+L8c removed</strong>. After 34 △K-1c, 35 ▲+S-2c fails to △Kx2c and △K-1d, forcing 35 ▲N-1b+ and eventually 45 ▲+Px5d. Since the attacker now holds only one knight in hand, the 7 legal checks after <strong>move 46 △K-5b</strong> run out of checks even faster than in the ▲+S-2c branch.
+                </p>
+                <p class="guide-step-text">
+                    Here again, <strong>all 7 checks are refuted by 48 △K-6a</strong> (and 47 ▲N*6d is also refuted by △K-6b). Without ▲+L8c, <strong>49 ▲+L-7b does not exist, and neither ▲N-7b+ nor ▲+P-7b is protected</strong>, so the king captures them for free and immediately leaves the attacker with 0 checks.
+                </p>
+
+                <div class="table-wrap">
+                    <table class="info-table info-table--label-nowrap">
+                        <thead>
+                            <tr>
+                                <th scope="col">Move 47 (all 7 checks)</th>
+                                <th scope="col">Refutation</th>
+                                <th scope="col">How the attack runs out of checks without ▲+L8c</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="row-focus">
+                                <td><strong>1. ▲N*6d</strong><br>(sole mating check with piece)</td>
+                                <td><strong>48 △K-6a</strong><br>(or △K-6b)</td>
+                                <td>- △K-6a: ▲+L-7b is unavailable; 49 ▲N-7b+ is undefended so <strong>50 △Kx7b</strong> (empty hand) → 51 ▲+P-6c △K-8c 53 ▲+P-7c <strong>54 △Kx7c</strong> (0 checks).<br>- △K-6b: ▲+P-5c △K-6a ▲N-7b+ <strong>52 △Kx7b</strong> (undefended) → ▲+P-6c △K-8c ▲+P-7c <strong>56 △Kx7c</strong> (0 checks).</td>
+                            </tr>
+                            <tr class="row-focus">
+                                <td><strong>2. ▲+P-5c</strong></td>
+                                <td><strong>48 △K-6a</strong></td>
+                                <td>49 ▲N*7c → <strong>50 △K-7b</strong> (uncontrolled; empty hand) → 51 ▲+P-6c → <strong>52 △K-8c</strong> (0 checks).</td>
+                            </tr>
+                            <tr class="row-focus">
+                                <td><strong>3. ▲+P-6c</strong><br>(discovered check by 5i lance)</td>
+                                <td><strong>48 △K-6a</strong></td>
+                                <td>49 ▲+P-7b → <strong>50 △Kx7b</strong> (undefended—captured for free!) → 51 ▲N*8d → <strong>52 △K-8c</strong> (0 checks).</td>
+                            </tr>
+                            <tr>
+                                <td>4. ▲+P-4c / ▲+P-6d / ▲+P-4d<br>(3 other discovered checks)</td>
+                                <td><strong>48 △K-6a</strong></td>
+                                <td>Even with the 5-file opened, ▲L-5b+, ▲L-5a+, and ▲N*7c all allow <strong>△K-7a / △K-7b</strong> to escape to the left.</td>
+                            </tr>
+                            <tr>
+                                <td>5. ▲N*4d</td>
+                                <td><strong>48 △K-6a</strong></td>
+                                <td>▲N-5b+, ▲N*7c, and ▲N*5c all allow <strong>△K-7a / △K-7b</strong> to escape to the left.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="screenshot-gallery">
+                    <div class="screenshot-item">
+                        <img src="../../images/tsume-61ply-q135-83narikyo/fig03c_n2d_no83_nomate.png" alt="Without ▲+L8c in the 33 ▲N*2d variation: 49 ▲N-7b+ is captured for free by 50 △Kx7b" loading="lazy">
+                        <p class="screenshot-caption">Fig. 3c: [Without ▲+L8c] Move 33 ▲N*2d variation. After 47 ▲N*6d △K-6a, ▲+L-7b is gone and 49 ▲N-7b+ is undefended, so 50 △Kx7b captures it for free and the attack runs dry.</p>
+                    </div>
+                </div>
+
+                <div class="video-item">
+                    <div class="video-item-header">
+                        <span class="video-item-title">
+                            <span class="video-tag video-tag--arrow">Video 8</span>
+                            Without ▲+L8c: All Lines After ▲N*2d Run Out of Checks (Proof Down to 0 Checks)
+                        </span>
+                        <div class="speed-controls" data-target="vid8">
+                            <span>Speed:</span>
+                            <button type="button" class="speed-btn" data-rate="0.5">0.5x</button>
+                            <button type="button" class="speed-btn active" data-rate="1">1x</button>
+                            <button type="button" class="speed-btn" data-rate="1.5">1.5x</button>
+                            <button type="button" class="speed-btn" data-rate="2">2x</button>
+                        </div>
+                    </div>
+                    <div class="video-stage">
+                        <video id="vid8" controls playsinline preload="metadata" poster="../../images/tsume-61ply-q135-83narikyo/fig03c_n2d_no83_nomate.png">
+                            <source src="../../videos/tsume-61ply-q135-83narikyo/video08_var32_n2d_no83_nomate.mp4" type="video/mp4">
+                        </video>
+                    </div>
+                    <p class="screenshot-caption">
+                        Replays every serious check after 46 △K-5b—(1) ▲N*6d (△K-6a), (2) ▲N*6d (△K-6b), (3) ▲+P-5c, and (4) ▲+P-6c (discovered check)—all running out to 0 checks. Neither the shortest ▲+S-2c nor the longer ▲N*2d works without ▲+L8c, confirming that <strong>▲+L8c is essential on the board</strong>.
+                    </p>
+                </div>
+            </div>
+
+            <div class="case-callout">
+                <p class="case-callout-title">Verified: Not Caused by Giving the Defender an Extra Lance in Hand</p>
+                <p>
+                    By default, “Role of This Piece” compares against the position where the removed piece is placed in the defender's hand; however, the defender already holds one lance in hand at move 32. We also verified with Shidare by <strong>simply taking ▲+L8c off the board into the piece box</strong>: both △K-1b and △K-1c still return <code>checkmate nomate</code>. This confirms it is <strong>purely the on-board control of ▲+L8c itself</strong> that decides the outcome.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Section 4: Why not merged -->
+<section id="why-not-merged" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">Why It Is Not Deduplicated Against Move 44 of the Solution</h2>
+        <p class="section-desc">File 3 and the defender's gold count differ, so it does not strictly transpose into the solution</p>
+
+        <div class="tsume-case-content">
+            <p class="guide-step-text">
+                Move 39 ▲+Px5d in the move 32 variation (Fig. 5a) and move 43 ▲+Px5d in the solution (Fig. 5b) look almost identical around the king and attacking pieces, and ▲+L8c plays essentially the same role. However, file 3 and the defender's pieces in hand clearly differ.
+            </p>
+
+            <div class="screenshot-gallery screenshot-gallery--comparison">
+                <div class="screenshot-item">
+                    <img src="../../images/tsume-61ply-q135-83narikyo/fig05a_var32_3file.png" alt="Move 32 variation at move 39 ▲+Px5d: 3a gold and 3b pawn remain, defender has 2 golds" loading="lazy">
+                    <p class="screenshot-caption">Fig. 5a: [Move 32 variation] Move 39 ▲+Px5d. The <strong>gold on 3a and pawn on 3b</strong> remain, and the defender holds <strong>2 golds</strong> in hand.</p>
+                </div>
+                <div class="screenshot-item">
+                    <img src="../../images/tsume-61ply-q135-83narikyo/fig05b_sol_3file.png" alt="Solution at move 43 ▲+Px5d: 3a tokin and empty 3b, defender has 3 golds" loading="lazy">
+                    <p class="screenshot-caption">Fig. 5b: [Solution] Move 43 ▲+Px5d. File 3 has a <strong>tokin on 3a and empty 3b</strong>, and the defender holds <strong>3 golds</strong> in hand.</p>
+                </div>
+            </div>
+
+            <div class="guide-step" style="margin-top: 2rem;">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <h3 class="guide-step-title">How <code>TsumePieceRole::joinsSolution</code> Checks Transpositions</h3>
+                </div>
+                <p class="guide-step-text">
+                    In <code>src/tsume/play/tsumepiecerole.cpp</code>, a variation is omitted as “already covered by the solution” only if its mating line in the original position reaches an <strong>exact match (board, side to move, and hands)</strong> with a position along the solution.
+                </p>
+
+<pre class="code-panel"><code><span class="code-cm">// src/tsume/play/tsumepiecerole.cpp (L520-L524)</span>
+<span class="code-cm">// Omit replies that transpose into a solution position in the original problem</span>
+<span class="code-hl"><span class="code-kw">if</span> (candidate.original.kind == Kind::Mate
+    &amp;&amp; joinsSolution(candidate.originalAfterSfen, candidate.original.line)) {
+    <span class="code-kw">return</span>;
+}</span>
+
+<span class="code-cm">// src/tsume/play/tsumepiecerole.cpp (L537-L554)</span>
+<span class="code-kw">bool</span> TsumePieceRole::joinsSolution(<span class="code-kw">const</span> QString&amp; afterSfen, <span class="code-kw">const</span> QStringList&amp; line) <span class="code-kw">const</span>
+{
+    shogi::Position position;
+    <span class="code-kw">if</span> (!readPosition(afterSfen, &amp;position)) <span class="code-kw">return false</span>;
+    <span class="code-kw">const auto</span> matchesSolution = [<span class="code-kw">this</span>](<span class="code-kw">const</span> shogi::Position&amp; pos) {
+        <span class="code-kw">if</span> (m_solutionKeys.count(pos.position_key()) == 0) <span class="code-kw">return false</span>;
+        <span class="code-kw">for</span> (<span class="code-kw">const</span> CachedPosition&amp; sol : m_originalPositions) {
+            <span class="code-kw">if</span> (TsumePositionOps::samePosition(pos, sol.position)) <span class="code-kw">return true</span>;
+        }
+        <span class="code-kw">return false</span>;
+    };
+    <span class="code-kw">if</span> (matchesSolution(position)) <span class="code-kw">return true</span>;
+    <span class="code-kw">for</span> (qsizetype i = 0; i + 1 &lt; line.size(); ++i) {
+        <span class="code-kw">if</span> (!playMove(position, line.at(i))) <span class="code-kw">return false</span>;
+        <span class="code-kw">if</span> (matchesSolution(position)) <span class="code-kw">return true</span>;
+    }
+    <span class="code-kw">return false</span>;
+}</code></pre>
+
+                <p class="guide-step-text">
+                    The solution inserts four moves—<strong>32 △K-1a → 33 ▲G-2a → 34 △Kx2a → 35 ▲P-3a+ → 36 △K-1b</strong>—before playing ▲+S-2c. The move 32 △K-1b and △K-1c variations enter ▲+S-2c directly without those four moves, so file 3 and the gold count stay permanently different all the way to checkmate. As a result, <code>joinsSolution()</code> returns <code>false</code>, and both lines remain in the table as independent variations.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Section 5: Ply 44 & 46 -->
+<section id="ply44-46" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">Role of ▲+L8c at Moves 44 and 46 of the Solution</h2>
+        <p class="section-desc">Across the remaining three table rows, ▲+L8c consistently guards 7b and 8b</p>
+
+        <div class="tsume-case-content">
+            <p class="guide-step-text">
+                In the remaining three rows of the “Role of This Piece” table (move 44 △K-5b, move 46 △K-5a, and move 46 △K-5b), ▲+L8c consistently provides <strong>control over 7b and 8b (blocking escapes and supporting attacking pieces)</strong>. Once the king retreats back to the right with move 46 △Kx3a in the solution, the remaining 15-ply mate succeeds even without ▲+L8c; hence the last position of the solution that fails to mate in the same number of plies without ▲+L8c is <strong>after move 44, △K-4b</strong>.
+            </p>
+
+            <div class="screenshot-gallery screenshot-gallery--comparison">
+                <div class="screenshot-item">
+                    <img src="../../images/tsume-61ply-q135-83narikyo/fig06a_ply46_51k.png" alt="Move 46 △K-5a variation: move 51 ▲+P-7b mate protected by ▲+L8c" loading="lazy">
+                    <p class="screenshot-caption">Fig. 6a: Move 46 △K-5a → ▲+P-6c → △R*5h → ▲Lx5h → △K-6a → ▲+P-7b mate (protected by ▲+L8c).</p>
+                </div>
+                <div class="screenshot-item">
+                    <img src="../../images/tsume-61ply-q135-83narikyo/fig06b_ply46_52k.png" alt="Move 46 △K-5b variation: move 49 ▲N-7b+ protected by ▲+L8c" loading="lazy">
+                    <p class="screenshot-caption">Fig. 6b: Move 46 △K-5b → ▲N*6d → △K-6a → ▲N-7b+ (protected by ▲+L8c), mate in 7 plies.</p>
+                </div>
+            </div>
+
+            <div class="video-item">
+                <div class="video-item-header">
+                    <span class="video-item-title">
+                        <span class="video-tag">Video 4</span>
+                        Solution Variations Combined: Move 44 △K-5b &amp; Move 46 △K-5a / △K-5b
+                    </span>
+                    <div class="speed-controls" data-target="vid4">
+                        <span>Speed:</span>
+                        <button type="button" class="speed-btn" data-rate="0.5">0.5x</button>
+                        <button type="button" class="speed-btn active" data-rate="1">1x</button>
+                        <button type="button" class="speed-btn" data-rate="1.5">1.5x</button>
+                        <button type="button" class="speed-btn" data-rate="2">2x</button>
+                    </div>
+                </div>
+                <div class="video-stage">
+                    <video id="vid4" controls playsinline preload="metadata" poster="../../images/tsume-61ply-q135-83narikyo/fig06a_ply46_51k.png">
+                        <source src="../../videos/tsume-61ply-q135-83narikyo/video04_ply44_46_roles.mp4" type="video/mp4">
+                    </video>
+                </div>
+                <p class="screenshot-caption">
+                    Replays rows 3–5 of the “Role of This Piece” table back to back, showing ▲+L8c consistently guarding 7b and 8b from the upper left.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Section 6: Appendix -->
+<section id="appendix" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">Source Data for Problem 135</h2>
+        <p class="section-desc">data/tsumeshogi/tsume_61ply_1000_20261206.txt (line 148 / Problem 135 excluding 13 header comment lines)</p>
+
+        <div class="tsume-case-content">
+            <details class="appendix-details">
+                <summary>Show starting SFEN and 61-ply solution (USI)</summary>
+<pre class="code-panel"><code>SFEN:
+6GBB/6P1n/1+L3+S1nS/4nS1Nk/6+RP1/5+PG+L+s/3R4p/8+p/4L2L1 b Gg13p 1
+
+moves (61 plies):
+G*1e 2c1e 2f1e 1f1e N*2f 1e2f 6g1g 2f1g P*1e 1d1e
+3e2f 1e1d 2f1g 1h1g S*2c 1d2c 1c1b 2c1d 1b2c 1d2c
+2a1b+ 2c1d 1b1c 1d1c 2d1b+ 1c1d 1b1c 1d1c 1a2b+ 1c2b
+4d3c+ 2b1a 3a2a 1a2a 3b3a+ 2a1b 3c2c 1b2c 2e2d 2c3d
+4f4e 3d4c 4e5d 4c4b N*3d 4b3a N*4c 3a4a 3d4b+ 4a4b
+5d5c 4b4a 5c5b 4a3b 2d2c+ 3b4c 5b5c 4c4d 5c5d 4d3d
+2c2d</code></pre>
+            </details>
+
+            <details class="appendix-details">
+                <summary>Show verification lines for move 32 △K-1b (USI)</summary>
+<pre class="code-panel"><code># Move 33 ▲+S-2c main line (mate in 15 / with ▲+L8c):
+32: 2b1b (△K-1b)
+33-47: 3c2c 1b2c 2e2d 2c3d 4f4e 3d4c 4e5d 4c3d N*4f 3d3c 2d2c+ 3c4b 5d5c 4b5a 5c5b
+
+# Move 33 ▲+S-2c core sub-variation (move 39 ▲+Px5d -&gt; move 40 △K-5b):
+- With ▲+L8c: 4c5b 5d5c 5b6a N*7c 6a5a 5c5b (mate; 44 6a7a loses to N*6c)
+- Without ▲+L8c (all 7 checks fail to 42 △K-6a; representative lines to 0 checks):
+  (1) 41 ▲+P-5c: 5d5c 5b6a N*7c 6a7b N*8d 7b8c (0 checks) / 45 ▲+P-6c: 5c6c 7b8c N*9e 8c9d (0 checks)
+  (2) 41 ▲N*6d: N*6d 5b6a 6d7b+ 6a7b N*8d 7b8c (0 checks)
+  (3) 41 ▲+P-6c: 5d6c 5b6a 6c7b 6a7b N*8d 7b8c N*9e 8c9d (0 checks)
+
+# Move 33 ▲N*2d main line (mate in 23 / with ▲+L8c):
+33-55: N*2d 1b1c 2d1b+ 1c1d 1b1c 1d1c 3c2c 1c2c 2e2d 2c3d 4f4e 3d4c 4e5d 4c5b N*6d 5b4b 5d5c 4b3c 2d2c+ 3c3d 2c2d 3d4d 5c5d
+
+# Move 33 ▲N*2d left-side escapes after move 46 △K-5b:
+- With ▲+L8c (after 47 ▲N*6d):
+  * 48 △K-6a (5b6a): 8c7b 6a5a 6d5b+ 5a5b 5d5c 5b5a 5c5b (mate)
+  * 48 △K-6b (5b6b): 5d5c 6b6a 6d7b+ 6a5a 5c5b (mate)
+- Without ▲+L8c (all 7 checks fail to 48 △K-6a; representative lines to 0 checks):
+  (1) 47 ▲N*6d (△K-6a): N*6d 5b6a 6d7b+ 6a7b 5d6c 7b8c 6c7c 8c7c (0 checks)
+  (2) 47 ▲N*6d (△K-6b): N*6d 5b6b 5d5c 6b6a 6d7b+ 6a7b 5c6c 7b8c 6c7c 8c7c (0 checks)
+  (3) 47 ▲+P-5c: 5d5c 5b6a N*7c 6a7b 5c6c 7b8c (0 checks)
+  (4) 47 ▲+P-6c: 5d6c 5b6a 6c7b 6a7b N*8d 7b8c (0 checks)</code></pre>
+            </details>
+        </div>
+    </div>
+</section>
+
+</main>
+
+<!-- Back Link -->
+<div class="back-link-section">
+    <div class="back-link-group">
+        <a href="../index.html#columns" class="back-link">&larr; Back to Columns on Home</a>
+        <a href="tsume-play.html#variation" class="back-link">&larr; Tsume Shogi Play (Examine This Piece's Role)</a>
+        <a href="index.html#columns" class="back-link">&larr; Columns in User Guide</a>
+    </div>
+</div>
+
+<!-- Footer -->
+<footer class="site-footer">
+    <p>&copy; 2025 ShogiBoardQ</p>
+</footer>
+
+<!-- Image Lightbox -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Zoomed image">
+    <img id="lightbox-img" src="" alt="">
+    <div class="lightbox-hint">Click or press Esc to close</div>
+</div>
+
+<script>
+document.addEventListener('click', function (event) {
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+    });
+});
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        menu.removeAttribute('open');
+        menu.querySelector('summary').focus();
+    });
+});
+
+document.querySelectorAll('.speed-controls').forEach(function (group) {
+    var vid = document.getElementById(group.getAttribute('data-target'));
+    if (!vid) return;
+    group.querySelectorAll('.speed-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            vid.playbackRate = parseFloat(btn.getAttribute('data-rate'));
+            group.querySelectorAll('.speed-btn').forEach(function (b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+        });
+    });
+});
+
+var lb = document.getElementById('lightbox');
+var lbImg = document.getElementById('lightbox-img');
+document.querySelectorAll('.screenshot-item img').forEach(function (img) {
+    img.addEventListener('click', function () {
+        lbImg.src = img.src;
+        lbImg.alt = img.alt;
+        lb.classList.add('open');
+    });
+});
+lb.addEventListener('click', function () {
+    lb.classList.remove('open');
+});
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') lb.classList.remove('open');
+});
+</script>
+
+</body>
+</html>
