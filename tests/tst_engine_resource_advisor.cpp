@@ -695,7 +695,9 @@ private slots:
         EngineProfileStore::saveOptions(m_engineName, options);
         const SystemSpec spec{4, 8, 16384, 12000, QStringLiteral("Ryzen Test"), true};
         ChangeEngineSettingsDialog dialog(engine(), spec);
-        dialog.resize(800, 800);
+        // 危険の文が1行に収まる広さから始める（2行になる広さだと、書体によっては狭くしても2行のままになる）
+        const QSize wide(1600, 800);
+        dialog.resize(wide);
         dialog.show();
         QVERIFY(QTest::qWaitForWindowExposed(&dialog));
 
@@ -748,7 +750,7 @@ private slots:
         QVERIFY(previous->width() >= previous->fontMetrics().horizontalAdvance(previous->fullText()));
 
         // 広げ直すと、折り返しで増えた高さが残らない（QLabel::heightForWidth は最小の高さより低い値を返さない）
-        dialog.resize(800, 800);
+        dialog.resize(wide);
         QTRY_COMPARE(message->height(), wideMessage);
         QTRY_COMPARE(warning->height(), wideWarning);
     }

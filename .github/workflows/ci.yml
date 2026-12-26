@@ -648,6 +648,20 @@ jobs:
       - name: Build
         run: cmake --build build --config Release --parallel 2
 
+      # Windows の offscreen は .ttf と .otf の書体だけを読む。ランナーの日本語の書体（游ゴシックなど）は .ttc だけなので、
+      # 「歩」などの字が無いまま文字の幅や駒の字を調べることになる。Linux のジョブ（fonts-noto-cjk）と同じ書体を足す
+      - name: Install a Japanese font for the offscreen tests
+        env:
+          NOTO_CJK_COMMIT: 523d033d6cb47f4a80c58a35753646f5c3608a78  # Sans2.004
+          NOTO_CJK_SHA256: 68a3fc98800b2a27b371f2fb79991daf3633bd89309d4ffaa6946fd587f375b5
+        run: |
+          $name = "NotoSansCJKjp-Regular.otf"
+          $font = Join-Path $env:RUNNER_TEMP $name
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/notofonts/noto-cjk/$($env:NOTO_CJK_COMMIT)/Sans/OTF/Japanese/$name" -OutFile $font
+          $hash = (Get-FileHash $font -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne $env:NOTO_CJK_SHA256) { throw "The SHA-256 of $name does not match: $hash" }
+          Copy-Item -Path $font -Destination (Join-Path $env:WINDIR "Fonts")
+
       - name: Test
         env:
           QT_QPA_PLATFORM: offscreen
