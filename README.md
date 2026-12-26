@@ -104,6 +104,8 @@ ShogiBoardQ は、USI エンジンとの対局・検討・棋譜解析、34,000�
 | Linux | `ShogiBoardQ-linux.zip` | x86_64、glibc 2.38 以降・GCC 14 以降の libstdc++（Ubuntu 24.04 以降、Debian 13、Fedora 40 以降など） | ZIP を展開し、AppImage に実行権限を付けて起動（下記） |
 | Arch Linux | `ShogiBoardQ-arch-linux.zip` | x86_64 | ZIP を展開し、`sudo pacman -Syu` でシステムを更新してから、展開したフォルダで `sudo pacman -U ./shogiboardq-*.pkg.tar.zst` |
 | Ubuntu | `ShogiBoardQ-ubuntu.zip` | Ubuntu Desktop 26.04.1 LTS・26.10（x86_64） | ZIP を展開し、`sudo apt update` の後に、展開したフォルダで `sudo apt install ./shogiboardq_*.deb` |
+| Fedora | `ShogiBoardQ-fedora.zip` | Fedora 44・45（x86_64） | ZIP を展開し、`sudo dnf upgrade --refresh` でシステムを更新してから、展開したフォルダで `sudo dnf install ./shogiboardq-*.x86_64.rpm` |
+| RHEL 10 系 | `ShogiBoardQ-rhel10.zip` | RHEL・AlmaLinux・Rocky Linux の 10.3 以降の 10 系（x86_64） | ZIP を展開し、中の `INSTALL.md` の手順で EPEL を有効にする。`sudo dnf upgrade --refresh` でシステムを更新してから、展開したフォルダで `sudo dnf install ./shogiboardq-*.x86_64.rpm` |
 
 各パッケージには、詰将棋問題集（3〜69手詰・34,000題）と将棋エンジン Shidare（定跡を含む）を同梱しています。
 

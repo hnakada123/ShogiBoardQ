@@ -473,6 +473,26 @@
                 </ol>
                 <a href="https://github.com/hnakada123/ShogiBoardQ/releases/latest/download/ShogiBoardQ-ubuntu.zip" class="btn btn--accent"><img src="images/icons/download.svg" alt="">Ubuntu版（ZIP）</a>
             </li>
+            <li class="dl-card">
+                <h3>Fedora</h3>
+                <p class="dl-card__arch">Fedora 44・45（x86_64）</p>
+                <ol>
+                    <li>ZIPを展開</li>
+                    <li><code>sudo dnf upgrade <span class="nowrap">--refresh</span></code> でシステムを更新</li>
+                    <li>展開したフォルダで <code>sudo dnf install ./shogiboardq-*.x86_64.rpm</code> を実行</li>
+                </ol>
+                <a href="https://github.com/hnakada123/ShogiBoardQ/releases/latest/download/ShogiBoardQ-fedora.zip" class="btn btn--accent"><img src="images/icons/download.svg" alt="">Fedora版（ZIP）</a>
+            </li>
+            <li class="dl-card">
+                <h3>RHEL 10系</h3>
+                <p class="dl-card__arch">RHEL・AlmaLinux・Rocky Linux 10.3以降（x86_64）</p>
+                <ol>
+                    <li>ZIPを展開し、中の <code>INSTALL.md</code> の手順でEPELを有効にする</li>
+                    <li><code>sudo dnf upgrade <span class="nowrap">--refresh</span></code> でシステムを更新</li>
+                    <li>展開したフォルダで <code>sudo dnf install ./shogiboardq-*.x86_64.rpm</code> を実行</li>
+                </ol>
+                <a href="https://github.com/hnakada123/ShogiBoardQ/releases/latest/download/ShogiBoardQ-rhel10.zip" class="btn btn--accent"><img src="images/icons/download.svg" alt="">RHEL 10系版（ZIP）</a>
+            </li>
         </ul>
         <p class="dl-note">各パッケージには、詰将棋問題集（3〜69手詰・34,000題）と将棋エンジンShidare（定跡付き）を同梱しています。動作条件と変更点は<a href="https://github.com/hnakada123/ShogiBoardQ/releases/latest">リリースノート</a>をご覧ください。</p>
 
