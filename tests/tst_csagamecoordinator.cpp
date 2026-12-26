@@ -476,6 +476,7 @@ private slots:
         const QString csaText = csaLog.findChild<QPlainTextEdit*>(QStringLiteral("csaLogView"))->toPlainText();
         QVERIFY2(csaText.contains(QStringLiteral("LOGIN")) && csaText.contains(QStringLiteral("START:g1")),
                  qPrintable(csaText));
+        commLog1.flushPending();  // 通信ログの行は 40ms ごとにまとめて欄に出る
         const QString usiText = usiLog.findChild<QPlainTextEdit*>(QStringLiteral("usiLogView"))->toPlainText();
         QVERIFY2(usiText.contains(QStringLiteral("usiok")) && usiText.contains(QStringLiteral("readyok")),
                  qPrintable(usiText));
@@ -1395,6 +1396,7 @@ private slots:
         QVERIFY2(!csaText.contains(QStringLiteral("STALE_CSA_LOG")), qPrintable(csaText));
         QVERIFY2(csaText.contains(QStringLiteral("LOGIN")) && csaText.contains(QStringLiteral("START:g1")),
                  qPrintable(csaText));
+        commLog1.flushPending();  // 通信ログの行は 40ms ごとにまとめて欄に出る
         const QString usiText = usiLog.findChild<QPlainTextEdit*>(QStringLiteral("usiLogView"))->toPlainText();
         QVERIFY2(usiText.contains(QStringLiteral("usiok")) && usiText.contains(QStringLiteral("readyok")),
                  qPrintable(usiText));
