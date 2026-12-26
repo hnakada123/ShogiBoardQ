@@ -75,7 +75,8 @@ QString withSideToMove(const QString& key, QStringView sideToMove)
     const qsizetype first = key.indexOf(QLatin1Char(' '));
     const qsizetype second = first < 0 ? -1 : key.indexOf(QLatin1Char(' '), first + 1);
     if (second < 0) return {};
-    return key.left(first + 1) + sideToMove + key.mid(second);
+    // QString と QStringView の + は Qt 6.7 に無い（AppImage は Qt 6.7 で作る）
+    return key.left(first + 1).append(sideToMove).append(QStringView(key).mid(second));
 }
 
 /// 局面キーの盤から一方の駒だけを残した並び（もう一方の駒は空きマスにする）
