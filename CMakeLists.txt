@@ -89,6 +89,14 @@ if(ENABLE_HARDENING OR ENABLE_SANITIZERS)
 endif()
 add_subdirectory(Shidare)
 
+# 詰み探索は Debug でも最適化する。最適化しないと数十倍遅く、判定時間を決めた探索（詰将棋の応手の判定・逆算生成）が
+# 時間内に終わらない。アプリ本体の側は最適化せずにデバッグできる
+if(NOT MSVC)
+    foreach(shidare_target IN ITEMS shidare_core shidare_tsume)
+        target_compile_options(${shidare_target} PRIVATE $<$<CONFIG:Debug>:-O2>)
+    endforeach()
+endif()
+
 # ==== Qt auto features ====
 set(CMAKE_AUTOUIC ON)
 # .ui ファイルはソースと同じディレクトリに配置
