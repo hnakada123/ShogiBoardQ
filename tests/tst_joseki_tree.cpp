@@ -28,6 +28,7 @@
 #include "kifunavigationstate.h"
 #include "notificationpresenter.h"
 #include "operationpolicy.h"
+#include "positioneditsession.h"
 #include "sfenutils.h"
 #include "shogiposition.h"
 #include "shogiview.h"
@@ -532,7 +533,8 @@ private slots:
         ShogiView shogiView;
         shogiView.setBoard(gameBoard.board());
         BoardInteractionController boardInteraction(&shogiView, gameBoard.board());
-        BoardMoveController boardMoves({&gameBoard, &boardInteraction, &activity, nullptr, &branchEdit, &policy, &channels});
+        PositionEditSession positionEdit({&shogiView, &boardInteraction, {}, &activity});
+        BoardMoveController boardMoves({&gameBoard, &boardInteraction, &activity, &positionEdit, &branchEdit, &policy, &channels});
         QAction displayAction(QStringLiteral("定跡を表示"));
         displayAction.setCheckable(true);
         displayAction.setChecked(true);
@@ -673,7 +675,8 @@ private slots:
         ShogiView shogiView;
         shogiView.setBoard(gameBoard.board());
         BoardInteractionController boardInteraction(&shogiView, gameBoard.board());
-        BoardMoveController boardMoves({&gameBoard, &boardInteraction, &activity, nullptr, &branchEdit, &policy, &channels});
+        PositionEditSession positionEdit({&shogiView, &boardInteraction, {}, &activity});
+        BoardMoveController boardMoves({&gameBoard, &boardInteraction, &activity, &positionEdit, &branchEdit, &policy, &channels});
 
         JosekiTreeWindowController::Deps deps;
         deps.parentWidget = &mainWindow;
@@ -802,7 +805,8 @@ private slots:
         ShogiView shogiView;
         shogiView.setBoard(gameBoard.board());
         BoardInteractionController boardInteraction(&shogiView, gameBoard.board());
-        BoardMoveController boardMoves({&gameBoard, &boardInteraction, &activity, nullptr, &branchEdit, &policy, &channels});
+        PositionEditSession positionEdit({&shogiView, &boardInteraction, {}, &activity});
+        BoardMoveController boardMoves({&gameBoard, &boardInteraction, &activity, &positionEdit, &branchEdit, &policy, &channels});
 
         JosekiTreeWindowController::Deps deps;
         deps.parentWidget = &mainWindow;
@@ -922,7 +926,8 @@ private slots:
         ShogiView shogiView;
         shogiView.setBoard(gameBoard.board());
         BoardInteractionController boardInteraction(&shogiView, gameBoard.board());
-        BoardMoveController boardMoves({&gameBoard, &boardInteraction, &activity, nullptr, &branchEdit, &policy, &channels});
+        PositionEditSession positionEdit({&shogiView, &boardInteraction, {}, &activity});
+        BoardMoveController boardMoves({&gameBoard, &boardInteraction, &activity, &positionEdit, &branchEdit, &policy, &channels});
 
         JosekiTreeWindowController::Deps deps;
         deps.parentWidget = &mainWindow;
@@ -1313,7 +1318,8 @@ private slots:
         ShogiView shogiView;
         shogiView.setBoard(gameBoard.board());
         BoardInteractionController boardInteraction(&shogiView, gameBoard.board());
-        BoardMoveController boardMoves({&gameBoard, &boardInteraction, &activity, nullptr, &branchEdit, &policy, &channels});
+        PositionEditSession positionEdit({&shogiView, &boardInteraction, {}, &activity});
+        BoardMoveController boardMoves({&gameBoard, &boardInteraction, &activity, &positionEdit, &branchEdit, &policy, &channels});
 
         JosekiTreeWindowController::Deps deps;
         deps.parentWidget = &mainWindow;
@@ -1526,7 +1532,8 @@ private slots:
         ShogiView shogiView;
         shogiView.setBoard(gameBoard.board());
         BoardInteractionController boardInteraction(&shogiView, gameBoard.board());
-        BoardMoveController boardMoves({&gameBoard, &boardInteraction, &activity, nullptr, &branchEdit, &policy, &channels});
+        PositionEditSession positionEdit({&shogiView, &boardInteraction, {}, &activity});
+        BoardMoveController boardMoves({&gameBoard, &boardInteraction, &activity, &positionEdit, &branchEdit, &policy, &channels});
 
         JosekiTreeWindowController::Deps deps;
         deps.parentWidget = &mainWindow;

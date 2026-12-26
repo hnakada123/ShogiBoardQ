@@ -39,6 +39,7 @@
 #include "kifubranchtree.h"
 #include "kifudocument.h"
 #include "kifufilecontroller.h"
+#include "kifuloader.h"
 #include "kifunavigationcontroller.h"
 #include "kifunavigationstate.h"
 #include "mainwindowactionpolicy.h"
@@ -758,8 +759,10 @@ private slots:
         QObject owner;
         pending.add(&owner, [&commitCount]() { ++commitCount; }, []() { return true; });
 
+        KifuLoader loader(&doc);
         KifuFileController::Deps fileDeps;
         fileDeps.document = &doc;
+        fileDeps.loader = &loader;
         fileDeps.pendingEditors = &pending;
         KifuFileController fileCtrl(fileDeps);
 
