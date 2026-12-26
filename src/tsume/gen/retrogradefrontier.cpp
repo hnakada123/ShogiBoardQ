@@ -3,6 +3,8 @@
 
 #include "retrogradefrontier.h"
 
+#include "tsumeeditrandom.h"
+
 #include <algorithm>
 #include <utility>
 #include <vector>
@@ -73,11 +75,11 @@ RetrogradeFrontier::Selection RetrogradeFrontier::chooseParent(
     if (focusTop) {
         double bestScore = -1e18;
         int inspectedLayers = 0;
-        std::uniform_real_distribution<double> jitter(0.0, 28.0);
+        constexpr double kJitter = 28.0;
         for (auto rit = m_layers.rbegin(); rit != m_layers.rend() && inspectedLayers < 3; ++rit, ++inspectedLayers) {
             const auto& list = rit->second;
             for (int i = 0; i < list.size(); ++i) {
-                const double effective = effectiveScore(list.at(i), true) + jitter(rng);
+                const double effective = effectiveScore(list.at(i), true) + kJitter * TsumeEditRandom::randUnit(rng);
                 ++rngDraws;
                 if (effective > bestScore) {
                     bestScore = effective;
@@ -95,9 +97,9 @@ RetrogradeFrontier::Selection RetrogradeFrontier::chooseParent(
     if (allRefs.empty()) return chosen;
 
     double bestScore = -1e18;
-    std::uniform_int_distribution<std::size_t> pick(0, allRefs.size() - 1);
     for (int t = 0; t < 6; ++t) {
-        const auto [plies, idx] = allRefs[pick(rng)];
+        const std::size_t picked = TsumeEditRandom::randBelow(rng, allRefs.size());
+        const auto [plies, idx] = allRefs[picked];
         ++rngDraws;
         const Node& cand = m_layers.at(plies).at(idx);
         const double effective = effectiveScore(cand, false);

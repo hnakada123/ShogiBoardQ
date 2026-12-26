@@ -3,6 +3,7 @@
 
 #include "tsumeretrogradescreener.h"
 
+#include "tsumeeditrandom.h"
 #include "tsumelocalsolver.h"
 
 #include <position.h>
@@ -37,8 +38,7 @@ Outcome screen(TsumeLocalSolver& solver,
         if (res.status == shogi::TsumeStatus::Limit) {
             if (hasHighFrontier && targetMoves <= 17) return Outcome::Reject;
             const int deferPct = (dropShallow ? 4 : 15);
-            std::uniform_int_distribution<int> pct(0, 99);
-            return pct(rng) < deferPct ? Outcome::DeferToEngine : Outcome::Reject;
+            return TsumeEditRandom::randChance(rng, deferPct) ? Outcome::DeferToEngine : Outcome::Reject;
         }
         if (res.status == shogi::TsumeStatus::Mate) {
             if (dropShallow && res.plies < targetMoves - 2) return Outcome::Reject;
@@ -54,8 +54,7 @@ Outcome screen(TsumeLocalSolver& solver,
         if (hasHighFrontier && targetMoves <= 17) return Outcome::Reject;
         if (!hasHighFrontier && fromRepair) return Outcome::DeferToEngine;
         const int deferPct = (targetMoves <= 17) ? 10 : 20;
-        std::uniform_int_distribution<int> pct(0, 99);
-        return pct(rng) < deferPct ? Outcome::DeferToEngine : Outcome::Reject;
+        return TsumeEditRandom::randChance(rng, deferPct) ? Outcome::DeferToEngine : Outcome::Reject;
     }
 
     // 21手以上：15手以下の早詰と確定不詰を 4ms で弾き、真の深手数候補だけを外部エンジンへ送る
@@ -75,8 +74,7 @@ Outcome screen(TsumeLocalSolver& solver,
         return Outcome::Reject;
     }
     if (res.status == shogi::TsumeStatus::Timeout) {
-        std::uniform_int_distribution<int> pct(0, 99);
-        return pct(rng) < 35 ? Outcome::DeferToEngine : Outcome::Reject;
+        return TsumeEditRandom::randChance(rng, 35) ? Outcome::DeferToEngine : Outcome::Reject;
     }
     return Outcome::DeferToEngine;
 }

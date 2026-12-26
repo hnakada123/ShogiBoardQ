@@ -3,6 +3,7 @@
 
 #include "tsumeexonsplicer.h"
 
+#include "tsumeeditrandom.h"
 #include "tsumegeneratorlimits.h"
 #include "tsumepositionops.h"
 #include "tsumeretrogradeops.h"
@@ -32,7 +33,7 @@ std::vector<std::size_t> selectIntronCandidates(const std::vector<std::size_t>& 
         return ia.plies > ib.plies;
     });
     if (cids.size() > 12) {
-        std::shuffle(cids.begin() + 4, cids.end(), rng);
+        TsumeEditRandom::shuffleRange(cids.begin() + 4, cids.end(), rng);
         cids.resize(12);
     }
     return cids;
@@ -272,7 +273,7 @@ std::vector<std::size_t> ExonIndex::collectOrderedCandidates(const shogi::Positi
     std::vector<std::size_t> ordered;
     for (auto& b : buckets) {
         if (b.empty()) continue;
-        std::shuffle(b.begin(), b.end(), rng);
+        TsumeEditRandom::shuffleList(b, rng);
         ordered.insert(ordered.end(), b.begin(), b.end());
     }
     return ordered;

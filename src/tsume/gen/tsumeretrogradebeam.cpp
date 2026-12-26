@@ -3,6 +3,7 @@
 
 #include "tsumeretrogradebeam.h"
 
+#include "tsumeeditrandom.h"
 #include "tsumegeneratorlimits.h"
 #include "tsumelineio.h"
 #include "tsumepositionedits.h"
@@ -231,8 +232,7 @@ int TsumeRetrogradeBeam::enqueueTrims(const QString& sfen, const QString& tag, i
 
 void TsumeRetrogradeBeam::expandNextBatch()
 {
-    std::uniform_int_distribution<int> pct(0, 99);
-    const int roll = pct(m_rng);
+    const int roll = TsumeEditRandom::randInt(m_rng, 0, 99);
     ++m_rngDraws;
 
     // 1. 余詰リペアキューからの展開（キューがあれば約15%の確率）

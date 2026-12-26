@@ -1,6 +1,7 @@
 #include "tsumemutationpatterns.h"
 
 #include "tsumeeditboard.h"
+#include "tsumeeditrandom.h"
 #include "tsumepositionops.h"
 
 #include <algorithm>
@@ -68,7 +69,7 @@ QStringList TsumeMutationPatterns::propose(const QString& sfen, const QStringLis
     const int count = static_cast<int>(m_patterns.size());
     shogi::Position start;
     if (count == 0 || budget <= 0 || !TsumePositionOps::loadSingleKingProblem(sfen, start)) return results;
-    const int offset = std::uniform_int_distribution<int>(0, count - 1)(rng);
+    const int offset = static_cast<int>(TsumeEditRandom::randBelow(rng, static_cast<std::uint64_t>(count)));
     for (int i = 0; i < std::min(count, kMaxTrials) && results.size() < budget; ++i) {
         const Pattern& pattern = m_patterns.at((i + offset) % count);
         if (!std::all_of(pattern.moves.cbegin(), pattern.moves.cend(), [&pv](const auto& move) {

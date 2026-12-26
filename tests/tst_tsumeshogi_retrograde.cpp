@@ -9,6 +9,7 @@
 #include "tsumecertificationserializer.h"
 #include "tsumecollection.h"
 #include "tsumeeditboard.h"
+#include "tsumeeditrandom.h"
 #include "tsumeexonsplicer.h"
 #include "tsumefirstmovecheck.h"
 #include "tsumegeneratorlimits.h"
@@ -52,6 +53,7 @@
 #include <random>
 #include <sstream>
 #include <type_traits>
+#include <vector>
 
 namespace {
 const QString kUnique1 = QStringLiteral("7nk/7nn/9/9/9/9/9/9/9 b N 1");
@@ -145,6 +147,37 @@ private slots:
     {
         // 模擬エンジンの応答しない動作は、使った試験だけにとどめる
         qunsetenv("SHOGI_MOCK_RETRO_HANG");
+    }
+
+    /// 乱数からの値の選び方は、どの OS・標準ライブラリでも同じ（同じ種なら同じ生成になる）。std::uniform_int_distribution や
+    /// std::shuffle は標準ライブラリごとに選び方が違い、macOS だけ endToEndGrowAndResumeWithMockEngine が長い探索に
+    /// 入っていた
+    void randomChoicesAreTheSameOnEveryPlatform()
+    {
+        std::mt19937_64 rng(42);
+        std::vector<int> picked;
+        for (int i = 0; i < 8; ++i) picked.push_back(TsumeEditRandom::randInt(rng, -5, 94));
+        QCOMPARE(picked, (std::vector<int>{70, 58, 70, 8, 85, 4, 52, 32}));
+        std::vector<int> even{0, 1, 2, 3, 4, 5, 6, 7};
+        TsumeEditRandom::shuffleList(even, rng);
+        QCOMPARE(even, (std::vector<int>{5, 2, 0, 6, 3, 7, 1, 4}));
+        std::vector<int> odd{0, 1, 2, 3, 4, 5, 6};
+        TsumeEditRandom::shuffleList(odd, rng);
+        QCOMPARE(odd, (std::vector<int>{0, 2, 4, 1, 5, 3, 6}));
+        QCOMPARE(TsumeEditRandom::randUnit(rng), 0.94569848660247902);
+        // 要素が無い・1つだけの並べ替えと、範囲が1つだけの整数は、乱数を進めない
+        const std::mt19937_64 before = rng;
+        std::vector<int> none;
+        std::vector<int> single{7};
+        TsumeEditRandom::shuffleList(none, rng);
+        TsumeEditRandom::shuffleList(single, rng);
+        QCOMPARE(TsumeEditRandom::randInt(rng, 3, 3), 3);
+        QVERIFY(rng == before);
+        // 64ビットの範囲（偏る分の引き直しがある）
+        std::mt19937_64 wide(42);
+        for (const quint64 expected : {10447620639193590304ULL, 10405972518350806087ULL, 1885340489403866746ULL}) {
+            QCOMPARE(static_cast<quint64>(TsumeEditRandom::randBelow(wide, 0xC000000000000000ULL)), expected);
+        }
     }
 
     void mateEndingsAreValidAndReversible()
