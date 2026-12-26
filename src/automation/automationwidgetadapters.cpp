@@ -28,6 +28,9 @@
 #include <QTextEdit>
 #include <QTreeWidget>
 
+#include <cstddef>
+#include <type_traits>
+
 namespace AutomationWidgetAdapters {
 
 namespace {
@@ -42,16 +45,19 @@ struct Adapter {
     Write (*write)(QWidget*, const QJsonObject& params); ///< nullptr なら書けない
 };
 
-template <typename T,
-          bool (*ReadFn)(T*, int, QJsonObject&) = nullptr,
-          Write (*WriteFn)(T*, const QJsonObject&) = nullptr,
-          bool (*ExtraPred)(T*) = nullptr>
+/// 使わない関数は nullptr。渡されたかは型で見分ける（関数の番地と nullptr の比較は、
+/// UBSan を付けた GCC が定数式と認めない）
+template <typename T, auto ReadFn = nullptr, auto WriteFn = nullptr, auto ExtraPred = nullptr>
 struct WidgetAdapter {
+    static constexpr bool kReads = !std::is_same_v<decltype(ReadFn), std::nullptr_t>;
+    static constexpr bool kWrites = !std::is_same_v<decltype(WriteFn), std::nullptr_t>;
+    static constexpr bool kHasExtraPred = !std::is_same_v<decltype(ExtraPred), std::nullptr_t>;
+
     static bool matches(QWidget* w)
     {
         auto* typed = qobject_cast<T*>(w);
         if (!typed) return false;
-        if constexpr (ExtraPred != nullptr) {
+        if constexpr (kHasExtraPred) {
             return ExtraPred(typed);
         } else {
             return true;
@@ -60,7 +66,7 @@ struct WidgetAdapter {
 
     static bool read(QWidget* w, int maxRows, QJsonObject& obj)
     {
-        if constexpr (ReadFn != nullptr) {
+        if constexpr (kReads) {
             return ReadFn(static_cast<T*>(w), maxRows, obj);
         } else {
             Q_UNUSED(w);
@@ -72,7 +78,7 @@ struct WidgetAdapter {
 
     static Write write(QWidget* w, const QJsonObject& params)
     {
-        if constexpr (WriteFn != nullptr) {
+        if constexpr (kWrites) {
             return WriteFn(static_cast<T*>(w), params);
         } else {
             Q_UNUSED(w);
@@ -83,7 +89,7 @@ struct WidgetAdapter {
 
     static constexpr Adapter entry()
     {
-        return {&matches, ReadFn != nullptr ? &read : nullptr, WriteFn != nullptr ? &write : nullptr};
+        return {&matches, kReads ? &read : nullptr, kWrites ? &write : nullptr};
     }
 };
 

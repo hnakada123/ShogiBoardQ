@@ -19,9 +19,11 @@
 #include <QStringList>
 
 #include <array>
+#include <cstddef>
 #include <cstdio>
 #include <memory>
 #include <optional>
+#include <type_traits>
 
 namespace {
 void printUsage()
@@ -32,6 +34,16 @@ void printUsage()
 
 /// CliCommandId 順のハンドラ表（順序・網羅性はコンパイル時 static_assert で強制）
 struct HandlerEntry {
+    /// 実装のない行（nullptr）と、行の足りない表はコンパイルできない（既定のコンストラクタがない）。
+    /// 関数の番地と nullptr の比較は、UBSan を付けた GCC が定数式と認めないので、型で確かめる
+    template<typename Function>
+    constexpr HandlerEntry(CliCommandId commandId, Function function)
+        : id(commandId)
+        , run(function)
+    {
+        static_assert(std::is_function_v<std::remove_pointer_t<Function>>, "The command has no handler");
+    }
+
     CliCommandId id;
     int (*run)(const QJsonObject& params);
 };
@@ -59,7 +71,7 @@ constexpr std::array<HandlerEntry, CliCommandSpecs::kCommandCount> kHandlers = {
 constexpr bool handlersMatchCommandIds()
 {
     for (std::size_t i = 0; i < kHandlers.size(); ++i) {
-        if (static_cast<std::size_t>(kHandlers[i].id) != i || kHandlers[i].run == nullptr) return false;
+        if (static_cast<std::size_t>(kHandlers[i].id) != i) return false;
     }
     return true;
 }
