@@ -16,7 +16,8 @@ void TsumeDiversityRegistry::clear()
 bool TsumeDiversityRegistry::isSimilar(const QString& sfen, const QStringList& pv, bool enabled) const
 {
     if (!enabled || sfen.isEmpty() || pv.isEmpty()) return false;
-    for (const QString& key : TsumeLineMetrics::diversityKeys(sfen, pv)) {
+    const QStringList keys = TsumeLineMetrics::diversityKeys(sfen, pv);
+    for (const QString& key : keys) {
         if (m_diversityKeys.contains(key)) return true;
     }
     return false;
@@ -27,7 +28,8 @@ void TsumeDiversityRegistry::registerAccepted(const QString& sfen, const QString
     if (sfen.isEmpty()) return;
     m_seenSfens.insert(sfen);
     if (!trackSimilarity || pv.isEmpty()) return;
-    for (const QString& key : TsumeLineMetrics::diversityKeys(sfen, pv)) {
+    const QStringList keys = TsumeLineMetrics::diversityKeys(sfen, pv);
+    for (const QString& key : keys) {
         m_diversityKeys.insert(key);
     }
 }
@@ -44,7 +46,8 @@ QString TsumeDiversityRegistry::registerLine(const QString& rawLine, bool addRem
     if (parsed->hasMoves && !parsed->pv.isEmpty()) {
         if (pvOut) *pvOut = parsed->pv;
         if (trackSimilarity) {
-            for (const QString& key : TsumeLineMetrics::diversityKeys(norm, parsed->pv)) {
+            const QStringList keys = TsumeLineMetrics::diversityKeys(norm, parsed->pv);
+            for (const QString& key : keys) {
                 m_diversityKeys.insert(key);
             }
         }

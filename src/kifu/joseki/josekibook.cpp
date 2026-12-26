@@ -173,7 +173,7 @@ void JosekiBook::Builder::addGroupedMoves(const QByteArray &key, int ply, MoveLi
             position.registrations.append(std::move(reg));
         };
         pushExisting(it->ply, it->moves);
-        for (const auto &extra : it->extra) pushExisting(extra.ply, extra.moves);
+        for (const auto &extra : std::as_const(it->extra)) pushExisting(extra.ply, extra.moves);
     }
 
     if (moveCodes.isEmpty()) {

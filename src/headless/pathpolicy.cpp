@@ -66,7 +66,8 @@ bool hasDotDotSegment(QStringView path)
     const QString text = path.toString();
     const QStringList segments = text.split(QLatin1Char('/'), Qt::SkipEmptyParts);
     for (const QString& seg : segments) {
-        for (const QString& sub : seg.split(QLatin1Char('\\'), Qt::SkipEmptyParts)) {
+        const QStringList subs = seg.split(QLatin1Char('\\'), Qt::SkipEmptyParts);
+        for (const QString& sub : subs) {
             if (sub == QLatin1String("..")) return true;
         }
     }

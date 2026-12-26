@@ -304,7 +304,7 @@ TsumeSpliceRunner::Stats TsumeSpliceRunner::run(const std::atomic_bool& stopFlag
     const QStringList& donors = m_config.donorLines.isEmpty() ? m_config.suffixLines : m_config.donorLines;
     QList<TsumeProblemLine> initialSuffixes;
     initialSuffixes.reserve(m_config.suffixLines.size());
-    for (const QString& raw : m_config.suffixLines) {
+    for (const QString& raw : std::as_const(m_config.suffixLines)) {
         if (stopFlag.load(std::memory_order_relaxed)) break;
         if (auto parsed = TsumeProblemLine::parse(raw, true)) {
             if (m_config.donorLines.isEmpty()) {
@@ -327,7 +327,7 @@ TsumeSpliceRunner::Stats TsumeSpliceRunner::run(const std::atomic_bool& stopFlag
             registerExisting(raw);
         }
     }
-    for (const QString& line : m_config.excludeLines) {
+    for (const QString& line : std::as_const(m_config.excludeLines)) {
         if (stopFlag.load(std::memory_order_relaxed)) break;
         registerExisting(line);
     }

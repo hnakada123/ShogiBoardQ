@@ -157,7 +157,7 @@ signals:
     /// 自分のエンジンで指す対局が始まった（gameStarted の後。side は自分の手番、engineName は登録名）
     void matchEngineStarted(Turn side, const QString& engineName);
     /// 対局が終わった（終局の行を書いた棋譜を確定し、動作状態を接続中か待機に戻した後）
-    void gameEnded(CsaClient::GameResult result, CsaClient::GameEndCause cause, int consumedTimeMs);
+    void gameEnded(Csa::GameResult result, Csa::GameEndCause cause, int consumedTimeMs);
     void logMessage(const QString& message, bool isError = false);
     void csaCommLogAppended(const QString& line);
     void engineMovePlayed(Turn side, int ply, const UsiScore& score);
@@ -170,7 +170,7 @@ public slots:
     void onResign();
 
 private slots:
-    void onConnectionStateChanged(CsaClient::ConnectionState state);
+    void onConnectionStateChanged(Csa::ConnectionState state);
     void onClientError(const QString& message);
     void onCommandRejected(const QString& reason);
     void onLoginSucceeded();
@@ -182,8 +182,8 @@ private slots:
     void onMoveReceived(const QString& move, int consumedTimeMs);
     void onMoveConfirmed(const QString& move, int consumedTimeMs);
     /// 対局を終える。endedByServer はサーバーの裁定による終局か（切断・こちらの失敗なら false）
-    void endGame(CsaClient::GameResult result, CsaClient::GameEndCause cause, int consumedTimeMs, bool endedByServer);
-    void onServerGameEnded(CsaClient::GameResult result, CsaClient::GameEndCause cause, int consumedTimeMs);
+    void endGame(Csa::GameResult result, Csa::GameEndCause cause, int consumedTimeMs, bool endedByServer);
+    void onServerGameEnded(Csa::GameResult result, Csa::GameEndCause cause, int consumedTimeMs);
     void onGameInterrupted();
     void reconnectForNextGame();
     void onRawMessageReceived(const QString& message);

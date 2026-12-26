@@ -292,7 +292,8 @@ void JosekiStudyCoordinator::retryMissed()
 {
     const auto lesson = m_session->sharedSource();
     QList<JosekiReview::Item> items;
-    for (const JosekiStudySession::MissedPosition& missed : m_session->missedPositions()) {
+    const QList<JosekiStudySession::MissedPosition> missedPositions = m_session->missedPositions();
+    for (const JosekiStudySession::MissedPosition& missed : missedPositions) {
         items.append({lesson, missed.position, missed.precedingMoveUsi});
     }
     if (items.isEmpty()) return;

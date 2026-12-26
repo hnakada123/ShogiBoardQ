@@ -80,7 +80,7 @@ private slots:
     void sortMoves(const QString &targetSfen, JosekiBook::SortKey key, const QString &selectedMove);
 
     // --- マージ・ドロップ・ドック ---
-    void onMergeRequested(JosekiWindow::MergeSource source);
+    void onMergeRequested(JosekiToolBar::MergeSource source);
     void onBookMerged(const QString &filePath, const JosekiBook::MergeStats &stats);
     void onBookMergeFailed(const QString &errorMessage);
     void openDroppedPaths(const QStringList &paths);

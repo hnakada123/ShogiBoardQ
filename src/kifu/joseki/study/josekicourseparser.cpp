@@ -17,6 +17,8 @@
 #include <QJsonObject>
 #include <QQueue>
 
+#include <utility>
+
 namespace JosekiCourseParser {
 
 namespace {
@@ -219,7 +221,8 @@ bool parseMetadata(const QJsonObject& root, const ParseOptions& options, JosekiC
         if (!tv.isArray() || tv.toArray().size() > Limits::kMaxTagCount) {
             addIssue(issues, "invalid_field", QStringLiteral("tags must be an array of up to %1 strings").arg(Limits::kMaxTagCount));
         } else {
-            for (const QJsonValue& item : tv.toArray()) {
+            const QJsonArray tagItems = tv.toArray();
+            for (const QJsonValue& item : tagItems) {
                 const QString tag = item.toString().trimmed();
                 if (!item.isString() || tag.isEmpty() || !isValidPlainText(tag, Limits::kMaxTagLength)) {
                     addIssue(issues, "invalid_field", QStringLiteral("Invalid tag entry"));
@@ -241,7 +244,8 @@ void parseLessons(const QJsonObject& root, JosekiCourse& course, QList<JosekiCou
         return;
     }
     QSet<QString> seenIds;
-    for (const QJsonValue& item : lv.toArray()) {
+    const QJsonArray lessonItems = lv.toArray();
+    for (const QJsonValue& item : lessonItems) {
         if (!item.isObject()) {
             addIssue(issues, "invalid_lesson", QStringLiteral("Lesson entry must be an object"));
             continue;
@@ -265,7 +269,8 @@ void parseLessons(const QJsonObject& root, JosekiCourse& course, QList<JosekiCou
         if (!ml.isArray() || ml.toArray().isEmpty() || ml.toArray().size() > Limits::kMaxMainLineLength) {
             addIssue(issues, "invalid_lesson", QStringLiteral("Invalid mainLine in lesson %1").arg(lesson.id));
         } else {
-            for (const QJsonValue& mv : ml.toArray()) {
+            const QJsonArray mainLineItems = ml.toArray();
+            for (const QJsonValue& mv : mainLineItems) {
                 const QString m = mv.toString().trimmed();
                 if (!mv.isString() || !UsiMove::parse(m).has_value()) {
                     addIssue(issues, "invalid_move", QStringLiteral("Invalid USI move \"%1\" in lesson %2").arg(m, lesson.id));
@@ -278,7 +283,8 @@ void parseLessons(const QJsonObject& root, JosekiCourse& course, QList<JosekiCou
         if (!gk.isArray() || gk.toArray().isEmpty() || gk.toArray().size() > Limits::kMaxGoalPositions) {
             addIssue(issues, "invalid_lesson", QStringLiteral("Invalid goalPositionKeys in lesson %1").arg(lesson.id));
         } else {
-            for (const QJsonValue& g : gk.toArray()) {
+            const QJsonArray goalItems = gk.toArray();
+            for (const QJsonValue& g : goalItems) {
                 const QString s = g.toString().trimmed();
                 if (!g.isString() || s.isEmpty()) {
                     addIssue(issues, "invalid_lesson", QStringLiteral("Empty goalPositionKey in lesson %1").arg(lesson.id));
@@ -303,7 +309,8 @@ void parseAcceptedMoves(const QJsonObject& po, const QString& key, JosekiPositio
         return;
     }
     QSet<QString> seen;
-    for (const QJsonValue& item : v.toArray()) {
+    const QJsonArray items = v.toArray();
+    for (const QJsonValue& item : items) {
         if (!item.isObject()) {
             addIssue(issues, "invalid_position", QStringLiteral("acceptedMoves item must be an object at %1").arg(key));
             continue;
@@ -334,7 +341,8 @@ void parseOpponentReplies(const QJsonObject& po, const QString& key, JosekiPosit
         return;
     }
     QSet<QString> seen;
-    for (const QJsonValue& item : v.toArray()) {
+    const QJsonArray items = v.toArray();
+    for (const QJsonValue& item : items) {
         if (!item.isObject()) {
             addIssue(issues, "invalid_position", QStringLiteral("opponentReplies item must be an object at %1").arg(key));
             continue;
@@ -365,7 +373,8 @@ void parseCommonMistakes(const QJsonObject& po, const QString& key, JosekiPositi
         return;
     }
     QSet<QString> seen;
-    for (const QJsonValue& item : v.toArray()) {
+    const QJsonArray items = v.toArray();
+    for (const QJsonValue& item : items) {
         if (!item.isObject()) {
             addIssue(issues, "invalid_position", QStringLiteral("commonMistakes item must be an object at %1").arg(key));
             continue;
@@ -384,7 +393,8 @@ void parseCommonMistakes(const QJsonObject& po, const QString& key, JosekiPositi
             if (!pv.isArray() || pv.toArray().size() > Limits::kMaxRefutationLength) {
                 addIssue(issues, "invalid_position", QStringLiteral("Invalid refutationPv at %1").arg(key));
             } else {
-                for (const QJsonValue& pvItem : pv.toArray()) {
+                const QJsonArray pvItems = pv.toArray();
+                for (const QJsonValue& pvItem : pvItems) {
                     const QString m = pvItem.toString().trimmed();
                     if (!pvItem.isString() || !UsiMove::parse(m).has_value()) {
                         addIssue(issues, "invalid_move", QStringLiteral("Invalid refutation move \"%1\" at %2").arg(m, key));
@@ -568,7 +578,8 @@ void validateLessonReachability(const JosekiCourse& course, const JosekiLesson& 
     }
     while (!revQueue.isEmpty()) {
         const QString curKey = revQueue.dequeue();
-        for (const QString& prev : reverseEdges.value(curKey)) {
+        const auto previousKeys = reverseEdges.value(curKey);
+        for (const QString& prev : previousKeys) {
             if (!canReachGoal.contains(prev)) {
                 canReachGoal.insert(prev);
                 revQueue.enqueue(prev);
@@ -682,7 +693,8 @@ bool loadTranslations(const QString& canonicalPackDir, const ParseOptions& optio
 
     const QSet<QString> requiredKeys = collectRequiredTranslationKeys(course);
     if (options.requireAllFourLanguages) {
-        for (const QString& lang : requiredLanguages()) {
+        const QStringList languages = requiredLanguages();
+        for (const QString& lang : languages) {
             if (!course.translations.contains(lang)) {
                 addIssue(issues, "missing_language", QStringLiteral("Missing required language file: i18n/%1.json").arg(lang));
                 continue;
@@ -776,7 +788,7 @@ ParseResult parseDirectory(const QString& packDirPath, const ParseOptions& optio
     for (auto it = result.course.positions.constBegin(); it != result.course.positions.constEnd(); ++it) {
         validatePositionLegality(it.key(), it.value(), result.issues);
     }
-    for (const JosekiLesson& lesson : result.course.lessons) {
+    for (const JosekiLesson& lesson : std::as_const(result.course.lessons)) {
         validateLessonGraph(result.course, lesson, result.issues);
     }
     loadTranslations(canonicalPack, options, totalBytes, result.course, result.issues);

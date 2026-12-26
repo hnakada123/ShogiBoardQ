@@ -87,7 +87,7 @@ public:
     bool isTcpKeepAliveEnabled() const;
 
 signals:
-    void connectionStateChanged(CsaClient::ConnectionState state);
+    void connectionStateChanged(Csa::ConnectionState state);
     void errorOccurred(const QString& message);
     void commandRejected(const QString& reason);
     void loginSucceeded();
@@ -98,7 +98,7 @@ signals:
     void gameRejected(const QString& gameId, const QString& rejector);
     void moveReceived(const QString& move, int consumedTimeMs);
     void moveConfirmed(const QString& move, int consumedTimeMs);
-    void gameEnded(CsaClient::GameResult result, CsaClient::GameEndCause cause, int consumedTimeMs);
+    void gameEnded(Csa::GameResult result, Csa::GameEndCause cause, int consumedTimeMs);
     void gameInterrupted();
     void rawMessageReceived(const QString& message);
     void rawMessageSent(const QString& message);

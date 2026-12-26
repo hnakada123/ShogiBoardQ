@@ -8,7 +8,7 @@
 #include "tsumeretrogradecheckpoint.h"
 #include "tsumeretrogradequerycache.h"
 
-#include <QtConcurrent>
+#include <QtConcurrentRun>
 
 TsumeRetrogradeCheckpointManager::TsumeRetrogradeCheckpointManager(QObject* parent)
     : QObject(parent)

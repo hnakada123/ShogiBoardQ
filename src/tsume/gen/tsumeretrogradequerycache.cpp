@@ -81,7 +81,8 @@ void TsumeRetrogradeQueryCache::writeCheckpoint(QJsonObject& root) const
 void TsumeRetrogradeQueryCache::readCheckpoint(const QJsonObject& root)
 {
     m_strictCache.loadJson(root.value(QStringLiteral("strict_cache")).toArray());
-    for (const auto& ep : root.value(QStringLiteral("immune_epitopes")).toArray()) {
+    const QJsonArray epitopes = root.value(QStringLiteral("immune_epitopes")).toArray();
+    for (const auto& ep : epitopes) {
         m_immuneLib.addSerialized(ep.toString());
     }
 }

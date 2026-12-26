@@ -73,8 +73,8 @@ QStringList TsumeshogiExportHeaderBuilder::build(const QString& appVersion,
         settings.maxAttackPieces, settings.maxDefendPieces);
     lines << commentLine(tr("ビーム幅: %1 / 分岐数: %2").arg(settings.beamWidth).arg(settings.branchFactor))
           << commentLine(tr("探索時間/手: %1 秒 / 検証予算: %2 秒")
-                             .arg(QString::number(settings.stepTimeoutMs / 1000.0))
-                             .arg(QString::number(static_cast<double>(settings.verifyBudgetMs) / 1000.0)))
+                             .arg(QString::number(settings.stepTimeoutMs / 1000.0),
+                                  QString::number(static_cast<double>(settings.verifyBudgetMs) / 1000.0)))
           << commentLine(tr("生成上限: %1").arg(formatMaxPositions(settings.maxPositionsToFind)))
           << commentLine(tr("厳密検査: %1 / %2")
                              .arg(formatFinalMoveRule(settings.allowFinalMoveAlternatives),

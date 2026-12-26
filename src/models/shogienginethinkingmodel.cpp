@@ -6,6 +6,7 @@
 #include "movefont.h"
 #include "plaintooltip.h"
 #include <algorithm>
+#include <utility>
 
 // ============================================================
 // 初期化
@@ -324,7 +325,7 @@ void ShogiEngineThinkingModel::flushPending()
         m_pendingMaxMultiPV = 0;
         QList<int> keys = updates.keys();
         std::sort(keys.begin(), keys.end());
-        for (const int key : keys) {
+        for (const int key : std::as_const(keys)) {
             updateByMultipv(updates.value(key), maxMultiPV);
         }
     }

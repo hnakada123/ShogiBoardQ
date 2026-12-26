@@ -139,7 +139,6 @@ protected:
         painter.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), 6, 6);
 
         const QRect area = rect().adjusted(8, 0, -8, 0);
-        const QFontMetrics fm(font());
         painter.setPen(KifuAnalysisStyle::mutedText());
         painter.drawText(QRect(area.left(), area.top(), plyWidth(), area.height()), Qt::AlignRight | Qt::AlignVCenter,
                          m_ply);

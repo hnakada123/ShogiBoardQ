@@ -218,7 +218,8 @@ void TsumeRetrogradeBeam::prependEvalItems(const QList<EvalItem>& items)
 int TsumeRetrogradeBeam::enqueueTrims(const QString& sfen, const QString& tag, int maxCount)
 {
     int added = 0;
-    for (const QString& trimmed : TsumePositionOps::onePieceRemovedSfens(sfen)) {
+    const QStringList trimmedSfens = TsumePositionOps::onePieceRemovedSfens(sfen);
+    for (const QString& trimmed : trimmedSfens) {
         if (markVisited(trimmed)) {
             m_evalQueue.push_front({trimmed, tag, m_config.targetMoves, true});
             ++m_stats.generatedCandidates;
@@ -578,7 +579,7 @@ void TsumeRetrogradeBeam::restoreFromSnapshot(RestoredState&& state)
     for (const QString& sfen : std::as_const(state.certifiedSeen)) {
         m_certifiedQueuedOrDone.insert(sfen);
     }
-    for (const std::uint64_t h : state.visitedHashes) {
+    for (const std::uint64_t h : std::as_const(state.visitedHashes)) {
         m_visited.insertHash(h);
     }
     m_cvBias = std::move(state.cvBias);

@@ -61,7 +61,8 @@ bool KifuClipboardController::copyUsiCurrentToClipboard()
     TerminalType terminal = TerminalType::None;
     const KifuNavigationState* nav = m_deps.navState;
     const int limit = nav->currentPly();
-    for (KifuBranchNode* node : nav->selectedPath()) {
+    const QList<KifuBranchNode*> selectedPath = nav->selectedPath();
+    for (KifuBranchNode* node : selectedPath) {
         if (node->ply() > limit) break;
         if (node->isTerminal()) {
             terminal = node->terminalType();

@@ -388,7 +388,8 @@ void CsaGameCoordinator::onGameSummaryReceived(const CsaGameSummary& summary)
     m_progress = CsaGameProgress::forSummary(summary);
     emit logMessage(tr("対局条件を受信しました"));
     emit logMessage(tr("先手: %1, 後手: %2").arg(summary.blackName, summary.whiteName));
-    for (const CsaGameSummary::ConditionLine& line : summary.conditionLines()) emit logMessage(line.text, line.warning);
+    const QList<CsaGameSummary::ConditionLine> conditionLines = summary.conditionLines();
+    for (const CsaGameSummary::ConditionLine& line : conditionLines) emit logMessage(line.text, line.warning);
 
     if (!moreGamesWanted()) {
         emit logMessage(tr("予定の対局数を終えているので、対局条件を拒否します"), true);

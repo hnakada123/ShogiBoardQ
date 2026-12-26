@@ -320,8 +320,8 @@ QList<TsumePieceRoleModel::Row> TsumePieceRoleWindow::rows()
     result.reserve(report.findings.size());
     for (const TsumePieceRole::Finding& finding : report.findings) {
         const FindingKey key{finding.ply, finding.move};
-        auto it = m_rowCache.constFind(key);
-        if (it == m_rowCache.cend()) {
+        auto it = m_rowCache.find(key);
+        if (it == m_rowCache.end()) {
             it = m_rowCache.insert(key, formatFindingRow(finding));
         }
         result.append(*it);

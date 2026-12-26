@@ -235,7 +235,8 @@ QString sanitizePackId(const QString& rawName, const QString& fallback)
 {
     QString out;
     out.reserve(qMin(rawName.size(), kMaxPackIdLength));
-    for (const QChar ch : rawName.trimmed()) {
+    const QString name = rawName.trimmed();
+    for (const QChar ch : name) {
         const ushort u = ch.unicode();
         if ((u >= 'a' && u <= 'z') || (u >= 'A' && u <= 'Z') || (u >= '0' && u <= '9')
             || ch == QLatin1Char('-') || ch == QLatin1Char('_')) {

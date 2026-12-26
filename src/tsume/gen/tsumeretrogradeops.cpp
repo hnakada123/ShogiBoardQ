@@ -631,7 +631,7 @@ QList<Candidate> generatePredecessors(const QString& sfen, const Limits& limits,
 
     // 非ゼロモード候補が1件も得られなかった特殊局面だけ、退避候補からフォールバックを許す
     if (out.isEmpty() && !zeroModeFallback.isEmpty()) {
-        for (const auto& cand : zeroModeFallback) {
+        for (const auto& cand : std::as_const(zeroModeFallback)) {
             if (out.size() >= maxCandidates) break;
             out.append(cand);
         }

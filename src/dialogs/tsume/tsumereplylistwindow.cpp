@@ -191,8 +191,8 @@ QList<TsumeReplyListModel::Row> TsumeReplyListWindow::rowsAt(int ply) const
     for (const TsumeReplySurvey::Entry& entry : entries) {
         TsumeReplyListModel::Row row;
         row.move = entry.move;
-        auto replyIt = m_cachedReplyTexts.constFind(entry.move);
-        if (replyIt == m_cachedReplyTexts.cend()) {
+        auto replyIt = m_cachedReplyTexts.find(entry.move);
+        if (replyIt == m_cachedReplyTexts.end()) {
             const QString formatted = KifuPresentation::pvMove(PvText::play(position, {entry.move}, previousTo), 1);
             replyIt = m_cachedReplyTexts.insert(entry.move, formatted);
         }
@@ -203,8 +203,8 @@ QList<TsumeReplyListModel::Row> TsumeReplyListWindow::rowsAt(int ply) const
         switch (entry.state) {
         case State::Mate: {
             row.result = tr("あと%1手で詰み").arg(entry.plies);
-            auto surplusIt = m_cachedSurplusTexts.constFind(entry.mateSfen);
-            if (surplusIt == m_cachedSurplusTexts.cend()) {
+            auto surplusIt = m_cachedSurplusTexts.find(entry.mateSfen);
+            if (surplusIt == m_cachedSurplusTexts.end()) {
                 const std::optional<Position> mate = Position::fromSfen(entry.mateSfen);
                 const QString handText = mate ? KifuPresentation::hand(*mate, attacker) : QString();
                 surplusIt = m_cachedSurplusTexts.insert(entry.mateSfen, handText);

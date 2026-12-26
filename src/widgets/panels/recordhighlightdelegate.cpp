@@ -64,7 +64,8 @@ int RecordHighlightDelegate::widthForAnyDigit(QStyleOptionViewItem& option) cons
     const SizeKey key = sizeKey(option);
     if (const auto it = m_sizeCache.constFind(key); it != m_sizeCache.cend()) return it.value().width();
     int width = 0;
-    for (const QChar digit : QStringLiteral("0123456789")) {
+    const QString digits = QStringLiteral("0123456789");
+    for (const QChar digit : digits) {
         option.text = pattern;
         option.text.replace(QLatin1Char('9'), digit);
         width = qMax(width, textSize(option).width());

@@ -19,24 +19,28 @@ namespace {
 
 bool hasRevealedSensitiveText(QWidget* window)
 {
-    for (auto* edit : window->findChildren<QLineEdit*>()) {
+    const QList<QLineEdit*> lineEdits = window->findChildren<QLineEdit*>();
+    for (auto* edit : lineEdits) {
         if (edit->isVisible() && AutomationWidgets::isSensitive(edit)
             && edit->echoMode() != QLineEdit::Password && edit->echoMode() != QLineEdit::NoEcho
             && !edit->text().isEmpty()) {
             return true;
         }
     }
-    for (auto* label : window->findChildren<QLabel*>()) {
+    const QList<QLabel*> labels = window->findChildren<QLabel*>();
+    for (auto* label : labels) {
         if (label->isVisible() && AutomationWidgets::isSensitive(label) && !label->text().isEmpty()) {
             return true;
         }
     }
-    for (auto* edit : window->findChildren<QPlainTextEdit*>()) {
+    const QList<QPlainTextEdit*> plainTextEdits = window->findChildren<QPlainTextEdit*>();
+    for (auto* edit : plainTextEdits) {
         if (edit->isVisible() && AutomationWidgets::isSensitive(edit) && !edit->toPlainText().isEmpty()) {
             return true;
         }
     }
-    for (auto* edit : window->findChildren<QTextEdit*>()) {
+    const QList<QTextEdit*> textEdits = window->findChildren<QTextEdit*>();
+    for (auto* edit : textEdits) {
         if (edit->isVisible() && AutomationWidgets::isSensitive(edit) && !edit->toPlainText().isEmpty()) {
             return true;
         }
@@ -54,7 +58,8 @@ void AutomationCommands::registerScreenshotCommands(AutomationDispatcher& dispat
         const QString outputDir = params.value(QStringLiteral("output_dir")).toString();
         QWidget* window = AutomationWidgets::requireWindow(context, target);
         // A revealed secret must not leak through a screenshot of this window or a child dialog.
-        for (QWidget* visible : AutomationWidgets::visibleWindows()) {
+        const QList<QWidget*> visibleWindows = AutomationWidgets::visibleWindows();
+        for (QWidget* visible : visibleWindows) {
             if (hasRevealedSensitiveText(visible)) {
                 throw AutomationError(ErrorKind::NotAllowed,
                                       QStringLiteral("Hide sensitive text before taking a screenshot"));

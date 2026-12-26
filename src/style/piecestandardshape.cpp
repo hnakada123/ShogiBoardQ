@@ -56,8 +56,8 @@ bool readStandardShape(const QString& pieceId, bool gote, PieceStandardShape& ou
             } else if (xml.name() == QLatin1String("polygon")) {
                 out.pointsText = attrs.value(QLatin1String("points")).toString().trimmed();
                 out.polygon.clear();
-                const QStringList pairs =
-                    out.pointsText.split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts);
+                static const QRegularExpression whitespace(QStringLiteral("\\s+"));
+                const QStringList pairs = out.pointsText.split(whitespace, Qt::SkipEmptyParts);
                 for (const QString& pair : pairs) {
                     const QStringList xy = pair.split(QLatin1Char(','));
                     if (xy.size() == 2) out.polygon.append(QPointF(xy[0].toDouble(), xy[1].toDouble()));

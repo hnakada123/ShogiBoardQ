@@ -17,6 +17,7 @@
 #include <QStringList>
 
 #include <cmath>
+#include <utility>
 
 namespace {
 
@@ -129,7 +130,7 @@ QString ByoyomiSoundCache::resolveCustomWav(const QString& voiceDir, ByoyomiSoun
         candidates << QStringLiteral("%1.wav").arg(seconds)
                    << QStringLiteral("%1.wav").arg(seconds, 2, 10, QLatin1Char('0'));
     }
-    for (const QString& name : candidates) {
+    for (const QString& name : std::as_const(candidates)) {
         const QString path = dir.filePath(name);
         if (isSafeVoiceWavFile(path)) return path;
     }

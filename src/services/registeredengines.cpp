@@ -20,7 +20,8 @@ RegisteredEngines RegisteredEngines::load()
 {
     QList<EngineEntry> entries = EngineProfileStore::loadEngines();
     RegisteredEngines result(entries);
-    for (const EngineEntry& builtin : BuiltinEngines::entries()) {
+    const QList<EngineEntry> builtins = BuiltinEngines::entries();
+    for (const EngineEntry& builtin : builtins) {
         if (result.indexOfName(builtin.name) < 0) result.append(builtin);
     }
     return result;

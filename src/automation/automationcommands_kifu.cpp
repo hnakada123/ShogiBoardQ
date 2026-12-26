@@ -21,7 +21,6 @@
 #include "recordjson.h"
 
 #include <QApplication>
-#include <QFileInfo>
 #include <QJsonArray>
 
 namespace {
@@ -117,7 +116,6 @@ QJsonObject handleKifuSave(const AutomationContext& context, const QJsonObject& 
                               QStringLiteral("The record cannot be saved during a game, analysis or position editing"),
                               QStringLiteral("Save after the operation ends"));
     }
-    const QFileInfo info(path);
     KifuFileController* controller = requireFileController(context);
     QString error;
     // 制限モードまたは export_only=true の書き出しは利用者の上書き保存先や未保存状態を変更しない（L13 / H-1）。

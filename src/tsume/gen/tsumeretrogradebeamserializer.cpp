@@ -279,7 +279,8 @@ void TsumeRetrogradeBeamSerializer::readFrontierFromJson(const QJsonObject& root
 {
     const auto isMove = [](const QString& text) { return UsiMove::parse(text).has_value(); };
     std::size_t restoredFrontier = 0;
-    for (const auto& item : root.value(QStringLiteral("frontier")).toArray()) {
+    const QJsonArray frontier = root.value(QStringLiteral("frontier")).toArray();
+    for (const auto& item : frontier) {
         if (restoredFrontier >= kMaxRestoredFrontierItems) break;
         ++restoredFrontier;
         TsumeRetrogradeBeam::Node node = nodeFromJson(item.toObject(), TsumeRetrogradeBeam::kCvBinCount);
@@ -313,7 +314,8 @@ void TsumeRetrogradeBeamSerializer::readQueuesFromJson(const QJsonObject& root, 
                                                        TsumeRetrogradeBeam::RestoredState& out)
 {
     const auto isMove = [](const QString& text) { return UsiMove::parse(text).has_value(); };
-    for (const auto& item : root.value(QStringLiteral("repair_queue")).toArray()) {
+    const QJsonArray repairQueue = root.value(QStringLiteral("repair_queue")).toArray();
+    for (const auto& item : repairQueue) {
         if (out.repairQueue.size() >= kMaxRestoredRepairItems) break;
         const QJsonObject o = item.toObject();
         const QString sfen = TsumePositionOps::canonicalProblemSfen(o.value(QStringLiteral("sfen")).toString());
@@ -333,7 +335,8 @@ void TsumeRetrogradeBeamSerializer::readQueuesFromJson(const QJsonObject& root, 
             std::clamp(o.value(QStringLiteral("plies")).toInt(), 0, maxPlies),
             std::clamp(o.value(QStringLiteral("attempts")).toInt(), 0, kMaxRepairAttempts)});
     }
-    for (const auto& item : root.value(QStringLiteral("pending_certify")).toArray()) {
+    const QJsonArray pendingCertify = root.value(QStringLiteral("pending_certify")).toArray();
+    for (const auto& item : pendingCertify) {
         if (out.pendingCertify.size() >= kMaxRestoredPendingCertify) break;
         const bool isObject = item.isObject();
         const QJsonObject o = item.toObject();
@@ -344,7 +347,8 @@ void TsumeRetrogradeBeamSerializer::readQueuesFromJson(const QJsonObject& root, 
                 sfen, isObject && o.value(QStringLiteral("allow_trim")).toBool(true)});
         }
     }
-    for (const auto& item : root.value(QStringLiteral("eval_queue")).toArray()) {
+    const QJsonArray evalQueue = root.value(QStringLiteral("eval_queue")).toArray();
+    for (const auto& item : evalQueue) {
         if (out.evalQueue.size() >= kMaxSavedEvalItems) break;
         const QJsonObject o = item.toObject();
         const QString sfen = TsumePositionOps::canonicalProblemSfen(o.value(QStringLiteral("sfen")).toString());
@@ -384,7 +388,8 @@ void TsumeRetrogradeBeamSerializer::readJson(TsumeRetrogradeBeam& beam, const QJ
     readQueuesFromJson(root, maxPlies, state);
 
     // 採択した局面は、結果の一覧・出力ファイルに出るので、目標手数の正しい詰み手順のものだけを戻す
-    for (const auto& item : root.value(QStringLiteral("found_positions")).toArray()) {
+    const QJsonArray foundPositions = root.value(QStringLiteral("found_positions")).toArray();
+    for (const auto& item : foundPositions) {
         if (static_cast<std::size_t>(state.foundPositions.size()) >= kMaxRestoredFoundPositions) break;
         TsumeRetrogradeBeam::FoundPosition fp = foundPositionFromJson(item.toObject());
         fp.sfen = TsumePositionOps::canonicalProblemSfen(fp.sfen);
@@ -394,12 +399,14 @@ void TsumeRetrogradeBeamSerializer::readJson(TsumeRetrogradeBeam& beam, const QJ
         }
         state.foundPositions.append(std::move(fp));
     }
-    for (const auto& item : root.value(QStringLiteral("certified_seen")).toArray()) {
+    const QJsonArray certifiedSeen = root.value(QStringLiteral("certified_seen")).toArray();
+    for (const auto& item : certifiedSeen) {
         if (static_cast<std::size_t>(state.certifiedSeen.size()) >= kMaxRestoredCertifiedSeen) break;
         const QString sfen = TsumePositionOps::canonicalProblemSfen(item.toString());
         if (!sfen.isEmpty()) state.certifiedSeen.append(sfen);
     }
-    for (const auto& item : root.value(QStringLiteral("visited_hashes")).toArray()) {
+    const QJsonArray visitedHashes = root.value(QStringLiteral("visited_hashes")).toArray();
+    for (const auto& item : visitedHashes) {
         if (static_cast<std::size_t>(state.visitedHashes.size()) >= kMaxSavedVisitedHashes) break;
         bool ok = false;
         const std::uint64_t h = item.toString().toULongLong(&ok, 16);
