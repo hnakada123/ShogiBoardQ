@@ -705,8 +705,9 @@ jobs:
           archive="syft_${SYFT_VERSION}_linux_amd64.tar.gz"
           curl -fsSL -o "$archive" "https://github.com/anchore/syft/releases/download/v${SYFT_VERSION}/${archive}"
           echo "${SYFT_SHA256}  ${archive}" | sha256sum -c -
-          tar -xzf "$archive" syft
-          ./syft version
+          tar -xzf "$archive" -C "$RUNNER_TEMP" syft
+          rm "$archive"
+          "$RUNNER_TEMP/syft" version
 
       - name: Install Grype
         env:
@@ -717,17 +718,18 @@ jobs:
           archive="grype_${GRYPE_VERSION}_linux_amd64.tar.gz"
           curl -fsSL -o "$archive" "https://github.com/anchore/grype/releases/download/v${GRYPE_VERSION}/${archive}"
           echo "${GRYPE_SHA256}  ${archive}" | sha256sum -c -
-          tar -xzf "$archive" grype
-          ./grype version
+          tar -xzf "$archive" -C "$RUNNER_TEMP" grype
+          rm "$archive"
+          "$RUNNER_TEMP/grype" version
 
       - name: Generate Source SBOM and Scan Vulnerabilities
         run: |
           set -euo pipefail
-          ./syft dir:. -o spdx-json > SBOM-source.spdx.json
+          "$RUNNER_TEMP/syft" dir:. -o spdx-json > SBOM-source.spdx.json
           # 修正版が存在する High/Critical はハードゲートで遮断（.grype.yaml で未リンク依存の VEX 除外を適用）
-          ./grype -c .grype.yaml sbom:SBOM-source.spdx.json --only-fixed --fail-on high -o json --file grype-report.json
+          "$RUNNER_TEMP/grype" -c .grype.yaml sbom:SBOM-source.spdx.json --only-fixed --fail-on high -o json --file grype-report.json
           # L12: 未修正（won't-fix / unfixed）を含む全 High/Critical も補完レポートとして可視化出力する
-          ./grype -c .grype.yaml sbom:SBOM-source.spdx.json -o json --file grype-unfixed-report.json || true
+          "$RUNNER_TEMP/grype" -c .grype.yaml sbom:SBOM-source.spdx.json -o json --file grype-unfixed-report.json || true
 
       - name: Upload Vulnerability Scan Reports
         if: always()
