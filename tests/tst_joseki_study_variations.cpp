@@ -26,10 +26,31 @@
 #include <QScrollBar>
 #include <QSignalSpy>
 #include <QTemporaryDir>
+#include <QTextLayout>
+#include <QtMath>
 
 namespace {
 
 using Outcome = JosekiStudySession::MoveOutcome;
+
+/// 一覧が項目の文字を描くのと同じ並べ方（QCommonStyle）をしたときの高さ。QFontMetrics::boundingRect は
+/// 行間（leading）も足すので、行間のある書体（macOS の既定の書体など）では描く高さより大きくなる
+int drawnTextHeight(QString text, const QFont& font, int width)
+{
+    text.replace(QLatin1Char('\n'), QChar::LineSeparator);
+    QTextLayout layout(text, font);
+    QTextOption option;
+    option.setWrapMode(QTextOption::WordWrap);
+    layout.setTextOption(option);
+    qreal height = 0;
+    layout.beginLayout();
+    for (QTextLine line = layout.createLine(); line.isValid(); line = layout.createLine()) {
+        line.setLineWidth(width);
+        height += line.height();
+    }
+    layout.endLayout();
+    return qCeil(height);
+}
 
 QStringList bundledCourseIds()
 {
@@ -304,10 +325,7 @@ private slots:
                         const QRect item = list->visualItemRect(list->item(row));
                         contents = qMax(contents, item.bottom() + 1);
                         const int textWidth = item.width() - list->iconSize().width() - 16;
-                        const int needed = list->fontMetrics()
-                                               .boundingRect(QRect(0, 0, textWidth, 10000), Qt::TextWordWrap,
-                                                             list->item(row)->text())
-                                               .height();
+                        const int needed = drawnTextHeight(list->item(row)->text(), list->font(), textWidth);
                         if (item.height() < needed) {
                             cut.append(QStringLiteral("%1 %2 ply %3: item %4 < %5")
                                            .arg(course.id, locale).arg(ply).arg(item.height()).arg(needed));
