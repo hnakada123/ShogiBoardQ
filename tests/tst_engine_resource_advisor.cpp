@@ -888,14 +888,17 @@ private slots:
         box.show();
         QVERIFY(QTest::qWaitForWindowExposed(&box));
 
-        box.setExpanded(false);
-        QTest::qWait(260);
-        box.setExpanded(true);
-        QTest::qWait(260);
-
         auto* frame = box.findChild<QFrame*>(QStringLiteral("engineOptionContent"));
         QVERIFY(frame);
+
+        // アニメーションの間だけ高さを制限し、終わったら制限を外す（決まった時間を待つと、遅い環境では途中の高さを見る）
+        box.setExpanded(false);
+        QTRY_VERIFY(!frame->isVisible());
         QCOMPARE(frame->maximumHeight(), QWIDGETSIZE_MAX);
+        box.setExpanded(true);
+        QVERIFY(frame->maximumHeight() < QWIDGETSIZE_MAX);
+        QTRY_COMPARE(frame->maximumHeight(), QWIDGETSIZE_MAX);
+        QVERIFY(frame->isVisible());
     }
 };
 
