@@ -87,7 +87,7 @@ jobs:
 
       # P2P対局（既定で ON）のビルドに使う。Rust はランナーに入っている
       - name: Install libsodium
-        run: sudo apt-get update && sudo apt-get install -y libsodium-dev
+        run: sudo apt-get update && sudo apt-get install -y libsodium-dev libva2 libva-drm2
 
       - name: Configure
         run: cmake -B build -S . -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release -DENABLE_WERROR=ON
@@ -168,7 +168,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libfuse2 imagemagick pkg-config
+          sudo apt-get install -y libfuse2 imagemagick pkg-config libva2 libva-drm2
 
       # Ubuntu 24.04 の libsodium-dev (1.0.18) は CVE-2025-69277 の影響を受けるため、公式リリース 1.0.22 を SHA-256 検証してビルドする
       - name: Build libsodium 1.0.22
@@ -358,6 +358,9 @@ jobs:
         uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06  # v4.5.0
         with:
           version: ${{ env.QT_VERSION }}
+          # aqtinstall 3.3.0（最新のリリース）は Windows の Qt 6.11 以降の置き場所を知らないので、対応済みのコミットを使う
+          # （jurplel/install-qt-action#374。対応したリリースが出たら外す）
+          aqtsource: git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4
           # 盤面画像の TIFF / WebP 書き出しのプラグイン（qtiff・qwebp）は qtimageformats にある
           modules: "qtmultimedia qtimageformats"
 
