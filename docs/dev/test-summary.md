@@ -2,7 +2,7 @@
 
 > このファイルは `scripts/update-test-summary.sh` で生成します。
 
-- CTest ケース数: 168
+- CTest ケース数: 177
 - 取得コマンド: `ctest --test-dir build -N`
 
 ## テスト一覧
@@ -175,3 +175,12 @@
 166. `tst_p2p_ui`
 167. `tst_p2p_identity`
 168. `tst_builtin_engine`
+169. `tst_joseki_course_parser`
+170. `tst_joseki_study_session`
+171. `tst_joseki_study_progress`
+172. `tst_joseki_course_library`
+173. `tst_joseki_courses`
+174. `tst_joseki_study_coordinator`
+175. `tst_joseki_study_dialog`
+176. `tst_joseki_study_variations`
+177. `tst_joseki_deviation_analyzer`
