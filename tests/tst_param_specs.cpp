@@ -345,7 +345,18 @@ private slots:
         const QString dangling = dir.filePath(QStringLiteral("dangling.kif"));
         if (makeSymbolicLink(existing, link) && makeSymbolicLink(dir.filePath(QStringLiteral("gone.kif")), dangling)) {
             QVERIFY(!InputPath::check(link));
-            QCOMPARE(InputPath::check(dangling)->kind, ErrorKind::NotFound);
+            const std::optional<Failure> gone = InputPath::check(dangling);
+            QVERIFY(gone);
+            QCOMPARE(gone->kind, ErrorKind::NotFound);
+        }
+        // リンクのリンクも、最後のリンク先で決まる
+        const QString chained = dir.filePath(QStringLiteral("chained.kif"));
+        const QString chainedDangling = dir.filePath(QStringLiteral("chained-dangling.kif"));
+        if (makeSymbolicLink(link, chained) && makeSymbolicLink(dangling, chainedDangling)) {
+            QVERIFY(!InputPath::check(chained));
+            const std::optional<Failure> gone = InputPath::check(chainedDangling);
+            QVERIFY(gone);
+            QCOMPARE(gone->kind, ErrorKind::NotFound);
         }
     }
 

@@ -15,10 +15,12 @@ std::optional<Failure> InputPath::check(const QString& path)
     const QFileInfo info(path);
     if (!info.isAbsolute())
         return Failure{ErrorKind::InvalidArgument, QStringLiteral("Input path must be absolute: %1").arg(path)};
-    // シンボリックリンクはたどって確かめる（読むのはリンク先）
-    if (!info.exists())
+    // シンボリックリンクはたどって確かめる（読むのはリンク先）。Windows の QFileInfo はリンク自身を見て、
+    // リンク先が無くても「ある」と答えるので、リンク先を調べ直す（無い・循環していれば空のパスか、無いファイルになる）
+    const QFileInfo target = info.isSymbolicLink() ? QFileInfo(info.canonicalFilePath()) : info;
+    if (!target.exists())
         return Failure{ErrorKind::NotFound, QStringLiteral("Input file does not exist: %1").arg(path)};
-    if (!info.isFile())
+    if (!target.isFile())
         return Failure{ErrorKind::InvalidArgument, QStringLiteral("Input path is not a regular file: %1").arg(path)};
     return std::nullopt;
 }
