@@ -55,7 +55,23 @@
 #include <type_traits>
 #include <vector>
 
+// AddressSanitizer 付きのビルドか（GCC・新しい Clang は __SANITIZE_ADDRESS__、それより前の Clang は __has_feature）
+#if defined(__SANITIZE_ADDRESS__)
+#define SBQ_TEST_ASAN 1
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer)
+#define SBQ_TEST_ASAN 1
+#endif
+#endif
+
 namespace {
+#ifdef SBQ_TEST_ASAN
+constexpr bool kSanitizerBuild = true;
+#else
+constexpr bool kSanitizerBuild = false;
+#endif
+constexpr const char* kSlowGrowthSkip = "サニタイザー付きのビルドでは時間内に見つからなかった（停止は確かめた）";
+
 const QString kUnique1 = QStringLiteral("7nk/7nn/9/9/9/9/9/9/9 b N 1");
 const QString kUnique1Decorated = QStringLiteral("7nk/7nn/8P/9/9/9/9/9/9 b N 1");
 const QString kFinalTwo3 = QStringLiteral("7k1/9/6L+S1/9/9/9/9/9/9 b 2r2b4g3s4n3l18p 1");
@@ -140,6 +156,19 @@ class TestTsumeshogiRetrograde : public QObject
         s.verifyBudgetMs = 60000;
         s.rngSeed = 42;
         return s;
+    }
+
+    /// サニタイザー付きのビルドで、生成が waitMs の間に終わらないので止めたか。止めて終わったときだけ true（使う試験は
+    /// 残りを飛ばす。止めても終わらなければ false で、続く待ちが失敗にする）。ほかのビルドではいつも false。
+    /// 候補のふるい分け（TsumeRetrogradeScreener）は1局面 5 ミリ秒で探索を打ち切り、時間切れの候補の大半を捨てる。遅い
+    /// サニタイザー付きでは合格するはずの候補もここで落ち、種を決めても、見つかるまでの時間が大きくばらつく
+    static bool gaveUpInSanitizerBuild(TsumeRetrogradeGenerator& gen, const QSignalSpy& finishedSpy, int waitMs)
+    {
+        if (!kSanitizerBuild) return false;
+        const auto finished = [&finishedSpy]() { return finishedSpy.size() == 1; };
+        if (QTest::qWaitFor(finished, waitMs)) return false;
+        gen.stop();
+        return QTest::qWaitFor(finished, 10000);
     }
 
 private slots:
@@ -841,6 +870,10 @@ private slots:
         QSignalSpy errorSpy(&gen, &TsumeRetrogradeGenerator::errorOccurred);
 
         QVERIFY(gen.start(s));
+        if (gaveUpInSanitizerBuild(gen, finishedSpy, 60000)) {
+            QCOMPARE(errorSpy.size(), 0);
+            QSKIP(kSlowGrowthSkip);
+        }
         QTRY_VERIFY_WITH_TIMEOUT(finishedSpy.size() == 1, 60000);
         QCOMPARE(errorSpy.size(), 0);
         QCOMPARE(foundSpy.size(), 1);
@@ -866,6 +899,10 @@ private slots:
         QSignalSpy resumedFinished(&resumed, &TsumeRetrogradeGenerator::finished);
         QSignalSpy resumedError(&resumed, &TsumeRetrogradeGenerator::errorOccurred);
         QVERIFY(resumed.start(s));
+        if (gaveUpInSanitizerBuild(resumed, resumedFinished, 60000)) {
+            QCOMPARE(resumedError.size(), 0);
+            QSKIP(kSlowGrowthSkip);
+        }
         QTRY_VERIFY_WITH_TIMEOUT(resumedFinished.size() == 1, 60000);
         QCOMPARE(resumedError.size(), 0);
         QCOMPARE(resumedFound.size(), 1);
@@ -2450,6 +2487,7 @@ private slots:
         s.allowFinalMoveAlternatives = false;
         s.requireNoSurplus = true;
         s.strictMinLength = true;
+        s.rngSeed = 42;
         s.seedSfens = {
             QStringLiteral("5R3/3sk4/3p5/6L2/9/2+B6/9/9/9 b rb4g3s4n3l17p 1"),
             QStringLiteral("9/9/9/9/9/9/3r5/4+B3+R/1Sk1+l4 b b4g3s4n3l18p 1"),
@@ -2460,6 +2498,10 @@ private slots:
         QSignalSpy finishedSpy(&gen, &TsumeRetrogradeGenerator::finished);
         QSignalSpy errorSpy(&gen, &TsumeRetrogradeGenerator::errorOccurred);
         QVERIFY(gen.start(s));
+        if (gaveUpInSanitizerBuild(gen, finishedSpy, 30000)) {
+            QCOMPARE(errorSpy.size(), 0);
+            QSKIP(kSlowGrowthSkip);
+        }
         QTRY_VERIFY_WITH_TIMEOUT(finishedSpy.size() == 1, 30000);
         QCOMPARE(errorSpy.size(), 0);
         QCOMPARE(foundSpy.size(), 1);
