@@ -136,15 +136,17 @@ void JosekiStudyUiController::openBookDrillFromPosition(const QString& startSfen
     studyDialog.exec();
 }
 
-void JosekiStudyUiController::openPracticalDrill(const QList<JosekiReview::Item>& items, const QString& title)
+bool JosekiStudyUiController::openPracticalDrill(const QList<JosekiReview::Item>& items, const QString& title,
+                                                 JosekiStudyProgressRepository* progress)
 {
-    if (!canOpenStudy() || items.isEmpty()) return;
+    if (!canOpenStudy() || items.isEmpty()) return false;
 
     JosekiStudyDialog studyDialog(m_deps.parentWidget);
     studyDialog.setMainWindowHandoff(buildHandoff());
     if (auto* player = m_deps.pieceSoundPlayer) {
         connect(&studyDialog, &JosekiStudyDialog::movePlayed, player, &PieceSoundPlayer::playMoveSound);
     }
-    studyDialog.setPracticalDrill(items, title);
+    studyDialog.setPracticalDrill(items, title, progress);
     studyDialog.exec();
+    return m_pendingHandoff != PendingHandoff::None;
 }

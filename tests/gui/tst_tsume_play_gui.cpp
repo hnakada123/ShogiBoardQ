@@ -53,8 +53,6 @@ class TestTsumePlayGui : public QObject
     QString savePath;            ///< 保存のダイアログで選ぶファイル
     QString suggestedSaveName;   ///< 保存のダイアログが最初に出したファイル名
     int saveDialogTries = 0;
-    QElapsedTimer replyTimer;
-    qint64 noticeDelay = -1;
     TsumePlayDialog* dialog = nullptr;
     QList<TsumeProblem> problems;
     QString promotionChoice;
@@ -164,18 +162,16 @@ private slots:
         TsumeshogiSettings::playPreferences.set({});
         TsumeshogiSettings::tsumePlayFontSize.set(10);
         lastNotice.clear();
-        replyTimer.invalidate();
-        noticeDelay = -1;
         promotionChoice = QStringLiteral("成る");
         promotionPreviewRect = {};
         promotionPreview = {};
         promotionSfen.clear();
     }
 private:
-    void recordReply(const QString& sfen, const QString& move)
+    /// 盤の下の案内（正誤もここに出す。ダイアログは出さない）
+    static QString statusOf(const TsumePlayDialog& window)
     {
-        if (!move.isEmpty() && sfen.section(QLatin1Char(' '), 1, 1) == QStringLiteral("b"))
-            replyTimer.start();
+        return window.findChild<QLabel*>(QStringLiteral("tsumeStatus"))->text();
     }
     /// 開いた保存のダイアログ（QFileDialog）で savePath を選ぶ。開くまで少し待つ
     void chooseSaveFile()
@@ -209,10 +205,6 @@ private:
         auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
         if (!box) return;
         lastNotice = box->text();
-        if (lastNotice.contains(QStringLiteral("応手")) && dialog) {
-            if (replyTimer.isValid()) noticeDelay = replyTimer.elapsed();
-            dialog->grab().save(QStringLiteral(AUDIT_DIR "/screenshots/tsume-refutation.png"));
-        }
         for (auto* button : box->buttons()) {
             if (button->text() == promotionChoice) { button->click(); return; }
         }
@@ -312,7 +304,16 @@ private slots:
         QCOMPARE(session->remainingPlies(), 1);
         clickMove(QStringLiteral("4c4d"));
         QTRY_COMPARE(session->state(), TsumeGameSession::State::Solved);
-        QVERIFY(lastNotice.contains(QStringLiteral("正解")));
+        // 正解も盤の下に出し、「次の問題」で続けられる（一覧の最後の問題では出さない）
+        QVERIFY2(statusOf(window).contains(QStringLiteral("正解")), qPrintable(statusOf(window)));
+        QVERIFY(lastNotice.isEmpty() || lastNotice == QStringLiteral("成りますか？"));
+        auto* next = window.findChild<QPushButton*>(QStringLiteral("tsumeOutcomeNext"));
+        QVERIFY(!next->isVisible());
+        window.setProblemNavigation(false, true);
+        QVERIFY(next->isVisible() && next->isDefault());
+        QSignalSpy nextRequested(&window, &TsumePlayDialog::nextProblemRequested);
+        QTest::mouseClick(next, Qt::LeftButton);
+        QCOMPARE(nextRequested.count(), 1);
         QCOMPARE(movesPlayed.count(), 5);
         dialog = nullptr;
     }
@@ -477,23 +478,23 @@ private slots:
         window.show();
 
         auto* session = window.findChild<TsumeGameSession*>();
-        connect(session, &TsumeGameSession::positionChanged, this, &TestTsumePlayGui::recordReply);
         window.setProblem(problems[problemIndex], problemIndex + 1, {}, nullptr, nullptr, 5);
         window.setProblemNavigation(true, true); // 一覧から開いたときと同じ表示で撮影する
         QTRY_COMPARE(session->state(), TsumeGameSession::State::Ready);
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         clickMove(move);
         QTRY_COMPARE(session->state(), TsumeGameSession::State::Failed);
-        QVERIFY(replyTimer.isValid());
-        // 応手後の盤面が反映されても通知はまだ出ず、GUIは操作可能なまま。
+        // 玉方の応手を盤に出したまま、盤の下で知らせる（盤を隠すダイアログは出さない）
         auto* board = window.findChild<ShogiView*>()->board();
         QCOMPARE(board->position().boardSfen(), session->sfen().section(QLatin1Char(' '), 0, 0));
+        QVERIFY2(statusOf(window).contains(notice), qPrintable(statusOf(window)));
+        auto* undo = window.findChild<QPushButton*>(QStringLiteral("tsumeOutcomeUndo"));
+        QVERIFY(undo->isVisible() && undo->isEnabled());
+        QVERIFY(!window.findChild<QPushButton*>(QStringLiteral("tsumeOutcomeNext"))->isVisible());
+        window.grab().save(QStringLiteral(AUDIT_DIR "/screenshots/tsume-refutation.png"));
         QVERIFY(lastNotice.isEmpty());
-        QTest::qWait(600);
-        QVERIFY(lastNotice.isEmpty());
-        QTRY_VERIFY(lastNotice.contains(notice));
-        QVERIFY(noticeDelay >= 1000);
-        session->undo();
+        QTest::mouseClick(undo, Qt::LeftButton);
+        QVERIFY(!undo->isVisible());
         QCOMPARE(session->state(), TsumeGameSession::State::Ready);
         for (int i = 0; i < 20; ++i) window.setProblem(problems[i % 5], i % 5 + 1, {}, nullptr, nullptr, 5);
         QTRY_COMPARE(session->state(), TsumeGameSession::State::Ready);
@@ -519,7 +520,6 @@ private slots:
         dialog = &window;
         window.show();
         auto* session = window.findChild<TsumeGameSession*>();
-        connect(session, &TsumeGameSession::positionChanged, this, &TestTsumePlayGui::recordReply);
         window.setProblem(problem, 35, {}, &cache, nullptr, 31);
         QTRY_COMPARE(session->state(), TsumeGameSession::State::Ready);
         QVERIFY(QTest::qWaitForWindowExposed(&window));
@@ -533,7 +533,7 @@ private slots:
         auto* board = window.findChild<ShogiView*>()->board();
         QCOMPARE(board->position().boardSfen(), session->sfen().section(QLatin1Char(' '), 0, 0));
         QVERIFY(session->sfen() != problem.sfen);
-        QTRY_VERIFY(lastNotice.contains(QStringLiteral("詰みを防がれ")));
+        QVERIFY2(statusOf(window).contains(QStringLiteral("詰みを防がれ")), qPrintable(statusOf(window)));
         window.grab().save(QStringLiteral(AUDIT_DIR "/screenshots/tsume-long-refutation.png"));
 
         // 一手戻して正解の ３五と を指すと、玉方が手順の応手を指して続けられる
@@ -547,7 +547,7 @@ private slots:
         window.close();
         dialog = nullptr;
     }
-    void pendingNoticeCancelled_data()
+    void outcomeClearedByNextAction_data()
     {
         QTest::addColumn<QString>("action");
         QTest::newRow("undo") << QStringLiteral("undo");
@@ -555,7 +555,7 @@ private slots:
         QTest::newRow("close") << QStringLiteral("close");
         QTest::newRow("solution") << QStringLiteral("solution");
     }
-    void pendingNoticeCancelled()
+    void outcomeClearedByNextAction()
     {
         QFETCH(QString, action);
         TsumePlayDialog window;
@@ -567,12 +567,15 @@ private slots:
         QTRY_COMPARE(session->state(), TsumeGameSession::State::Ready);
         QVERIFY(session->play(QStringLiteral("R*1i")));
         QTRY_COMPARE(session->state(), TsumeGameSession::State::Failed);
-        QVERIFY(lastNotice.isEmpty());
+        auto* undo = window.findChild<QPushButton*>(QStringLiteral("tsumeOutcomeUndo"));
+        QVERIFY(undo->isVisible());
         if (action == QStringLiteral("undo")) session->undo();
         else if (action == QStringLiteral("switch")) window.setProblem(problems[0], 1, {}, nullptr, nullptr, 5);
         else if (action == QStringLiteral("solution")) window.findChild<QPushButton*>(QStringLiteral("tsumeShowSolution"))->click();
         else window.close();
-        QTest::qWait(1200);
+        QVERIFY(!undo->isVisible());
+        QVERIFY2(!statusOf(window).contains(QStringLiteral("防がれ")) || action == QStringLiteral("close"),
+                 qPrintable(statusOf(window)));
         QVERIFY(lastNotice.isEmpty());
         dialog = nullptr;
     }
@@ -730,7 +733,7 @@ private slots:
         QTest::mouseClick(resume, Qt::LeftButton);
         QTest::mouseClick(restart, Qt::LeftButton);
         QTRY_COMPARE(session->state(), TsumeGameSession::State::Ready);
-        QCOMPARE(store.progress(id).attempts, 2);
+        QCOMPARE(store.progress(id).attempts, 1); // 解き直しは、最初の1手を指すまで数えない
         QCOMPARE(store.progress(id).solves, 1);
         QVERIFY(!resume->isEnabled());
         QVERIFY(!solutionMoves->isVisible() && !next->isVisible());
@@ -902,7 +905,7 @@ private slots:
         // 対局と記録は変えない
         QCOMPARE(session->sfen(), problem.sfen);
         const auto id = TsumeCollection::positionId(problem.sfen);
-        QCOMPARE(store.progress(id).attempts, 1);
+        QCOMPARE(store.progress(id).attempts, 0);
         QCOMPARE(store.progress(id).solves, 0);
         QVERIFY2(lastNotice.isEmpty(), qPrintable(lastNotice));
         // 対局に戻ると、読み筋盤も閉じる（対局中は手順を見せない）

@@ -6,6 +6,7 @@
 #include "positioncollectionfile.h"
 #include "tsumemateengineclient.h"
 
+#include <QRandomGenerator>
 #include <algorithm>
 
 bool TsumeCollectionSession::isMateEngine(const EngineEntry& engine)
@@ -128,14 +129,93 @@ bool TsumeCollectionSession::resetProgress(bool allCollections)
 QList<int> TsumeCollectionSession::filtered(Filter filter) const
 {
     QList<int> indexes;
-    for (int i = 0; i < problemCount(); ++i) {
-        const auto progress = this->progress(i);
-        const bool match = filter == Filter::All || (filter == Filter::Unattempted && progress.attempts == 0)
-            || (filter == Filter::Unsolved && progress.attempts > 0 && progress.solves == 0)
-            || (filter == Filter::Solved && progress.solves > 0);
-        if (match) indexes.append(i);
-    }
+    for (int i = 0; i < problemCount(); ++i)
+        if (matches(filter, progress(i))) indexes.append(i);
     return indexes;
+}
+
+bool TsumeCollectionSession::matches(Filter filter, const TsumeProgressRepository::Progress& progress)
+{
+    switch (filter) {
+    case Filter::All: return true;
+    case Filter::Unattempted: return progress.attempts == 0 && progress.solves == 0;
+    case Filter::Unsolved: return progress.attempts > 0 && progress.solves == 0;
+    case Filter::Solved: return progress.solves > 0;
+    }
+    return false;
+}
+
+std::array<int, 4> TsumeCollectionSession::filterCounts() const
+{
+    std::array<int, 4> counts{};
+    for (int i = 0; i < problemCount(); ++i) {
+        const auto current = progress(i);
+        for (std::size_t filter = 0; filter < counts.size(); ++filter)
+            if (matches(static_cast<Filter>(filter), current)) ++counts.at(filter);
+    }
+    return counts;
+}
+
+int TsumeCollectionSession::lastAttempted() const
+{
+    int last = -1;
+    QString lastTime;   // ISO 8601（UTC）なので、文字列の順が時刻の順
+    for (int i = 0; i < problemCount(); ++i) {
+        const auto current = progress(i);
+        const QString& time = std::max(current.lastAttempt, current.lastSolved);
+        if (time > lastTime) {
+            lastTime = time;
+            last = i;
+        }
+    }
+    return last;
+}
+
+int TsumeCollectionSession::resumeIndex() const
+{
+    const int count = problemCount();
+    const int last = lastAttempted();
+    for (int step = 0; step < count; ++step) {
+        const int index = (std::max(last, 0) + step) % count;
+        if (progress(index).solves == 0) return index;
+    }
+    return -1;
+}
+
+TsumeCollectionSession::Daily TsumeCollectionSession::daily(QDate today) const
+{
+    Daily result;
+    result.streakDays = m_repository->solveStreak(today);
+    if (m_ids.isEmpty()) return result;
+    const auto solvedToday = m_repository->solvedOn(today);
+    // 今日初めて正答した問題は候補に残す（解いても今日の問題が入れ替わらないように）
+    QList<int> candidates;
+    candidates.reserve(m_ids.size());
+    for (int i = 0; i < problemCount(); ++i)
+        if (progress(i).solves == 0 || solvedToday.value(m_ids.at(i)).first) candidates.append(i);
+    const int wanted = std::min(kDailyProblems, problemCount());
+    if (candidates.size() < wanted) candidates = filtered(Filter::All);
+
+    // 日付と問題集だけで決まる並びから取る（開き直しても同じ問題になる）
+    const quint32 seed[] = {static_cast<quint32>(today.toJulianDay()), static_cast<quint32>(problemCount()),
+                            qChecksum(m_ids.constFirst().toUtf8())};
+    QRandomGenerator random(seed);
+    for (int i = 0; i < wanted; ++i) {
+        const qsizetype other = i + static_cast<qsizetype>(random.bounded(static_cast<quint32>(candidates.size() - i)));
+        candidates.swapItemsAt(i, other);
+        result.problems.append(candidates.at(i));
+    }
+    std::sort(result.problems.begin(), result.problems.end());
+
+    qint64 elapsed = 0;
+    for (const int index : std::as_const(result.problems)) {
+        const auto found = solvedToday.constFind(m_ids.at(index));
+        if (found == solvedToday.constEnd()) result.remaining.append(index);
+        else elapsed += found->elapsedMs;
+    }
+    if (const qsizetype solved = result.problems.size() - result.remaining.size(); solved > 0)
+        result.averageSec = static_cast<int>((elapsed / solved + 500) / 1000);
+    return result;
 }
 
 TsumeCollectionSession::Page TsumeCollectionSession::page(int count, int pageSize, int pageNumber)

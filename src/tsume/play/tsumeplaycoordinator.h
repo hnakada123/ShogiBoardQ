@@ -115,7 +115,6 @@ signals:
     void stateChanged();
     void boardPositionChanged(const QString& sfen, const QString& move, bool playSound);
     void hintHighlightsChanged(const QList<BoardLocation>& locations);
-    void outcomeReady(TsumeGameSession::Outcome outcome, int remaining);
     void reviewWindowsShouldClose();
 
 private slots:

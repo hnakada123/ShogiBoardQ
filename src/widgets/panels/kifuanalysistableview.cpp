@@ -11,6 +11,8 @@
 #include "tablemodelutils.h"
 
 #include <QHeaderView>
+#include <QResizeEvent>
+#include <QScrollBar>
 
 namespace {
 /// 幅を内容に合わせ、利用者が変えた幅を保存する列（読み筋より前の列）
@@ -68,6 +70,22 @@ void KifuAnalysisTableView::setAnalysisModel(KifuAnalysisListModel* model)
     connect(model, &QAbstractItemModel::dataChanged, this, &KifuAnalysisTableView::onDataChanged);
     configureHeader();
     scheduleFullReflow();
+}
+
+void KifuAnalysisTableView::scrollToRow(const QModelIndex& index, ScrollHint hint)
+{
+    const int left = horizontalScrollBar()->value();
+    scrollTo(index, hint);
+    horizontalScrollBar()->setValue(left);
+}
+
+void KifuAnalysisTableView::resizeEvent(QResizeEvent* event)
+{
+    const QModelIndex current = currentIndex();
+    const int top = current.isValid() ? rowViewportPosition(current.row()) : -1;
+    const bool wasVisible = top >= 0 && top < event->oldSize().height();
+    PvTableView::resizeEvent(event);
+    if (wasVisible) scrollToRow(current);
 }
 
 KifuAnalysisFilter KifuAnalysisTableView::filter() const

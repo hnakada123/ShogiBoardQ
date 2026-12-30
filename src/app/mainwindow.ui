@@ -27,8 +27,14 @@
     <property name="title">
      <string>ファイル(&amp;F)</string>
     </property>
+    <widget class="QMenu" name="menuRecentKifu">
+     <property name="title">
+      <string>最近開いた棋譜</string>
+     </property>
+    </widget>
     <addaction name="actionNewGame"/>
     <addaction name="actionOpenKifuFile"/>
+    <addaction name="menuRecentKifu"/>
     <addaction name="actionKifuLibrary"/>
     <addaction name="actionSave"/>
     <addaction name="actionSaveAs"/>
@@ -125,6 +131,7 @@
     <addaction name="actionTsumeshogiGenerator"/>
     <addaction name="actionTsumePlay"/>
     <addaction name="actionJosekiStudy"/>
+    <addaction name="actionMistakeReview"/>
     <addaction name="separator"/>
     <addaction name="actionJishogiScore"/>
     <addaction name="actionNyugyokuDeclaration"/>
@@ -143,6 +150,14 @@
      <addaction name="actionLanguageChineseSimplified"/>
      <addaction name="actionLanguageChineseTraditional"/>
     </widget>
+    <widget class="QMenu" name="menuColorScheme">
+     <property name="title">
+      <string>画面の配色</string>
+     </property>
+     <addaction name="actionColorSchemeSystem"/>
+     <addaction name="actionColorSchemeLight"/>
+     <addaction name="actionColorSchemeDark"/>
+    </widget>
     <widget class="QMenu" name="menuNotation">
      <property name="title"><string>棋譜と盤の座標表記</string></property>
      <addaction name="actionNotationAuto"/>
@@ -159,6 +174,7 @@
     <addaction name="actionByoyomiSoundSettings"/>
     <addaction name="menuLanguage"/>
     <addaction name="menuNotation"/>
+    <addaction name="menuColorScheme"/>
     <addaction name="separator"/>
     <addaction name="actionResetSettings"/>
    </widget>
@@ -166,6 +182,9 @@
     <property name="title">
      <string>ヘルプ(&amp;H)</string>
     </property>
+    <addaction name="actionOpenGuide"/>
+    <addaction name="actionShortcutList"/>
+    <addaction name="separator"/>
     <addaction name="actionOpenWebsite"/>
     <addaction name="separator"/>
     <addaction name="actionVersionInfo"/>
@@ -231,7 +250,7 @@
     <string>名前を付けて保存…</string>
    </property>
    <property name="shortcut">
-    <string>Ctrl+A</string>
+    <string notr="true">Ctrl+Shift+S</string>
    </property>
   </action>
   <action name="actionSaveBoardImage">
@@ -250,6 +269,9 @@
    </property>
    <property name="text">
     <string>棋譜貼り付け…</string>
+   </property>
+   <property name="shortcut">
+    <string notr="true">Ctrl+V</string>
    </property>
   </action>
   <action name="actionCopyBoardToClipboard">
@@ -393,6 +415,30 @@
     <string>エンジン設定…</string>
    </property>
   </action>
+  <action name="actionOpenGuide">
+   <property name="icon">
+    <iconset>
+     <normaloff>:/images/actions/actionOpenGuide.svg</normaloff>:/images/actions/actionOpenGuide.svg</iconset>
+   </property>
+   <property name="text">
+    <string>使い方のガイド（Web）</string>
+   </property>
+   <property name="shortcut">
+    <string notr="true">F1</string>
+   </property>
+  </action>
+  <action name="actionShortcutList">
+   <property name="icon">
+    <iconset>
+     <normaloff>:/images/actions/actionShortcutList.svg</normaloff>:/images/actions/actionShortcutList.svg</iconset>
+   </property>
+   <property name="text">
+    <string>キーボードショートカット一覧…</string>
+   </property>
+   <property name="menuRole">
+    <enum>QAction::MenuRole::NoRole</enum>
+   </property>
+  </action>
   <action name="actionOpenWebsite">
    <property name="icon">
     <iconset>
@@ -484,6 +530,9 @@
    </property>
    <property name="text">
     <string>新規</string>
+   </property>
+   <property name="shortcut">
+    <string notr="true">Ctrl+N</string>
    </property>
   </action>
   <action name="actionOpenKifuFile">
@@ -763,6 +812,42 @@
     <string>English</string>
    </property>
   </action>
+  <action name="actionColorSchemeSystem">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="icon">
+    <iconset>
+     <normaloff>:/images/actions/actionColorSchemeSystem.svg</normaloff>:/images/actions/actionColorSchemeSystem.svg</iconset>
+   </property>
+   <property name="text">
+    <string>OSの配色に合わせる</string>
+   </property>
+  </action>
+  <action name="actionColorSchemeLight">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="icon">
+    <iconset>
+     <normaloff>:/images/actions/actionColorSchemeLight.svg</normaloff>:/images/actions/actionColorSchemeLight.svg</iconset>
+   </property>
+   <property name="text">
+    <string>明るい配色</string>
+   </property>
+  </action>
+  <action name="actionColorSchemeDark">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="icon">
+    <iconset>
+     <normaloff>:/images/actions/actionColorSchemeDark.svg</normaloff>:/images/actions/actionColorSchemeDark.svg</iconset>
+   </property>
+   <property name="text">
+    <string>暗い配色</string>
+   </property>
+  </action>
   <action name="actionToolBar">
    <property name="checkable">
     <bool>true</bool>
@@ -925,6 +1010,18 @@
    </property>
    <property name="toolTip">
     <string>有名な定跡や囲いを解説とドリルで学ぶ</string>
+   </property>
+  </action>
+  <action name="actionMistakeReview">
+   <property name="icon">
+    <iconset>
+     <normaloff>:/images/actions/actionMistakeReview.svg</normaloff>:/images/actions/actionMistakeReview.svg</iconset>
+   </property>
+   <property name="text">
+    <string>過去の悪手の復習…</string>
+   </property>
+   <property name="toolTip">
+    <string>棋譜解析で見つかった自分の悪手を、日をあけて解き直す</string>
    </property>
   </action>
   <action name="actionTsumeshogiGenerator">

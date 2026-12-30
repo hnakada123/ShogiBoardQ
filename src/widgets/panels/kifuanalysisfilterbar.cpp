@@ -2,6 +2,7 @@
 /// @brief 棋譜解析の結果の表の絞り込みの帯の実装
 
 #include "kifuanalysisfilterbar.h"
+#include "themecolors.h"
 
 #include "apptheme.h"
 #include "kifuanalysislistmodel.h"
@@ -11,8 +12,13 @@
 #include <QLabel>
 #include <QSignalBlocker>
 #include <QToolButton>
+#include <QVBoxLayout>
+#include <utility>
 
 namespace {
+constexpr int kCaptionGap = 6;   ///< 見出しとボタンの間
+constexpr int kGroupGap = 14;    ///< ボタンの組の間（札との間も）
+
 /// 絞り込みのボタンの組（AppTheme トークンで統一し、押しているボタンを濃く塗る）
 QString segmentStyle(bool first, bool last)
 {
@@ -21,15 +27,15 @@ QString segmentStyle(bool first, bool last)
         : first ? QStringLiteral("0px; border-top-left-radius: 5px; border-bottom-left-radius: 5px")
         : last ? QStringLiteral("0px; border-top-right-radius: 5px; border-bottom-right-radius: 5px")
                : QStringLiteral("0px");
-    return QStringLiteral(
-               "QToolButton { background: %1; color: %2; border: 1px solid %3; padding: 2px 10px;"
+    return AppTheme::themed(QStringLiteral(
+               "QToolButton { background: %1; color: %2; border: 1px solid %3; padding: 2px 8px;"
                "  border-radius: %4; %5 }"
                "QToolButton:hover { background: %6; }"
                "QToolButton:checked { background: %7; color: %8; border-color: %9; }")
         .arg(QLatin1String(kSecondaryBg), QLatin1String(kSecondaryText), QLatin1String(kSecondaryBorder),
              radius, first ? QString() : QStringLiteral("margin-left: -1px;"),
              QLatin1String(kSecondaryHoverBg), QLatin1String(kToolCheckedText),
-             QLatin1String(kPrimaryText), QLatin1String(kToolCheckedText));
+             QLatin1String(kPrimaryText), QLatin1String(kToolCheckedText)));
 }
 
 /// id のボタンだけを押した状態にする（-1 ならどれも押さない）
@@ -47,12 +53,15 @@ KifuAnalysisFilterBar::KifuAnalysisFilterBar(QWidget* parent)
     : QWidget(parent)
 {
     setObjectName(QStringLiteral("analysisFilterBar"));
-    setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
-    auto* layout = new QHBoxLayout(this);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(0);
+    setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+    auto* rows = new QVBoxLayout(this);
+    rows->setContentsMargins(0, 0, 0, 0);
+    rows->setSpacing(4);
+    m_row = new QHBoxLayout;
+    m_row->setSpacing(0);
+    rows->addLayout(m_row);
 
-    m_movesGroup = addGroup(layout, tr("表示する手"),
+    m_movesGroup = addGroup(m_row, tr("表示する手"),
                             {{QStringLiteral("analysisFilterAll"), tr("すべての手")},
                              {QStringLiteral("analysisFilterJudged"), tr("判定のついた手")},
                              {QStringLiteral("analysisFilterNotBest"), tr("最善手と違う手")}});
@@ -64,7 +73,8 @@ KifuAnalysisFilterBar::KifuAnalysisFilterBar(QWidget* parent)
     m_movesGroup->button(2)->setToolTip(tr("エンジンの最善手と違う手だけを表示します"));
     connect(m_movesGroup, &QButtonGroup::idClicked, this, &KifuAnalysisFilterBar::onMovesChosen);
 
-    m_sideGroup = addGroup(layout, tr("手番"),
+    m_row->addSpacing(kGroupGap);
+    m_sideGroup = addGroup(m_row, tr("手番"),
                            {{QStringLiteral("analysisSideBoth"), tr("両方")},
                             {QStringLiteral("analysisSideBlack"), tr("▲先手")},
                             {QStringLiteral("analysisSideWhite"), tr("△後手")}});
@@ -73,8 +83,9 @@ KifuAnalysisFilterBar::KifuAnalysisFilterBar(QWidget* parent)
                   && static_cast<int>(KifuAnalysisFilter::Side::White) == 2);
     connect(m_sideGroup, &QButtonGroup::idClicked, this, &KifuAnalysisFilterBar::onSideChosen);
 
-    layout->addWidget(createPill());
-    layout->addStretch(1);
+    m_row->addItem(new QSpacerItem(kGroupGap, 0, QSizePolicy::Maximum));   // 札が無ければ縮んでよい
+    m_row->addWidget(createPill());
+    m_row->addStretch(1);
     setFilter(KifuAnalysisFilter{}, 0);
 }
 
@@ -84,8 +95,9 @@ QButtonGroup* KifuAnalysisFilterBar::addGroup(QHBoxLayout* layout, const QString
     auto* group = new QButtonGroup(this);
     auto* label = new QLabel(caption, this);
     AppTheme::setRole(label, AppTheme::Role::MutedText);
+    label->setContentsMargins(0, 0, kCaptionGap, 0);
     layout->addWidget(label);
-    layout->addSpacing(6);
+    m_captions.append(label);
     for (int i = 0; i < buttons.size(); ++i) {
         auto* button = new QToolButton(this);
         button->setObjectName(buttons.at(i).first);
@@ -95,7 +107,6 @@ QButtonGroup* KifuAnalysisFilterBar::addGroup(QHBoxLayout* layout, const QString
         group->addButton(button, i);
         layout->addWidget(button);
     }
-    layout->addSpacing(18);
     return group;
 }
 
@@ -104,24 +115,24 @@ QWidget* KifuAnalysisFilterBar::createPill()
     using namespace AppTheme::Colors;
     m_pillBox = new QWidget(this);
     m_pillBox->setObjectName(QStringLiteral("analysisFilterPillBox"));
-    m_pillBox->setStyleSheet(QStringLiteral(
+    m_pillBox->setStyleSheet(AppTheme::themed(QStringLiteral(
         "QWidget#analysisFilterPillBox { background: %1; border: 1px solid %2; border-radius: 12px; }")
-                                 .arg(QLatin1String(kErrorBannerBg), QLatin1String(kErrorBannerBorder)));
+                                 .arg(QLatin1String(kErrorBannerBg), QLatin1String(kErrorBannerBorder))));
     m_pillBox->setAttribute(Qt::WA_StyledBackground);
     m_pill = new QLabel(m_pillBox);
     m_pill->setObjectName(QStringLiteral("analysisFilterPill"));
-    m_pill->setStyleSheet(QStringLiteral("QLabel { color: %1; background: transparent; }")
-                              .arg(QLatin1String(kErrorBannerText)));
+    m_pill->setStyleSheet(AppTheme::themed(QStringLiteral("QLabel { color: %1; background: transparent; }")
+                              .arg(QLatin1String(kErrorBannerText))));
     auto* clear = new QToolButton(m_pillBox);
     clear->setObjectName(QStringLiteral("analysisFilterClear"));
     clear->setText(QStringLiteral("×"));
     clear->setAutoRaise(true);
     clear->setToolTip(tr("絞り込みを解除して、すべての手を表示します"));
     clear->setAccessibleName(tr("絞り込みを解除"));
-    clear->setStyleSheet(QStringLiteral(
+    clear->setStyleSheet(AppTheme::themed(QStringLiteral(
         "QToolButton { color: %1; border: none; padding: 0px 6px; background: transparent; }"
         "QToolButton:hover { background: %2; border-radius: 9px; }")
-                             .arg(QLatin1String(kErrorBannerText), QLatin1String(kErrorBannerBorder)));
+                             .arg(QLatin1String(kErrorBannerText), QLatin1String(kErrorBannerBorder))));
     connect(clear, &QToolButton::clicked, this, &KifuAnalysisFilterBar::onClearClicked);
 
     auto* layout = new QHBoxLayout(m_pillBox);
@@ -143,6 +154,7 @@ void KifuAnalysisFilterBar::setFilter(const KifuAnalysisFilter& filter, int show
 
     if (filter.isAll()) {
         m_pillBox->setVisible(false);
+        fitToWidth();
         return;
     }
     QString text;
@@ -157,6 +169,51 @@ void KifuAnalysisFilterBar::setFilter(const KifuAnalysisFilter& filter, int show
     }
     m_pill->setText(text);
     m_pillBox->setVisible(true);
+    fitToWidth();
+}
+
+int KifuAnalysisFilterBar::buttonsWidth() const
+{
+    int total = kGroupGap;
+    for (const QButtonGroup* group : {m_movesGroup, m_sideGroup}) {
+        const QList<QAbstractButton*> members = group->buttons();
+        for (const QAbstractButton* button : members) total += button->sizeHint().width();
+    }
+    return total;
+}
+
+QSize KifuAnalysisFilterBar::minimumSizeHint() const
+{
+    return {buttonsWidth(), QWidget::minimumSizeHint().height()};
+}
+
+void KifuAnalysisFilterBar::fitToWidth()
+{
+    const int buttons = buttonsWidth();
+    int captions = 0;
+    for (const QLabel* caption : std::as_const(m_captions)) captions += caption->sizeHint().width();
+    const bool filtered = !m_pillBox->isHidden();
+    const int pill = filtered ? kGroupGap + m_pillBox->sizeHint().width() : 0;
+
+    const bool pillInRow = buttons + pill <= width();
+    for (QLabel* caption : std::as_const(m_captions)) {
+        caption->setVisible(buttons + captions + (pillInRow ? pill : 0) <= width());
+    }
+    auto* rows = static_cast<QVBoxLayout*>(layout());
+    const bool isInRow = m_row->indexOf(m_pillBox) >= 0;
+    if (pillInRow && !isInRow) {
+        rows->removeWidget(m_pillBox);
+        m_row->insertWidget(m_row->count() - 1, m_pillBox);
+    } else if (!pillInRow && isInRow) {
+        m_row->removeWidget(m_pillBox);
+        rows->addWidget(m_pillBox, 0, Qt::AlignLeft);
+    }
+}
+
+void KifuAnalysisFilterBar::resizeEvent(QResizeEvent* event)
+{
+    QWidget::resizeEvent(event);
+    fitToWidth();
 }
 
 void KifuAnalysisFilterBar::onMovesChosen(int id)

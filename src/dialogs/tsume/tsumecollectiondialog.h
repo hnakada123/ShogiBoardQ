@@ -9,20 +9,19 @@
 #include <QList>
 #include <QPointer>
 
-class EngineSelector;
 class FlowLayout;
 class PaginationBar;
-class QComboBox;
 class QLabel;
-class QPushButton;
 class QScrollArea;
-class QSpinBox;
 class QStackedWidget;
 class QVBoxLayout;
 class TsumeAnalysisService;
+class TsumeCollectionHomeBar;
 class TsumeCollectionLoader;
+class TsumeCollectionSettingsPanel;
 class TsumePlayDialog;
 class TsumeProblemCard;
+class TsumeProgressFilterBar;
 
 class TsumeCollectionDialog : public AppDialog
 {
@@ -41,6 +40,11 @@ protected:
 
 private slots:
     void openFile();
+    void openBundled(int plies);
+    void resumeProblems();
+    void playRandomProblem();
+    void playDailyProblems();
+    void showSettings(bool shown);
     void restoreLastFile();
     void onFileLoaded(const QString& path, int restorePage, const TsumeCollectionSession::ReadFile& read);
     void filterChanged();
@@ -59,13 +63,21 @@ private slots:
 
 private:
     void buildUi();
-    void buildTopBar(QVBoxLayout* layout);
     void buildFilterBar(QVBoxLayout* layout);
+    void buildSettingsPanel(QVBoxLayout* layout);
     void buildContentArea(QVBoxLayout* layout);
     void buildBottomBar(QVBoxLayout* layout);
     void loadFileAsync(const QString& path, int restorePage);
     bool applyLoadedFile(const QString& path, const TsumeCollectionSession::ReadFile& read);
+    /// 解く画面を開き、problems の position 番目の問題から出す（「次の問題」もこの並び。閉じるまで戻らない）
+    void playFrom(const QList<int>& problems, int position);
+    /// 問題 index から解く（絞り込みに含まれなければ、絞り込みを「すべて」に戻す）
+    void playFromProblem(int index);
     void playProblemAt(int position, int timeoutSec);
+    /// 上段の帯・絞り込みの題数を、今の問題集と挑戦状況に合わせる
+    void updateHome();
+    /// 開いている問題集の名前（付属なら「5手詰」、それ以外はファイル名）
+    QString collectionName() const;
     void showStoreError();
     void resetProgress(bool allCollections);
     void rebuildPage();
@@ -88,23 +100,20 @@ private:
     QHash<int, TsumeProblemCard*> m_cardByProblem; // 表示中の問題添字 -> カード（単一更新用）
     bool m_playing = false;
     QPointer<TsumePlayDialog> m_play;
-    int m_playPosition = -1;           // 対局中の問題の m_filtered 内での位置
+    QList<int> m_playList;             // 対局画面で順に出す問題の添字（絞り込んだ並びか、今日の詰将棋）
+    int m_playPosition = -1;           // 対局中の問題の m_playList 内での位置
     QList<int> m_played;               // 対局画面で出題した問題の添字
 
-    QComboBox* m_engine = nullptr;
-    EngineSelector* m_engineSelector = nullptr;
-    QComboBox* m_pageSize = nullptr;
-    QComboBox* m_filter = nullptr;
-    QSpinBox* m_timeout = nullptr;
-    QLabel* m_fileLabel = nullptr;
+    TsumeCollectionHomeBar* m_home = nullptr;
+    TsumeProgressFilterBar* m_filter = nullptr;
+    TsumeCollectionSettingsPanel* m_settings = nullptr;
+    QLabel* m_storeError = nullptr;
     QLabel* m_summary = nullptr;
-    QLabel* m_notice = nullptr;
     QStackedWidget* m_contentStack = nullptr;
     QLabel* m_emptyState = nullptr;
     QScrollArea* m_scroll = nullptr;
     FlowLayout* m_flow = nullptr;
     PaginationBar* m_pagination = nullptr;
-    QPushButton* m_resetCollection = nullptr;
 };
 
 #endif

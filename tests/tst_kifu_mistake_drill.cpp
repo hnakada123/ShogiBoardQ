@@ -17,7 +17,16 @@
 #include "kifuanalysisfilter.h"
 #include "kifuanalysislistmodel.h"
 #include "kifuanalysisrow.h"
+#include "engineslots.h"
+#include "gamesettings.h"
+#include "kifuanalysissession.h"
+#include "kifubranchtree.h"
+#include "kifudocument.h"
 #include "kifumistakedrillcontroller.h"
+#include "mistakedeck.h"
+#include "mistakequestions.h"
+#include "mistakereviewcontroller.h"
+#include "mistakereviewdialog.h"
 #include "operationpolicy.h"
 #include "pvtext.h"
 #include "settingscommon.h"
@@ -30,6 +39,7 @@
 #include <QLocale>
 #include <QMenu>
 #include <QPushButton>
+#include <QTableWidget>
 #include <QTemporaryDir>
 
 namespace {
@@ -73,11 +83,10 @@ void populateSampleAnalysisModel(KifuAnalysisListModel& model)
     r1.candidateSfen = pos0.toSfen();
     r1.previousEvaluation = UsiScore::cp(30);
     r1.evaluation = UsiScore::cp(35);
-    r1.evaluationDifference = 5;
     r1.pv = PvText::play(r1.sfen, QStringList{QStringLiteral("3c3d"), QStringLiteral("2g2f")});
     model.appendRow(r1);
 
-    // 2手目（後手: 悪手 1c1d、最善は 3c3d、損失 600 点、反撃手順あり）
+    // 2手目（後手: 悪手 1c1d、最善は 3c3d、損失 22.8%、反撃手順あり）
     KifuAnalysisRow r2;
     r2.ply = 2;
     r2.move = QStringLiteral("△１四歩");
@@ -88,11 +97,10 @@ void populateSampleAnalysisModel(KifuAnalysisListModel& model)
     r2.candidateSfen = pos1.toSfen();
     r2.previousEvaluation = UsiScore::cp(35);
     r2.evaluation = UsiScore::cp(635);
-    r2.evaluationDifference = 600;
     r2.pv = PvText::play(r2.sfen, QStringList{QStringLiteral("2g2f"), QStringLiteral("8c8d"), QStringLiteral("2f2e")});
     model.appendRow(r2);
 
-    // 3手目（先手: 緩手 9g9f、最善は 2g2f、損失 200 点）
+    // 3手目（先手: 緩手 9g9f、最善は 2g2f、損失 6.9%）
     KifuAnalysisRow r3;
     r3.ply = 3;
     r3.move = QStringLiteral("▲９六歩");
@@ -103,7 +111,6 @@ void populateSampleAnalysisModel(KifuAnalysisListModel& model)
     r3.candidateSfen = pos2.toSfen();
     r3.previousEvaluation = UsiScore::cp(635);
     r3.evaluation = UsiScore::cp(435);
-    r3.evaluationDifference = -200;
     r3.pv = PvText::play(r3.sfen, QStringList{QStringLiteral("3c3d"), QStringLiteral("7i6h")});
     model.appendRow(r3);
 
@@ -344,7 +351,6 @@ private slots:
                 r.candidateUsi = candUsi;
                 r.candidateSfen = before.toSfen();
                 r.previousEvaluation = UsiScore::cp(prevCp);
-                r.evaluationDifference = curCp - prevCp;
             }
             r.sfen = after.toSfen();
             r.evaluation = UsiScore::cp(curCp);
@@ -363,13 +369,13 @@ private slots:
                {QStringLiteral("2f2e"), QStringLiteral("8d8e"), QStringLiteral("6i7h")});
         addRow(5, p4, p5, QStringLiteral("2f2e"), QStringLiteral("2f2e"), 40, 48,
                {QStringLiteral("8d8e"), QStringLiteral("6i7h"), QStringLiteral("4a3b")});
-        // 6手目（後手・疑問手 4a3b、最善 8d8e、損失 340 点）
+        // 6手目（後手・疑問手 4a3b、最善 8d8e、損失 13.6%）
         addRow(6, p5, p6, QStringLiteral("4a3b"), QStringLiteral("8d8e"), 48, 388,
                {QStringLiteral("8h2b+"), QStringLiteral("3a2b"), QStringLiteral("6i7h")});
-        // 7手目（先手・緩手 9g9f、最善 6i7h、損失 190 点）
+        // 7手目（先手・緩手 9g9f、最善 6i7h、損失 7.4%）
         addRow(7, p6, p7, QStringLiteral("9g9f"), QStringLiteral("6i7h"), 388, 198,
                {QStringLiteral("8d8e"), QStringLiteral("6i7h"), QStringLiteral("3b4b")});
-        // 8手目（後手・悪手 3b4b、最善 8d8e、損失 680 点、角交換からの反撃手順付き）
+        // 8手目（後手・悪手 3b4b、最善 8d8e、損失 23.0%、角交換からの反撃手順付き）
         addRow(8, p7, p8, QStringLiteral("3b4b"), QStringLiteral("8d8e"), 198, 878,
                {QStringLiteral("8h2b+"), QStringLiteral("3a2b"), QStringLiteral("2e2d"), QStringLiteral("2c2d"),
                 QStringLiteral("2h2d")});
@@ -417,6 +423,167 @@ private slots:
             grabTo(&dialog, QStringLiteral("drill-refutation.png"));
             dialog.reject();
         }
+    }
+
+    // 復習帳は、値だけを保存して読み戻し、同じ局面は1問にまとめる
+    void deckKeepsOneQuestionPerPosition()
+    {
+        QTemporaryDir dir;
+        KifuAnalysisListModel model;
+        populateSampleAnalysisModel(model);
+        QList<MistakeQuestion> questions = MistakeQuestions::fromRows(model, {0, 1, 2, 4});
+        QCOMPARE(questions.size(), 2); // 開始局面と最善手は問題にならない
+        QCOMPARE(questions.at(0).quality, MistakeQuestion::Quality::Blunder);
+        QCOMPARE(questions.at(0).precedingMove, QStringLiteral("7g7f"));
+        QCOMPARE(questions.at(0).bestLine, (QStringList{QStringLiteral("3c3d"), QStringLiteral("2g2f")}));
+        QCOMPARE(questions.at(1).swing, MistakeQuestion::Swing::MissedMate);
+        questions[0].blackName = QStringLiteral("先手太郎");
+
+        {
+            MistakeDeck deck(dir.path());
+            QCOMPARE(deck.add(questions), 2);
+            QCOMPARE(deck.add(questions), 0);
+        }
+        MistakeDeck deck(dir.path());
+        QCOMPARE(deck.count(), 2);
+        const QList<MistakeDeck::Entry> entries = deck.entries();
+        const auto blunder = std::find_if(entries.cbegin(), entries.cend(), [](const MistakeDeck::Entry& entry) {
+            return entry.question.ply == 2;
+        });
+        QVERIFY(blunder != entries.cend());
+        QVERIFY(blunder->due);
+        const MistakeQuestion& saved = blunder->question;
+        QCOMPARE(saved.sfen, questions.at(0).sfen);
+        QCOMPARE(saved.bestMove, QStringLiteral("3c3d"));
+        QCOMPARE(saved.bestLine, questions.at(0).bestLine);
+        QCOMPARE(saved.playedLine, questions.at(0).playedLine);
+        QCOMPARE(saved.blackName, QStringLiteral("先手太郎"));
+        QCOMPARE(saved.after, UsiScore::cp(635));
+        QCOMPARE(saved.loss, questions.at(0).loss);
+        const auto missed = std::find_if(entries.cbegin(), entries.cend(), [](const MistakeDeck::Entry& entry) {
+            return entry.question.ply == 4;
+        });
+        QCOMPARE(missed->question.before, UsiScore::mate(-3));
+
+        QVERIFY(deck.remove({blunder->key}));
+        QCOMPARE(deck.count(), 1);
+    }
+
+    // 解いた問題は、間隔をあけてまた今日の問題になる。今日の問題は、復習の日が来た問題・まだ解いていない問題の順
+    void deckOrdersByReviewDate()
+    {
+        QTemporaryDir dir;
+        KifuAnalysisListModel model;
+        populateSampleAnalysisModel(model);
+        MistakeDeck deck(dir.path());
+        QCOMPARE(deck.add(MistakeQuestions::fromRows(model, {2, 3, 4})), 3);
+        const auto keyOf = [&deck](int ply) {
+            const QList<MistakeDeck::Entry> entries = deck.entries();
+            for (const MistakeDeck::Entry& entry : entries)
+                if (entry.question.ply == ply) return entry.key;
+            return QString();
+        };
+        const QString course = QString::fromLatin1(MistakeDeck::kCourseId);
+        QDateTime now = QDateTime::currentDateTimeUtc();
+        deck.progress()->setClockForTesting([&now]() { return now; });
+        QVERIFY(deck.progress()->recordPositionAttempt(course, keyOf(3), true));
+        QList<MistakeDeck::Entry> entries = deck.entries();
+        QCOMPARE(entries.constLast().question.ply, 3);
+        QVERIFY(!entries.constLast().due);
+        QVERIFY(entries.at(0).due && entries.at(1).due);
+
+        now = now.addDays(2);
+        entries = deck.entries();
+        QCOMPARE(entries.constFirst().question.ply, 3);
+        QVERIFY(entries.constFirst().due);
+        QCOMPARE(entries.constFirst().attempts, 1);
+    }
+
+    // 解析が終わると、自分の名前と同じ側の悪手・疑問手だけが復習帳に入る
+    void analysisAddsOwnMistakes()
+    {
+        QTemporaryDir dir;
+        KifuAnalysisListModel model;
+        populateSampleAnalysisModel(model);
+        KifuBranchTree tree;
+        KifuDocument document(&tree);
+        GameSettings::kifuLibraryPlayerNames.set(QStringLiteral("別名, 後手花子"));
+
+        EngineSlots engines;
+        AppActivityState activity;
+        KifuAnalysisSession analysis({&engines, &activity, nullptr});
+        JosekiStudyUiController studyUi({});
+        MistakeReviewController::Deps deps;
+        deps.document = &document;
+        deps.analysisModel = &model;
+        deps.analysis = &analysis;
+        deps.studyUi = &studyUi;
+        deps.dataDirectory = dir.path();
+        MistakeReviewController review(deps);
+
+        const auto setPlayers = [&document](const QString& black, const QString& white) {
+            document.editHeader({{QStringLiteral("先手"), black}, {QStringLiteral("後手"), white}});
+        };
+        setPlayers(QStringLiteral("先手太郎"), QStringLiteral("他人"));
+        emit analysis.finished(true);
+        QCOMPARE(review.deck().count(), 0);
+
+        setPlayers(QStringLiteral("先手太郎"), QStringLiteral("後手花子"));
+        emit analysis.finished(false); // 途中で止めた解析は入れない
+        QCOMPARE(review.deck().count(), 0);
+        AnalysisSettings::mistakeReviewAutoAdd.set(false);
+        emit analysis.finished(true);
+        QCOMPARE(review.deck().count(), 0);
+        AnalysisSettings::mistakeReviewAutoAdd.set(true);
+        emit analysis.finished(true);
+        QCOMPARE(review.deck().count(), 2);
+        QCOMPARE(review.deck().entries().constFirst().question.whiteName, QStringLiteral("後手花子"));
+
+        // メニューからは、ほかの人の手や緩手も入れられる
+        QMenu menu;
+        review.addMenuItems(&menu, {2, 4});
+        QVERIFY(!menu.findChild<QAction*>(QStringLiteral("mistakeReviewAddBlack"))->isEnabled());
+        review.addRowItem(&menu, 3);
+        menu.findChild<QAction*>(QStringLiteral("mistakeReviewAddRow"))->trigger();
+        QCOMPARE(review.deck().count(), 3);
+    }
+
+    // 復習の画面: 今日の問題の数・始める・選んで解く。解いた記録は復習帳のコースに付く
+    void reviewDialogStartsDueQuestions()
+    {
+        QTemporaryDir dir;
+        KifuAnalysisListModel model;
+        populateSampleAnalysisModel(model);
+        MistakeDeck deck(dir.path());
+        {
+            MistakeReviewDialog empty(&deck, {});
+            QVERIFY(!empty.findChild<QPushButton*>(QStringLiteral("mistakeReviewStart"))->isEnabled());
+        }
+        QCOMPARE(deck.add(MistakeQuestions::fromRows(model, {2, 3, 4})), 3);
+        MistakeReviewDialog dialog(&deck, {QStringLiteral("後手花子")});
+        auto* start = dialog.findChild<QPushButton*>(QStringLiteral("mistakeReviewStart"));
+        auto* solve = dialog.findChild<QPushButton*>(QStringLiteral("mistakeReviewSolve"));
+        auto* table = dialog.findChild<QTableWidget*>(QStringLiteral("mistakeReviewTable"));
+        QCOMPARE(table->rowCount(), 3);
+        QVERIFY(start->isEnabled() && !solve->isEnabled());
+
+        QList<MistakeQuestion> asked;
+        connect(&dialog, &MistakeReviewDialog::drillRequested, &dialog,
+                [&asked](const QList<MistakeQuestion>& questions) { asked = questions; });
+        start->click();
+        QCOMPARE(asked.size(), 3);
+        table->selectRow(1);
+        solve->click();
+        QCOMPARE(asked.size(), 1);
+
+        const QString course = QString::fromLatin1(MistakeDeck::kCourseId);
+        JosekiStudyCoordinator study;
+        study.startPracticalDrill(MistakeQuestions::items(asked, course), deck.progress());
+        QVERIFY(study.submitMove(*UsiMove::parse(asked.constFirst().bestMove)));
+        QTRY_COMPARE(deck.progress()->coursePositionMastery(course).size(), 1);
+        dialog.reload();
+        const QList<MistakeDeck::Entry> entries = deck.entries();
+        QVERIFY(!entries.constLast().due);
     }
 };
 

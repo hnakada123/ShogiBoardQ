@@ -218,9 +218,8 @@ void Tst_MatchCoordinator::resign_recordsTerminalAndAnnounces()
     QCOMPARE(h.sink.records.size(), 1);
     QCOMPARE(h.sink.records.first().terminal, TerminalType::Resign);
     QCOMPARE(h.sink.records.first().mover, Turn::Black);
-    QCOMPARE(h.messageCount(), 1);
-    QCOMPARE(h.lastMessageTitle(), QStringLiteral("対局終了"));
-    QVERIFY(h.lastMessageText().contains(QStringLiteral("先手の投了")));
+    QCOMPARE(h.messageCount(), 0);
+    QVERIFY(h.resultText().contains(QStringLiteral("先手の投了")));
     QCOMPARE(processed.count(), 1);
 }
 
@@ -279,7 +278,7 @@ void Tst_MatchCoordinator::playerTimeOut_recordsTimeout()
     QCOMPARE(h.mc->gameEnd()->loser, Turn::White);
     QCOMPARE(h.sink.records.last().terminal, TerminalType::Timeout);
     QCOMPARE(h.sink.records.last().mover, Turn::White);
-    QVERIFY(h.lastMessageText().contains(QStringLiteral("後手の時間切れ")));
+    QVERIFY(h.resultText().contains(QStringLiteral("後手の時間切れ")));
 }
 
 void Tst_MatchCoordinator::nyugyokuDeclaration_success_data()

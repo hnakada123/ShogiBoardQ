@@ -37,6 +37,8 @@ public:
 protected:
     /// 6 キー移動（左右上下・Home・End）か
     static bool isNavigationKey(int key);
+    /// 6 キー移動は、主画面のショートカット（棋譜の局面送り）より先に受け取る
+    bool event(QEvent *event) override;
 
     void configureZoom(int minPercent, int maxPercent, int defaultPercent, int initialPercent);
     /// ズーム値をクランプして適用する（変化があれば true）

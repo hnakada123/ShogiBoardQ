@@ -2,6 +2,7 @@
 /// @brief 棋譜の手を選んで定跡に登録するダイアログの実装
 
 #include "josekimergedialog.h"
+#include "themecolors.h"
 #include "dialogutils.h"
 
 #include "apptheme.h"
@@ -89,10 +90,10 @@ public:
             if (index.column() == ColPly || index.column() == ColStatus) return static_cast<int>(Qt::AlignCenter);
             return {};
         case Qt::ForegroundRole:
-            if (index.column() == ColStatus && row.registered) return QColor(0, 128, 0);
+            if (index.column() == ColStatus && row.registered) return AppTheme::shade(QColor(0, 128, 0));
             return {};
         case Qt::BackgroundRole:
-            if (row.ply == m_currentPly) return QColor(255, 255, 200);
+            if (row.ply == m_currentPly) return AppTheme::shade(QColor(255, 255, 200));
             return {};
         default:
             return {};

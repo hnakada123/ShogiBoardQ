@@ -57,6 +57,8 @@ public:
                                                       const QString& baseSfen, int priority);
     static ShogiViewHighlighting::Arrow arrowForUsiMove(const UsiMove& move, Turn sideToMove, int priority);
     QString ponderDescription() const { return m_ponderDescription; }
+    /// 対局のエンジンの読みの矢印を出さない（「対局中は形勢と読みを隠す」）
+    void setMatchArrowsConcealed(bool concealed);
 
 public slots:
     void scheduleRefresh();
@@ -90,6 +92,7 @@ private:
     std::array<QPointer<Usi>, 2> m_engines;
     QString m_ponderDescription;
     QTimer m_refreshTimer;
+    bool m_matchArrowsConcealed = false;
     bool m_lastArrowsNonEmpty = false;
     bool m_lastEmittedDisplayValid = false;
     bool m_lastEmittedConsiderationActive = false;

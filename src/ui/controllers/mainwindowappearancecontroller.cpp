@@ -2,18 +2,35 @@
 /// @brief UI外観/ウィンドウ表示制御コントローラの実装
 
 #include "mainwindowappearancecontroller.h"
+#include "themecolors.h"
 
+#include <QDockWidget>
+#include <QEvent>
 #include <QMainWindow>
+#include <QScreen>
 #include <QSizePolicy>
+#include <QStatusBar>
+#include <QStyle>
 #include <QToolBar>
 #include <QToolButton>
 #include <QVBoxLayout>
+#include <algorithm>
 #include <utility>
 
 #include "appsettings.h"
 #include "apptooltipfilter.h"
 #include "shogiview.h"
 #include "timedisplaypresenter.h"
+
+namespace {
+/// ウィンドウに合わせて盤を縮めるときの、いちばん小さいマスの幅（これより小さい窓にはできない）
+constexpr int kSmallestFittedSquare = 30;
+
+bool fitsIn(const QSize& size, const QSize& room)
+{
+    return size.width() <= room.width() && size.height() <= room.height();
+}
+} // namespace
 
 MainWindowAppearanceController::MainWindowAppearanceController(const Deps& deps, QObject* parent)
     : QObject(parent)
@@ -24,9 +41,11 @@ MainWindowAppearanceController::MainWindowAppearanceController(const Deps& deps,
     setupCentralWidgetContainer(deps.centralWidget);
     configureToolBar(deps.toolBar);
     // 本体の盤のマスの大きさは保存した値から始める
-    m_deps.shogiView->setSquareSize(AppSettings::squareSize());
+    m_squareSize = AppSettings::squareSize();
+    m_deps.shogiView->setSquareSize(m_squareSize);
     setupBoardInCenter();
-    // 拡大・縮小（メニュー・Ctrl+ホイール）で盤の大きさが変わったら、最小サイズを合わせて保存する
+    m_mainWindow->installEventFilter(this);
+    // 利用者の拡大・縮小（メニュー・Ctrl+ホイール）。自動の縮小（setSquareSize）では出ない
     connect(m_deps.shogiView, &ShogiView::fieldSizeChanged, this, &MainWindowAppearanceController::onBoardZoomed);
 }
 
@@ -48,15 +67,14 @@ void MainWindowAppearanceController::configureToolBar(QToolBar* toolBar)
 
     toolBar->setIconSize(QSize(20, 20));
     toolBar->setToolButtonStyle(Qt::ToolButtonIconOnly);
-    toolBar->setStyleSheet(
+    toolBar->setStyleSheet(AppTheme::themed(QStringLiteral(
         "QToolBar { background: #f7f8fa; border: none; border-bottom: 1px solid #d8dee5;"
         " margin: 0px; padding: 3px 6px; spacing: 3px; }"
         "QToolBar::separator { background: #d8dee5; width: 1px; margin: 4px 7px; }"
         "QToolButton { margin: 0px; padding: 4px; border: 1px solid transparent; border-radius: 4px; }"
         "QToolButton:hover { background: #e7edf3; }"
         "QToolButton:pressed, QToolButton:checked { background: #dce7f1; border-color: #a7bbce; }"
-        "QToolButton:focus { border-color: #52799c; }"
-        );
+        "QToolButton:focus { border-color: #52799c; }")));
 
     // 保存された設定からツールバーの表示状態を復元
     toolBar->setVisible(AppSettings::toolbarVisible());
@@ -97,10 +115,100 @@ void MainWindowAppearanceController::fitCentralToBoard()
     m_central->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
 }
 
+MainWindowAppearanceController::FitInput MainWindowAppearanceController::fitInput() const
+{
+    return {m_mainWindow->size(), m_mainWindow->layout()->totalMinimumSize(), m_squareSize};
+}
+
+QSize MainWindowAppearanceController::minimumWindowSizeFor(int squareSize) const
+{
+    // ドック・メニュー・ツールバーの分は Qt の配置の計算から取る（盤の領域の最小を替えて測り、元に戻す）
+    const QSize current = m_central->minimumSize();
+    m_central->setMinimumSize(m_deps.shogiView->sizeForSquareSize(squareSize));
+    const QSize minimum = m_mainWindow->layout()->totalMinimumSize();
+    m_central->setMinimumSize(current);
+    return minimum;
+}
+
+QSize MainWindowAppearanceController::availableWindowSize() const
+{
+    const QScreen* screen = m_mainWindow->screen();
+    if (!screen) return m_mainWindow->size();
+    QSize frame = m_mainWindow->frameGeometry().size() - m_mainWindow->size();
+    // 表示する前は枠の大きさが分からないので、題名の分だけ見込む
+    if (frame.height() <= 0) frame = QSize(0, m_mainWindow->style()->pixelMetric(QStyle::PM_TitleBarHeight));
+    return screen->availableSize() - frame;
+}
+
+bool MainWindowAppearanceController::hasFloatingDock() const
+{
+    const auto docks = m_mainWindow->findChildren<QDockWidget*>(Qt::FindDirectChildrenOnly);
+    return std::any_of(docks.cbegin(), docks.cend(),
+                       [](const QDockWidget* dock) { return dock->isFloating() && !dock->isHidden(); });
+}
+
+void MainWindowAppearanceController::fitBoardToWindow()
+{
+    if (fitInput() == m_fitted) return;
+    ShogiView* view = m_deps.shogiView;
+    const int smallest = std::min(kSmallestFittedSquare, m_squareSize);
+    const QSize windowMinimum = minimumWindowSizeFor(smallest);
+    // 利用者が決めた大きさの盤で足りない分だけ、盤を小さくする
+    const QSize shortage = (minimumWindowSizeFor(m_squareSize) - m_mainWindow->size()).expandedTo(QSize(0, 0));
+    int square = m_squareSize;
+    if (!shortage.isNull()) {
+        const QSize room = view->sizeForSquareSize(m_squareSize) - shortage;
+        while (square > smallest && !fitsIn(view->sizeForSquareSize(square), room)) --square;
+    }
+    // ドックを切り離して空いた所へ盤を広げると、同じ場所へ戻せなくなる。ウィンドウを広げたときだけ大きくする
+    if (hasFloatingDock() && m_mainWindow->size() == m_fitted.window) square = std::min(square, view->squareSize());
+
+    if (square != view->squareSize()) view->setSquareSize(square);
+    fitCentralToBoard();
+    m_mainWindow->setMinimumSize(windowMinimum);
+    m_mainWindow->layout()->activate();
+    m_fitted = fitInput();
+}
+
+bool MainWindowAppearanceController::eventFilter(QObject* watched, QEvent* event)
+{
+    // Qt の配置（QMainWindowLayout）が済んだ後に届く
+    if (watched == m_mainWindow && m_mainWindow->isVisible()
+        && (event->type() == QEvent::Resize || event->type() == QEvent::LayoutRequest)) {
+        // 盤を縮めずに出している間は、棋譜などが広がったらウィンドウを広げる（画面に入る範囲で）。
+        // 利用者がウィンドウを小さくして盤が縮んでいる間は、ウィンドウの大きさを変えない
+        if (event->type() == QEvent::LayoutRequest && m_deps.shogiView->squareSize() == m_squareSize
+            && fitInput() != m_fitted) {
+            growWindowForBoard();
+        }
+        fitBoardToWindow();
+    }
+    return QObject::eventFilter(watched, event);
+}
+
+void MainWindowAppearanceController::growWindowForBoard()
+{
+    if (m_mainWindow->isMaximized() || m_mainWindow->isFullScreen()) return;
+    const QSize needed = minimumWindowSizeFor(m_squareSize).boundedTo(availableWindowSize());
+    m_mainWindow->resize(m_mainWindow->size().expandedTo(needed));
+}
+
 void MainWindowAppearanceController::onBoardZoomed()
 {
-    fitCentralToBoard();
-    AppSettings::squareSize.set(m_deps.shogiView->squareSize());
+    const int previous = m_squareSize;
+    const int requested = m_deps.shogiView->squareSize();
+    m_squareSize = requested;
+    growWindowForBoard();
+    fitBoardToWindow();
+    if (m_deps.shogiView->squareSize() < requested) {
+        // 入らなかった拡大は覚えない（押した回数だけ後で急に大きくならないように）
+        m_squareSize = std::max(previous, m_deps.shogiView->squareSize());
+        m_fitted = fitInput();
+        if (QStatusBar* bar = m_mainWindow->findChild<QStatusBar*>(QString(), Qt::FindDirectChildrenOnly)) {
+            bar->showMessage(tr("盤はこれ以上大きくできません。ウィンドウを広げるか、ドックを閉じると大きくできます。"), 5000);
+        }
+    }
+    AppSettings::squareSize.set(m_squareSize);
 }
 
 void MainWindowAppearanceController::flipBoard()

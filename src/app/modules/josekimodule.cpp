@@ -20,6 +20,7 @@
 #include "josekiwindow.h"
 #include "josekiwindowcontroller.h"
 #include "kifumistakedrillcontroller.h"
+#include "mistakereviewcontroller.h"
 
 JosekiModule::JosekiModule(QMainWindow& window, QStatusBar* statusBar, AppCoreServices& core,
                            RecordModule& record, BoardModule& board, AnalysisModule& analysis)
@@ -71,11 +72,22 @@ JosekiModule::JosekiModule(QMainWindow& window, QStatusBar* statusBar, AppCoreSe
     sd.kifuFileController = record.kifuFileController();
     m_studyController = std::make_unique<JosekiStudyUiController>(sd);
 
+    MistakeReviewController::Deps mrd;
+    mrd.parentWidget = &window;
+    mrd.document = m_core.document();
+    mrd.analysisModel = analysis.model();
+    mrd.analysis = analysis.kifuAnalysisSession();
+    mrd.studyUi = m_studyController.get();
+    mrd.operationPolicy = m_core.operationPolicy();
+    mrd.statusBar = statusBar;
+    m_mistakeReview = std::make_unique<MistakeReviewController>(mrd);
+
     KifuMistakeDrillController::Deps mdd;
     mdd.parentWidget = &window;
     mdd.analysisModel = analysis.model();
     mdd.resultsPanel = analysis.analysisResults();
     mdd.studyUi = m_studyController.get();
+    mdd.review = m_mistakeReview.get();
     mdd.operationPolicy = m_core.operationPolicy();
     mdd.activity = &m_core.activity();
     m_mistakeDrill = std::make_unique<KifuMistakeDrillController>(mdd);
@@ -120,6 +132,8 @@ void JosekiModule::wireMenuActions(Ui::MainWindow& ui)
 {
     connect(ui.actionJosekiStudy, &QAction::triggered,
             m_studyController.get(), &JosekiStudyUiController::openCourseDialog);
+    connect(ui.actionMistakeReview, &QAction::triggered,
+            m_mistakeReview.get(), &MistakeReviewController::openReview);
 }
 
 bool JosekiModule::confirmClose()

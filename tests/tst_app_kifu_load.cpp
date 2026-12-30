@@ -6,6 +6,7 @@
 
 #include <QtTest>
 #include <QApplication>
+#include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSignalSpy>
@@ -16,6 +17,7 @@
 #include "evaluationgraphpresenter.h"
 #include "evaluationseries.h"
 #include "gameinfokeys.h"
+#include "gamesettings.h"
 #include "kifudocument.h"
 #include "sfenutils.h"
 #include "kifubranchnode.h"
@@ -60,6 +62,63 @@ private slots:
     {
         QVERIFY(m_config.isValid());
         qputenv("SHOGIBOARDQ_CONFIG_HOME", m_config.path().toUtf8());
+    }
+
+    /// 開いた・保存した棋譜を「最近開いた棋譜」に新しい順で残し、次の起動でも選んで開ける
+    void recentFilesAreRememberedAndReopened()
+    {
+        GameSettings::recentKifuFiles.set({});
+        QTemporaryDir dir;
+        const QString saved = dir.filePath(QStringLiteral("saved.kifu"));
+        const auto names = [](QMenu* menu) {
+            QStringList result;
+            const auto actions = menu->actions();
+            for (const QAction* action : actions) {
+                if (action->data().isValid()) result.append(action->text());
+            }
+            return result;
+        };
+        {
+            MainWindow window;
+            auto* files = window.composer().record().kifuFileController();
+            auto* menu = window.findChild<QMenu*>(QStringLiteral("menuRecentKifu"));
+            QVERIFY(menu);
+            QVERIFY(names(menu).isEmpty());
+            QVERIFY(files->loadKifuFile(fixture(QStringLiteral("test_basic.kif"))));
+            QVERIFY(files->loadKifuFile(fixture(QStringLiteral("test_basic.csa"))));
+            QVERIFY(files->loadKifuFile(fixture(QStringLiteral("test_basic.kif"))));
+            QVERIFY(files->saveKifuToPath(saved));
+            QCOMPARE(names(menu), (QStringList{QStringLiteral("saved.kifu"), QStringLiteral("test_basic.kif"),
+                                               QStringLiteral("test_basic.csa")}));
+            // 自動保存は数えない
+            files->autoSaveKifu(dir.path(), QStringLiteral("kifu"));
+            QCOMPARE(names(menu).size(), 3);
+        }
+        MainWindow window;
+        auto& record = window.composer().record();
+        auto* menu = window.findChild<QMenu*>(QStringLiteral("menuRecentKifu"));
+        QCOMPARE(names(menu).size(), 3);
+        QSignalSpy opened(record.kifuFileController(), &KifuFileController::kifuFileUsed);
+        menu->actions().at(2)->trigger();
+        QTRY_COMPARE(opened.count(), 1);
+        QCOMPARE(record.document()->filePath(), fixture(QStringLiteral("test_basic.csa")));
+        QCOMPARE(names(menu).constFirst(), QStringLiteral("test_basic.csa"));
+
+        // 消えたファイルは知らせて一覧から除く
+        QVERIFY(QFile::remove(saved));
+        {
+            NotificationPresenter::ScopedCapture notices;
+            menu->actions().at(1)->trigger();
+        }
+        QCOMPARE(names(menu), (QStringList{QStringLiteral("test_basic.csa"), QStringLiteral("test_basic.kif")}));
+        menu->actions().constLast()->trigger(); // 履歴をクリア
+        QVERIFY(names(menu).isEmpty());
+        QVERIFY(GameSettings::recentKifuFiles().isEmpty());
+
+        // 棋譜を置き換えられない間は選べない
+        QVERIFY(menu->isEnabled());
+        window.findChild<QAction*>(QStringLiteral("actionOpenKifuFile"))->setEnabled(false);
+        QVERIFY(!menu->isEnabled());
     }
 
     /// どの形式のファイルも同じ経路で分岐ツリーに入り、上書き保存先になる。未保存の印は付かない

@@ -42,6 +42,8 @@ public:
     void setCurrentBoardSfen(const QString& sfen);
     /// メイン画面で棋譜を開ける状態か（対局中などは false）
     void setOpenRecordAllowed(bool allowed);
+    /// 個人戦績の「自分の対局者名」の初期値（対局開始ダイアログで使った自分の名前）
+    void setOwnPlayerName(const QString& name);
     /// 定跡コースカタログを再読込して戦型名辞書と判定器を更新する
     void reloadOpeningCatalog();
     /// 保存された単一ファイルが登録フォルダ配下なら即時反映して再表示する
@@ -101,6 +103,7 @@ private:
     void buildFooter(QVBoxLayout* root);
     void refreshFolderControls();
     void refreshFilterCombos();
+    void refreshStats();
     void startFolderScan();
     void updateOpenButtonState();
     bool isUnderRegisteredFolders(const QString& filePath) const;
@@ -117,6 +120,7 @@ private:
     FolderBar m_folderBar;
     FilterControls m_filters;
     QTabWidget* m_tabs = nullptr;
+    QLabel* m_emptyHint = nullptr; ///< 棋譜が1局も無いときの案内
     QTableView* m_tableView = nullptr;
     KifuLibraryTableModel* m_tableModel = nullptr;
     ColumnWidthMemory* m_columnWidths = nullptr;

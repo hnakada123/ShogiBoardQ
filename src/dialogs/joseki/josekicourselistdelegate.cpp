@@ -2,6 +2,7 @@
 /// @brief 定跡学習のコース一覧の行の描画の実装
 
 #include "josekicourselistdelegate.h"
+#include "themecolors.h"
 
 #include "apptheme.h"
 #include "tablestyles.h"
@@ -31,7 +32,7 @@ void JosekiCourseListDelegate::paint(QPainter* painter, const QStyleOptionViewIt
         QFont font = opt.font;
         font.setBold(true);
         painter->setFont(font);
-        painter->setPen(QColor(Colors::kMutedText));
+        painter->setPen(AppTheme::shade(QColor(Colors::kMutedText)));
         const QRect area = opt.rect.adjusted(kMarginX, kMarginY, -kMarginX, -kMarginY / 2);
         painter->drawText(area, Qt::AlignLeft | Qt::AlignBottom,
                           QFontMetrics(font).elidedText(title, Qt::ElideRight, area.width()));
@@ -51,7 +52,7 @@ void JosekiCourseListDelegate::paint(QPainter* painter, const QStyleOptionViewIt
     }
 
     const QColor text = selected ? TableStyles::selectionText() : opt.palette.color(QPalette::Text);
-    const QColor sub = selected ? text : QColor(Colors::kMutedText);
+    const QColor sub = selected ? text : AppTheme::shade(QColor(Colors::kMutedText));
     const QFontMetrics fm(opt.font);
     const QRect area = opt.rect.adjusted(kMarginX, kMarginY, -kMarginX, -kMarginY);
     painter->setFont(opt.font);
@@ -71,10 +72,10 @@ void JosekiCourseListDelegate::paint(QPainter* painter, const QStyleOptionViewIt
         const QRect pill(second.right() + 1 - fm.horizontalAdvance(progress) - kMarginX - width, second.top(), width,
                          second.height());
         painter->setRenderHint(QPainter::Antialiasing);
-        painter->setPen(QColor(Colors::kWarningBannerBorder));
-        painter->setBrush(QColor(Colors::kWarningBannerBg));
+        painter->setPen(AppTheme::shade(QColor(Colors::kWarningBannerBorder)));
+        painter->setBrush(AppTheme::shade(QColor(Colors::kWarningBannerBg)));
         painter->drawRoundedRect(QRectF(pill).adjusted(0.5, 0.5, -0.5, -0.5), pill.height() / 2.0, pill.height() / 2.0);
-        painter->setPen(QColor(Colors::kWarningBannerText));
+        painter->setPen(AppTheme::shade(QColor(Colors::kWarningBannerText)));
         painter->drawText(pill, Qt::AlignCenter, due);
     }
     painter->restore();

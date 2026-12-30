@@ -499,6 +499,8 @@ info "PlugIns:    $(find "$APP_BUNDLE/Contents/PlugIns" -type f 2>/dev/null | wc
 [[ -f "$APP_BUNDLE/Contents/Resources/courses/castle_mino/course.json" \
     && -f "$APP_BUNDLE/Contents/Resources/courses/castle_mino/i18n/ja.json" ]] \
     || die "同梱の定跡学習コースがバンドルにありません。"
+[[ "$(find "$APP_BUNDLE/Contents/Resources/tsumeshogi" -name 'tsume_*ply_*.txt' | wc -l | tr -d ' ')" -eq "${#TSUME_FILES[@]}" ]] \
+    || die "付属の詰将棋問題集がバンドルにありません。"
 if [[ "$OPT_SKIP_QT_LICENSES" = true ]]; then
     # Contents/MacOS/ に非コードのサブディレクトリがあると codesign が失敗するため、
     # 簡易文書を Contents/Resources/licenses へ移す。

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import FIXTURES, ini_path, mcp_session, message_box, result_data
+from conftest import FIXTURES, game_result, ini_path, mcp_session, message_box, result_data
 
 pytestmark = pytest.mark.anyio
 MOVES = ["7g7f", "3c3d", "2g2f", "8c8d", "2f2e", "8d8e", "6i7h"]
@@ -451,7 +451,7 @@ async def test_game_end_auto_save(kifu_env, tmp_path):
         await ui.call("click_board_square", file=7, rank=6)
         await ui.wait("get_app_state", lambda d: d["current_ply"] == 1)
         await ui.call("trigger_action", name="actionResign")
-        await ui.call("close_dialog", target=await ui.message_box("投了"))
+        await game_result(session, "投了")
         state = await ui.wait("get_app_state", lambda d: bool(d["kifu_file"]))
         path = Path(state["kifu_file"])
         assert path.parent == tmp_path and not state["dirty"]

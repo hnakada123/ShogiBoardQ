@@ -2,6 +2,7 @@
 /// @brief 定跡ツリーの図形の配置の寸法と描画の実装
 
 #include "josekitreediagram.h"
+#include "themecolors.h"
 
 #include "josekitreerows.h"
 #include "plaintooltip.h"
@@ -203,7 +204,7 @@ JosekiTreeNodeItem *JosekiTreeDiagram::addOmittedChip(const JosekiTreeRows &rows
     content.tooltip = plainToolTip({QCoreApplication::translate("JosekiTreeView", "絞り込みで省略された定跡手が %1 手あります。\nクリックするとすべて表示します。").arg(line.omittedCount)});
     content.labelFont = TreeNodeDrawing::baseFont(9);
     content.subFont = JosekiTreeNodeItem::subFont();
-    content.fill = QColor(242, 245, 248);
+    content.fill = AppTheme::shade(QColor(242, 245, 248));
     content.isOmittedChip = true;
 
     const QPointF center(columnX(line.startDepth), laneY(rows.layout().laneForRow(row)));

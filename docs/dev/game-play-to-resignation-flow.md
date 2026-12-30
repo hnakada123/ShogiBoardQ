@@ -53,9 +53,9 @@
 │  2. 棋譜に終局行（「▲投了」など）を書き、棋譜を確定して    │
 │     自動保存し（設定時。finishRecord）、動作状態を待機に   │
 │     戻して gameEnded を出す                                │
-│  3. 知らせ方（Notice）に応じて、結果の知らせ               │
-│     （gameOverMessage）、gameEndProcessed（エンジン同士の  │
-│     連続対局なら次局へ）、中断なら gameInterrupted         │
+│  3. 知らせ方（Notice）に応じて、gameEndProcessed           │
+│     （棋譜欄の上に結果の帯を出す。エンジン同士の連続対局  │
+│     なら次局へ）、中断なら gameInterrupted                 │
 └────────────────────────────────────────────────────────────┘
 ```
 
@@ -558,7 +558,7 @@ MatchRecordSession::resign()                    （src/app/matchrecordsession.cp
 void MatchCoordinator::handleResign()
 {
     if (isGameOver()) return;
-    endGame({Cause::Resignation, sideToMove()}, Notice::Announce);
+    endGame({Cause::Resignation, sideToMove()}, Notice::Result);
 }
 ```
 
@@ -566,7 +566,7 @@ void MatchCoordinator::handleResign()
 
 1. 終局済みチェック: 終局済みなら何もしない。
 2. 敗者の決定: 投了の敗者は盤の手番の側（`sideToMove()`）。エンジンの手番の投了は `MatchRecordSession::resign()` の `canResign()` が断るので、利用者の操作でエンジンの投了にはならない。
-3. 終局: `endGame(info, Notice::Announce)`（6.1）。時計の停止、エンジンへの終了通知（下表）、終局行の追記、棋譜の確定、待機への切り替え、`gameEnded`、結果の知らせまで行う。
+3. 終局: `endGame(info, Notice::Result)`（6.1）。時計の停止、エンジンへの終了通知（下表）、終局行の追記、棋譜の確定、待機への切り替え、`gameEnded`、結果の知らせまで行う。
 
 #### エンジンへの終了通知
 
@@ -601,7 +601,7 @@ Usi::resigned(side)
 MatchEngineSeat::resigned(side)
     ↓  （MatchCoordinator が Strategy を作ったときに engineSeat(side) ごとに接続）
 MatchCoordinator::handleEngineResign(side)   ← side はエンジンの手番（Turn）
-    └─ endGame({Resignation, side}, Notice::Announce)
+    └─ endGame({Resignation, side}, Notice::Result)
            投了したエンジンに "gameover lose"（エンジン同士なら相手に "gameover win"）、どちらも quit
 ```
 
@@ -632,27 +632,17 @@ void MatchCoordinator::endGame(const GameEndInfo& info, Notice notice)
     m_playing = false;
     m_waitingForEngines = false;
 
-    LiveMatchDriver::EndingParams ending;
-    ending.info = info;
-    ending.sideToMove = sideToMove();
-    ending.autoSave = (info.cause != Cause::BreakOff);
-    ending.markClockGameOver = true;
-    ending.commitClockForEnding = true;
-    ending.requireCanAppendForEnding = true;
-    ending.releaseActivity = true;
-    ending.beforeAppendEnding = [this, &info]() {
+    if (m_driver.beginFinish(/*markClockGameOver=*/true)) {
         for (const Turn side : {Turn::Black, Turn::White}) {
             if (MatchEngineSeat* seat = engineSeatFor(side)) seat->finishMatch(info, side);
         }
-    };
-    m_driver.finishMatch(ending);
+        m_driver.appendEndingRecord(info, sideToMove(), /*commitClock=*/true, /*requireCanAppend=*/true);
+        m_driver.completeFinish(/*autoSave=*/info.cause != Cause::BreakOff, /*releaseActivity=*/true);
+    }
     emit gameEnded(info);
 
     switch (notice) {
-    case Notice::Announce:
-        emit gameOverMessage(tr("対局終了"), resultMessage(info));
-        [[fallthrough]];
-    case Notice::Declaration:
+    case Notice::Result:
         emit gameEndProcessed(info);
         break;
     case Notice::Interrupt:
@@ -675,8 +665,7 @@ void MatchCoordinator::endGame(const GameEndInfo& info, Notice notice)
 
 | `Notice` | 使う終局 | 終局後に出すシグナル |
 |---|---|---|
-| `Announce` | 投了・時間切れ・反則手・千日手・連続王手の千日手・最大手数 | `gameOverMessage` → `gameEndProcessed` |
-| `Declaration` | 入玉宣言（人間・エンジン） | `gameEndProcessed` |
+| `Result` | 投了・時間切れ・反則手・千日手・連続王手の千日手・最大手数・入玉宣言（人間・エンジン） | `gameEndProcessed` |
 | `Interrupt` | 中断（利用者の操作・エンジンのエラー） | 再開用の状態があれば `gameInterrupted` |
 
 `MatchSessionState::finish()` は終局済みなら `false` を返し、そうでなければ終局の情報（`end()`）を持つ。終局の情報はこのクラスの操作（`finish()`・`clearEnd()`）でだけ変える。
@@ -699,15 +688,16 @@ struct MatchGameEndInfo {
 | シグナル | 受信先 | 処理内容 |
 |---|---|---|
 | `gameEnded` | `LocalGameUiController::onGameEnded()` | 中断なら連続対局の設定を戻す（7.3） |
-| `gameOverMessage` | `LocalGameUiController::showGameOverMessage()` | 結果のダイアログ（`NotificationPresenter::replaceInformation`。エンジン同士の連続対局で次の局が残っていれば閉じるのを待たず（`Wait::No`）、前の局の知らせは閉じる。最後の局と連続対局でない対局は閉じるまで待つ） |
-| `gameEndProcessed` | `LocalGameUiController::onGameEndProcessed()` | エンジン同士の連続対局なら次局へ（7.4） |
+| `gameEndProcessed` | `LocalGameUiController::onGameEndProcessed()` | 結果の帯を出し（6.2）、エンジン同士の連続対局なら次局へ（7.4） |
 | `gameInterrupted` | `LocalGameUiController::onGameInterrupted()` | 中断の行を `attachInterruptedRecord()` で中断した対局に結びつけ、「対局再開」を使えるようにする（8.2） |
 
-### 6.2 結果の知らせ: resultMessage()
+### 6.2 結果の知らせ: 結果の帯と resultMessage()
 
-**ファイル:** `src/game/matchcoordinator.cpp`
+**ファイル:** `src/ui/controllers/localgameuicontroller.cpp`、`src/ui/controllers/localgameresulttext.cpp`、`src/game/matchcoordinator.cpp`
 
-`Notice::Announce` の終局では、`endGame()` が `resultMessage()` の文で `gameOverMessage(tr("対局終了"), …)` を出す。中断（8.2）は結果を知らせず、自動保存もしない。入玉宣言（8.5）は `gameEndProcessed` だけを出し、結果は宣言の判定結果のダイアログで知らせる。自動保存はどの終局でも、`LiveMatchDriver::finishMatch()` が呼ぶ棋譜の受け手の `MatchRecordSession::finishRecord()` が行う（中断を除く）。
+終局の結果はダイアログで知らせず、`LocalGameUiController::onGameEndProcessed()` が `GameResultPresenter::present()` で棋譜欄の上の帯（`GameResultPanel`）に出す。見出しと説明は `LocalGameResultText::content()` が作り（人間が1人なら「あなたの勝ち」、ほかは「先手の勝ち」）、「もう一局」（同じ条件と局面）・「棋譜解析」と、段級位のエンジンに勝った・負けが続いたときの次の強さ（`StrengthAdvisor`）のボタンを添える。帯は、次の対局の開始・棋譜の置き換え・「×」まで残る。
+
+棋譜欄が見えていなければ `present()` は false を返し、`resultMessage()` の文（下の表）のダイアログ（`showGameOverMessage()`。`NotificationPresenter::replaceInformation`。エンジン同士の連続対局で次の局が残っていれば閉じるのを待たず（`Wait::No`）、前の局の知らせは閉じる）で知らせる。中断（8.2）は結果を知らせず、自動保存もしない。人間の入玉宣言（8.5）は宣言の判定結果のダイアログも出す。自動保存はどの終局でも、`LiveMatchDriver::finishMatch()` が呼ぶ棋譜の受け手の `MatchRecordSession::finishRecord()` が行う（中断を除く）。
 
 駒落ちで対局情報の見出しが下手・上手のとき（`usesHandicapNames()`。司令塔が `MatchCoordinator::Deps::document` の `KifuDocument::usesHandicapNames()` を読む）は、先手・後手の代わりに下手・上手と呼ぶ。
 
@@ -719,7 +709,7 @@ struct MatchGameEndInfo {
 | `IllegalMove` | 「%1の反則負け。%2の勝ちです。」 |
 | `Sennichite` | 「千日手が成立しました。」 |
 | `OuteSennichite` | 「%1の連続王手の千日手。%2の勝ちです。」 |
-| `Jishogi`・`NyugyokuWin`・`BreakOff`・`Checkmate`・`AgreedDraw` | （ローカル対局の `Notice::Announce` では使わない。既定の文は「対局が終了しました。」。`Checkmate`・`AgreedDraw` は P2P対局の原因） |
+| `Jishogi`・`NyugyokuWin`・`BreakOff`・`Checkmate`・`AgreedDraw` | （ローカル対局の `Notice::Result` の文は持たない。既定の文は「対局が終了しました。」。`Checkmate`・`AgreedDraw` は P2P対局の原因） |
 
 ### 6.3 棋譜への終局手追記: LiveMatchDriver::finishMatch()
 
@@ -816,7 +806,7 @@ LocalGameUiController::onGameEnded(info)   … gameEnded（待機に戻した後
 void MatchCoordinator::handlePlayerTimeOut(Turn player)
 {
     if (isGameOver()) return;
-    endGame({Cause::Timeout, player}, Notice::Announce);
+    endGame({Cause::Timeout, player}, Notice::Result);
 }
 ```
 
@@ -831,7 +821,7 @@ ShogiClock::declareTimeout(player)
     └─ emit playerTimeOut(player)
     ↓  （MatchCoordinator のコンストラクタが接続）
 MatchCoordinator::handlePlayerTimeOut(Turn player)
-    └─ endGame({Timeout, player}, Notice::Announce)
+    └─ endGame({Timeout, player}, Notice::Result)
            ├─ 時計を止める
            ├─ 時間が切れた側に "gameover lose"、相手に "gameover win" → quit
            ├─ 終局行 "▲時間切れ" / "△時間切れ"
@@ -889,7 +879,7 @@ MatchCoordinator::handleBreakOff()
 ```
 MatchCoordinator::handleMaxMoves()
     ├─ 終局済みチェック
-    └─ endGame({MaxMoves, Turn::Black}, Notice::Announce)
+    └─ endGame({MaxMoves, Turn::Black}, Notice::Result)
            ├─ エンジンへ "gameover draw" + quit
            ├─ 手番の側で "▲持将棋" / "△持将棋"（MatchEnding::terminalOf() が最大手数を持将棋と書く）
            └─ 「最大手数に達しました。持将棋です。」
@@ -964,7 +954,7 @@ MatchCoordinator::handleEngineWin(side)
 | 宣言成功（勝ち） | `NyugyokuWin` | 宣言者の相手 | 宣言者の相手に `"gameover lose"` |
 | 宣言失敗（反則負け） | `IllegalMove` | 宣言者 | 宣言者に `"gameover lose"` |
 
-`handleNyugyokuDeclaration()` は、判定結果から上の表の GameEndInfo を決めて、`endGame(info, Notice::Declaration)` を呼ぶ。エンジンへの通知は GameEndInfo から `MatchEnding::engineResult()` が決める（5.3）。`endGame()` が時計の停止・gameover の通知・終局行の記録・棋譜の確定と自動保存（`MatchRecordSession::finishRecord()`）・待機への切り替え・`gameEnded` を行い、`gameEndProcessed` を出す。結果ダイアログは呼び出し側が出すので、`resultMessage()` の知らせは出さない。
+`handleNyugyokuDeclaration()` は、判定結果から上の表の GameEndInfo を決めて、`endGame(info, Notice::Result)` を呼ぶ。エンジンへの通知は GameEndInfo から `MatchEnding::engineResult()` が決める（5.3）。`endGame()` が時計の停止・gameover の通知・終局行の記録・棋譜の確定と自動保存（`MatchRecordSession::finishRecord()`）・待機への切り替え・`gameEnded` を行い、`gameEndProcessed` を出す。結果ダイアログは呼び出し側が出すので、`resultMessage()` の知らせは出さない。
 
 ### 8.6 エンジンの反則手: handleEngineIllegalMove()
 
@@ -973,7 +963,7 @@ MatchCoordinator::handleEngineWin(side)
 ```
 MatchCoordinator::handleEngineIllegalMove(Turn side)
     ├─ 終局済みチェック
-    └─ endGame({IllegalMove, side}, Notice::Announce)
+    └─ endGame({IllegalMove, side}, Notice::Result)
            ├─ 投了と同じく勝ち負けを知らせる
            ├─ "▲反則負け" / "△反則負け"
            └─ 「%1の反則負け。%2の勝ちです。」
@@ -1032,7 +1022,7 @@ actionResign::triggered
 MatchRecordSession::resign()
     ↓ GameChannels::active()（ローカル対局なら LocalGameChannel）->resign()
 MatchCoordinator::handleResign()
-    └─ endGame({Resignation, 手番の側}, Notice::Announce)
+    └─ endGame({Resignation, 手番の側}, Notice::Result)
         ├─ MatchSessionState::finish(info)
         ├─ LiveMatchDriver::finishMatch(ending)
         │   ├─ 時計を終局状態にして止める
@@ -1043,9 +1033,7 @@ MatchCoordinator::handleResign()
         │   ├─ MatchRecordSink::finishRecord(true)        ──→ (C)
         │   └─ 動作状態のリースを手放す（Idle に）        ──→ (B)
         ├─ emit gameEnded(info)                            … LocalGameUiController::onGameEnded()（中断でなければ何もしない）
-        ├─ emit gameOverMessage("対局終了", "先手の投了。後手の勝ちです。")
-        │                                    ──→ LocalGameUiController::showGameOverMessage()
-        └─ emit gameEndProcessed(info)                     ──→ (D)
+        └─ emit gameEndProcessed(info)                     ──→ LocalGameUiController::onGameEndProcessed()（結果の帯）、(D)
 
 (A) MatchRecordSession::appendRecord(entry)
     └─ LiveGameSession::appendRecord() → 分岐ツリーに終局ノード、表示中の手を終局ノードへ

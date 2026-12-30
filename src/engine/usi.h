@@ -73,6 +73,8 @@ public:
 
     /// 対局で持ち時間を読む出どころ（非所有。ローカル対局は対局時計、通信対局はサーバーの残り時間）
     void setMatchTimeSource(MatchTimeSource* source);
+    /// 対局の手番で、指すまでに置く間
+    void setMoveDelay(const EngineMoveDelay& delay);
     /// 対局の手番の探索を頼む（先読みしていれば、その当たり・外れはこの部品が判断する）
     void requestMatchMove(const UsiPosition& position);
     /// 対局の手番で定跡手を指す。探索はさせず、delayMs 後に matchMoveReady で知らせる。

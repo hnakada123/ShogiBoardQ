@@ -3,10 +3,12 @@
 
 #include "tsumeproblemcard.h"
 
+#include "apptheme.h"
 #include "plaintooltip.h"
 #include "tsumepositionpreview.h"
 
 #include <QEvent>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QPalette>
 #include <QVBoxLayout>
@@ -32,20 +34,23 @@ TsumeProblemCard::TsumeProblemCard(BoardStaticLayer::SharedCache* sharedCache, Q
     setAutoFillBackground(true);
 
     auto* contents = new QVBoxLayout(this);
-    m_title->setAttribute(Qt::WA_TransparentForMouseEvents);
-    contents->addWidget(m_title);
-
     contents->addWidget(m_preview);
+
+    m_title->setAttribute(Qt::WA_TransparentForMouseEvents);
+    AppTheme::setRole(m_title, AppTheme::Role::BoldText);
+    m_progress->setObjectName(QStringLiteral("cardProgress"));
+    m_progress->setAttribute(Qt::WA_TransparentForMouseEvents);
+    auto* titleRow = new QHBoxLayout;
+    titleRow->addWidget(m_title);
+    titleRow->addStretch(1);
+    titleRow->addWidget(m_progress);
+    contents->addLayout(titleRow);
 
     m_length->setObjectName(QStringLiteral("cardLength"));
     m_length->setWordWrap(true);
     m_length->setAttribute(Qt::WA_TransparentForMouseEvents);
+    AppTheme::setRole(m_length, AppTheme::Role::MutedText);
     contents->addWidget(m_length);
-
-    m_progress->setObjectName(QStringLiteral("cardProgress"));
-    m_progress->setWordWrap(true);
-    m_progress->setAttribute(Qt::WA_TransparentForMouseEvents);
-    contents->addWidget(m_progress);
 }
 
 void TsumeProblemCard::setProblem(int index, const QString& title, const QString& sfen)
@@ -59,7 +64,7 @@ void TsumeProblemCard::setProblem(int index, const QString& title, const QString
 }
 
 void TsumeProblemCard::setStatus(const QString& lengthText, const QString& lengthToolTip,
-                                 const QString& progressText, const QString& progressToolTip,
+                                 State state, const QString& progressToolTip,
                                  const QString& accessibleName, bool playable)
 {
     bool heightMayChange = false;
@@ -69,8 +74,15 @@ void TsumeProblemCard::setStatus(const QString& lengthText, const QString& lengt
     }
     if (m_length->toolTip() != lengthToolTip) m_length->setToolTip(lengthToolTip);
 
+    // 色だけで区別しないよう、正解には印も付ける
+    const QString progressText = state == State::Solved ? QStringLiteral("✓ ") + tr("正解")
+        : state == State::Unsolved                      ? tr("未正解")
+                                                        : tr("まだ");
     if (m_progress->text() != progressText) {
         m_progress->setText(progressText);
+        AppTheme::setRole(m_progress, state == State::Solved     ? AppTheme::Role::SuccessBoldText
+                                          : state == State::Unsolved ? AppTheme::Role::WarningText
+                                                                     : AppTheme::Role::MutedText);
         heightMayChange = true;
     }
     if (m_progress->toolTip() != progressToolTip) m_progress->setToolTip(progressToolTip);

@@ -2,6 +2,7 @@
 /// @brief 棋譜解析の「判定の基準と用語」の実装
 
 #include "kifuanalysishelpdialog.h"
+#include "themecolors.h"
 
 #include <QDialogButtonBox>
 #include <QFrame>
@@ -67,9 +68,9 @@ protected:
     void paintEvent(QPaintEvent*) override
     {
         static const QColor colors[] = {
-            QColor(0x8A, 0x45, 0x10), QColor(0xC2, 0x67, 0x19), QColor(0xE0, 0x9A, 0x5C), QColor(0xF2, 0xCB, 0xA6),
-            QColor(0xDD, 0xE1, 0xE6), QColor(0xBF, 0xD3, 0xFB), QColor(0x7F, 0xA6, 0xF5), QColor(0x25, 0x63, 0xEB),
-            QColor(0x1A, 0x43, 0xA8),
+            AppTheme::shade(QColor(0x8A, 0x45, 0x10)), AppTheme::shade(QColor(0xC2, 0x67, 0x19)), AppTheme::shade(QColor(0xE0, 0x9A, 0x5C)), AppTheme::shade(QColor(0xF2, 0xCB, 0xA6)),
+            AppTheme::shade(QColor(0xDD, 0xE1, 0xE6)), AppTheme::shade(QColor(0xBF, 0xD3, 0xFB)), AppTheme::shade(QColor(0x7F, 0xA6, 0xF5)), AppTheme::shade(QColor(0x25, 0x63, 0xEB)),
+            AppTheme::shade(QColor(0x1A, 0x43, 0xA8)),
         };
         QPainter painter(this);
         const QFontMetrics fm(font());
@@ -94,7 +95,7 @@ protected:
 
         // 段の名前（中央が互角、外へ向かって有利な側の段階が上がる）
         painter.setFont(font());
-        painter.setPen(QColor(0x37, 0x41, 0x51));
+        painter.setPen(AppTheme::shade(QColor(0x37, 0x41, 0x51)));
         const int labelTop = barTop + 14 + 3;
         for (int i = 0; i < kSegments; ++i) {
             const int level = std::abs(i - kSegments / 2);
@@ -220,8 +221,9 @@ void addLossAndVerdictsSection(QVBoxLayout* layout, QWidget* page)
 {
     layout->addSpacing(6);
     layout->addWidget(heading(KifuAnalysisHelpDialog::tr("損失"), page));
-    layout->addWidget(paragraph(KifuAnalysisHelpDialog::tr("その手を指した側から見て、指す前より評価値が何点下がったかです。大きいほど悪い手です。"
-                                                           "評価値が上がった手と、エンジンの最善手と同じ手は 0 とします。"), page));
+    layout->addWidget(paragraph(KifuAnalysisHelpDialog::tr("その手を指した側の勝率が、指す前より何％下がったかです。大きいほど悪い手です。"
+                                                           "勝率が上がった手と、エンジンの最善手と同じ手は 0 とします。"
+                                                           "勝率は評価値から求めます（0 点が 50%、600 点が約 73%）。"), page));
     auto* example = new QFrame(page);
     example->setObjectName(QStringLiteral("kifuAnalysisHelpExample"));
     AppTheme::setRole(example, AppTheme::Role::SubtleBox);
@@ -229,8 +231,8 @@ void addLossAndVerdictsSection(QVBoxLayout* layout, QWidget* page)
     exampleLayout->setContentsMargins(12, 8, 12, 8);
     exampleLayout->setSpacing(2);
     exampleLayout->addWidget(boldKey(KifuAnalysisHelpDialog::tr("例：後手の手"), example));
-    exampleLayout->addWidget(paragraph(KifuAnalysisHelpDialog::tr("指す前 +64（互角）→ 指した後 +422（先手：やや有利）"), example));
-    exampleLayout->addWidget(paragraph(KifuAnalysisHelpDialog::tr("後手から見て 358 点の損失なので、疑問手です。"), example));
+    exampleLayout->addWidget(paragraph(KifuAnalysisHelpDialog::tr("指す前 +64（先手の勝率 52.7%）→ 指した後 +422（66.9%）"), example));
+    exampleLayout->addWidget(paragraph(KifuAnalysisHelpDialog::tr("後手の勝率が 14.2% 下がったので、疑問手です。"), example));
     layout->addWidget(example);
 
     layout->addSpacing(6);
@@ -250,7 +252,7 @@ void addLossAndVerdictsSection(QVBoxLayout* layout, QWidget* page)
         addRow(verdicts, badge(verdict, page), text, page);
     }
     layout->addLayout(verdicts);
-    layout->addWidget(note(KifuAnalysisHelpDialog::tr("損失が %1 点未満の手には判定を付けません。").arg(KifuAnalysisRow::kInaccuracyLoss), page));
+    layout->addWidget(note(KifuAnalysisHelpDialog::tr("損失が %1% 未満の手には判定を付けません。勝敗の決まった局面では、評価値が大きく動いても勝率はほとんど変わりません。").arg(KifuAnalysisRow::kInaccuracyLoss), page));
 }
 } // namespace
 

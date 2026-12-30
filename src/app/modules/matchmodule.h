@@ -17,6 +17,8 @@ class EngineSlots;
 class GameChannels;
 class LocalGameUiController;
 class MatchCommandController;
+class GameResultPanel;
+class GameResultPresenter;
 class MatchCoordinator;
 class MatchRecordSession;
 class OperationPolicy;
@@ -77,6 +79,8 @@ private:
     std::unique_ptr<SessionResetCoordinator> m_sessionReset;
     std::unique_ptr<MatchRecordSession> m_recordSession;
     std::unique_ptr<MatchCommandController> m_commands;
+    GameResultPanel* m_resultPanel = nullptr; ///< 棋譜欄（RecordPane）が所有
+    std::unique_ptr<GameResultPresenter> m_gameResult;
     std::unique_ptr<LocalGameUiController> m_localGameUi;
     std::unique_ptr<CsaGameUiController> m_csaUi;
 #ifdef SBQ_ENABLE_P2P

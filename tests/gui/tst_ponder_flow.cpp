@@ -473,6 +473,8 @@ int main(int argc, char** argv)
     if (!settingsDir.isValid()) return 1;
     qputenv("XDG_CONFIG_HOME", (settingsDir.path() + "/config").toUtf8());
     qputenv("XDG_DATA_HOME", (settingsDir.path() + "/data").toUtf8());
+    // 自動保存の棋譜（書類のフォルダ）も隔離する
+    qputenv("SHOGIBOARDQ_DATA_HOME", (settingsDir.path() + "/data").toUtf8());
     qputenv("XDG_CACHE_HOME", (settingsDir.path() + "/cache").toUtf8());
     QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
     QApplication app(argc, argv);

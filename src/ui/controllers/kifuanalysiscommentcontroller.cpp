@@ -61,7 +61,7 @@ QString KifuAnalysisCommentController::judgementOf(const KifuAnalysisRow& row)
     case KifuAnalysisRow::MateSwing::AllowedMate: return name + QStringLiteral("（詰まされる）");
     case KifuAnalysisRow::MateSwing::None: break;
     }
-    return eval.effectiveLoss ? QStringLiteral("%1（損失 %2 点）").arg(name).arg(*eval.effectiveLoss) : name;
+    return eval.winRateLoss ? QStringLiteral("%1（勝率 -%2%）").arg(name).arg(*eval.winRateLoss, 0, 'f', 1) : name;
 }
 
 AnalysisComment KifuAnalysisCommentController::commentOf(const KifuAnalysisRow& row) const

@@ -14,6 +14,7 @@
 #include <optional>
 #include <utility>
 
+#include "enginemovedelay.h"
 #include "jishogicalculator.h"
 #include "josekibookview.h"
 #include "josekiplayoptions.h"
@@ -55,6 +56,8 @@ struct MatchStartOptions {
 
     MatchAutoSave autoSave;                ///< 終局した棋譜の自動保存
 
+    bool hideThinking = false;             ///< 対局中は形勢と読みを隠す（人間とエンジンの対局だけ）
+
     /// 対局で使う定跡（対局を始めたときに定跡ウィンドウで開いていた定跡の写し。全件メモリ型・オンザフライ型とも共有）
     JosekiBookView josekiBook;
 
@@ -64,6 +67,7 @@ struct MatchStartOptions {
         JosekiPlayOptions joseki;                       ///< 定跡を使う条件
         QString profileName;                            ///< 設定（EngineProfileStore）を引く識別名（空なら players.engineName を使う）
         QList<QPair<QString, QString>> sessionOptions;  ///< この対局だけの USI オプション上書き（強さプリセット等）
+        EngineMoveDelay moveDelay;                      ///< 指すまでに置く間（人間が相手で、段級位を選んだとき）
     };
     std::array<EngineSeat, 2> engines;     ///< [0] が先手（下手）。engine(Turn) で引く
 

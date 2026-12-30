@@ -2,6 +2,7 @@
 /// @brief 定跡ウィンドウ（ドックのパネル）の実装
 
 #include "josekiwindow.h"
+#include "themecolors.h"
 
 #include "apptheme.h"
 #include "columnwidthmemory.h"
@@ -147,9 +148,9 @@ void JosekiWindow::applyFontSize()
     DialogUtils::applyFontToAllChildren(this, font);
     const QFontMetrics fm(font);
 
-    m_tableView->setStyleSheet(TableStyles::thinking(fontSize) + QStringLiteral(
+    m_tableView->setStyleSheet(TableStyles::thinking(fontSize) + AppTheme::themed(QStringLiteral(
         "QTableView { alternate-background-color: #f7f9fb; }"
-        "QTableView::item { padding: 3px 6px; }"));
+        "QTableView::item { padding: 3px 6px; }")));
     m_tableView->setEmptyGuideFont(font);
     QHeaderView *header = m_tableView->horizontalHeader();
     header->setFont(font);

@@ -178,12 +178,13 @@ void JosekiStudyDialog::setReview(const QList<JosekiReview::Item>& items, Joseki
     m_study->startDueReview(items, progressRepo);
 }
 
-void JosekiStudyDialog::setPracticalDrill(const QList<JosekiReview::Item>& items, const QString& title)
+void JosekiStudyDialog::setPracticalDrill(const QList<JosekiReview::Item>& items, const QString& title,
+                                          JosekiStudyProgressRepository* progressRepo)
 {
     if (items.isEmpty()) return;
     setWindowTitle(tr("実戦やり直しドリル - %1").arg(title));
     m_topBar->setCourseTitle(title);
-    m_study->startPracticalDrill(items);
+    m_study->startPracticalDrill(items, progressRepo);
 }
 
 void JosekiStudyDialog::showCourseTitle(const QString& title)

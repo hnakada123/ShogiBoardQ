@@ -102,7 +102,6 @@ class Tst_MatchEnd : public QObject
 
 public:
     void recordEnded() { m_events.append(QStringLiteral("ended")); }
-    void recordMessage() { m_events.append(QStringLiteral("dialog")); }
     void recordProcessed() { m_events.append(QStringLiteral("processed")); }
 
 private slots:
@@ -131,30 +130,29 @@ private slots:
         QCOMPARE(processed.count(), 1);
         QCOMPARE(h.mc->gameEnd()->cause, MatchCoordinator::Cause::Timeout);
         QCOMPARE(h.mc->gameEnd()->loser, side);
-        QVERIFY(h.lastMessageText().contains(QStringLiteral("時間切れ")));
+        QVERIFY(h.resultText().contains(QStringLiteral("時間切れ")));
         QCOMPARE(h.sink.records.last().displayText, blackLoses ? QStringLiteral("▲時間切れ") : QStringLiteral("△時間切れ"));
     }
 
-    /// 最大手数: 一手 → 終局の行 → 棋譜の確定（自動保存） → 終局 → 知らせ → 後処理の完了、の順に1回ずつ
+    /// 最大手数: 一手 → 終局の行 → 棋譜の確定（自動保存） → 終局 → 後処理の完了、の順に1回ずつ
     void maxMoves_notifiesAfterAppendingAndBeforeCompletion()
     {
         MatchHarness h;
         EventSink sink(m_events);
         h.mc->setRecordSink(&sink);
         connect(h.mc.get(), &MatchCoordinator::gameEnded, this, &Tst_MatchEnd::recordEnded);
-        connect(h.mc.get(), &MatchCoordinator::gameOverMessage, this, &Tst_MatchEnd::recordMessage);
         connect(h.mc.get(), &MatchCoordinator::gameEndProcessed, this, &Tst_MatchEnd::recordProcessed);
         MatchCoordinator::StartOptions opt = humanVsHuman();
         opt.maxMoves = 1;
         h.start(opt);
         QVERIFY(!playMoves(h, {QStringLiteral("7g7f")}));
         QCOMPARE(m_events, QStringList({QStringLiteral("append"), QStringLiteral("append"), QStringLiteral("finish"),
-                                         QStringLiteral("ended"), QStringLiteral("dialog"), QStringLiteral("processed")}));
+                                         QStringLiteral("ended"), QStringLiteral("processed")}));
         QCOMPARE(h.mc->gameEnd()->cause, MatchCoordinator::Cause::MaxMoves);
         // 最大手数は持将棋と書く（通信対局と同じ）。持将棋の行は終局した局面の手番（後手）の行
         QCOMPARE(sink.records.last().displayText, QStringLiteral("△持将棋"));
         QCOMPARE(sink.records.last().mover, Turn::White);
-        QVERIFY(h.lastMessageText().contains(QStringLiteral("最大手数")));
+        QVERIFY(h.resultText().contains(QStringLiteral("最大手数")));
     }
 
     /// 終局の原因から終局語とエンジンへの gameover を決める表は、ローカル対局と通信対局で1つ（監査 2026-11-01 F15）。
@@ -200,7 +198,7 @@ private slots:
         QCOMPARE(h.mc->gameEnd()->cause, MatchCoordinator::Cause::Resignation);
         QCOMPARE(h.mc->gameEnd()->loser, Turn::White);
         QCOMPARE(h.sink.records.last().displayText, QStringLiteral("△投了"));
-        QVERIFY(h.lastMessageText().contains(QStringLiteral("後手の投了。先手の勝ちです。")));
+        QVERIFY(h.resultText().contains(QStringLiteral("後手の投了。先手の勝ちです。")));
     }
 
     /// 人間対エンジンの投了では、E1 に gameover の直後 quit が送信通知される
@@ -432,7 +430,7 @@ private slots:
         QVERIFY(!playMoves(h, moves));
         QCOMPARE(h.mc->gameEnd()->cause, MatchCoordinator::Cause::Sennichite);
         QCOMPARE(h.sink.records.last().displayText, expectedLine);
-        QVERIFY(h.lastMessageText().contains(QStringLiteral("千日手が成立しました")));
+        QVERIFY(h.resultText().contains(QStringLiteral("千日手が成立しました")));
     }
 
     void outeSennichite_lineRecordsFoulBySideToMove_data()
@@ -466,7 +464,7 @@ private slots:
         QCOMPARE(h.mc->gameEnd()->cause, MatchCoordinator::Cause::OuteSennichite);
         QCOMPARE(h.mc->gameEnd()->loser, Turn::Black);
         QCOMPARE(h.sink.records.last().displayText, expectedLine);
-        QVERIFY(h.lastMessageText().contains(QStringLiteral("先手の連続王手の千日手。後手の勝ちです。")));
+        QVERIFY(h.resultText().contains(QStringLiteral("先手の連続王手の千日手。後手の勝ちです。")));
     }
 
     // --- 結果表示の呼び名 ---
@@ -475,7 +473,7 @@ private slots:
         QTest::addColumn<bool>("handicapNames");
         QTest::addColumn<int>("cause");
         QTest::addColumn<QString>("message");
-        // 駒落ちで対局情報の見出しが下手・上手なら、対局終了のダイアログも下手（先手側）・上手（後手側）と呼ぶ
+        // 駒落ちで対局情報の見出しが下手・上手なら、終局の結果も下手（先手側）・上手（後手側）と呼ぶ
         QTest::newRow("timeout") << false << int(MatchCoordinator::Cause::Timeout)
                                  << QStringLiteral("後手の時間切れ。先手の勝ちです。");
         QTest::newRow("timeout-handicap") << true << int(MatchCoordinator::Cause::Timeout)
@@ -498,8 +496,8 @@ private slots:
             QVERIFY(h.playHuman(QStringLiteral("7g7f")));
             h.mc->handleResign();
         }
-        QCOMPARE(h.lastMessageTitle(), QStringLiteral("対局終了"));
-        QCOMPARE(h.lastMessageText(), message);
+        QCOMPARE(h.resultText(), message);
+        QCOMPARE(h.messageCount(), 0);   // 結果は棋譜欄の上に出し、ダイアログにはしない
     }
 };
 

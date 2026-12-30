@@ -9,11 +9,18 @@
 #include "byoyomisoundplayer.h"
 #include "byoyomisoundsettingsdialog.h"
 
+#include <QAction>
 #include <QDesktopServices>
+#include <QKeySequence>
+#include <QMainWindow>
+#include <QMenu>
+#include <QMenuBar>
 #include <QUrl>
 #include <utility>
 
+#include "applicationtranslations.h"
 #include "boardappearancedialog.h"
+#include "shortcutlistdialog.h"
 #include "fontsettingsdialog.h"
 #include "engineregistrationdialog.h"
 #include "evaluationchartsettingsdialog.h"
@@ -25,6 +32,19 @@
 #include "tsumecollectiondialog.h"
 #include "versiondialog.h"
 #include "logcategories.h"
+
+namespace {
+/// 公開サイトの、表示言語のページの置き場所
+QString siteRoot()
+{
+    const QString root = QStringLiteral("https://hnakada123.github.io/ShogiBoardQ/");
+    const QString language = ApplicationTranslations::configuredLanguage();
+    if (language == QLatin1String("en")) return root + QStringLiteral("en/");
+    if (language == QLatin1String("zh_CN")) return root + QStringLiteral("zh-cn/");
+    if (language == QLatin1String("zh_TW")) return root + QStringLiteral("zh-tw/");
+    return root;
+}
+} // namespace
 
 DialogLauncher::DialogLauncher(const Deps& deps, QObject* parent)
     : QObject(parent)
@@ -40,7 +60,44 @@ void DialogLauncher::displayVersionInformation()
 
 void DialogLauncher::openProjectWebsite()
 {
-    QDesktopServices::openUrl(QUrl(QStringLiteral("https://hnakada123.github.io/ShogiBoardQ/")));
+    QDesktopServices::openUrl(QUrl(siteRoot()));
+}
+
+void DialogLauncher::openGuide()
+{
+    QDesktopServices::openUrl(QUrl(siteRoot() + QStringLiteral("guide/")));
+}
+
+void DialogLauncher::displayShortcutList()
+{
+    QList<ShortcutListDialog::Section> sections;
+    const auto addRows = [](ShortcutListDialog::Section& section, const QList<QAction*>& actions) {
+        for (const QAction* action : actions) {
+            if (!action->shortcut().isEmpty())
+                section.rows.append({action->text(), action->shortcut().toString(QKeySequence::NativeText)});
+        }
+    };
+    if (const auto* window = qobject_cast<const QMainWindow*>(m_deps.parentWidget)) {
+        if (const QMenuBar* menuBar = window->menuBar()) {
+            const QList<QAction*> menus = menuBar->actions();
+            for (const QAction* menu : menus) {
+                if (!menu->menu()) continue;
+                ShortcutListDialog::Section section{menu->text(), {}};
+                addRows(section, menu->menu()->actions());
+                if (!section.rows.isEmpty()) sections.append(section);
+            }
+        }
+        ShortcutListDialog::Section steps{tr("棋譜を移る"), {}};
+        addRows(steps, window->actions());
+        sections.append(steps);
+    }
+    // 入力欄やツリーが自分で受け取るキー
+    const auto keys = [](const QKeySequence& sequence) { return sequence.toString(QKeySequence::NativeText); };
+    sections.append({tr("棋譜コメント・ツリー"),
+                     {{tr("コメントを更新する"), keys(Qt::CTRL | Qt::Key_Return)},
+                      {tr("分岐ツリー・定跡ツリーで手を選ぶ"), tr("矢印キー")}}});
+    ShortcutListDialog dialog(sections, m_deps.parentWidget);
+    dialog.exec();
 }
 
 void DialogLauncher::displayEngineSettingsDialog()

@@ -32,7 +32,11 @@ file(COPY fixtures DESTINATION ${CMAKE_CURRENT_BINARY_DIR})
 
 # 画面を出さずに試験する（offscreen）ときの環境変数。Windows の offscreen は書体を Qt の lib/fonts からしか
 # 探さず、書体が1つも無いまま文字の幅を測るので、Windows の書体のフォルダを渡す（既定の書体は offscreen_test_font.cpp）
-set(SHOGI_TEST_OFFSCREEN_ENV "QT_QPA_PLATFORM=offscreen")
+# offscreen の既定の画面は 800x800 と小さく、主画面が低い画面向けの配置になるので、ふつうの大きさの画面にする
+# （引数は ":" で区切られ、Windows の絶対パスを渡せない。試験の作業フォルダからの名前で渡す）
+file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/offscreen-screen.json
+    "{\"screens\": [{\"name\": \"test\", \"x\": 0, \"y\": 0, \"width\": 1920, \"height\": 1200, \"logicalDpi\": 96, \"logicalBaseDpi\": 96, \"dpr\": 1}]}\n")
+set(SHOGI_TEST_OFFSCREEN_ENV "QT_QPA_PLATFORM=offscreen:configfile=offscreen-screen.json")
 if(WIN32)
     if(DEFINED ENV{WINDIR})
         file(TO_CMAKE_PATH "$ENV{WINDIR}/Fonts" _shogi_windows_font_dir)
@@ -485,6 +489,11 @@ target_link_libraries(tst_tsume_play PRIVATE sbq_tsume_play sbq_tsume_gen)
 target_compile_definitions(tst_tsume_play PRIVATE SHIDARE_EXECUTABLE="$<TARGET_FILE:shidare>" MOCK_MATE_EXECUTABLE="$<TARGET_FILE:mock_tsume_engine>")
 add_dependencies(tst_tsume_play shidare mock_tsume_engine)
 
+# 付属の詰将棋問題集と、問題一覧の上段（続きから解く・手数の選択）
+add_shogi_test(tst_tsume_collection_home tst_tsume_collection_home.cpp)
+target_link_libraries(tst_tsume_collection_home PRIVATE sbq_gui)
+target_compile_definitions(tst_tsume_collection_home PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
 # 詰将棋対局の内蔵の判定（証明数探索と、手数つきの探索との組み合わせ）
 add_shogi_test(tst_tsume_defense_search tst_tsume_defense_search.cpp)
 target_link_libraries(tst_tsume_defense_search PRIVATE sbq_tsume_play)
@@ -603,7 +612,7 @@ target_link_libraries(tst_fontsettingsdialog PRIVATE sbq_gui)
 add_shogi_test(tst_dialog_appearance tst_dialog_appearance.cpp ${CMAKE_SOURCE_DIR}/resources/shogiboardq.qrc)
 set_target_properties(tst_dialog_appearance PROPERTIES AUTORCC ON)
 target_link_libraries(tst_dialog_appearance PRIVATE sbq_gui)
-target_compile_definitions(tst_dialog_appearance PRIVATE TRANSLATIONS_DIR="${CMAKE_BINARY_DIR}")
+target_compile_definitions(tst_dialog_appearance PRIVATE TRANSLATIONS_DIR="${CMAKE_BINARY_DIR}" SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
 add_shogi_test(tst_automation_dispatcher tst_automation_dispatcher.cpp)
 target_link_libraries(tst_automation_dispatcher PRIVATE sbq_gui)
@@ -731,6 +740,9 @@ add_test(NAME tst_thinking_display_updates_scaled15 COMMAND tst_thinking_display
 set_tests_properties(tst_thinking_display_updates_scaled15 PROPERTIES
     ENVIRONMENT "${SHOGI_TEST_OFFSCREEN_ENV};QT_SCALE_FACTOR=1.5")
 
+add_shogi_test(tst_theme_colors tst_theme_colors.cpp)
+target_link_libraries(tst_theme_colors PRIVATE sbq_style)
+
 add_shogi_test(tst_application_style tst_application_style.cpp)
 add_shogi_test(tst_application_rendering tst_application_rendering.cpp)
 
@@ -741,6 +753,10 @@ target_link_libraries(tst_flow_layout PRIVATE sbq_widgets)
 # ドックのドラッグの知らせと、ドラッグの間の主画面の横幅（切り離したドックを盤の横へ戻せる）
 add_shogi_test(tst_dock_drag tst_dock_drag.cpp)
 target_link_libraries(tst_dock_drag PRIVATE sbq_gui)
+
+# 終局の結果の帯・強さの提案・対局中に形勢を隠す表示
+add_shogi_test(tst_game_result tst_game_result.cpp)
+target_link_libraries(tst_game_result PRIVATE sbq_gui)
 
 add_shogi_test(tst_candidate_arrows tst_candidate_arrows.cpp)
 target_link_libraries(tst_candidate_arrows PRIVATE sbq_gui)

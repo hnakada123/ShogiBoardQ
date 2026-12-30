@@ -4,6 +4,7 @@
 /// @file tsumecollectionsession.h
 /// @brief 開いている詰将棋の局面集（問題・挑戦状況・絞り込み・手数の判定）
 
+#include <QDate>
 #include <QHash>
 #include <QList>
 #include <QObject>
@@ -11,6 +12,7 @@
 #include <QString>
 #include <QStringList>
 #include <QTimer>
+#include <array>
 #include <memory>
 #include <optional>
 
@@ -82,6 +84,22 @@ public:
     bool resetProgress(bool allCollections);
     /// 絞り込んだ問題の添字（局面集の並び）
     QList<int> filtered(Filter filter) const;
+    /// 絞り込みごとの問題の数（Filter の並び）
+    std::array<int, 4> filterCounts() const;
+    /// 最後に挑戦した問題（無ければ -1）
+    int lastAttempted() const;
+    /// 続きから解く問題: 最後に挑戦した問題が解けていなければその問題、解けていれば、その後（末尾まで来たら先頭から）の
+    /// まだ解けていない問題。全部解けていれば -1
+    int resumeIndex() const;
+    /// 今日の詰将棋（この問題集から日付で決まる kDailyProblems 問。前の日までに正答した問題は選ばない）
+    static constexpr int kDailyProblems = 5;
+    struct Daily {
+        QList<int> problems;     ///< 今日の問題（問題集の並び）
+        QList<int> remaining;    ///< そのうち、今日まだ正答していない問題
+        int averageSec = 0;      ///< 今日の問題を解くのにかかった時間の平均（まだ解いていなければ 0）
+        int streakDays = 0;      ///< 1題でも正答した日が続いている日数（ほかの問題集で解いた日も数える）
+    };
+    Daily daily(QDate today) const;
     /// count 問を pageSize 問ずつに分けたときの pageNumber ページ目（1 始まり）
     static Page page(int count, int pageSize, int pageNumber);
 
@@ -119,6 +137,7 @@ private slots:
     void onRepositoryProgressReset();
 
 private:
+    static bool matches(Filter filter, const TsumeProgressRepository::Progress& progress);
     void onEvaluated(const TsumeEvaluation& result);
 
     std::unique_ptr<TsumeProgressRepository> m_repository;

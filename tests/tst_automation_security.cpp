@@ -73,7 +73,7 @@ private slots:
         qputenv("SHOGIBOARDQ_CONFIG_HOME", m_config.path().toUtf8());
     }
 
-    /// 自動化 API は GUI の規則を迂回しない。kifu.goto は棋譜欄と同じ規則で、対局中・棋譜解析中・局面編集中は
+    /// 自動化 API は GUI の規則を迂回しない。kifu.goto は棋譜欄と同じ規則で、対局中・局面編集中は
     /// 移らずに invalid_state を返す（監査 2026-11-01 F9。OperationPolicy::canBrowseRecord）
     void kifuGotoFollowsTheBrowseRule()
     {
@@ -99,7 +99,7 @@ private slots:
         const QJsonObject params{{QStringLiteral("ply"), 0}};
 
         QObject owner;
-        for (const auto refused : {AppActivityState::Activity::DuringGame, AppActivityState::Activity::DuringAnalysis,
+        for (const auto refused : {AppActivityState::Activity::DuringGame,
                                    AppActivityState::Activity::DuringPositionEdit}) {
             const ActivityLease lease = activity.begin(refused, &owner);
             const QJsonObject response = call(dispatcher, QStringLiteral("kifu.goto"), params);
@@ -254,10 +254,11 @@ private slots:
             }
         }
         QVERIFY(!xml.hasError());
-        QCOMPARE(uiActions.size(), 76);
+        QCOMPARE(uiActions.size(), 82);
 
         const QSet<QString> deniedActions = {
             QStringLiteral("actionAboutQt"),
+            QStringLiteral("actionOpenGuide"),
             QStringLiteral("actionOpenWebsite"),
             QStringLiteral("actionP2pGame"),
             QStringLiteral("actionQuit"),
@@ -310,7 +311,7 @@ private slots:
             QVERIFY2(!AutomationActionPolicy::isAllowed(actionByName.value(name)), qPrintable(name));
         }
         QCOMPARE(allowedInUi | deniedActions, uiActions);
-        QCOMPARE(allowedInUi.size(), 69);
+        QCOMPARE(allowedInUi.size(), 74);
 
         // action.list / action.trigger も QAction メタデータと一致すること
         AutomationContext ctx;
@@ -318,7 +319,7 @@ private slots:
         AutomationDispatcher disp;
         AutomationCommands::registerActionCommands(disp, ctx);
         const QJsonObject listRes = call(disp, QStringLiteral("action.list"), {});
-        QCOMPARE(listRes[QStringLiteral("result")].toObject()[QStringLiteral("actions")].toArray().size(), 69);
+        QCOMPARE(listRes[QStringLiteral("result")].toObject()[QStringLiteral("actions")].toArray().size(), 74);
         const QJsonObject quitRes = call(disp, QStringLiteral("action.trigger"),
                                          {{QStringLiteral("name"), QStringLiteral("actionQuit")}});
         QCOMPARE(quitRes[QStringLiteral("error")].toObject()[QStringLiteral("code")].toInt(),

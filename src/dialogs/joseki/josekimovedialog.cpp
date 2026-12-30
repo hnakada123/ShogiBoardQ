@@ -2,6 +2,7 @@
 /// @brief 定跡手入力ダイアログクラスの実装
 
 #include "josekimovedialog.h"
+#include "themecolors.h"
 #include "apptheme.h"
 #include "dialogfontscale.h"
 #include "elidelabel.h"
@@ -71,7 +72,7 @@ void JosekiMoveDialog::setupUi(bool isEdit)
 
     // === 編集対象の定跡手表示 ===（編集モードのみ）
     m_editMoveLabel = new QLabel(this);
-    m_editMoveLabel->setStyleSheet(QStringLiteral(
+    m_editMoveLabel->setStyleSheet(AppTheme::themed(QStringLiteral(
         "QLabel {"
         "  color: #333;"
         "  padding: 8px;"
@@ -79,7 +80,7 @@ void JosekiMoveDialog::setupUi(bool isEdit)
         "  border: 1px solid #ccc;"
         "  border-radius: 4px;"
         "}"
-    ));
+    )));
     m_editMoveLabel->setTextFormat(Qt::PlainText);
     m_editMoveLabel->setAlignment(Qt::AlignCenter);
     QFont editFont = m_editMoveLabel->font();

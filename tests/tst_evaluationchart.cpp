@@ -2,7 +2,9 @@
 #include <QComboBox>
 #include <QDialog>
 #include <QDir>
+#include <QDockWidget>
 #include <QLabel>
+#include <QMainWindow>
 #include <QPaintEvent>
 #include <QScreen>
 #include <QWindow>
@@ -10,6 +12,7 @@
 #include <QPushButton>
 #include <QSettings>
 #include <QSpinBox>
+#include <QTableWidget>
 #include <QTemporaryDir>
 #include <QTimer>
 #include "evaluationchartwidget.h"
@@ -110,7 +113,81 @@ private slots:
         QCoreApplication::setApplicationName(QStringLiteral("evaluationchart-test"));
         QCoreApplication::setOrganizationName(QStringLiteral("ShogiBoardQ-tests"));
     }
-    void init() { SettingsCommon::openSettings().clear(); }
+    /// 軸と点の位置は評価値の表示で確かめる（既定の勝率の表示は defaultsToWinRate と winRateMode… で確かめる）
+    void init()
+    {
+        SettingsCommon::openSettings().clear();
+        EvaluationChartSettings settings;
+        settings.winRateMode = false;
+        AnalysisSettings::evalChart.set(settings);
+    }
+
+    /// 何も保存していなければ、勝敗の見通しが分かる勝率で表示する
+    void defaultsToWinRate()
+    {
+        QVERIFY(EvaluationChartSettings{}.winRateMode);
+        SettingsCommon::openSettings().clear();
+        TestChart widget;
+        QVERIFY(widget.chartSettings().winRateMode);
+        QCOMPARE(widget.axes().yLimit, 100);
+        widget.appendScoreP1(1, UsiScore::cp(600));
+        QVERIFY(qAbs(series(widget).at(0).y() - 73.1058) < 0.05);
+    }
+
+    /// ほかのドックの下へ移しても、線を描く場所のある高さで開く（最小の高さは画面の低いPC向けで、見出しだけになる）
+    void opensWithUsefulHeightBelowAnotherDock()
+    {
+        QMainWindow window;
+        window.setCentralWidget(new QWidget);
+        auto* upper = new QDockWidget(&window);
+        upper->setWidget(new QTableWidget(40, 3, upper));
+        window.addDockWidget(Qt::RightDockWidgetArea, upper);
+        window.resize(1300, 760);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto* chart = new TestChart;
+        auto* lower = new QDockWidget(&window);
+        lower->setWidget(chart);
+        window.addDockWidget(Qt::RightDockWidgetArea, lower);
+        QTRY_VERIFY2(chart->height() >= 230, qPrintable(QString::number(chart->height())));
+        QVERIFY(chart->minimumHeight() < 200);
+    }
+
+    /// 棋譜解析の疑問手・悪手に印を付け、文は損失の大きい手から、重ならない所にだけ添える
+    void moveMarksFollowJudgedMoves()
+    {
+        TestChart widget;
+        EvaluationChartSettings settings;
+        settings.winRateMode = true;
+        widget.setChartSettings(settings);
+        widget.resize(900, 360);
+        widget.show();
+        for (int ply = 0; ply <= 40; ++ply)
+            widget.appendScoreP1Buffered(ply, UsiScore::cp(ply < 24 ? 100 : (ply < 25 ? 900 : -900)));
+        widget.points().setMoveMark(24, {true, 27.0, QStringLiteral("24手目 △１三角 悪手")});
+        widget.points().setMoveMark(25, {true, 63.0, QStringLiteral("25手目 ▲４八銀 悪手")});
+        widget.points().setMoveMark(60, {false, 12.0, QStringLiteral("評価値のない手")});
+        widget.flushPendingScores();
+        const QList<EvaluationChartView::MoveMark> marks = view(widget)->moveMarks();
+        QCOMPARE(marks.size(), 2);   // 点の無い手には付けない
+        QCOMPARE(marks.at(0).value.x(), 24.0);
+        QVERIFY(qAbs(marks.at(0).value.y() - UsiScore::cp(900).winRatePercent()) < 0.01);
+        const QList<QRectF> labels = view(widget)->moveMarkLabelRects();
+        QCOMPARE(labels.size(), 2);
+        QVERIFY(!labels.at(1).isEmpty());
+        QVERIFY(labels.at(0).isEmpty() || !labels.at(0).intersects(labels.at(1)));
+        for (const QRectF& label : labels)
+            QVERIFY(label.isEmpty() || view(widget)->plotArea().contains(label));
+        // 表示形式を替えると、印も点と一緒に動く
+        settings.winRateMode = false;
+        widget.setChartSettings(settings);
+        QCOMPARE(view(widget)->moveMarks().at(0).value.y(), 900.0);
+        // 手を消せば印も消える
+        widget.trimToPly(24);
+        QCOMPARE(view(widget)->moveMarks().size(), 1);
+        widget.clearAll();
+        QVERIFY(view(widget)->moveMarks().isEmpty());
+    }
 
     void automaticRangeExcludesMate()
     {
@@ -140,6 +217,7 @@ private slots:
     {
         const QSizeF plot(800, 240);
         EvaluationChartSettings settings;
+        settings.winRateMode = false;
         EvaluationChartAxes axes = EvaluationChartRange::compute(settings, 0, 0, plot);
         QCOMPARE(axes.yLimit, 1000);
         QCOMPARE(axes.xLimit, 20);
@@ -171,6 +249,7 @@ private slots:
         widget.show();
         QVERIFY(QTest::qWaitForWindowExposed(&widget));
         EvaluationChartSettings settings;
+        settings.winRateMode = false;
         settings.automatic = false;
         settings.yLimit = 1000;
         settings.xLimit = 100000;
@@ -189,6 +268,7 @@ private slots:
     {
         TestChart widget;
         EvaluationChartSettings fixed;
+        fixed.winRateMode = false;
         fixed.automatic = false;
         fixed.yLimit = 1000;
         fixed.xLimit = 20;
@@ -218,8 +298,8 @@ private slots:
         QTest::newRow("gote-mated") << QStringLiteral("-5") << true << 1 << QStringLiteral("先手勝ち・5手詰");
         QTest::newRow("unknown-win") << QStringLiteral("+") << false << 1 << QStringLiteral("先手勝ち・詰み");
         QTest::newRow("unknown-loss") << QStringLiteral("-") << false << -1 << QStringLiteral("後手勝ち・詰み");
-        QTest::newRow("mated-now") << QStringLiteral("0") << false << -1 << QStringLiteral("後手勝ち・0手詰");
-        QTest::newRow("gote-mated-now") << QStringLiteral("0") << true << 1 << QStringLiteral("先手勝ち・0手詰");
+        QTest::newRow("mated-now") << QStringLiteral("0") << false << -1 << QStringLiteral("後手勝ち・詰み");
+        QTest::newRow("gote-mated-now") << QStringLiteral("0") << true << 1 << QStringLiteral("先手勝ち・詰み");
     }
     void matePerspective()
     {
@@ -666,11 +746,11 @@ private slots:
 
     void winRateModeConvertsScoresAndPersists()
     {
-        QVERIFY(qAbs(EvaluationChartRange::winRatePercent(UsiScore::cp(0)) - 50.0) < 0.01);
-        QVERIFY(qAbs(EvaluationChartRange::winRatePercent(UsiScore::cp(600)) - 73.1058) < 0.05);
-        QVERIFY(qAbs(EvaluationChartRange::winRatePercent(UsiScore::cp(-600)) - 26.8941) < 0.05);
-        QCOMPARE(EvaluationChartRange::winRatePercent(UsiScore::mate(5)), 100.0);
-        QCOMPARE(EvaluationChartRange::winRatePercent(UsiScore::mate(-5)), 0.0);
+        QVERIFY(qAbs(UsiScore::cp(0).winRatePercent() - 50.0) < 0.01);
+        QVERIFY(qAbs(UsiScore::cp(600).winRatePercent() - 73.1058) < 0.05);
+        QVERIFY(qAbs(UsiScore::cp(-600).winRatePercent() - 26.8941) < 0.05);
+        QCOMPARE(UsiScore::mate(5).winRatePercent(), 100.0);
+        QCOMPARE(UsiScore::mate(-5).winRatePercent(), 0.0);
 
         {
             TestChart widget;

@@ -15,6 +15,7 @@ class AnalysisResultsPanel;
 class AppActivityState;
 class JosekiStudyUiController;
 class KifuAnalysisListModel;
+class MistakeReviewController;
 class OperationPolicy;
 class QMenu;
 class QWidget;
@@ -37,6 +38,7 @@ public:
         const KifuAnalysisListModel* analysisModel = nullptr; ///< 解析結果モデル（必須）
         AnalysisResultsPanel* resultsPanel = nullptr;         ///< 解析結果パネル（任意）
         JosekiStudyUiController* studyUi = nullptr;           ///< ドリル画面の起動先（必須）
+        MistakeReviewController* review = nullptr;            ///< 復習帳（任意。メニューに復習帳の項目を足す）
         const OperationPolicy* operationPolicy = nullptr;     ///< 動作状態に基づく起動可否判定（任意）
         const AppActivityState* activity = nullptr;           ///< 状態変化の購読元（任意）
     };

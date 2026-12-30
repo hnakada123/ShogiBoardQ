@@ -12,6 +12,7 @@
 class EngineSelector;
 class QCheckBox;
 class QComboBox;
+class QGridLayout;
 class QLabel;
 class QLineEdit;
 class QPushButton;
@@ -47,6 +48,9 @@ public:
     void refreshStrengthOptions();
     bool isEngine() const;
 
+    /// 前の対局で人間が使った名前（未保存・既定の名前なら今の表示言語の既定の名前）。戦績の「自分」に使う
+    static QString ownName();
+
     /// 保存した選択を読む（保存したエンジンが一覧に無ければ人間にする）
     void load();
     /// 選択を保存する（人間を選んでいるときは、前に選んだエンジンを残す）
@@ -68,8 +72,15 @@ private slots:
     void updatePages();
     void onJosekiConditionsClicked();
     void onStrengthComboChanged();
+    void applyStrengthAdvice();
 
 private:
+    /// 強さ（段級位）の行を作る
+    void addStrengthRow(QGridLayout* grid);
+    /// 勝敗から勧める強さのボタンを、選んでいる強さと違うときだけ出す
+    void updateStrengthAdvice();
+    static QString savedHumanName(const GameSettings::StartGame::Player& saved);
+
     const GameSettings::StartGame::Player& m_saved;
     int m_side = 1;
     JosekiPlayOptions m_joseki;   ///< 定跡を使う条件（enabled はチェックが持つ）
@@ -84,6 +95,7 @@ private:
     QPushButton* m_josekiConditions = nullptr;
     QLabel* m_strengthLabel = nullptr;
     QComboBox* m_strengthCombo = nullptr;
+    QPushButton* m_strengthAdvice = nullptr;   ///< 「おすすめ: 4級」（押すと選ぶ）
 };
 
 #endif // PLAYERSETUPWIDGET_H

@@ -113,6 +113,12 @@
         <file>images/actions/actionTsumePlay.svg</file>
         <file>images/actions/actionUndoMove.svg</file>
         <file>images/actions/actionVersionInfo.svg</file>
+        <file>images/actions/actionMistakeReview.svg</file>
+        <file>images/actions/actionColorSchemeDark.svg</file>
+        <file>images/actions/actionColorSchemeLight.svg</file>
+        <file>images/actions/actionColorSchemeSystem.svg</file>
+        <file>images/actions/actionOpenGuide.svg</file>
+        <file>images/actions/actionShortcutList.svg</file>
         <file>images/actions/actionSaveEvalGraphImage.svg</file>
         <file>images/actions/actionResetSettings.svg</file>
         <file>images/actions/actionLanguageChineseSimplified.svg</file>

@@ -163,6 +163,16 @@ QList<EngineOption> loadOptions(const QString& engineName)
     return options;
 }
 
+bool hasSavedOptions(const QString& engineName)
+{
+    return SettingsStore::withReadAccess([&](QSettings& settings) {
+        settings.sync();
+        const int size = settings.beginReadArray(engineOptionsGroup(engineName));
+        settings.endArray();
+        return size > 0;
+    });
+}
+
 void saveOptions(const QString& engineName, const QList<EngineOption>& options)
 {
     SettingsStore::withWriteAccess([&](QSettings& settings) {

@@ -35,8 +35,8 @@ struct BadgeColors {
 BadgeColors badgeColors(KifuAnalysisRow::Verdict verdict);
 /// 損失の棒の色（判定のない手は灰色）
 QColor lossBarColor(KifuAnalysisRow::Verdict verdict);
-/// 損失の文字の色（判定のある手は判定の色、損失 0 は薄く）
-QColor lossTextColor(KifuAnalysisRow::Verdict verdict, int loss);
+/// 損失の文字の色（判定のある手は判定の色、損失のない手（lost が false）は薄く）
+QColor lossTextColor(KifuAnalysisRow::Verdict verdict, bool lost);
 /// 手番の色（先手は青、後手は橙）
 QColor sideColor(Turn side);
 /// 形勢の言葉の色（有利な側の色。互角は黒に近い灰色）

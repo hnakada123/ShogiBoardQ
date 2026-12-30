@@ -2,6 +2,7 @@
 /// @brief メニューウィンドウクラスの実装
 
 #include "menuwindow.h"
+#include "themecolors.h"
 #include "panelbutton.h"
 #include "fontsizecontrol.h"
 #include "apptheme.h"
@@ -100,7 +101,7 @@ void MenuWindow::setupUi()
 
     m_customizeHint = new QLabel(tr("各項目の＋で追加、×で削除できます。お気に入りはドラッグで並べ替えできます。"), this);
     m_customizeHint->setWordWrap(true);
-    m_customizeHint->setStyleSheet(QStringLiteral("color: #466783; padding: 4px;"));
+    m_customizeHint->setStyleSheet(AppTheme::themed(QStringLiteral("color: #466783; padding: 4px;")));
     m_customizeHint->hide();
     mainLayout->addWidget(m_customizeHint);
 
@@ -201,7 +202,7 @@ QScrollArea* MenuWindow::createCategoryTab(const CategoryInfo& category, bool is
     emptyLabel->setObjectName(QStringLiteral("menuEmptyMessage"));
     emptyLabel->setWordWrap(true);
     // スタイルシートを持つラベルは setContentsMargins が上書きされるため、余白も padding で指定する
-    emptyLabel->setStyleSheet(QStringLiteral("QLabel { color: #596b7b; padding: 16px 12px; }"));
+    emptyLabel->setStyleSheet(AppTheme::themed(QStringLiteral("QLabel { color: #596b7b; padding: 16px 12px; }")));
     pageLayout->addWidget(emptyLabel);
 
     auto* container = new QWidget(page);

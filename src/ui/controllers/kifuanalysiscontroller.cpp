@@ -7,6 +7,7 @@
 #include "builtinengines.h"
 #include "notificationpresenter.h"
 #include "evaluationgraphpresenter.h"
+#include "evaluationseries.h"
 #include "kifuanalysisdialog.h"
 #include "kifuanalysishelpdialog.h"
 #include "dialogutils.h"
@@ -20,13 +21,13 @@
 #include "pvboardcontroller.h"
 
 #include <QDockWidget>
+#include <QScopedValueRollback>
 #include <limits>
 
 KifuAnalysisController::KifuAnalysisController(const Deps& deps, QObject* parent)
     : QObject(parent)
     , m_deps(deps)
     , m_resultsPanel(deps.resultsPanel)
-    , m_resultsDock(deps.resultsDock)
 {
     Q_ASSERT(m_deps.session && m_deps.analysisModel && m_resultsPanel);
     m_resultsPanel->setModel(m_deps.analysisModel);
@@ -34,6 +35,7 @@ KifuAnalysisController::KifuAnalysisController(const Deps& deps, QObject* parent
     connect(m_resultsPanel, &AnalysisResultsPanel::boardRequested,
             this, &KifuAnalysisController::onResultRowDoubleClicked);
     connect(m_resultsPanel, &AnalysisResultsPanel::rowSelected, this, &KifuAnalysisController::onResultRowSelected);
+    connect(m_resultsPanel, &AnalysisResultsPanel::followingChosen, this, &KifuAnalysisController::onFollowingChosen);
     connect(m_resultsPanel, &AnalysisResultsPanel::helpRequested, this, &KifuAnalysisController::showHelp);
     KifuAnalysisSession* const session = m_deps.session;
     connect(session, &KifuAnalysisSession::plyStarted, this, &KifuAnalysisController::onPlyStarted);
@@ -42,7 +44,7 @@ KifuAnalysisController::KifuAnalysisController(const Deps& deps, QObject* parent
     connect(session, &KifuAnalysisSession::errorOccurred, this, &KifuAnalysisController::onEngineError);
     if (m_deps.navState) {
         connect(m_deps.navState, &KifuNavigationState::changed,
-                this, &KifuAnalysisController::syncResultSelection);
+                this, &KifuAnalysisController::onDisplayedMoveChanged);
     }
     // 移るのをやめたら、選んだ結果の行を表示中の手に戻す（選択の変更の処理を抜けてから）
     if (m_deps.navController) {
@@ -54,9 +56,10 @@ KifuAnalysisController::KifuAnalysisController(const Deps& deps, QObject* parent
 // 解析の実行は合成ルートが持つ（先に壊れることもある）ので、ここでは触らない
 KifuAnalysisController::~KifuAnalysisController() = default;
 
-void KifuAnalysisController::attachDock(QDockWidget* resultsDock)
+void KifuAnalysisController::attachDocks(QDockWidget* resultsDock, QDockWidget* graphDock)
 {
     m_resultsDock = resultsDock;
+    m_graphDock = graphDock;
 }
 
 // ============================================================
@@ -153,6 +156,8 @@ bool KifuAnalysisController::start(KifuAnalysisRequest request, const LineInfo& 
         dock->setVisible(true);
         dock->raise();
     }
+    // 形勢の動きと悪手の印が見えるよう、評価値グラフも前に出す（閉じてあるドックは開かない）
+    if (m_graphDock && !m_graphDock->isHidden()) m_graphDock->raise();
     m_resultsPanel->beginAnalysis(request.options.endPly - request.options.startPly + 1, displayName);
 
     m_displaying = true;
@@ -214,8 +219,28 @@ void KifuAnalysisController::finishRun(bool completed)
 void KifuAnalysisController::onPlyStarted(int ply)
 {
     publishCommittedEvaluation();
-    // 解析している手を棋譜欄・盤に出す
-    if (m_deps.navController) m_deps.navController->goToPlyOnLine(m_lineEndNodeId, ply);
+    m_analyzingPly = ply;
+    if (m_resultsPanel && m_resultsPanel->isFollowing()) showAnalyzedMove();
+}
+
+void KifuAnalysisController::showAnalyzedMove()
+{
+    if (!m_deps.navController) return;
+    const QScopedValueRollback<bool> moving(m_movingToAnalyzed, true);
+    m_deps.navController->goToPlyOnLine(m_lineEndNodeId, m_analyzingPly);
+}
+
+void KifuAnalysisController::onDisplayedMoveChanged()
+{
+    if (isRunning() && !m_movingToAnalyzed && m_resultsPanel) m_resultsPanel->setFollowing(false);
+    syncResultSelection();
+}
+
+void KifuAnalysisController::onFollowingChosen(bool on)
+{
+    if (!isRunning() || !m_resultsPanel) return;
+    m_resultsPanel->setFollowing(on);
+    if (on) showAnalyzedMove();
 }
 
 void KifuAnalysisController::onPlyAnalyzed(const PlyAnalysis& result)
@@ -223,13 +248,33 @@ void KifuAnalysisController::onPlyAnalyzed(const PlyAnalysis& result)
     if (!m_rows) return;
     const UsiScore blackScore = m_rows->append(result);
     // グラフには次の局面に移るときに足す（定跡など評価値のない結果は表には残し、グラフには足さない）
-    if (!blackScore.isNone()) m_pendingPlot = PendingPlot{result.ply, blackScore};
+    if (!blackScore.isNone()) m_pendingPlot = PendingPlot{result.ply, blackScore, lastMoveMark()};
+}
+
+std::optional<EvaluationSeries::MoveMark> KifuAnalysisController::lastMoveMark() const
+{
+    const int rowIndex = m_deps.analysisModel->rowCount() - 1;
+    const KifuAnalysisRow* row = m_deps.analysisModel->row(rowIndex);
+    if (!row) return std::nullopt;
+    const KifuAnalysisRow::Evaluation eval = row->evaluate();
+    using Quality = KifuAnalysisRow::MoveQuality;
+    if (eval.moveQuality != Quality::Mistake && eval.moveQuality != Quality::Blunder) return std::nullopt;
+    EvaluationSeries::MoveMark mark;
+    mark.blunder = eval.moveQuality == Quality::Blunder;
+    mark.loss = eval.winRateLoss.value_or(0.0);
+    mark.label = tr("%1手目 %2 %3").arg(row->ply)
+                     .arg(m_deps.analysisModel->moveText(rowIndex).simplified(),
+                          KifuAnalysisListModel::qualityName(eval.moveQuality));
+    return mark;
 }
 
 void KifuAnalysisController::publishCommittedEvaluation()
 {
     if (!m_pendingPlot) return;
-    if (m_deps.evalGraph) m_deps.evalGraph->plotAnalysisScore(m_pendingPlot->ply, m_pendingPlot->score);
+    if (EvaluationGraphPresenter* graph = m_deps.evalGraph) {
+        if (m_pendingPlot->mark) graph->markAnalysisMove(m_pendingPlot->ply, *m_pendingPlot->mark);
+        graph->plotAnalysisScore(m_pendingPlot->ply, m_pendingPlot->score);
+    }
     m_pendingPlot.reset();
 }
 
@@ -250,7 +295,7 @@ void KifuAnalysisController::onEngineError(const QString& message)
 
 void KifuAnalysisController::syncResultSelection()
 {
-    if (isRunning() || !m_resultsPanel || !m_deps.navState) return;
+    if (!m_resultsPanel || !m_deps.navState) return;
     // 表示中の手が解析した手順の上にあれば、その手の結果の行を選ぶ
     const KifuNavigationState* nav = m_deps.navState;
     const KifuBranchNode* current = nav->currentNode();
@@ -260,7 +305,7 @@ void KifuAnalysisController::syncResultSelection()
 
 void KifuAnalysisController::onResultRowSelected(int row)
 {
-    if (isRunning() || row < 0 || row >= m_deps.analysisModel->rowCount()) return;
+    if (row < 0 || row >= m_deps.analysisModel->rowCount()) return;
     // 利用者の操作なので、ほかの入口と同じく移る前の確認（書きかけのコメントなど）を通す
     if (m_deps.navController) m_deps.navController->selectPlyOnLine(m_lineEndNodeId, m_startPly + row);
 }

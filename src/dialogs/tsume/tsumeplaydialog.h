@@ -22,7 +22,6 @@ class PvMoveStripArea;
 class QAction;
 class QHBoxLayout;
 class QLabel;
-class QMessageBox;
 class QPushButton;
 class QSpinBox;
 class QStackedWidget;
@@ -36,6 +35,7 @@ class TsumePieceRoleWindow;
 class TsumePlayCoordinator;
 class TsumeProgressRepository;
 class TsumeReplyListWindow;
+class TsumeStatusBar;
 
 /**
  * @brief 一覧で選んだ1問を既存の ShogiView で解く画面
@@ -77,8 +77,6 @@ private slots:
     void onBoardPositionChanged(const QString& sfen, const QString& move, bool playSound);
     void onHintHighlightsChanged(const QList<BoardLocation>& locations);
     void updateState();
-    void showOutcome(TsumeGameSession::Outcome outcome, int remaining);
-    void showPendingOutcome();
     void updateTimeLimit();
     void openSolution();
     void examineReplies();
@@ -126,9 +124,6 @@ private:
     void applyControlStates();
     void updateReplayInfo();
     void showReplayLine();
-    void showAsyncNotice(const QString& message);
-    void closeNoticeBox();
-    void cancelPendingOutcome();
     void savePlayPreferences();
     void fitInfoToFont();
     int timeoutMs() const;
@@ -147,7 +142,7 @@ private:
         QLabel* lineStatus = nullptr;
         PvMoveStripArea* line = nullptr;
         QAction* copyLine = nullptr;
-        QLabel* status = nullptr;
+        TsumeStatusBar* status = nullptr;
     };
     /// 盤の下の操作: 対局中の操作と、探索の中止・再判定
     struct ActionPanel {
@@ -178,9 +173,6 @@ private:
         QPushButton* returnToGame = nullptr;
     };
 
-    QTimer m_outcomeTimer;
-    QString m_pendingOutcome;
-    QPointer<QMessageBox> m_noticeBox;
     TsumePlayCoordinator* m_coordinator = nullptr;
     TsumeReplayPresenter m_presenter;
     TsumeHintControl* m_hintControl = nullptr;

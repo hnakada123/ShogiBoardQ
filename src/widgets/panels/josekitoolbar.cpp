@@ -2,6 +2,7 @@
 /// @brief 定跡ウィンドウの操作列の実装
 
 #include "josekitoolbar.h"
+#include "themeicons.h"
 
 #include "actionbinding.h"
 #include "apptheme.h"
@@ -64,14 +65,14 @@ QWidget *JosekiToolBar::buildFileGroup()
     QHBoxLayout *fileGroupLayout = nullptr;
     QWidget *fileGroup = makeGroup(&fileGroupLayout);
     m_newButton = makeToolButton(tr("新規"), tr("新しい空の定跡ファイルを作成"), this);
-    m_newButton->setIcon(QIcon(QStringLiteral(":/images/actions/actionNewGame.svg")));
+    m_newButton->setIcon(AppTheme::icon(QStringLiteral(":/images/actions/actionNewGame.svg")));
     m_openButton = makeToolButton(tr("開く"), tr("定跡ファイル(.db / .ybb / .sbk / .bin)を開く"), this);
-    m_openButton->setIcon(QIcon(QStringLiteral(":/images/actions/actionOpenKifuFile.svg")));
+    m_openButton->setIcon(AppTheme::icon(QStringLiteral(":/images/actions/actionOpenKifuFile.svg")));
     m_saveButton = makeToolButton(tr("保存"), tr("現在のファイルに上書き保存"), this);
-    m_saveButton->setIcon(QIcon(QStringLiteral(":/images/actions/actionSave.svg")));
+    m_saveButton->setIcon(AppTheme::icon(QStringLiteral(":/images/actions/actionSave.svg")));
     m_saveButton->setEnabled(false);
     m_saveAsButton = makeToolButton(tr("別名保存"), tr("別の名前で保存"), this);
-    m_saveAsButton->setIcon(QIcon(QStringLiteral(":/images/actions/actionSaveAs.svg")));
+    m_saveAsButton->setIcon(AppTheme::icon(QStringLiteral(":/images/actions/actionSaveAs.svg")));
     m_recentButton = makeToolButton(tr("履歴"), tr("最近使ったファイルを開く"), this);
     auto *recentMenu = new QMenu(this);
     recentMenu->setObjectName(QStringLiteral("josekiRecentMenu"));

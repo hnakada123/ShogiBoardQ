@@ -2,6 +2,7 @@
 /// @brief 棋譜欄のモデルの実装
 
 #include "kifurecordlistmodel.h"
+#include "themecolors.h"
 #include "movefont.h"
 #include "kifubranchnode.h"
 #include "kifubranchtree.h"
@@ -93,8 +94,8 @@ QVariant KifuRecordListModel::data(const QModelIndex& index, int role) const
     case Qt::BackgroundRole: {
         // 現在行は淡い青、分岐がある手はオレンジ系、その他は白
         static const QBrush kCurrentBg(TableStyles::selectionBackground());
-        static const QBrush kBranchBg(QColor(255, 224, 178));
-        static const QBrush kWhiteBg(QColor(0xff, 0xff, 0xff));
+        static const QBrush kBranchBg(AppTheme::shade(QColor(255, 224, 178)));
+        static const QBrush kWhiteBg(AppTheme::shade(QColor(0xff, 0xff, 0xff)));
         if (index.row() == m_currentRow) return kCurrentBg;
         return isBranchRow(node) ? kBranchBg : kWhiteBg;
     }

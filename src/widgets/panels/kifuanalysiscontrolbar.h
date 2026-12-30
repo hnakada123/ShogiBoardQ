@@ -48,22 +48,43 @@ public:
     void setRecordEnabled(bool enabled);
     QPushButton* recordButton() const { return m_recordButton; }
 
+    /// 解析している局面を棋譜・盤・表で追うか（解析を始めるとオン。利用者が別の手へ移るとオフ）
+    bool isFollowing() const;
+    void setFollowing(bool on);
+
+    /// 押せないと困るボタンと、状態の文の初めが入る幅（ドックはこれより狭くならない。解析の状態で変えない）
+    QSize minimumSizeHint() const override;
+
 signals:
+    /// 「解析を追う」を利用者が替えた
+    void followingChosen(bool on);
     void stopRequested();
     void drillRequested();
     void recordRequested();
     void helpRequested();
 
+protected:
+    void resizeEvent(QResizeEvent* event) override;
+
 private:
     void showProgress(int analyzed);
+    /// 解析中は「解析中止」「解析を追う」、それ以外は「棋譜に残す…」「復習ドリル…」を出す
+    void updateButtons();
+    /// 狭い幅では、進み具合の棒を縮め、棒・「判定の基準」（まとめの「?」と同じ）の順に隠して、状態の文を残す
+    void fitToWidth();
 
     QPushButton* m_stopButton = nullptr;
+    QPushButton* m_followButton = nullptr;
     QPushButton* m_drillButton = nullptr;
     QPushButton* m_recordButton = nullptr;
+    QPushButton* m_helpButton = nullptr;
+    QPushButton* m_fontDecrease = nullptr;
+    QPushButton* m_fontIncrease = nullptr;
     ElideLabel* m_engineLabel = nullptr;
     QLabel* m_statusLabel = nullptr;
     QProgressBar* m_progressBar = nullptr;
     RunState m_runState = RunState::Idle;
+    bool m_progressWanted = false;   ///< 進み具合の棒を出す状態か（幅が足りなければ出さない）
     int m_totalPositions = 0;
 };
 

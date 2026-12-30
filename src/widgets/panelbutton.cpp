@@ -32,9 +32,9 @@ protected:
 };
 
 /// 文字を出すボタンか（アイコンだけの QToolButton は、QAction から付いた文字を出さない）
-bool showsText(const QAbstractButton* button)
+bool showsText(const QAbstractButton* button, const QString& text)
 {
-    if (button->text().isEmpty()) return false;
+    if (text.isEmpty()) return false;
     const auto* tool = qobject_cast<const QToolButton*>(button);
     return !tool || tool->icon().isNull() || tool->toolButtonStyle() != Qt::ToolButtonIconOnly;
 }
@@ -51,11 +51,16 @@ bool showsIconBesideText(const QAbstractButton* button)
 
 QSize sizeFor(const QAbstractButton* button)
 {
-    if (!showsText(button)) return kSize;
+    return sizeFor(button, button->text());
+}
+
+QSize sizeFor(const QAbstractButton* button, const QString& text)
+{
+    if (!showsText(button, text)) return kSize;
     const QFontMetrics metrics(button->font());
     // 文字の前にアイコンを付けるボタンは、アイコンと間の分だけ広げる
     const int iconWidth = showsIconBesideText(button) ? kIconSize.width() + kIconTextSpacing : 0;
-    return {qMax(kSize.width(), metrics.horizontalAdvance(button->text()) + 16 + iconWidth),
+    return {qMax(kSize.width(), metrics.horizontalAdvance(text) + 16 + iconWidth),
             qMax(kSize.height(), metrics.height() + 6)};
 }
 

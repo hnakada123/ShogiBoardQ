@@ -16,5 +16,6 @@ QString ScoreText::mateUnknown()
 QString ScoreText::mate(const UsiScore& score)
 {
     if (!score.isMate()) return QString();
-    return score.mateCountKnown ? mateIn(score.value) : mateUnknown();
+    // 0手（もう詰んでいる局面）は「0手詰」と書かずに「詰み」にする
+    return score.mateCountKnown && score.value != 0 ? mateIn(score.value) : mateUnknown();
 }

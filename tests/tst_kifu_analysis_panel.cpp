@@ -24,7 +24,7 @@
 #include "uisettingsmigrator.h"
 
 namespace {
-/// 平手から4手を解析した結果（開始局面・先手の最善手・後手の疑問手（損失 320）・先手の最善手・後手の最善手と違う手）
+/// 平手から4手を解析した結果（開始局面・先手の最善手・後手の疑問手（損失 13.1%）・先手の最善手・後手の最善手と違う手）
 class Fixture
 {
 public:
@@ -149,10 +149,10 @@ private slots:
         // 1手もない判定は押せない
         QCOMPARE(blackMistake->text(), QStringLiteral("疑問手 0"));
         QVERIFY(!blackMistake->isEnabled());
-        // 一致率と平均損失（最善手と同じ手は 0、後手は 320 と 110 の平均）
+        // 一致率と平均損失（最善手と同じ手は 0、後手は 13.1% と 4.2% の平均）
         QCOMPARE(panel.findChild<QLabel*>(QStringLiteral("analysisBlackMatchRate"))->text(), QStringLiteral("100.0%"));
         QCOMPARE(panel.findChild<QLabel*>(QStringLiteral("analysisWhiteMatchRate"))->text(), QStringLiteral("0.0%"));
-        QVERIFY(panel.findChild<QLabel*>(QStringLiteral("analysisWhiteAverageLoss"))->text().startsWith(QStringLiteral("215 ")));
+        QVERIFY(panel.findChild<QLabel*>(QStringLiteral("analysisWhiteAverageLoss"))->text().startsWith(QStringLiteral("8.7%")));
 
         whiteMistake->click();
         QCOMPARE(panel.filter(), KifuAnalysisFilter::onlyQuality(KifuAnalysisFilter::Side::White,
@@ -210,8 +210,8 @@ private slots:
         const QLabel* transition = panel.findChild<QLabel*>(QStringLiteral("analysisDetailTransition"));
         QVERIFY(transition);
         const QString text = transition->text();
-        QVERIFY2(text.contains(QStringLiteral("後手から見て 320 点の損失")), qPrintable(text));
-        QVERIFY2(text.contains(QStringLiteral("疑問手（損失 300〜499 点）")), qPrintable(text));
+        QVERIFY2(text.contains(QStringLiteral("後手の勝率が 13.1% 下がりました")), qPrintable(text));
+        QVERIFY2(text.contains(QStringLiteral("疑問手（勝率が 10〜20% 下がった）")), qPrintable(text));
         QVERIFY2(text.contains(QStringLiteral("+300")) && text.contains(QStringLiteral("-20")), qPrintable(text));
         QCOMPARE(panel.findChild<KifuAnalysisBadge*>(QStringLiteral("analysisDetailBadge"))->verdict(),
                  KifuAnalysisRow::Verdict::Mistake);
@@ -243,6 +243,55 @@ private slots:
         // 選択を外すと案内の文に戻る
         panel.selectRow(-1);
         QCOMPARE(detail->row(), -1);
+    }
+
+    /// 最も狭いドックでも、判定の札・絞り込みのボタン・進行の見出しの文字を切らない
+    void narrowDockKeepsTextReadable()
+    {
+        Fixture f;
+        AnalysisResultsPanel panel;
+        panel.setModel(&f.model);
+        panel.resize(1300, 900);
+        panel.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&panel));
+        panel.view()->selectionModel()->setCurrentIndex(viewIndexForSourceRow(panel, 2),
+                                                        QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+        panel.setFilter(KifuAnalysisFilter::onlyQuality(KifuAnalysisFilter::Side::White,
+                                                        KifuAnalysisRow::MoveQuality::Mistake));
+        const int wide = panel.width();
+        const int minimum = panel.minimumSizeHint().width();
+        QVERIFY2(minimum < 620, qPrintable(QString::number(minimum)));
+        for (const int width : {wide, 900, 760, minimum}) {
+            panel.resize(width, 900);
+            QCOMPARE(panel.width(), width);
+            QCoreApplication::processEvents();
+            QStringList cut;
+            const auto check = [&cut](const QWidget* widget, const QString& name) {
+                const int needed = qMin(widget->sizeHint().width(), widget->maximumWidth());
+                if (widget->isVisible() && widget->width() < needed)
+                    cut.append(QStringLiteral("%1 %2 < %3").arg(name).arg(widget->width()).arg(needed));
+            };
+            for (const QString& bar : {QStringLiteral("analysisSummaryView"), QStringLiteral("analysisFilterBar")}) {
+                const auto* parent = panel.findChild<QWidget*>(bar);
+                QVERIFY(parent);
+                for (const QToolButton* button : parent->findChildren<QToolButton*>()) check(button, button->objectName());
+                QVERIFY(parent->rect().right() + 1 <= panel.width());
+            }
+            for (const QString& frame : {QStringLiteral("analysisDetailActual"), QStringLiteral("analysisDetailBest")}) {
+                const auto* parent = panel.findChild<QFrame*>(frame);
+                QVERIFY(parent && parent->isVisible());
+                for (const QLabel* label : parent->findChildren<QLabel*>()) {
+                    if (!qobject_cast<const ElideLabel*>(label)) check(label, frame + label->text());
+                }
+                const auto* board = parent->findChild<QPushButton*>();
+                QVERIFY(board && board->isVisible());
+                QVERIFY(parent->rect().contains(board->geometry()));
+                QCOMPARE(board->accessibleName(), QStringLiteral("盤面で見る"));
+            }
+            QVERIFY2(cut.isEmpty(), qPrintable(QStringLiteral("幅 %1: %2").arg(width).arg(cut.join(QStringLiteral(", ")))));
+            // 判定の数が増えても、最小の幅は変わらない
+            QCOMPARE(panel.minimumSizeHint().width(), minimum);
+        }
     }
 
     /// 表の「盤面」は、行に出している読み筋（その手を指す前の局面＝直前の行の読み筋）を持つ行を知らせる
@@ -316,6 +365,27 @@ private slots:
         panel.resize(1200, 900);
         QTRY_VERIFY(splitter->sizes().value(1) > 0);
         QVERIFY(!AnalysisSettings::kifuAnalysisSplitterState.isSaved());
+    }
+
+    /// 説明が開いて表が低くなっても、選んだ行は表の見える所に残る
+    void currentRowStaysVisibleWhenTableShrinks()
+    {
+        Fixture f;
+        AnalysisResultsPanel panel;
+        panel.setModel(&f.model);
+        panel.resize(1200, 700);
+        panel.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&panel));
+        QTableView* table = panel.view();
+        auto* splitter = panel.findChild<QSplitter*>(QStringLiteral("analysisResultsSplitter"));
+        QVERIFY(splitter);
+        const int total = splitter->sizes().at(0) + splitter->sizes().at(1);
+        splitter->setSizes({total, 0});
+        const QModelIndex last = viewIndexForSourceRow(panel, 4);
+        table->selectionModel()->setCurrentIndex(last, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+        splitter->setSizes({1, total});
+        QTRY_VERIFY(table->viewport()->height() < 4 * table->rowHeight(0));
+        QTRY_VERIFY(table->visualRect(last).intersected(table->viewport()->rect()).height() >= table->rowHeight(4) - 2);
     }
 
     /// 結果の表と説明の境目は動かすと保存し、次に作る表で戻す
@@ -394,9 +464,9 @@ private slots:
         QString texts;
         const QList<QLabel*> labels = dialog.findChildren<QLabel*>();
         for (const QLabel* label : labels) texts += label->text() + QLatin1Char('\n');
-        QVERIFY(texts.contains(QStringLiteral("損失 150〜299 点")));
-        QVERIFY(texts.contains(QStringLiteral("損失 300〜499 点")));
-        QVERIFY(texts.contains(QStringLiteral("損失 500 点以上")));
+        QVERIFY(texts.contains(QStringLiteral("勝率が 5〜10% 下がった")));
+        QVERIFY(texts.contains(QStringLiteral("勝率が 10〜20% 下がった")));
+        QVERIFY(texts.contains(QStringLiteral("勝率が 20% 以上下がった")));
         QVERIFY(texts.contains(QStringLiteral("-100 〜 +100 点")));
         QVERIFY(texts.contains(QStringLiteral("601 〜 1,000 点")));
         QVERIFY(texts.contains(QStringLiteral("1,001 点以上")));

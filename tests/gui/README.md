@@ -8,7 +8,7 @@
 
 ```bash
 ctest --test-dir build --output-on-failure -R '^tst_dialog_appearance$'
-xvfb-run -a -s '-screen 0 1600x1200x24' env QT_QPA_PLATFORM=xcb \
+xvfb-run -a -s '-screen 0 1600x1200x24 -extension RANDR' env QT_QPA_PLATFORM=xcb \
   SHOGIBOARDQ_DIALOG_SCREENSHOTS=/tmp/shogiboardq-dialog-audit \
   build/tests/tst_dialog_appearance
 ```
@@ -21,7 +21,7 @@ xvfb-run -a -s '-screen 0 1600x1200x24' env QT_QPA_PLATFORM=xcb \
 
 Qt Testで実際のメニュー、ボタン、棋譜欄を操作する。アプリケーション本体のオブジェクトファイルを再利用し、`main.cpp`だけをテスト用の起動処理へ置き換える。MainWindowやコーディネーターのスタブは使用しない。
 
-対象環境はLinux、Qt6、Python3、Xvfb、Release/Ninjaビルド。通常のCTestとは別に実行する。既存の`build/`が別の構成の場合、この手順の対象外となる。`build/`をP2P対局を含めて構成した場合（`ENABLE_P2P_PLAY`。既定で ON）は、試験もアプリと同じ定義とライブラリ（libsodium・QtKeychain）で組む。
+対象環境はLinux、Qt6、Python3、Xvfb、Release/Ninjaビルド。Xvfbには `-extension RANDR` を付ける（付けないと、画面の大きさによらず1280x1024とQtに返り、アプリが狭い画面用の配置で起動する）。通常のCTestとは別に実行する。既存の`build/`が別の構成の場合、この手順の対象外となる。`build/`をP2P対局を含めて構成した場合（`ENABLE_P2P_PLAY`。既定で ON）は、試験もアプリと同じ定義とライブラリ（libsodium・QtKeychain）で組む。
 
 `legalMoveHighlights` は対局中の駒選択、表示メニューでのON/OFF、盤の反転、着手・キャンセル時の消去、再起動時の設定復元を検証し、`legal-moves-selected.png`・`legal-moves-flipped.png` を保存します。合法手の制約（王手、ピン、成り必須、二歩、行き所のない駒打ち、打ち歩詰め）と選択状態の破棄は CTest の `tst_legal_move_highlights` で検証します。
 
@@ -33,7 +33,7 @@ cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
 python3 tests/gui/prepare.py
 
 # 全シナリオ
-xvfb-run -a -s '-screen 0 1600x1200x24' python3 tests/gui/run.py
+xvfb-run -a -s '-screen 0 1600x1200x24 -extension RANDR' python3 tests/gui/run.py
 
 # 対局ダイアログ・時間切れ・連続対局の回帰テスト
 xvfb-run -a env -u WAYLAND_DISPLAY QT_QPA_PLATFORM=xcb timeout 90s build/gui-audit/test-build/tst_start_game_flow
@@ -42,7 +42,7 @@ xvfb-run -a env -u WAYLAND_DISPLAY QT_QPA_PLATFORM=xcb timeout 90s build/gui-aud
 xvfb-run -a env QT_QPA_PLATFORM=xcb timeout 60s build/gui-audit/test-build/tst_ponder_flow
 
 # 修正対象のシナリオだけを実行
-xvfb-run -a -s '-screen 0 1600x1200x24' python3 tests/gui/run.py \
+xvfb-run -a -s '-screen 0 1600x1200x24 -extension RANDR' python3 tests/gui/run.py \
   currentPositionCopy bodCurrentPosition commentsAndBookmark \
   consideration dockVisibilityAndLock websiteLink branchNavigation
 ```
@@ -60,13 +60,13 @@ xvfb-run -a -s '-screen 0 1600x1200x24' python3 tests/gui/run.py \
 人間対エンジンの投了後の棋譜操作は `engineHumanResignNavigation` で検証します。人間が先手・後手の両方で、投了直後も淡い若草色の対局者カードと深緑の手番バッジ・カード全周の枠線を保つことを確認します。その後、指し手列・消費時間列から開始局面・途中の手・投了行を繰り返し選び、盤面と手番表示が選択と一致することを確認します。
 局面編集開始時の棋譜クリアは `boardEditingClearsRecord` で検証します。読込棋譜の先頭・途中・最終局面と対局終了後から編集を開始し、盤面・持ち駒・手番を保持したまま棋譜欄が起動時と同じ1行に戻ることを確認します。メニューと盤上ボタンの両方から編集を終了し、棋譜操作・USI出力・再編集にも編集後の開始局面が使われることを検証します。
 局面編集の直接操作は `boardEditingPieceTransfers` で通常・反転表示それぞれの両側7種類について、駒箱・駒台・盤・相手駒台の間の移動と枚数を検証します。「全ての駒を駒箱へ」は王・玉を含む全40枚を先後共通の生駒として収納し、盤上と両駒台を空にします。`boardEditingKingsStayOnBoard` は王・玉を通常の駒台へ移す操作の拒否を計8ケースで検証します。
-`boardEditingPieceBox` は編集開始での駒箱表示、空の箱からの取り出し拒否、王2枚の取り出しと先後変更、片玉局面、金の先後変更、成駒・持ち駒を含む局面の編集終了・再開・KIF再読込と収納状態の復元を通常・反転表示で確認します。`boardEditingPieceBoxLayout` は盤サイズ30・50・100で時計や駒台と重ならず、8種類すべてのクリック位置が一致することを検証します。`board-edit-box-full.png`・`board-edit-box-full-flipped.png`・`board-edit-box-tsume.png`・`board-edit-box-tsume-flipped.png` を保存します。
+`boardEditingPieceBox` は編集開始での駒箱表示、空の箱からの取り出し拒否、王2枚の取り出しと先後変更、片玉局面、金の先後変更、成駒・持ち駒を含む局面の編集終了・再開・KIF再読込と収納状態の復元を通常・反転表示で確認します。`boardEditingPieceBoxLayout` は盤サイズ30・50と、ウィンドウに収まる最大の大きさで時計や駒台と重ならず、8種類すべてのクリック位置が一致することを検証します。`board-edit-box-full.png`・`board-edit-box-full-flipped.png`・`board-edit-box-tsume.png`・`board-edit-box-tsume-flipped.png` を保存します。
 `boardEditingPieceBoxSide` は通常・反転表示で先後の切替、同じ筋への両側の歩の配置と二歩の拒否、持ち上げ中の切替、手番の保持、反転・編集再開時の選択保持を検証します。`board-edit-box-white.png`・`board-edit-box-white-flipped.png` と移動中の `board-edit-box-white-drag.png`・`board-edit-box-white-drag-flipped.png` を保存します。`boardEditingPieceBoxLayout` では切替ボタンと駒のクリック領域が重ならないことも確認します。
 `boardEditingPromotionAndCapture`・`boardEditingForcedPromotion`・`boardEditingRejectedMoves` は成り・不成・先後の巡回、成駒の駒箱への収納、成駒の取り込み、行き所のない駒の自動成り、二歩・味方駒・玉取り・空の駒台・不正座標の拒否を確認します。`boardEditingStandMargins` は駒台の外側がクリック対象にならないことを検証します。
 `boardEditingTurn` は配置操作による手番の保持と初期配置への切替時の手番同期、`boardEditingSelectionReset` は配置変更・編集終了時の選択解除、`boardEditingFromBranch` は表示中の分岐からの編集開始を検証します。`boardEditingGameAndExport` は編集後の後手番と持ち駒を保った対局開始・着手・投了・開始局面への復帰・KIF再読込を確認します。
 
 ```bash
-xvfb-run -a -s '-screen 0 1600x1200x24' python3 tests/gui/run.py \
+xvfb-run -a -s '-screen 0 1600x1200x24 -extension RANDR' python3 tests/gui/run.py \
   boardEditing boardEditingClearsRecord boardEditingTurn boardEditingSelectionReset \
   boardEditingPieceTransfers boardEditingPieceBox boardEditingPieceBoxSide boardEditingPieceBoxLayout boardEditingKingsStayOnBoard \
   boardEditingPromotionAndCapture boardEditingStandMargins \
@@ -104,7 +104,7 @@ RSS は Qt の描画キャッシュやアロケーターにも影響されるた
 処理の終了で判定する。CTest の `tst_memory_lifecycle` はモデル初期化・切替を各100回繰り返す。
 
 ```bash
-xvfb-run -a -s '-screen 0 1600x1200x24' python3 tests/gui/run.py engineMemoryLifecycle
+xvfb-run -a -s '-screen 0 1600x1200x24 -extension RANDR' python3 tests/gui/run.py engineMemoryLifecycle
 ```
 
 `menuPresentation` はメニューパネルの全文ラベル、USI形式の検索、狭いドックでの折り返し、お気に入りの登録を確認し、`menu-panel.png`・`menu-search.png`・`menu-narrow.png`・`menu-favorites.png` を保存します。チェック状態・表示状態の同期、ボタン上からのドラッグ開始、並べ替え・削除、設定の即時保存は CTest の `tst_menu_window` で検証します。
@@ -141,7 +141,7 @@ xvfb-run -a env QT_QPA_PLATFORM=xcb build/gui-audit/test-build/tst_tsume_play_gu
 ```
 
 問題一覧は `tst_tsume_collection_gui` で1003問のページ表示、10/20/50/100件への変更、
-履歴の絞り込み、閲覧時に挑戦回数が増えないこと、正答後の一覧復帰・再挑戦時の履歴保持を確認する。
+履歴の絞り込み（まだ・未正解・正解）、閲覧時に挑戦回数が増えないこと（挑戦は最初の1手で数える）、正解後の一覧復帰・再挑戦時の履歴保持を確認する。
 `menuModalRoundtrip` は実MainWindowのメニューから起動し、「一覧に戻る」・Esc・閉じる操作・
 正答後の復帰で一覧が生存すること、ページ移動・別問題の選択・一覧終了後のメニュー操作が可能なことを確認する。
 `tst_tsume_play_gui` の `solutionPlaybackAndResume` は正解手順の先頭・前・次・詰み局面への移動、
@@ -187,7 +187,7 @@ xvfb-run -a env QT_QPA_PLATFORM=xcb build/gui-audit/test-build/tst_tsumeshogi_ge
 探索開始・結果表示・中止の実MainWindow経由の確認には `engineMateNoMate`・`engineStopMate` を使用します。
 
 ```bash
-xvfb-run -a -s '-screen 0 1600x1200x24' env QT_QPA_PLATFORM=xcb build/gui-audit/test-build/tst_tsume_search_dialog
+xvfb-run -a -s '-screen 0 1600x1200x24 -extension RANDR' env QT_QPA_PLATFORM=xcb build/gui-audit/test-build/tst_tsume_search_dialog
 ```
 
 `pieceCombinations:chess` と `pieceCombinations:alphabet` はチェス風・アルファベット各9セットのおすすめ組み合わせ、盤・駒台・背景の配色、選択状態と再起動後の復元を確認します。

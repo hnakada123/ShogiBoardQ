@@ -2,6 +2,7 @@
 /// @brief 定跡学習のドリルで、自分の手ごとの正誤と残りを並べて示す帯の実装
 
 #include "josekidrillstrip.h"
+#include "themecolors.h"
 
 #include "apptheme.h"
 
@@ -74,27 +75,27 @@ void JosekiDrillStrip::paintEvent(QPaintEvent*)
         const int x = isRightToLeft() ? width() - side - column * (side + kSpacing) : column * (side + kSpacing);
         const QRectF chip(x + 1, static_cast<int>(i) / perRow * (side + kSpacing) + 1, side - 2, side - 2);
 
-        QColor background(Colors::kSecondaryBg);
-        QColor border(Colors::kSecondaryBorder);
-        QColor text(Colors::kMutedText);
+        QColor background = AppTheme::shade(QColor(Colors::kSecondaryBg));
+        QColor border = AppTheme::shade(QColor(Colors::kSecondaryBorder));
+        QColor text = AppTheme::shade(QColor(Colors::kMutedText));
         QString label = QString::number(i + 1);
         switch (m_steps.at(i)) {
         case Step::Clean:
-            background = QColor(Colors::kSuccessBannerBg);
-            border = QColor(Colors::kSuccessBannerBorder);
-            text = QColor(Colors::kSuccessBannerText);
+            background = AppTheme::shade(QColor(Colors::kSuccessBannerBg));
+            border = AppTheme::shade(QColor(Colors::kSuccessBannerBorder));
+            text = AppTheme::shade(QColor(Colors::kSuccessBannerText));
             label = QStringLiteral("✓");
             break;
         case Step::Missed:
-            background = QColor(Colors::kErrorBannerBg);
-            border = QColor(Colors::kErrorBannerBorder);
-            text = QColor(Colors::kErrorBannerText);
+            background = AppTheme::shade(QColor(Colors::kErrorBannerBg));
+            border = AppTheme::shade(QColor(Colors::kErrorBannerBorder));
+            text = AppTheme::shade(QColor(Colors::kErrorBannerText));
             label = QStringLiteral("×");
             break;
         case Step::Current:
-            background = QColor(Colors::kInfoBannerBg);
-            border = QColor(Colors::kPrimaryBg);
-            text = QColor(Colors::kInfoBannerText);
+            background = AppTheme::shade(QColor(Colors::kInfoBannerBg));
+            border = AppTheme::shade(QColor(Colors::kPrimaryBg));
+            text = AppTheme::shade(QColor(Colors::kInfoBannerText));
             break;
         case Step::Upcoming:
             break;

@@ -3,18 +3,19 @@
 
 #include "tsumecollectiondialog.h"
 
-#include "automationmeta.h"
+#include "apptheme.h"
 #include "dialogfontscale.h"
 #include "flowlayout.h"
 #include "paginationbar.h"
+#include "tsumecollectionhomebar.h"
+#include "tsumecollectionsettingspanel.h"
+#include "tsumeprogressfilterbar.h"
 #include "tsumeshogisettings.h"
 
-#include <QComboBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
 #include <QScrollArea>
-#include <QSpinBox>
 #include <QStackedWidget>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -22,84 +23,50 @@
 void TsumeCollectionDialog::buildUi()
 {
     auto* layout = new QVBoxLayout(this);
-    buildTopBar(layout);
+    m_home = new TsumeCollectionHomeBar(this);
+    connect(m_home, &TsumeCollectionHomeBar::openFileRequested, this, &TsumeCollectionDialog::openFile);
+    connect(m_home, &TsumeCollectionHomeBar::collectionRequested, this, &TsumeCollectionDialog::openBundled);
+    connect(m_home, &TsumeCollectionHomeBar::resumeRequested, this, &TsumeCollectionDialog::resumeProblems);
+    connect(m_home, &TsumeCollectionHomeBar::randomRequested, this, &TsumeCollectionDialog::playRandomProblem);
+    connect(m_home, &TsumeCollectionHomeBar::dailyRequested, this, &TsumeCollectionDialog::playDailyProblems);
+    layout->addWidget(m_home);
     buildFilterBar(layout);
+    buildSettingsPanel(layout);
+
+    m_storeError = new QLabel(this);
+    m_storeError->setObjectName(QStringLiteral("tsumeStoreError"));
+    m_storeError->setTextFormat(Qt::PlainText);  // データベースのエラー文が入る
+    m_storeError->setWordWrap(true);
+    AppTheme::setRole(m_storeError, AppTheme::Role::ErrorBanner);
+    m_storeError->hide();
+    layout->addWidget(m_storeError);
+
     buildContentArea(layout);
     buildBottomBar(layout);
 }
 
-void TsumeCollectionDialog::buildTopBar(QVBoxLayout* layout)
-{
-    auto* fileRow = new QHBoxLayout;
-    auto* open = new QPushButton(tr("局面集を開く…"), this);
-    open->setObjectName(QStringLiteral("tsumeOpenFile"));
-    AutomationMeta::setAccess(open, AutomationMeta::Access::Forbidden);
-    connect(open, &QPushButton::clicked, this, &TsumeCollectionDialog::openFile);
-    m_fileLabel = new QLabel(tr("局面集を選択してください。"), this);
-    m_fileLabel->setTextFormat(Qt::PlainText);
-    fileRow->addWidget(open);
-    fileRow->addWidget(m_fileLabel, 1);
-
-    m_resetCollection = new QPushButton(tr("この局面集の履歴を初期化…"), this);
-    m_resetCollection->setObjectName(QStringLiteral("tsumeResetCollectionProgress"));
-    m_resetCollection->setAutoDefault(false);
-    m_resetCollection->setEnabled(false);
-    connect(m_resetCollection, &QPushButton::clicked, this, &TsumeCollectionDialog::resetCollectionProgress);
-    fileRow->addWidget(m_resetCollection);
-
-    auto* resetAll = new QPushButton(tr("全局面集の履歴を初期化…"), this);
-    resetAll->setObjectName(QStringLiteral("tsumeResetAllProgress"));
-    resetAll->setAutoDefault(false);
-    connect(resetAll, &QPushButton::clicked, this, &TsumeCollectionDialog::resetAllProgress);
-    fileRow->addWidget(resetAll);
-    layout->addLayout(fileRow);
-
-    auto* engineRow = new QHBoxLayout;
-    engineRow->addWidget(new QLabel(tr("判定エンジン:"), this));
-    m_engine = new QComboBox(this);
-    m_engine->setObjectName(QStringLiteral("tsumeMateEngine"));
-    engineRow->addWidget(m_engine, 1);
-    engineRow->addWidget(new QLabel(tr("判定時間:"), this));
-    m_timeout = new QSpinBox(this);
-    m_timeout->setObjectName(QStringLiteral("tsumeCollectionTimeout"));
-    m_timeout->setRange(TsumeshogiSettings::CollectionPreferences::kMinTimeoutSec,
-                        TsumeshogiSettings::CollectionPreferences::kMaxTimeoutSec);
-    m_timeout->setSuffix(tr(" 秒"));
-    engineRow->addWidget(m_timeout);
-    auto* reanalyze = new QPushButton(tr("このページを再判定"), this);
-    reanalyze->setObjectName(QStringLiteral("tsumeReanalyzePage"));
-    connect(reanalyze, &QPushButton::clicked, this, &TsumeCollectionDialog::reanalyzePage);
-    engineRow->addWidget(reanalyze);
-    layout->addLayout(engineRow);
-
-    m_notice = new QLabel(this);
-    m_notice->setTextFormat(Qt::PlainText);  // データベースのエラー文が入る
-    m_notice->setWordWrap(true);
-    layout->addWidget(m_notice);
-}
-
 void TsumeCollectionDialog::buildFilterBar(QVBoxLayout* layout)
 {
-    auto* filters = new QHBoxLayout;
-    filters->addWidget(new QLabel(tr("表示件数:"), this));
-    m_pageSize = new QComboBox(this);
-    m_pageSize->setObjectName(QStringLiteral("tsumePageSize"));
-    for (int count : {10, 20, 50, 100}) m_pageSize->addItem(QString::number(count), count);
-    filters->addWidget(m_pageSize);
+    auto* row = new QHBoxLayout;
+    m_filter = new TsumeProgressFilterBar(this);
+    row->addWidget(m_filter, 1);
+    auto* settings = new QPushButton(tr("判定と履歴の設定"), this);
+    settings->setObjectName(QStringLiteral("tsumeSettingsToggle"));
+    settings->setCheckable(true);
+    settings->setAutoDefault(false);
+    settings->setToolTip(tr("詰みの判定に使うエンジンと時間、表示する件数、挑戦履歴の初期化"));
+    AppTheme::setRole(settings, AppTheme::Role::SegmentButton);
+    connect(settings, &QPushButton::toggled, this, &TsumeCollectionDialog::showSettings);
+    row->addWidget(settings, 0, Qt::AlignTop);
+    layout->addLayout(row);
+}
 
-    auto* filterLabel = new QLabel(tr("挑戦状況:"), this);
-    filters->addWidget(filterLabel);
-    m_filter = new QComboBox(this);
-    m_filter->setObjectName(QStringLiteral("tsumeProgressFilter"));
-    m_filter->addItems({tr("すべて"), tr("未挑戦"), tr("挑戦済み・未正答"), tr("正答済み")});
-    filterLabel->setBuddy(m_filter);
-    m_filter->setAccessibleName(filterLabel->text());
-    filters->addWidget(m_filter);
-
-    m_summary = new QLabel(this);
-    m_summary->setObjectName(QStringLiteral("tsumePageSummary"));
-    filters->addWidget(m_summary, 1);
-    layout->addLayout(filters);
+void TsumeCollectionDialog::buildSettingsPanel(QVBoxLayout* layout)
+{
+    // ふだんは要らない欄なので、「判定と履歴の設定」を押したときだけ出す
+    m_settings = new TsumeCollectionSettingsPanel(this);
+    m_settings->hide();
+    layout->addWidget(m_settings);
 }
 
 void TsumeCollectionDialog::buildContentArea(QVBoxLayout* layout)
@@ -144,9 +111,13 @@ void TsumeCollectionDialog::buildBottomBar(QVBoxLayout* layout)
     pageCfg.nextButtonObjectName = QStringLiteral("tsumeNextPage");
     m_pagination = new PaginationBar(pageCfg, this);
     navigation->addWidget(m_pagination);
+    m_summary = new QLabel(this);
+    m_summary->setObjectName(QStringLiteral("tsumePageSummary"));
+    navigation->addWidget(m_summary);
 
     navigation->addStretch();
     auto* close = new QPushButton(tr("閉じる"), this);
+    close->setAutoDefault(false);
     connect(close, &QPushButton::clicked, this, &QDialog::reject);
     navigation->addWidget(close);
     layout->addLayout(navigation);

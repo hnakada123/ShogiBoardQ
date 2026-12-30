@@ -46,7 +46,12 @@ public:
 
 public slots:
     void displayVersionInformation();
+    /// ホームページを表示言語のページで開く
     void openProjectWebsite();
+    /// 使い方のガイドの目次を表示言語のページで開く
+    void openGuide();
+    /// 主画面のショートカットの一覧（メニューの項目と、主画面に足した操作から作る）
+    void displayShortcutList();
     void displayEngineSettingsDialog();
     void displayJishogiScoreDialog();
     void displayTsumeshogiGeneratorDialog();

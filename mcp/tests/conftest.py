@@ -206,6 +206,20 @@ def result_data(result):
     return text, result.structured_content, bool(result.is_error)
 
 
+async def game_result(session, text: str, timeout: float = 8.0) -> str:
+    """Wait for the result panel above the game record (it replaces the end-of-game dialog) and return its text."""
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + timeout
+    while True:
+        _, content, error = result_data(await session.call_tool(
+            "get_widget_text", {"target": "main", "widget": "gameResultDetail"}))
+        shown = "" if error else content["widgets"][0].get("text", "")
+        if text in shown:
+            return shown
+        assert loop.time() < deadline, f"game result {text!r} did not appear (shown: {shown!r})"
+        await asyncio.sleep(0.05)
+
+
 async def message_box(session, text: str, timeout: float = 8.0, window_class: str = "QMessageBox") -> str:
     """Wait for a QMessageBox (or another ``window_class``) whose texts contain ``text`` and return its selector.
 

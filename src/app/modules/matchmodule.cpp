@@ -19,11 +19,15 @@
 #include "csagamecoordinator.h"
 #include "csagameuicontroller.h"
 #include "engineslots.h"
+#include "gameresultpanel.h"
+#include "gameresultpresenter.h"
 #include "gamechannels.h"
 #include "localgameuicontroller.h"
 #include "matchcommandcontroller.h"
 #include "matchcoordinator.h"
+#include "kifufilecontroller.h"
 #include "matchrecordsession.h"
+#include "recordpane.h"
 #include "operationpolicy.h"
 #include "sessionresetcoordinator.h"
 
@@ -57,6 +61,12 @@ MatchModule::MatchModule(QMainWindow& window, QStatusBar* statusBar, AppCoreServ
     mcd.parentWidget = &window;
     m_commands = std::make_unique<MatchCommandController>(mcd);
 
+    m_resultPanel = record.recordPane()->resultPanel();
+    m_gameResult = std::make_unique<GameResultPresenter>(
+        GameResultPresenter::Deps{m_resultPanel, m_core.document()});
+    connect(record.kifuFileController(), &KifuFileController::kifuSaved,
+            m_gameResult.get(), &GameResultPresenter::updateSavedState);
+
     LocalGameUiController::Deps lgd;
     lgd.match = m_core.coordinator();
     lgd.recordSession = m_recordSession.get();
@@ -69,6 +79,7 @@ MatchModule::MatchModule(QMainWindow& window, QStatusBar* statusBar, AppCoreServ
     lgd.kifuFileController = record.kifuFileController();
     lgd.shogiView = board.shogiView();
     lgd.appearance = board.appearance();
+    lgd.result = m_gameResult.get();
     lgd.josekiBook = m_core.josekiBook();
     m_localGameUi = std::make_unique<LocalGameUiController>(lgd);
 
@@ -106,6 +117,8 @@ void MatchModule::wireInternal()
     connect(match, &MatchCoordinator::gameInterrupted, localUi, &LocalGameUiController::onGameInterrupted);
     connect(m_core.consecutiveGames(), &ConsecutiveGameSeries::nextGameReady,
             localUi, &LocalGameUiController::startNextGame);
+    connect(m_resultPanel, &GameResultPanel::rematchRequested, localUi, &LocalGameUiController::rematch);
+    connect(m_resultPanel, &GameResultPanel::suggestionRequested, localUi, &LocalGameUiController::playSuggestedStrength);
 
     connect(m_core.csaGame(), &CsaGameCoordinator::errorOccurred, m_csaUi.get(), &CsaGameUiController::showError);
 
@@ -120,6 +133,11 @@ void MatchModule::wireMenuActions(Ui::MainWindow& ui)
     MatchCommandController* commands = m_commands.get();
     LocalGameUiController* localUi = m_localGameUi.get();
     connect(ui.actionStartGame, &QAction::triggered, localUi, &LocalGameUiController::startGameFromDialog);
+    connect(m_resultPanel, &GameResultPanel::analyzeRequested, ui.actionAnalyzeKifu, &QAction::trigger);
+    connect(m_resultPanel, &GameResultPanel::libraryRequested, ui.actionKifuLibrary, &QAction::trigger);
+    connect(m_resultPanel, &GameResultPanel::saveRequested, ui.actionSaveAs, &QAction::trigger);
+    connect(ui.actionAnalyzeKifu, &QAction::enabledChanged, m_resultPanel, &GameResultPanel::setAnalyzeEnabled);
+    connect(ui.actionStartGame, &QAction::enabledChanged, m_resultPanel, &GameResultPanel::setStartEnabled);
     connect(ui.actionCSA, &QAction::triggered, m_csaUi.get(), &CsaGameUiController::openGameDialog);
 #ifdef SBQ_ENABLE_P2P
     if (m_p2pUi) connect(ui.actionP2pGame, &QAction::triggered, m_p2pUi.get(), &P2pGameUiController::openWindow);

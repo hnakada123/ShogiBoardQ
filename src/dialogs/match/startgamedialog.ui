@@ -367,6 +367,16 @@
              </widget>
             </item>
             <item>
+             <widget class="QCheckBox" name="checkBoxHideThinking">
+              <property name="toolTip">
+               <string>エンジンの読み・評価値グラフ・盤の矢印を、終局するまで隠します</string>
+              </property>
+              <property name="text">
+               <string>対局中は形勢と読みを隠す</string>
+              </property>
+             </widget>
+            </item>
+            <item>
              <widget class="QFrame" name="lineConsecutive">
               <property name="frameShape">
                <enum>QFrame::Shape::HLine</enum>
@@ -493,7 +503,7 @@
           <item>
            <widget class="QCheckBox" name="checkBoxAutoSaveKifu">
             <property name="text">
-             <string>終局したら自動保存する</string>
+             <string>終局したら自動保存し、棋譜ライブラリに載せる</string>
             </property>
            </widget>
           </item>
@@ -547,14 +557,24 @@
     </widget>
    </item>
    <item>
-    <widget class="QLabel" name="labelStartSummary">
-     <property name="wordWrap">
-      <bool>true</bool>
+    <layout class="QHBoxLayout" name="summaryLayout" stretch="1,0">
+     <property name="spacing">
+      <number>8</number>
      </property>
-     <property name="accessibleName">
-      <string>この条件で始めます</string>
-     </property>
-    </widget>
+     <item>
+      <widget class="QLabel" name="labelStartSummary">
+       <property name="wordWrap">
+        <bool>true</bool>
+       </property>
+       <property name="accessibleName">
+        <string>この条件で始めます</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="pushButtonFixTime"/>
+     </item>
+    </layout>
    </item>
    <item>
     <layout class="QHBoxLayout" name="buttonLayout">
@@ -644,6 +664,7 @@
   <tabstop>spinBoxMaxMoves</tabstop>
   <tabstop>comboBoxJishogi</tabstop>
   <tabstop>checkBoxShowHumanInFront</tabstop>
+  <tabstop>checkBoxHideThinking</tabstop>
   <tabstop>spinBoxConsecutiveGames</tabstop>
   <tabstop>checkBoxSwitchTurnEachGame</tabstop>
   <tabstop>checkBoxAutoSaveKifu</tabstop>

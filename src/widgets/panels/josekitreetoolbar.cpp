@@ -2,6 +2,7 @@
 /// @brief 定跡ツリーの上の操作列の実装
 
 #include "josekitreetoolbar.h"
+#include "themeicons.h"
 
 #include "apptheme.h"
 #include "flowlayout.h"
@@ -150,7 +151,7 @@ void JosekiTreeToolBar::addDisplayControls(QLayout *flow)
 
     m_undoButton = JosekiTreeButton::create(tr("元に戻す"), tr("直前の定跡の変更を元に戻す"), this);
     m_undoButton->setObjectName(QStringLiteral("josekiTreeUndo"));
-    m_undoButton->setIcon(QIcon(QStringLiteral(":/images/actions/editUndo.svg")));
+    m_undoButton->setIcon(AppTheme::icon(QStringLiteral(":/images/actions/editUndo.svg")));
     m_undoButton->setEnabled(false);
     flow->addWidget(m_undoButton);
 }

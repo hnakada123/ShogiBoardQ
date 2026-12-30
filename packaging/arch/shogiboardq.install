@@ -4,7 +4,7 @@ ShogiBoardQ は「ShogiBoardQ」コマンドかアプリケーションメニュ
   通常対局用のエンジン Shidare: /usr/lib/shogiboardq/Shidare/shidare
     （登録不要で内蔵エンジンとして利用できます。定跡は自動で読み込みます）
   詰将棋問題集: /usr/share/shogiboardq/tsumeshogi/
-    （「対局」→「詰将棋対局…」の「局面集を開く…」から選びます）
+    （「対局」→「詰将棋対局…」の手数のボタンで開けます）
 EOF
 }
 

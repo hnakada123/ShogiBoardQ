@@ -106,7 +106,8 @@ void MatchCoordinator::createStrategy(const StartOptions& opt)
         const Turn side = players.isEngine(Turn::Black) ? Turn::Black : Turn::White;
         m_strategy = std::make_unique<HumanVsEngineStrategy>(strategyHost(), side, opt.engine(side).path,
                                                              players.engineName(side), opt.engine(side).profileName,
-                                                             opt.engine(side).sessionOptions);
+                                                             opt.engine(side).sessionOptions,
+                                                             opt.engine(side).moveDelay);
     } else {
         m_strategy = std::make_unique<HumanVsHumanStrategy>(strategyHost());
     }
@@ -230,25 +231,25 @@ void MatchCoordinator::forceImmediateMove()
 void MatchCoordinator::handleResign()
 {
     if (isGameOver()) return;
-    endGame({Cause::Resignation, sideToMove()}, Notice::Announce);
+    endGame({Cause::Resignation, sideToMove()}, Notice::Result);
 }
 
 void MatchCoordinator::handleEngineResign(Turn side)
 {
     if (isGameOver()) return;
-    endGame({Cause::Resignation, side}, Notice::Announce);
+    endGame({Cause::Resignation, side}, Notice::Result);
 }
 
 void MatchCoordinator::handleEngineIllegalMove(Turn side)
 {
     if (isGameOver()) return;
-    endGame({Cause::IllegalMove, side}, Notice::Announce);
+    endGame({Cause::IllegalMove, side}, Notice::Result);
 }
 
 void MatchCoordinator::handlePlayerTimeOut(Turn player)
 {
     if (isGameOver()) return;
-    endGame({Cause::Timeout, player}, Notice::Announce);
+    endGame({Cause::Timeout, player}, Notice::Result);
 }
 
 void MatchCoordinator::handleEngineWin(Turn side)
@@ -272,11 +273,11 @@ void MatchCoordinator::handleNyugyokuDeclaration(Turn declarer, bool success, bo
     qCInfo(lcGame) << "handleNyugyokuDeclaration(): declarer=" << declarer
                    << " success=" << success << " isDraw=" << isDraw;
     if (isDraw) {
-        endGame({Cause::Jishogi, declarer}, Notice::Declaration);
+        endGame({Cause::Jishogi, declarer}, Notice::Result);
     } else if (success) {
-        endGame({Cause::NyugyokuWin, opponent(declarer)}, Notice::Declaration);
+        endGame({Cause::NyugyokuWin, opponent(declarer)}, Notice::Result);
     } else {
-        endGame({Cause::IllegalMove, declarer}, Notice::Declaration);
+        endGame({Cause::IllegalMove, declarer}, Notice::Result);
     }
 }
 
@@ -293,7 +294,7 @@ void MatchCoordinator::handleMaxMoves()
 {
     if (isGameOver()) return;
     qCInfo(lcGame) << "handleMaxMoves(): max moves reached";
-    endGame({Cause::MaxMoves, Turn::Black}, Notice::Announce);
+    endGame({Cause::MaxMoves, Turn::Black}, Notice::Result);
 }
 
 bool MatchCoordinator::checkAndHandleSennichite()
@@ -304,13 +305,13 @@ bool MatchCoordinator::checkAndHandleSennichite()
         return false;
     case SennichiteDetector::Result::Draw:
         qCInfo(lcGame) << "draw by repetition";
-        endGame({Cause::Sennichite, Turn::Black}, Notice::Announce);
+        endGame({Cause::Sennichite, Turn::Black}, Notice::Result);
         return true;
     case SennichiteDetector::Result::ContinuousCheckByBlack:
-        endGame({Cause::OuteSennichite, Turn::Black}, Notice::Announce);
+        endGame({Cause::OuteSennichite, Turn::Black}, Notice::Result);
         return true;
     case SennichiteDetector::Result::ContinuousCheckByWhite:
-        endGame({Cause::OuteSennichite, Turn::White}, Notice::Announce);
+        endGame({Cause::OuteSennichite, Turn::White}, Notice::Result);
         return true;
     }
     return false;
@@ -365,10 +366,7 @@ void MatchCoordinator::endGame(const GameEndInfo& info, Notice notice)
     emit gameEnded(info);
 
     switch (notice) {
-    case Notice::Announce:
-        emit gameOverMessage(tr("対局終了"), resultMessage(info));
-        [[fallthrough]];
-    case Notice::Declaration:
+    case Notice::Result:
         emit gameEndProcessed(info);
         break;
     case Notice::Interrupt:
@@ -398,7 +396,9 @@ QString MatchCoordinator::resultMessage(const GameEndInfo& info) const
     case Cause::OuteSennichite:
         return tr("%1の連続王手の千日手。%2の勝ちです。").arg(loserJP, winnerJP);
     case Cause::Jishogi:
+        return tr("%1の入玉宣言。持将棋です。").arg(loserJP);
     case Cause::NyugyokuWin:
+        return tr("%1の入玉宣言。%1の勝ちです。").arg(winnerJP);
     case Cause::BreakOff:
     case Cause::Checkmate:
     case Cause::AgreedDraw:

@@ -101,6 +101,11 @@ void EvaluationGraphPresenter::plotAnalysisScore(int ply, const UsiScore& blackS
     m_series->setScore(0, ply, Turn::Black, blackScore);
 }
 
+void EvaluationGraphPresenter::markAnalysisMove(int ply, const EvaluationSeries::MoveMark& mark)
+{
+    m_series->setMoveMark(ply, mark);
+}
+
 void EvaluationGraphPresenter::showCurrentPly()
 {
     // 対局中の手は評価値の点を足すときに描くので、縦線は棋譜をたどったときだけ動かす

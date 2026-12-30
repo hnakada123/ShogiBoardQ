@@ -475,12 +475,20 @@ private slots:
         QTRY_COMPARE(session.state(), TsumeGameSession::State::Ready);
         QCOMPARE(session.remainingPlies(), 13);
         const auto id = parsed.positionIds.first();
-        // 挑戦の記録は対局（TsumeGameSession）が付ける。開始ごとに1回だけ
+        // 挑戦の記録は対局（TsumeGameSession）が付ける。問題を開いただけでは数えず、最初の1手で、開始ごとに1回だけ
+        QCOMPARE(repo.progress(id).attempts, 0);
+        QVERIFY(session.play(problem.referenceMoves.first()));
         QCOMPARE(repo.progress(id).attempts, 1);
         QCOMPARE(repo.progress(id).solves, 0);
+        session.undo();
+        QVERIFY(session.play(problem.referenceMoves.first()));
+        QCOMPARE(repo.progress(id).attempts, 1);   // 待ったの後の手は同じ挑戦
         QVERIFY(session.start(problem.sfen));
         QTRY_COMPARE(session.state(), TsumeGameSession::State::Ready);
+        QVERIFY(session.play(problem.referenceMoves.first()));
         QCOMPARE(repo.progress(id).attempts, 2);
+        QVERIFY(session.start(problem.sfen));
+        QTRY_COMPARE(session.state(), TsumeGameSession::State::Ready);
         cache.removeCached(id, service.engineKey());
         QVERIFY(!cache.validatedCached(id, service.engineKey(), true));
         handle = service.submitHandled(problem.sfen, 100, TsumeEvaluation::DetailLevel::FullLine,

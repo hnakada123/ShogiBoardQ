@@ -2,6 +2,7 @@
 /// @brief アプリケーション共通テーマ（全体 QSS・意味論的役割プロパティ）の実装
 
 #include "apptheme.h"
+#include "themecolors.h"
 
 #include <QApplication>
 #include <QEvent>
@@ -85,6 +86,7 @@ constexpr QLatin1StringView latin1(const char (&text)[N])
 }
 
 constexpr ColorToken kColorTokens[] = {
+    {QLatin1StringView("onSolidText"), latin1(kPrimaryText)},
     {QLatin1StringView("primaryBg"), latin1(kPrimaryBg)},
     {QLatin1StringView("primaryHoverBg"), latin1(kPrimaryHoverBg)},
     {QLatin1StringView("primaryPressedBg"), latin1(kPrimaryPressedBg)},
@@ -178,6 +180,29 @@ constexpr ColorToken kColorTokens[] = {
     {QLatin1StringView("subtleBoxBg"), latin1(kSubtleBoxBg)},
     {QLatin1StringView("subtleBoxBorder"), latin1(kSubtleBoxBorder)},
     {QLatin1StringView("rowSeparator"), latin1(kRowSeparator)},
+};
+
+/// 暗い配色で、明るさの反転（shade）によらずに決める色。白い文字を載せる濃い地は、どちらの配色でも同じにする
+constexpr ColorToken kDarkTokens[] = {
+    {QLatin1StringView("onSolidText"), latin1(kPrimaryText)},
+    {QLatin1StringView("primaryBg"), latin1(kPrimaryBg)},
+    {QLatin1StringView("primaryHoverBg"), latin1(kPrimaryHoverBg)},
+    {QLatin1StringView("primaryPressedBg"), latin1(kPrimaryPressedBg)},
+    {QLatin1StringView("primaryBorder"), QLatin1StringView("#4a90d9")},
+    {QLatin1StringView("primaryText"), latin1(kPrimaryText)},
+    {QLatin1StringView("primaryFocusBorder"), QLatin1StringView("#a9d0f7")},
+    {QLatin1StringView("primaryDisabledBg"), QLatin1StringView("#333b44")},
+    {QLatin1StringView("primaryDisabledText"), QLatin1StringView("#87919b")},
+    {QLatin1StringView("primaryDisabledBorder"), QLatin1StringView("#434d57")},
+    {QLatin1StringView("menuAddBg"), QLatin1StringView("#2e7d32")},
+    {QLatin1StringView("menuAddHoverBg"), QLatin1StringView("#388e3c")},
+    {QLatin1StringView("menuAddDisabledText"), QLatin1StringView("#7fae82")},
+    {QLatin1StringView("menuRemoveBg"), QLatin1StringView("#c62828")},
+    {QLatin1StringView("menuRemoveHoverBg"), QLatin1StringView("#d32f2f")},
+    {QLatin1StringView("menuRemoveDisabledText"), QLatin1StringView("#c08a8a")},
+    {QLatin1StringView("changedBorder"), latin1(kChangedBorder)},
+    {QLatin1StringView("dangerPillBg"), latin1(kDangerPillBg)},
+    {QLatin1StringView("dangerPillText"), latin1(kDangerPillText)},
 };
 
 // sbq_style は shogiboardq.qrc をリンクしない静的ライブラリのため、
@@ -321,7 +346,7 @@ QPushButton[sbqRole="optionToggle"]:hover {
 QPushButton[sbqRole="optionToggle"]:checked {
   border: none;
   background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #4a9eff, stop:1 #2d7dd2);
-  color: #ffffff; font-weight: bold;
+  color: {{onSolidText}}; font-weight: bold;
 }
 QPushButton[sbqRole="optionToggle"]:focus { border: 1px solid {{toolAccentBorder}}; }
 
@@ -347,7 +372,7 @@ QPushButton[sbqRole="menuMain"]:disabled, QToolButton[sbqRole="menuMain"]:disabl
 
 QPushButton[sbqRole="menuAdd"], QToolButton[sbqRole="menuAdd"] {
   border: 1px solid {{menuAddBg}}; border-radius: 9px; background-color: {{menuAddBg}};
-  color: #ffffff; font-weight: bold; font-size: 12px;
+  color: {{onSolidText}}; font-weight: bold; font-size: 12px;
 }
 QPushButton[sbqRole="menuAdd"]:hover, QToolButton[sbqRole="menuAdd"]:hover { background-color: {{menuAddHoverBg}}; }
 QPushButton[sbqRole="menuAdd"]:disabled, QToolButton[sbqRole="menuAdd"]:disabled {
@@ -355,7 +380,7 @@ QPushButton[sbqRole="menuAdd"]:disabled, QToolButton[sbqRole="menuAdd"]:disabled
 }
 QPushButton[sbqRole="menuRemove"], QToolButton[sbqRole="menuRemove"] {
   border: 1px solid {{menuRemoveBg}}; border-radius: 9px; background-color: {{menuRemoveBg}};
-  color: #ffffff; font-weight: bold; font-size: 12px;
+  color: {{onSolidText}}; font-weight: bold; font-size: 12px;
 }
 QPushButton[sbqRole="menuRemove"]:hover, QToolButton[sbqRole="menuRemove"]:hover { background-color: {{menuRemoveHoverBg}}; }
 QPushButton[sbqRole="menuRemove"]:disabled, QToolButton[sbqRole="menuRemove"]:disabled {
@@ -423,7 +448,7 @@ QFrame[sbqRole="optionRowChanged"] {
   background: {{changedBg}}; border: none; border-top: 1px solid {{rowSeparator}}; border-left: 4px solid {{changedBorder}};
 }
 QLabel[sbqRole="changeBadge"] {
-  background: {{changedBorder}}; color: #ffffff; border: 1px solid {{changedBorder}}; border-radius: 3px; padding: 2px 6px; font-weight: bold;
+  background: {{changedBorder}}; color: {{onSolidText}}; border: 1px solid {{changedBorder}}; border-radius: 3px; padding: 2px 6px; font-weight: bold;
 }
 QLabel[sbqRole="changeBadgeOutline"] {
   background: palette(base); color: {{changedText}}; border: 1px solid {{changedBorder}}; border-radius: 3px; padding: 2px 6px;
@@ -465,11 +490,14 @@ QLabel[sbqRole="humanPill"] { background: {{infoBannerBg}}; color: {{menuChecked
 QLabel[sbqRole="enginePill"] { background: {{dangerBg}}; color: {{dangerText}}; border-radius: 8px; padding: 1px 8px; }
 )qss");
 
-QLatin1StringView lookupToken(QLatin1StringView key)
+QString lookupToken(QLatin1StringView key)
 {
-    for (const ColorToken& token : kColorTokens) {
-        if (token.key == key) return token.value;
+    if (isDark()) {
+        for (const ColorToken& token : kDarkTokens)
+            if (token.key == key) return token.value;
     }
+    for (const ColorToken& token : kColorTokens)
+        if (token.key == key) return themed(token.value);
     Q_ASSERT_X(false, "AppTheme::expandTokens", "Unknown color token in QSS template");
     return {};
 }
@@ -482,10 +510,10 @@ QString expandTokens(QLatin1StringView tmpl)
     while (pos < tmpl.size()) {
         const qsizetype open = tmpl.indexOf(QLatin1StringView("{{"), pos);
         if (open < 0) {
-            out += tmpl.sliced(pos);
+            out += themed(tmpl.sliced(pos));
             break;
         }
-        out += tmpl.sliced(pos, open - pos);
+        out += themed(tmpl.sliced(pos, open - pos));
         const qsizetype close = tmpl.indexOf(QLatin1StringView("}}"), open + 2);
         if (close < 0) {
             Q_ASSERT_X(false, "AppTheme::expandTokens", "Unclosed token in QSS template");
@@ -503,8 +531,9 @@ QString expandTokens(QLatin1StringView tmpl)
 
 const QString& styleSheet()
 {
-    static const QString css = expandTokens(kStyleSheetTemplate);
-    return css;
+    static const QString light = isDark() ? QString() : expandTokens(kStyleSheetTemplate);
+    static const QString dark = isDark() ? expandTokens(kStyleSheetTemplate) : QString();
+    return isDark() ? dark : light;
 }
 
 void apply(QApplication* app)

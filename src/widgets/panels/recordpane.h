@@ -10,8 +10,9 @@
 #include <QPersistentModelIndex>
 #include "fontsizehelper.h"
 
-class QTableView; class QPushButton; class QSplitter; class QToolButton;
-class KifuRecordListModel; class KifuBranchListModel; class StepButtons;
+class QTableView; class QBoxLayout;
+class QPushButton; class QSplitter; class QToolButton;
+class KifuRecordListModel; class KifuBranchListModel; class StepButtons; class GameResultPanel;
 
 class RecordPane : public QWidget {
     Q_OBJECT
@@ -22,6 +23,7 @@ public:
         bool timeVisible = true;
         bool bookmarkVisible = true;
         bool commentVisible = true;
+        bool narrowAllowed = false;      ///< 最小の幅に、しおり・コメントの列を含めない（画面の狭いPC）
         bool navigationEnabled = true;   ///< 棋譜欄・分岐候補欄の行のクリックで局面を移れる（対局中などは無効）
     };
 
@@ -39,12 +41,25 @@ public:
     /// 棋譜欄・分岐候補欄の表のスタイルシート（見出しの文字の大きさと選択の色）
     static QString tableStyleSheet(int fontSize);
 
+    /// 列の幅を今の内容に合わせ、最小の幅を決め直す（ふだんは表示中に自動で行う。表示の前に大きさを知りたいとき）
+    void measureColumns();
+    /// 画面の狭いPC向けに、しおり・コメントの列の分だけ最小の幅を狭める（広いときの見た目は変わらない）
+    void setNarrowAllowed(bool allowed);
+
     /// 局面送りのボタン（KifuNavigationController::bindButtons で QAction に結び付ける）
     StepButtons* stepButtons() const { return m_stepButtons; }
+
+    /// 終局の結果の帯（棋譜の表の上。終局したときだけ出る）
+    GameResultPanel* resultPanel() const { return m_resultPanel; }
 
     QPushButton* fontIncreaseButton() const { return m_btnFontUp; }
     QPushButton* fontDecreaseButton() const { return m_btnFontDown; }
     QPushButton* bookmarkEditButton() const { return m_btnBookmarkEdit; }
+
+protected:
+    void resizeEvent(QResizeEvent* event) override;
+    /// 終局の結果の帯が出ると表が低くなるので、選んでいる行を見える所に出し直す
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
 signals:
     void mainRowChanged(int row);
@@ -65,10 +80,13 @@ private:
     /// m_appearance を表・列・分岐候補の開閉ボタンに反映する
     void applyAppearance();
     void updateKifuTableWidth();
+    /// 棋譜欄が低いときは、道具と局面送りのボタンを2列に並べる
+    void updateNavigationColumns();
     void updateBranchAppearance();
 
     QTableView *m_kifu=nullptr, *m_branch=nullptr;
     QWidget *m_navButtons=nullptr;  // ナビゲーションボタン群（棋譜と分岐の間に縦配置）
+    QBoxLayout* m_navColumns = nullptr; ///< 道具と局面送りの2つの列（縦に続ける。低いときは横に並べる）
     QWidget *m_branchContainer=nullptr;  // 分岐候補欄のコンテナ
     QToolButton* m_branchToggle = nullptr;
     StepButtons* m_stepButtons = nullptr;  ///< 局面送りの6つのボタン（縦）
@@ -78,11 +96,13 @@ private:
     QPushButton *m_btnToggleBookmark=nullptr;  // しおり列トグル
     QPushButton *m_btnToggleComment=nullptr;   // コメント列トグル
     QSplitter *m_lr=nullptr;
+    GameResultPanel* m_resultPanel = nullptr;
 
     FontSizeHelper m_fontSize;  ///< 棋譜と分岐候補の文字の大きさ（変更のたびに保存する）
     Appearance m_appearance;
 
 private slots:
+    void showCurrentRow();
     void onBranchToggled(bool expanded);
     /// 文字の大きさが変わった（A-/A+）
     void onFontSizeChanged(int size);

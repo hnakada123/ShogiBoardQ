@@ -214,9 +214,9 @@ private slots:
     void writesOneItemPerLine()
     {
         AnalysisComment c = sample(UsiScore::cp(-320));
-        c.judgement = QStringLiteral("悪手（損失 640 点）");
+        c.judgement = QStringLiteral("悪手（勝率 -24.0%）");
         c.bestMove = QStringLiteral("▲２四歩(25)");
-        QCOMPARE(c.lines(), QStringList({QStringLiteral("#判定=悪手（損失 640 点）"),
+        QCOMPARE(c.lines(), QStringList({QStringLiteral("#判定=悪手（勝率 -24.0%）"),
                                          QStringLiteral("#最善手=▲２四歩(25)"),
                                          QStringLiteral("#評価値=-320"),
                                          QStringLiteral("#読み筋=▲７六歩(77)△３四歩(33)▲２二角成(88)△同銀(31)▲４五角打"),
@@ -388,10 +388,10 @@ private slots:
         // 利用者のコメントの後に書く
         QVERIFY(f.mainNode(1)->comment().startsWith(QStringLiteral("自分のコメント\n#評価値=52\n#読み筋=△３四歩(33)")));
         const QString bad = f.mainNode(3)->comment();
-        QVERIFY2(bad.startsWith(QStringLiteral("#判定=緩手（損失 180 点）\n#最善手=▲２六歩(27)\n#評価値=-120\n#読み筋=△２二銀(31)▲４五角打")),
+        QVERIFY2(bad.startsWith(QStringLiteral("#判定=緩手（勝率 -7.5%）\n#最善手=▲２六歩(27)\n#評価値=-120\n#読み筋=△２二銀(31)▲４五角打")),
                  qPrintable(bad));
         QVERIFY(f.mainNode(4)->comment().startsWith(QStringLiteral("#判定=最善手\n#評価値=-130")));
-        QVERIFY(f.mainNode(5)->comment().startsWith(QStringLiteral("#判定=悪手（損失 670 点）")));
+        QVERIFY(f.mainNode(5)->comment().startsWith(QStringLiteral("#判定=悪手（勝率 -23.7%）")));
         QVERIFY(f.mainNode(6)->comment().startsWith(QStringLiteral("#判定=悪手（詰まされる）")));
         QVERIFY(f.mainNode(6)->comment().contains(QStringLiteral("#詰み=先手勝ち:5手")));
         QVERIFY(f.mainNode(7)->comment().startsWith(QStringLiteral("#判定=悪手（詰み逃し）")));
@@ -455,11 +455,14 @@ private slots:
         QVERIFY(f.mainNode(1)->comment().startsWith(QStringLiteral("自分のコメント\n#評価値=52")));
     }
 
-    /// 操作列は、狭いドックでは進み具合の棒を先に縮め、状態の文を読めるままにする
+    /// 操作列は、狭いドックでは進み具合の棒を先に縮め（入らなければ隠し）、状態の文を読めるままにする
     void statusStaysReadableInNarrowDock()
     {
         FontSizeHelper fontSize(FontSizeHelper::Config{10, 6, 24, 1, {}});
-        KifuAnalysisControlBar bar(&fontSize);
+        // ドックの中と同じく、親の中に置く（単体のウィンドウだと、今出している部品の幅が最小になる）
+        QWidget host;
+        host.resize(1300, 100);
+        KifuAnalysisControlBar bar(&fontSize, &host);
         bar.begin(104, QStringLiteral("Test Engine 1.0"), 0);
         bar.finish(true, 104);
         const auto* status = bar.findChild<QLabel*>(QStringLiteral("analysisStatusLabel"));
@@ -467,15 +470,33 @@ private slots:
         QVERIFY(status && progress);
 
         bar.resize(1200, bar.sizeHint().height());
-        bar.show();
-        QVERIFY(QTest::qWaitForWindowExposed(&bar));
+        host.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&host));
         QCOMPARE(progress->width(), 160);
+        // 文は棒のすぐ前に置く（前に出していた長い文の幅を残さない）
+        const int textWidth = status->fontMetrics().horizontalAdvance(status->text());
+        QVERIFY(status->width() >= textWidth);
+        QVERIFY2(status->width() <= textWidth + 8, qPrintable(QStringLiteral("%1 > %2").arg(status->width()).arg(textWidth)));
+
+        const auto* help = bar.findChild<QPushButton*>(QStringLiteral("analysisHelpButton"));
+        QVERIFY(help && help->isVisible());
+        const int others = bar.width() - progress->width() - bar.findChild<QLabel*>(QStringLiteral("analysisEngineLabel"))->width();
+        bar.resize(others + 60, bar.height());
+        QTRY_VERIFY(progress->width() < 160);
+        QVERIFY(progress->isVisible());
+        QVERIFY(progress->width() >= 48);
         QVERIFY(status->width() >= status->sizeHint().width());
 
-        bar.resize(bar.minimumSizeHint().width(), bar.height());
-        QTRY_VERIFY(progress->width() < 160);
-        QVERIFY(progress->width() >= 48);
-        QVERIFY2(status->width() >= 112, qPrintable(QString::number(status->width())));
+        // 最も狭い幅（ドックの最小の幅）では、棒と「判定の基準」（まとめの「?」と同じ）を隠す
+        const int minimum = bar.minimumSizeHint().width();
+        bar.resize(minimum, bar.height());
+        QTRY_VERIFY(!progress->isVisible());
+        QVERIFY(!help->isVisible());
+        QVERIFY2(status->width() >= qMin(112, status->sizeHint().width()), qPrintable(QString::number(status->width())));
+        // 解析を始めても、最小の幅は変わらない
+        bar.begin(104, QStringLiteral("Test Engine 1.0"), 0);
+        QCOMPARE(bar.minimumSizeHint().width(), minimum);
+        QVERIFY2(status->width() >= qMin(112, status->sizeHint().width()), qPrintable(QString::number(status->width())));
     }
 
     /// 新しい対局・局面の読み込みでは、前の結果が消えたままになる
@@ -505,7 +526,7 @@ private slots:
         QCOMPARE(f.model.row(0)->pv.usiText(), QStringLiteral("2g2f"));
         QVERIFY(f.model.row(1)->evaluation.isNone());
         QCOMPARE(f.model.row(1)->candidateUsi, QStringLiteral("2g2f"));
-        QVERIFY(!f.model.row(2)->effectiveLoss());
+        QVERIFY(!f.model.row(2)->winRateLoss());
         // 結果の無い局面には書かず、書いてあった文も変えない
         QCOMPARE(f.comments->writeToRecord(), 2);
         QCOMPARE(f.mainNode(3)->comment(), QStringLiteral("一言"));

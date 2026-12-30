@@ -7,6 +7,7 @@
 #include <QCoreApplication>
 #include <QEvent>
 #include <QGraphicsRectItem>
+#include <QKeyEvent>
 #include <QMenu>
 #include <QNativeGestureEvent>
 #include <QPainter>
@@ -58,6 +59,18 @@ bool ShogiTreeGraphicsView::isNavigationKey(int key)
     default:
         return false;
     }
+}
+
+bool ShogiTreeGraphicsView::event(QEvent *event)
+{
+    if (event->type() == QEvent::ShortcutOverride) {
+        auto *key = static_cast<QKeyEvent *>(event);
+        if (!(key->modifiers() & ~Qt::KeypadModifier) && isNavigationKey(key->key())) {
+            key->accept();
+            return true;
+        }
+    }
+    return QGraphicsView::event(event);
 }
 
 void ShogiTreeGraphicsView::configureZoom(int minPercent, int maxPercent, int defaultPercent, int initialPercent)

@@ -756,6 +756,7 @@ private slots:
         QCOMPARE(h.activity.activity(), AppActivityState::Activity::DuringAnalysis);
         QCOMPARE(h.nav.currentPly(), 2);
         QCOMPARE(selected.size(), 0);
+        QVERIFY(h.resultsPanel.isFollowing());
 
         auto* viewer = dialog->findChild<BoardViewerWidget*>();
         QVERIFY(viewer);
@@ -773,6 +774,63 @@ private slots:
         QCOMPARE(selected.size(), 0);
         QVERIFY(h.lastError().isEmpty());
         dialog->close();
+    }
+
+    /// 解析中に棋譜を移ると、解析を続けたまま追うのをやめる。「解析を追う」で解析している局面へ戻る
+    void browsingWhileAnalyzing()
+    {
+        const ScopedEnv noReply("SBQ_MATCH_REPLY_DELAY_MS", "60000");
+        TestHelper h;
+        auto ctrl = h.controller();
+        h.resultsPanel.resize(900, 500);
+        h.resultsPanel.show();
+        QSignalSpy started(h.session.get(), &KifuAnalysisSession::plyStarted);
+        KifuAnalysisRequest request = h.request();
+        request.enginePath = mockEngine();
+        request.options.movetimeMs = 60000;
+        auto* follow = h.resultsPanel.findChild<QPushButton*>(QStringLiteral("analysisFollowButton"));
+        QVERIFY(follow && !follow->isVisible());
+        QVERIFY(ctrl->start(request, {h.lineEnd(), {}}));
+        QVERIFY(follow->isVisible() && follow->isChecked());
+        QTRY_COMPARE_WITH_TIMEOUT(started.size(), 1, 5000);
+        h.usi->session()->stop();
+        QTRY_COMPARE_WITH_TIMEOUT(started.size(), 2, 5000);
+        QCOMPARE(h.nav.currentPly(), 1);
+        QVERIFY(h.resultsPanel.isFollowing());
+
+        // 済んだ開始局面へ戻る: 解析は続き、次の局面に進んでも表示は動かない
+        h.navController.onPrevClicked();
+        QCOMPARE(h.nav.currentPly(), 0);
+        QVERIFY(ctrl->isRunning());
+        QVERIFY(!follow->isChecked());
+        QCOMPARE(h.resultsPanel.view()->currentIndex().row(), 0);
+        h.usi->session()->stop();
+        QTRY_COMPARE_WITH_TIMEOUT(started.size(), 3, 5000);
+        QCOMPARE(h.nav.currentPly(), 0);
+        QCOMPARE(h.analysisModel.rowCount(), 2);
+        QCOMPARE(h.resultsPanel.view()->currentIndex().row(), 0);
+
+        // 解析を追っている間に、選んである最後の行を押しても、その手へ移る
+        follow->click();
+        QCOMPARE(h.nav.currentPly(), 2);
+        auto* view = h.resultsPanel.view();
+        const QModelIndex lastRow = view->model()->index(1, KifuAnalysisListModel::MoveColumn);
+        QCOMPARE(view->currentIndex().row(), 1);
+        view->scrollTo(lastRow);
+        QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, view->visualRect(lastRow).center());
+        QCOMPARE(h.nav.currentPly(), 1);
+        QVERIFY(!follow->isChecked());
+
+        // 「解析を追う」で、解析している局面と最後に確定した行へ戻る
+        follow->click();
+        QVERIFY(h.resultsPanel.isFollowing());
+        QCOMPARE(h.nav.currentPly(), 2);
+        QCOMPARE(h.resultsPanel.view()->currentIndex().row(), 1);
+        h.usi->session()->stop();
+        QTRY_VERIFY_WITH_TIMEOUT(!ctrl->isRunning(), 5000);
+        QCOMPARE(h.nav.currentPly(), 2);
+        QCOMPARE(h.resultsPanel.view()->currentIndex().row(), 2);
+        QVERIFY(!follow->isVisible());
     }
 
     void resultsFollowRecordAndGraphSelection_data()

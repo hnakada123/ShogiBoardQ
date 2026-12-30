@@ -123,6 +123,11 @@ void Usi::setMatchTimeSource(MatchTimeSource* source)
     m_matchHandler->setTimeSource(source);
 }
 
+void Usi::setMoveDelay(const EngineMoveDelay& delay)
+{
+    m_matchHandler->setMoveDelay(delay);
+}
+
 void Usi::requestMatchMove(const UsiPosition& position)
 {
     m_matchHandler->requestMove(position);

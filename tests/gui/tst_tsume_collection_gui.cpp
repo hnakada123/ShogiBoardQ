@@ -22,6 +22,7 @@
 #include "tsumeprogressrepository.h"
 #include "tsumeplaydialog.h"
 #include "tsumepositionpreview.h"
+#include "tsumeprogressfilterbar.h"
 #include "tsumeshogisettings.h"
 #include "settingscommon.h"
 #include "mainwindow.h"
@@ -346,16 +347,17 @@ private slots:
         QVERIFY(store.recordAttempt(TsumeCollection::positionId(problems[1].sfen)));
         TsumeCollectionDialog window;
         QVERIFY(window.loadFile(collectionPath()));
-        auto* filter = window.findChild<QComboBox*>(QStringLiteral("tsumeProgressFilter"));
+        auto* filter = window.findChild<TsumeProgressFilterBar*>(QStringLiteral("tsumeProgressFilter"));
         auto* summary = window.findChild<QLabel*>(QStringLiteral("tsumePageSummary"));
         filter->setCurrentIndex(1);
-        QVERIFY(summary->text().startsWith(QStringLiteral("601問中")));
+        QCOMPARE(summary->text(), QStringLiteral("1〜10問目（601問中）"));
+        QCOMPARE(window.findChild<QPushButton*>(QStringLiteral("tsumeFilterUntried"))->text(), QStringLiteral("まだ 601"));
         QCOMPARE(cards(window).first()->property("problemIndex").toInt(), 2);
         filter->setCurrentIndex(2);
-        QVERIFY(summary->text().startsWith(QStringLiteral("201問中")));
+        QCOMPARE(summary->text(), QStringLiteral("1〜10問目（201問中）"));
         QCOMPARE(cards(window).first()->property("problemIndex").toInt(), 1);
         filter->setCurrentIndex(3);
-        QVERIFY(summary->text().startsWith(QStringLiteral("201問中")));
+        QCOMPARE(summary->text(), QStringLiteral("1〜10問目（201問中）"));
         QCOMPARE(cards(window).first()->property("problemIndex").toInt(), 0);
     }
     void resetHistory_data()
@@ -386,12 +388,13 @@ private slots:
         QVERIFY(window.loadFile(file.fileName()));
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
-        auto* filter = window.findChild<QComboBox*>(QStringLiteral("tsumeProgressFilter"));
+        auto* filter = window.findChild<TsumeProgressFilterBar*>(QStringLiteral("tsumeProgressFilter"));
         auto* page = window.findChild<QSpinBox*>(QStringLiteral("tsumePageNumber"));
         filter->setCurrentIndex(3); // 正答済みの2ページ目から全問題を初期化する。
         page->setValue(2);
         QCOMPARE(cards(window).size(), 3);
         resetAnswer = confirm ? QMessageBox::Yes : QMessageBox::Cancel;
+        window.findChild<QPushButton*>(QStringLiteral("tsumeSettingsToggle"))->setChecked(true);
         auto* button = window.findChild<QPushButton*>(allCollections
             ? QStringLiteral("tsumeResetAllProgress") : QStringLiteral("tsumeResetCollectionProgress"));
         QVERIFY(button && button->isEnabled());
@@ -410,8 +413,8 @@ private slots:
         QCOMPARE(cards(window).size(), 10);
         for (auto* card : cards(window)) {
             const auto history = card->findChild<QLabel*>(QStringLiteral("cardProgress"))->text();
-            if (confirm) QCOMPARE(history, QStringLiteral("未挑戦"));
-            else QVERIFY(history.contains(QStringLiteral("正答済み")));
+            if (confirm) QCOMPARE(history, QStringLiteral("まだ"));
+            else QCOMPARE(history, QStringLiteral("✓ 正解"));
         }
         for (int i = 0; i < 4; ++i) {
             const auto progress = store.progress(TsumeCollection::positionId(problems[i].sfen));
@@ -434,7 +437,7 @@ private slots:
         window.close();
         TsumeCollectionDialog reopened;
         QVERIFY(reopened.loadFile(file.fileName()));
-        reopened.findChild<QComboBox*>(QStringLiteral("tsumeProgressFilter"))->setCurrentIndex(3);
+        reopened.findChild<TsumeProgressFilterBar*>(QStringLiteral("tsumeProgressFilter"))->setCurrentIndex(3);
         QCOMPARE(cards(reopened).size(), confirm ? 0 : 10);
     }
     void resetAllHistoryWithoutCollection()
@@ -448,6 +451,7 @@ private slots:
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         QVERIFY(!window.findChild<QPushButton*>(QStringLiteral("tsumeResetCollectionProgress"))->isEnabled());
         resetAnswer = QMessageBox::Yes;
+        window.findChild<QPushButton*>(QStringLiteral("tsumeSettingsToggle"))->setChecked(true);
         QTest::mouseClick(window.findChild<QPushButton*>(QStringLiteral("tsumeResetAllProgress")), Qt::LeftButton);
         QVERIFY(resetConfirmationSeen);
         QCOMPARE(store.progress(id).attempts, 0);
@@ -468,7 +472,7 @@ private slots:
         QVERIFY(window.isVisible());
         QCOMPARE(page->value(), 2);
         QCOMPARE(cards(window).first()->property("problemIndex").toInt(), 10);
-        QVERIFY(cards(window).first()->findChild<QLabel*>(QStringLiteral("cardProgress"))->text().contains(QStringLiteral("正答済み")));
+        QVERIFY(cards(window).first()->findChild<QLabel*>(QStringLiteral("cardProgress"))->text().contains(QStringLiteral("正解")));
         TsumeProgressRepository store;
         QVERIFY(store.open());
         const auto id = TsumeCollection::positionId(problems[0].sfen);
@@ -478,7 +482,7 @@ private slots:
         ticks = 0;
         cards(window).first()->click(); // 再挑戦を途中でやめても正答済みを保持
         QVERIFY(completed && !timedOut);
-        QCOMPARE(store.progress(id).attempts, 2);
+        QCOMPARE(store.progress(id).attempts, 1); // 1手も指さずに戻れば、挑戦に数えない
         QCOMPARE(store.progress(id).solves, 1);
         QCOMPARE(page->value(), 2);
     }
@@ -498,7 +502,7 @@ private slots:
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         auto* collectionTimeout = window.findChild<QSpinBox*>(QStringLiteral("tsumeCollectionTimeout"));
         QCOMPARE(collectionTimeout->value(), TsumeshogiSettings::CollectionPreferences{}.timeoutSec);
-        auto* filter = window.findChild<QComboBox*>(QStringLiteral("tsumeProgressFilter"));
+        auto* filter = window.findChild<TsumeProgressFilterBar*>(QStringLiteral("tsumeProgressFilter"));
         filter->setCurrentIndex(1); // 未挑戦: 第2問を除いた3問
         QCOMPARE(cards(window).size(), 3);
         navigating = true;
@@ -514,16 +518,11 @@ private slots:
         // 対局画面は判定時間を保存しない
         QCOMPARE(collectionTimeout->value(), 7);
         QVERIFY(!SettingsCommon::openSettings().contains(QStringLiteral("TsumePlay/timeout")));
-        // 出題した問題はすべて挑戦として記録し、一覧へ戻ると絞り込みへ反映する。
-        QCOMPARE(store.progress(TsumeCollection::positionId(problems[0].sfen)).attempts, 1);
-        QCOMPARE(store.progress(TsumeCollection::positionId(problems[2].sfen)).attempts, 2);
-        QCOMPARE(store.progress(TsumeCollection::positionId(problems[3].sfen)).attempts, 1);
-        QVERIFY(cards(window).isEmpty());
+        // 見ただけの問題は挑戦に数えない（最初の1手で数える）
+        for (int i : {0, 2, 3}) QCOMPARE(store.progress(TsumeCollection::positionId(problems[i].sfen)).attempts, 0);
+        QCOMPARE(cards(window).size(), 3);
         filter->setCurrentIndex(0);
         QCOMPARE(cards(window).size(), 4);
-        for (auto* card : cards(window)) {
-            QVERIFY(card->findChild<QLabel*>(QStringLiteral("cardProgress"))->text().contains(QStringLiteral("挑戦")));
-        }
         window.close();
         QCOMPARE(TsumeshogiSettings::collectionPreferences().timeoutSec, 7);
     }
@@ -538,7 +537,7 @@ private slots:
         // イベントループを進める前に、探索せず確定した手数を表示できる。
         for (auto* card : cards(window)) {
             QCOMPARE(card->findChild<QLabel*>(QStringLiteral("cardLength"))->text(), QStringLiteral("13手詰"));
-            QCOMPARE(card->findChild<QLabel*>(QStringLiteral("cardProgress"))->text(), QStringLiteral("未挑戦"));
+            QCOMPARE(card->findChild<QLabel*>(QStringLiteral("cardProgress"))->text(), QStringLiteral("まだ"));
         }
         window.findChild<QSpinBox*>(QStringLiteral("tsumePageNumber"))->setValue(100);
         QCOMPARE(cards(window).last()->property("problemIndex").toInt(), 999);
@@ -619,10 +618,10 @@ private slots:
         TsumeCollectionDialog window;
         window.show();
         QVERIFY(window.loadFile(collectionPath()));
-        window.findChild<QComboBox*>(QStringLiteral("tsumeProgressFilter"))->setCurrentIndex(3);
+        window.findChild<TsumeProgressFilterBar*>(QStringLiteral("tsumeProgressFilter"))->setCurrentIndex(3);
         QVERIFY(cards(window).isEmpty());
         QVERIFY(!window.findChild<QSpinBox*>(QStringLiteral("tsumePageNumber"))->isEnabled());
-        window.findChild<QComboBox*>(QStringLiteral("tsumeProgressFilter"))->setCurrentIndex(0);
+        window.findChild<TsumeProgressFilterBar*>(QStringLiteral("tsumeProgressFilter"))->setCurrentIndex(0);
         QFile file(files.filePath(QStringLiteral("nomate.txt")));
         QVERIFY(file.open(QIODevice::WriteOnly));
         file.write("k8/9/9/9/9/9/9/9/9 b - 1\n");
@@ -638,6 +637,8 @@ int main(int argc, char** argv)
     QTemporaryDir data;
     qputenv("XDG_CONFIG_HOME", data.path().toUtf8());
     qputenv("XDG_DATA_HOME", data.path().toUtf8());
+    // 自動保存の棋譜（書類のフォルダ）も隔離する
+    qputenv("SHOGIBOARDQ_DATA_HOME", data.path().toUtf8());
     qputenv("XDG_CACHE_HOME", data.path().toUtf8());
     QApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("TsumeCollectionGuiTest"));

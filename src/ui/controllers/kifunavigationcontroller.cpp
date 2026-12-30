@@ -8,7 +8,9 @@
 #include "stepbuttons.h"
 
 #include <QAction>
+#include <QKeySequence>
 #include <QPushButton>
+#include <QWidget>
 #include <utility>
 
 KifuNavigationController::KifuNavigationController(KifuNavigationState* state, QObject* parent)
@@ -25,18 +27,20 @@ KifuNavigationController::KifuNavigationController(KifuNavigationState* state, G
     struct Spec {
         QString text;
         void (KifuNavigationController::*slot)();
+        QKeySequence shortcut;
     };
     const Spec specs[StepCount] = {
-        {tr("最初に戻る"), &KifuNavigationController::onFirstClicked},
-        {tr("10手戻る"), &KifuNavigationController::onBack10Clicked},
-        {tr("1手戻る"), &KifuNavigationController::onPrevClicked},
-        {tr("1手進む"), &KifuNavigationController::onNextClicked},
-        {tr("10手進む"), &KifuNavigationController::onFwd10Clicked},
-        {tr("最後に進む"), &KifuNavigationController::onLastClicked},
+        {tr("最初に戻る"), &KifuNavigationController::onFirstClicked, Qt::Key_Home},
+        {tr("10手戻る"), &KifuNavigationController::onBack10Clicked, Qt::CTRL | Qt::Key_Left},
+        {tr("1手戻る"), &KifuNavigationController::onPrevClicked, Qt::Key_Left},
+        {tr("1手進む"), &KifuNavigationController::onNextClicked, Qt::Key_Right},
+        {tr("10手進む"), &KifuNavigationController::onFwd10Clicked, Qt::CTRL | Qt::Key_Right},
+        {tr("最後に進む"), &KifuNavigationController::onLastClicked, Qt::Key_End},
     };
     for (std::size_t i = 0; i < m_actions.size(); ++i) {
         const Spec& spec = specs[i];
         auto* action = new QAction(spec.text, this);
+        action->setShortcut(spec.shortcut);
         connect(action, &QAction::triggered, this, spec.slot);
         m_actions[i] = action;
     }
@@ -48,13 +52,19 @@ void KifuNavigationController::bindButtons(const StepButtons* buttons)
     for (std::size_t i = 0; i < m_actions.size(); ++i) {
         QPushButton* button = buttons->button(static_cast<StepButtons::Step>(i));
         QAction* stepAction = m_actions[i];
-        // ボタンは記号だけなので、説明は QAction の文（「1手進む」など）にする
-        button->setToolTip(stepAction->text());
+        // ボタンは記号だけなので、説明は QAction の文（「1手進む」など）とショートカットにする
+        button->setToolTip(tr("%1 (%2)").arg(stepAction->text(),
+                                             stepAction->shortcut().toString(QKeySequence::NativeText)));
         button->setAccessibleName(stepAction->text());
         connect(button, &QAbstractButton::clicked, stepAction, &QAction::trigger);
         connect(stepAction, &QAction::enabledChanged, button, &QWidget::setEnabled);
         button->setEnabled(stepAction->isEnabled());
     }
+}
+
+void KifuNavigationController::addStepShortcuts(QWidget* window) const
+{
+    for (QAction* const stepAction : m_actions) window->addAction(stepAction);
 }
 
 void KifuNavigationController::setStepActionsEnabled(bool on)

@@ -41,6 +41,7 @@ public:
     int resigns = 0;
     int byoyomi = 5000;
     int completed = 0;
+    qint64 lastElapsedMs = 0;
     QPoint lastTo{-1, -1};
 
     MatchHarness()
@@ -63,6 +64,7 @@ public:
     void acceptMove(const UsiMatchMove& move)
     {
         lastTo = BoardCoordinates::toSquare(move.move);
+        lastElapsedMs = move.elapsedMs;
         position = *position.withMove(move.move);
         ++completed;
     }
@@ -468,6 +470,46 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(h.completed > previous, 1500);
         QVERIFY(!h.clock.isGameOver());
         QCOMPARE(h.errors, 0);
+    }
+    // 間を決めていれば、早く届いた bestmove もその間が過ぎてから指す。「すぐ指させる」では待たずに指す
+    void moveDelayHoldsQuickReply()
+    {
+        MatchHarness h;
+        h.byoyomi = 20000;
+        h.match.setMoveDelay({600, 600});
+        QVERIFY(h.start(mockPath(), false));
+        int previous = h.completed;
+        QElapsedTimer elapsed;
+        elapsed.start();
+        h.match.requestMove(h.position);
+        QTRY_VERIFY_WITH_TIMEOUT(h.completed > previous, 5000);
+        QVERIFY2(elapsed.elapsed() >= 550, qPrintable(QString::number(elapsed.elapsed())));
+        QVERIFY2(h.lastElapsedMs >= 550, "棋譜の消費時間にも間の分を数える");
+        QCOMPARE(h.completed, previous + 1);
+
+        h.match.setMoveDelay({10000, 10000});
+        h.humanMove(QStringLiteral("2g2f"));
+        previous = h.completed;
+        h.match.requestMove(h.position);
+        QTest::qWait(400);
+        QCOMPARE(h.completed, previous);
+        h.match.requestImmediateMove();
+        QTRY_VERIFY_WITH_TIMEOUT(h.completed > previous, 1000);
+        QCOMPARE(h.errors, 0);
+        QVERIFY(!h.clock.isGameOver());
+    }
+    // 残り時間が少なければ、間は使える時間の1割までにする
+    void moveDelayShrinksWithTime()
+    {
+        MatchHarness h;
+        h.byoyomi = 3000;
+        h.match.setMoveDelay({10000, 10000});
+        QVERIFY(h.start(mockPath(), false));
+        const int previous = h.completed;
+        h.match.requestMove(h.position);
+        QTRY_VERIFY_WITH_TIMEOUT(h.completed > previous, 1500);
+        QCOMPARE(h.errors, 0);
+        QVERIFY(!h.clock.isGameOver());
     }
     void actualDeadlineRejectsLateMove()
     {

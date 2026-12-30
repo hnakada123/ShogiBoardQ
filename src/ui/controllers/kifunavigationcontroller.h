@@ -12,6 +12,7 @@ class KifuBranchNode;
 class KifuNavigationState;
 class StepButtons;
 class QAction;
+class QWidget;
 
 /**
  * @brief 棋譜を移る操作を受けて、表示中の手（KifuNavigationState）を動かす
@@ -48,6 +49,10 @@ public:
 
     /// 局面送りのボタンを押すと QAction を実行し、ボタンの説明（ツールチップ）と有効・無効を QAction に合わせる
     void bindButtons(const StepButtons* buttons);
+
+    /// 局面送りのショートカット（←→・Home・End・Ctrl+←→）を window で効かせる。
+    /// 文字の入力欄と、矢印キーで手を選ぶツリーは、フォーカスがある間は自分で受け取る
+    void addStepShortcuts(QWidget* window) const;
 
     /// 局面送りの6つの操作をまとめて有効・無効にする（対局中などは無効）
     void setStepActionsEnabled(bool on);

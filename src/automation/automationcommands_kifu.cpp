@@ -208,11 +208,11 @@ QJsonObject handleKifuGoto(const AutomationContext& context, const QJsonObject& 
         throw AutomationError(ErrorKind::InvalidState, QStringLiteral("No record is loaded"),
                               QStringLiteral("Load a record with kifu.load first"));
     }
-    // 棋譜欄・分岐候補欄などの GUI の入口と同じ規則（対局の盤・解析・編集中の局面を表示中の手から外さない）
+    // 棋譜欄・分岐候補欄などの GUI の入口と同じ規則（対局の盤・編集中の局面を表示中の手から外さない）
     if (!capabilitiesOf(context).canBrowseRecord) {
         throw AutomationError(ErrorKind::InvalidState,
-                              QStringLiteral("The record cannot be navigated during a game, kifu analysis or position editing"),
-                              QStringLiteral("Wait until app.state reports ui_state idle, consideration, tsume_search, csa_connected or p2p_connected"));
+                              QStringLiteral("The record cannot be navigated during a game or position editing"),
+                              QStringLiteral("Wait until app.state reports ui_state idle, analysis, consideration, tsume_search, csa_connected or p2p_connected"));
     }
     if (context.pendingEditors && context.pendingEditors->hasPendingEdits()) {
         throw AutomationError(ErrorKind::UnsavedChanges,

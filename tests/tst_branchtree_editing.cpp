@@ -321,8 +321,9 @@ private slots:
         // 盤で指した手を記録するのは待機中だけ（検討中・詰み探索中は記録しない）
         QCOMPARE(h.policy.boardInput() == OperationPolicy::BoardInput::Variation,
                  activity == int(AppActivityState::Activity::Idle));
-        // 棋譜を移れるのも同じ状態（対局中・棋譜解析中・局面編集中は移らない）
-        QCOMPARE(h.policy.canBrowseRecord(), editable);
+        // 棋譜を移れるのも同じ状態と、棋譜解析中（済んだ局面を見られる）。対局中・局面編集中は移らない
+        QCOMPARE(h.policy.canBrowseRecord(),
+                 editable || activity == int(AppActivityState::Activity::DuringAnalysis));
     }
 
     // 対局していないときの盤上の手：表示中の手の次の手として記録し、同じ手は既存の手へ移動する

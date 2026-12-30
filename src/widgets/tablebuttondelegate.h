@@ -4,6 +4,7 @@
 #ifndef TABLEBUTTONDELEGATE_H
 #define TABLEBUTTONDELEGATE_H
 
+#include "themecolors.h"
 #include "boardicon.h"
 #include "itemtextpainter.h"
 #include "tablestyles.h"
@@ -169,15 +170,15 @@ private:
         const bool enabled = (state != 0);
         const bool emphasized = (state == 2);
         if (!enabled) {
-            p.setPen(QColor(0xe0, 0xe4, 0xe8));
-            p.setBrush(QColor(0xf1, 0xf3, 0xf5));
+            p.setPen(AppTheme::shade(QColor(0xe0, 0xe4, 0xe8)));
+            p.setBrush(AppTheme::shade(QColor(0xf1, 0xf3, 0xf5)));
         } else {
-            p.setPen(emphasized ? TableStyles::selectionAccent() : QColor(0xcc, 0xd4, 0xdc));
-            p.setBrush(emphasized ? TableStyles::selectionBackground() : QColor(0xf7, 0xf8, 0xfa));
+            p.setPen(emphasized ? TableStyles::selectionAccent() : AppTheme::shade(QColor(0xcc, 0xd4, 0xdc)));
+            p.setBrush(emphasized ? TableStyles::selectionBackground() : AppTheme::shade(QColor(0xf7, 0xf8, 0xfa)));
         }
         const QRect local(QPoint(0, 0), size);
         p.drawRoundedRect(QRectF(local).adjusted(0.5, 0.5, -0.5, -0.5), 3, 3);
-        p.setPen(enabled ? TableStyles::selectionText() : QColor(0x8c, 0x96, 0xa0));
+        p.setPen(enabled ? TableStyles::selectionText() : AppTheme::shade(QColor(0x8c, 0x96, 0xa0)));
         if (m_face == Face::BoardIcon) {
             // 盤の印（表の外のボタンと同じ形）
             BoardIcon::paintCentered(&p, QRectF(local), boardIconSide(size), 1.2);

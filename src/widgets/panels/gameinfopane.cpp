@@ -2,6 +2,8 @@
 /// @brief 対局情報ドックの中身の実装
 
 #include "gameinfopane.h"
+#include "themeicons.h"
+#include "themecolors.h"
 #include "apptheme.h"
 #include "panelbutton.h"
 #include "columnwidthmemory.h"
@@ -320,7 +322,7 @@ void GameInfoPane::buildToolbar()
         result->setAccessibleName(tip);
         result->setFocusPolicy(Qt::NoFocus); // セルの編集中の選択範囲を保つ
         if (!icon.isEmpty())
-            result->setIcon(QIcon(QStringLiteral(":/images/actions/") + icon + QStringLiteral(".svg")));
+            result->setIcon(AppTheme::icon(QStringLiteral(":/images/actions/") + icon + QStringLiteral(".svg")));
         PanelButton::setup(result);
         layout->addWidget(result);
         return result;
@@ -370,9 +372,9 @@ void GameInfoPane::applyFontSize()
     QFont font = m_table->font();
     font.setPointSize(m_fontSize.fontSize());
     m_table->setFont(font);
-    m_table->setStyleSheet(TableStyles::thinking(m_fontSize.fontSize()) + QStringLiteral(
+    m_table->setStyleSheet(TableStyles::thinking(m_fontSize.fontSize()) + AppTheme::themed(QStringLiteral(
         "QTableView { alternate-background-color: #f7f9fb; }"
-        "QTableView::item { padding: 4px 8px; }"));
+        "QTableView::item { padding: 4px 8px; }")));
     m_table->verticalHeader()->setMinimumSectionSize(m_table->fontMetrics().height() + 10);
     updateTablePresentation();
     updateEditingIndicator();

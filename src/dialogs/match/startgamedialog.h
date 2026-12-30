@@ -67,12 +67,11 @@ private:
     /// 設定ファイルから対局設定を読み込みGUIに反映する
     void loadGameSettings();
 
-    /// 取得済みの時間設定で対局を開始できるか確認し、できなければ理由を表示する
-    /// @return 開始できるなら true
-    bool confirmTimeSettings();
+    /// 今の時間設定で対局を始められない理由（始められるなら空）
+    QString timeProblem() const;
 
 private slots:
-    /// 対局開始ボタン押下時に、時間設定を確認してから設定を保存しダイアログを閉じる
+    /// 対局開始ボタン押下時に、設定を保存しダイアログを閉じる（始められない時間設定ならボタンを押せない）
     void onStartRequested();
 
     /// 選んだエンジンの設定ダイアログを表示する
@@ -89,6 +88,9 @@ private slots:
     /// 設定だけを保存し、画面内に完了を表示する
     void saveSettingsOnly();
 
+    /// 始められない時間設定を、既定の持ち時間に直す
+    void applyDefaultTime();
+
     /// 設定を初期値にリセットする
     void resetSettingsToDefault();
 
@@ -101,7 +103,7 @@ private slots:
     void updateKifuSaveEnabled();
     /// 対局者のカードの札（人間・エンジン）を今の選択に合わせる
     void updatePlayerKinds();
-    /// 下の帯の「この条件で始めます」の文を今の条件に合わせる
+    /// 下の帯を今の条件に合わせる（始められるなら条件のまとめ、始められない時間設定なら理由と直すボタン）
     void updateSummary();
 
 private:

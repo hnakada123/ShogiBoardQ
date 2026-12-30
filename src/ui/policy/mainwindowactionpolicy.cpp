@@ -49,6 +49,7 @@ constexpr QAction* Ui::MainWindow::* kAllowedActions[] = {
     &Ui::MainWindow::actionTsumeshogiGenerator,
     &Ui::MainWindow::actionTsumePlay,
     &Ui::MainWindow::actionJosekiStudy,
+    &Ui::MainWindow::actionMistakeReview,
     // 局面編集
     &Ui::MainWindow::actionStartEditPosition,
     &Ui::MainWindow::actionEndEditPosition,
@@ -85,6 +86,10 @@ constexpr QAction* Ui::MainWindow::* kAllowedActions[] = {
     &Ui::MainWindow::actionLanguageEnglish,
     &Ui::MainWindow::actionLanguageChineseSimplified,
     &Ui::MainWindow::actionLanguageChineseTraditional,
+    &Ui::MainWindow::actionColorSchemeSystem,
+    &Ui::MainWindow::actionColorSchemeLight,
+    &Ui::MainWindow::actionColorSchemeDark,
+    &Ui::MainWindow::actionShortcutList,
     &Ui::MainWindow::actionVersionInfo,
 };
 

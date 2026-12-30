@@ -2,6 +2,7 @@
 /// @brief 棋譜解析の結果の配色と判定の札の実装
 
 #include "kifuanalysisstyle.h"
+#include "themecolors.h"
 
 #include <QEvent>
 #include <QFontMetrics>
@@ -27,15 +28,15 @@ BadgeColors badgeColors(KifuAnalysisRow::Verdict verdict)
 {
     switch (verdict) {
     case KifuAnalysisRow::Verdict::Blunder:
-        return {QColor(0xB4, 0x23, 0x18), QColor(0xB4, 0x23, 0x18), QColor(0xFF, 0xFF, 0xFF)};
+        return {AppTheme::shade(QColor(0xB4, 0x23, 0x18)), AppTheme::shade(QColor(0xB4, 0x23, 0x18)), AppTheme::shade(QColor(0xFF, 0xFF, 0xFF))};
     case KifuAnalysisRow::Verdict::Mistake:
-        return {QColor(0xFD, 0xE3, 0xE0), QColor(0xF6, 0xC5, 0xBF), QColor(0x9A, 0x1C, 0x12)};
+        return {AppTheme::shade(QColor(0xFD, 0xE3, 0xE0)), AppTheme::shade(QColor(0xF6, 0xC5, 0xBF)), AppTheme::shade(QColor(0x9A, 0x1C, 0x12))};
     case KifuAnalysisRow::Verdict::Inaccuracy:
-        return {QColor(0xFF, 0xFF, 0xFF), QColor(0xE2, 0xA4, 0x9D), QColor(0x8A, 0x2D, 0x25)};
+        return {AppTheme::shade(QColor(0xFF, 0xFF, 0xFF)), AppTheme::shade(QColor(0xE2, 0xA4, 0x9D)), AppTheme::shade(QColor(0x8A, 0x2D, 0x25))};
     case KifuAnalysisRow::Verdict::Best:
-        return {QColor(0xE3, 0xF1, 0xEE), QColor(0xC9, 0xE3, 0xDD), QColor(0x0B, 0x5E, 0x55)};
+        return {AppTheme::shade(QColor(0xE3, 0xF1, 0xEE)), AppTheme::shade(QColor(0xC9, 0xE3, 0xDD)), AppTheme::shade(QColor(0x0B, 0x5E, 0x55))};
     case KifuAnalysisRow::Verdict::Book:
-        return {QColor(0xF1, 0xF3, 0xF5), QColor(0xDD, 0xE1, 0xE6), QColor(0x57, 0x60, 0x6A)};
+        return {AppTheme::shade(QColor(0xF1, 0xF3, 0xF5)), AppTheme::shade(QColor(0xDD, 0xE1, 0xE6)), AppTheme::shade(QColor(0x57, 0x60, 0x6A))};
     case KifuAnalysisRow::Verdict::None:
         break;
     }
@@ -45,26 +46,26 @@ BadgeColors badgeColors(KifuAnalysisRow::Verdict verdict)
 QColor lossBarColor(KifuAnalysisRow::Verdict verdict)
 {
     switch (verdict) {
-    case KifuAnalysisRow::Verdict::Blunder: return QColor(0xB4, 0x23, 0x18);
-    case KifuAnalysisRow::Verdict::Mistake: return QColor(0xD9, 0x48, 0x3B);
-    case KifuAnalysisRow::Verdict::Inaccuracy: return QColor(0xE2, 0xA4, 0x9D);
-    default: return QColor(0xA8, 0xB1, 0xBD);
+    case KifuAnalysisRow::Verdict::Blunder: return AppTheme::shade(QColor(0xB4, 0x23, 0x18));
+    case KifuAnalysisRow::Verdict::Mistake: return AppTheme::shade(QColor(0xD9, 0x48, 0x3B));
+    case KifuAnalysisRow::Verdict::Inaccuracy: return AppTheme::shade(QColor(0xE2, 0xA4, 0x9D));
+    default: return AppTheme::shade(QColor(0xA8, 0xB1, 0xBD));
     }
 }
 
-QColor lossTextColor(KifuAnalysisRow::Verdict verdict, int loss)
+QColor lossTextColor(KifuAnalysisRow::Verdict verdict, bool lost)
 {
     switch (verdict) {
     case KifuAnalysisRow::Verdict::Blunder:
-    case KifuAnalysisRow::Verdict::Mistake: return QColor(0x9A, 0x1C, 0x12);
-    case KifuAnalysisRow::Verdict::Inaccuracy: return QColor(0x8A, 0x2D, 0x25);
-    default: return loss == 0 ? mutedText() : QColor(0x1F, 0x23, 0x28);
+    case KifuAnalysisRow::Verdict::Mistake: return AppTheme::shade(QColor(0x9A, 0x1C, 0x12));
+    case KifuAnalysisRow::Verdict::Inaccuracy: return AppTheme::shade(QColor(0x8A, 0x2D, 0x25));
+    default: return !lost ? mutedText() : AppTheme::shade(QColor(0x1F, 0x23, 0x28));
     }
 }
 
 QColor sideColor(Turn side)
 {
-    return side == Turn::Black ? QColor(0x25, 0x63, 0xEB) : QColor(0xC2, 0x67, 0x19);
+    return side == Turn::Black ? AppTheme::shade(QColor(0x25, 0x63, 0xEB)) : AppTheme::shade(QColor(0xC2, 0x67, 0x19));
 }
 
 QColor judgementColor(const UsiScore& score)
@@ -76,24 +77,24 @@ QColor judgementColor(std::optional<double> value)
 {
     // 互角（±100 以内）より先手・後手に寄っていれば、その側の色
     const double edge = 100.0 / KifuAnalysisListModel::kBalanceFullScale;
-    if (value && *value > edge) return QColor(0x1D, 0x4E, 0xD8);
-    if (value && *value < -edge) return QColor(0x9A, 0x4F, 0x10);
-    return QColor(0x37, 0x41, 0x51);
+    if (value && *value > edge) return AppTheme::shade(QColor(0x1D, 0x4E, 0xD8));
+    if (value && *value < -edge) return AppTheme::shade(QColor(0x9A, 0x4F, 0x10));
+    return AppTheme::shade(QColor(0x37, 0x41, 0x51));
 }
 
 QColor balanceTrack()
 {
-    return QColor(0xE6, 0xE9, 0xED);
+    return AppTheme::shade(QColor(0xE6, 0xE9, 0xED));
 }
 
 QColor balanceCenter()
 {
-    return QColor(0x8C, 0x95, 0x9F);
+    return AppTheme::shade(QColor(0x8C, 0x95, 0x9F));
 }
 
 QColor mutedText()
 {
-    return QColor(0x57, 0x60, 0x6A);
+    return AppTheme::shade(QColor(0x57, 0x60, 0x6A));
 }
 
 QFont badgeFont(const QFont& font)

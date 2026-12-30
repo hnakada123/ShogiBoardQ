@@ -2,6 +2,7 @@
 /// @brief 定跡ウィンドウの局面の行の実装
 
 #include "josekipositionbar.h"
+#include "themecolors.h"
 
 #include "apptheme.h"
 #include "elidelabel.h"
@@ -68,8 +69,8 @@ JosekiPositionBar::JosekiPositionBar(QWidget *parent)
     m_deviationButton->setObjectName(QStringLiteral("josekiDeviation"));
     m_deviationButton->setFlat(true);
     m_deviationButton->setCursor(Qt::PointingHandCursor);
-    m_deviationButton->setStyleSheet(QStringLiteral("QPushButton { color: #cc6600; text-align: left; border: none; }"
-                                                    "QPushButton:disabled { color: #228b22; }"));
+    m_deviationButton->setStyleSheet(AppTheme::themed(QStringLiteral("QPushButton { color: #cc6600; text-align: left; border: none; }"
+                                                    "QPushButton:disabled { color: #228b22; }")));
     m_deviationButton->setVisible(false);
     layout->addWidget(m_deviationButton);
     layout->addStretch();

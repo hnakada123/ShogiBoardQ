@@ -1,6 +1,7 @@
 /// @file evaluationchartwidget.cpp
 /// @brief 評価値グラフの構築・軸更新・棋譜ナビゲーション
 #include "evaluationchartwidget.h"
+#include "themecolors.h"
 #include "evaluationchartview.h"
 #include "evaluationseries.h"
 #include "scoretext.h"
@@ -63,9 +64,17 @@ void EvaluationChartWidget::setupChartViewAndLayout()
     layout->setSpacing(0);
     layout->addWidget(createToolbar());
     layout->addWidget(m_chartView, 1);
-    setMinimumSize(320, 230);
+    // 画面の低いPCでも盤と一緒に収まる高さにする（既定の配置では、もっと高く開く）
+    setMinimumSize(320, 150);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     connect(m_chartView, &EvaluationChartView::plotAreaChanged, this, &EvaluationChartWidget::onPlotAreaChanged);
+}
+
+QSize EvaluationChartWidget::sizeHint() const
+{
+    // 移した先の高さは、そこにあるドックとこの値の比で分けられる（棋譜の下なら、約半分になる）
+    constexpr int kUsefulHeight = 480;
+    return QWidget::sizeHint().expandedTo(QSize(minimumWidth(), kUsefulHeight));
 }
 
 QWidget* EvaluationChartWidget::createToolbar()
@@ -86,7 +95,7 @@ QWidget* EvaluationChartWidget::createToolbar()
     m_displayMode = new QComboBox(m_rangeSelector);
     m_displayMode->setObjectName(QStringLiteral("evalDisplayMode"));
     m_displayMode->setAccessibleName(tr("グラフの表示形式"));
-    m_displayMode->setToolTip(tr("縦軸を評価値または先手勝率（%）で表示します。"));
+    m_displayMode->setToolTip(tr("縦軸を先手の勝率（%）または評価値で表示します。"));
     m_displayMode->addItems({tr("評価値"), tr("勝率")});
     m_displayMode->setCurrentIndex(m_settings.winRateMode ? 1 : 0);
     connect(m_displayMode, &QComboBox::currentIndexChanged, this, &EvaluationChartWidget::onDisplayModeChanged);
@@ -304,7 +313,7 @@ void EvaluationChartWidget::onLabelsChanged()
 
 qreal EvaluationChartWidget::displayedValue(const Score& score) const
 {
-    if (m_settings.winRateMode) return EvaluationChartRange::winRatePercent(score);
+    if (m_settings.winRateMode) return score.winRatePercent();
     // 詰みは勝ち側の端に描く（mate 0 は手番側が既に詰んでいる）
     if (score.isMate()) return score.mateSign() > 0 ? yAxisLimit() : -yAxisLimit();
     return qBound(-yAxisLimit(), score.value, yAxisLimit());
@@ -315,14 +324,15 @@ QString EvaluationChartWidget::scoreText(const Score& score) const
     if (score.isMate()) {
         // 詰みの語は表と同じ（ScoreText）。グラフは先手から見た値なので、どちらの勝ちかを添えて手数は正にする
         const QString side = score.mateSign() > 0 ? tr("先手") : tr("後手");
-        const QString mate = score.mateCountKnown ? ScoreText::mateIn(qAbs(score.value)) : ScoreText::mateUnknown();
+        const QString mate = score.mateCountKnown && score.value != 0 ? ScoreText::mateIn(qAbs(score.value))
+                                                                      : ScoreText::mateUnknown();
         const QString text = tr("%1勝ち・%2").arg(side, mate);
         if (m_settings.winRateMode) return tr("%1（%2%）").arg(text).arg(score.mateSign() > 0 ? 100 : 0);
         return text;
     }
     const QString value = score.value > 0 ? QStringLiteral("+%1").arg(score.value) : QString::number(score.value);
     if (m_settings.winRateMode) {
-        const double rate = EvaluationChartRange::winRatePercent(score);
+        const double rate = score.winRatePercent();
         return tr("%1%（%2）").arg(rate, 0, 'f', 1).arg(value);
     }
     return qAbs(qint64(score.value)) > yAxisLimit() ? tr("%1（表示範囲外）").arg(value) : value;
@@ -344,6 +354,15 @@ void EvaluationChartWidget::rebuildSeries()
             points.append(QPointF(it.key(), displayedValue(it.value())));
         m_chartView->setSeriesPoints(side, points);
     }
+    // 判定の印は1つ目の系列（棋譜解析）の点の上に出す
+    QList<EvaluationChartView::MoveMark> marks;
+    const QMap<int, EvaluationSeries::MoveMark>& judged = m_evaluation->moveMarks();
+    for (auto it = judged.cbegin(); it != judged.cend(); ++it) {
+        const auto score = scores(0).constFind(it.key());
+        if (score == scores(0).cend()) continue;
+        marks.append({QPointF(it.key(), displayedValue(*score)), it->blunder, it->loss, it->label});
+    }
+    m_chartView->setMoveMarks(marks);
 }
 
 void EvaluationChartWidget::refreshData()
@@ -427,9 +446,9 @@ void EvaluationChartWidget::setupTooltip()
     m_tooltip->setObjectName(QStringLiteral("evalTooltip"));
     m_tooltip->setTextFormat(Qt::PlainText);
     m_tooltip->setAttribute(Qt::WA_TransparentForMouseEvents);
-    m_tooltip->setStyleSheet(QStringLiteral(
+    m_tooltip->setStyleSheet(AppTheme::themed(QStringLiteral(
         "QLabel { background: #FFFFFF; color: #334155; border: 1px solid #CBD5E1;"
-        "border-radius: 5px; padding: 7px 10px; }"));
+        "border-radius: 5px; padding: 7px 10px; }")));
     m_tooltip->hide();
 }
 
@@ -475,8 +494,12 @@ void EvaluationChartWidget::hoverAt(const QPoint& position)
         const Score score = scores(sideFound).value(plyFound);
         m_tooltip->setFont(m_chartView->font());
         const QString caption = m_settings.winRateMode ? tr("先手勝率（元の評価値）") : tr("先手視点の評価値");
-        m_tooltip->setText(tr("%1\n%2手目：%3\n%4")
-                           .arg(seriesName(sideFound)).arg(plyFound).arg(scoreText(score), caption));
+        QString text = tr("%1\n%2手目：%3\n%4")
+                           .arg(seriesName(sideFound)).arg(plyFound).arg(scoreText(score), caption);
+        const auto mark = m_evaluation->moveMarks().constFind(plyFound);
+        if (sideFound == 0 && mark != m_evaluation->moveMarks().cend())
+            text += QLatin1Char('\n') + tr("%1（勝率 -%2%）").arg(mark->label).arg(mark->loss, 0, 'f', 1);
+        m_tooltip->setText(text);
         m_tooltip->adjustSize();
     }
     const int x = qBound(4, position.x() + 12, qMax(4, m_chartView->width() - m_tooltip->width() - 4));

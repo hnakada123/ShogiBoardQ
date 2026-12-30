@@ -43,6 +43,7 @@ public:
         QString role;                           ///< 通信ログの見出しの役割（空なら手番 "black"・"white"）
         MatchTimeSource* timeSource = nullptr;  ///< 持ち時間の出どころ（非所有。ローカル対局は対局時計）
         QList<QPair<QString, QString>> sessionOptions; ///< 1対局単位の USI オプション上書き
+        EngineMoveDelay moveDelay;              ///< 手番になってから指すまでに置く間
     };
 
     explicit MatchEngineSeat(EngineSlots* engines, QObject* parent = nullptr);

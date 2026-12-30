@@ -80,12 +80,13 @@ void JosekiStudyCoordinator::startDueReview(const QList<JosekiReview::Item>& ite
     showQuestion();
 }
 
-void JosekiStudyCoordinator::startPracticalDrill(const QList<JosekiReview::Item>& items)
+void JosekiStudyCoordinator::startPracticalDrill(const QList<JosekiReview::Item>& items,
+                                                 JosekiStudyProgressRepository* progressRepo)
 {
     if (items.isEmpty()) return;
     m_origin = Origin::PracticalDrill;
     m_lessonToResume.reset();
-    m_progressRepo = nullptr;
+    m_progressRepo = progressRepo;
     m_review.emplace(items);
     showQuestion();
 }

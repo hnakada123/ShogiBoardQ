@@ -17,6 +17,7 @@
 #include <QSpinBox>
 #include <QTemporaryDir>
 
+#include "builtinenginedefaults.h"
 #include "builtinengines.h"
 #include "changeenginesettingsdialog.h"
 #include "engineoptiondescriptions.h"
@@ -300,6 +301,48 @@ private slots:
     }
 
     /// 内蔵 Shidare の思考設定は未登録でも開けて変更・保存でき、起動オプションに反映されること
+    /// 最初の起動で、PC に合わせたスレッド数とハッシュだけを保存する。保存した設定は変えない
+    void firstRunSavesValuesThatFitThePc()
+    {
+        SystemSpec spec;
+        spec.physicalCores = 8;
+        spec.logicalThreads = 16;
+        spec.totalMemoryMb = 32768;
+        spec.availableMemoryMb = 24576;
+        const QString name = QString::fromLatin1(BuiltinEngines::kShidareName);
+        const QList<EngineOption> defaults = BuiltinEngines::defaultOptions(name);
+        const QList<EngineOption> changed = BuiltinEngineDefaults::recommended(defaults, spec);
+        // Hash と USI_Hash は同じ置換表の別名なので、同じ値にそろえる
+        const QString hash = QString::number(BuiltinEngineDefaults::kMaxHashMb);
+        QCOMPARE(changed.size(), 3);
+        for (const EngineOption& option : changed) {
+            const bool threads = option.name == QLatin1String("Threads");
+            QVERIFY2(threads || option.name == QLatin1String("Hash") || option.name == QLatin1String("USI_Hash"),
+                     qPrintable(option.name));
+            QCOMPARE(option.currentValue, threads ? QStringLiteral("4") : hash);
+            QCOMPARE(option.defaultValue, threads ? QStringLiteral("1") : QStringLiteral("16"));
+        }
+        // PC の仕様が分からなければ、エンジンの既定値のまま
+        QVERIFY(BuiltinEngineDefaults::recommended(defaults, SystemSpec{}).isEmpty());
+
+        QVERIFY(!EngineProfileStore::hasSavedOptions(name));
+        BuiltinEngineDefaults::applyOnFirstRun();
+        const QList<EngineOption> loaded = EngineProfileStore::loadOptions(name);
+        QCOMPARE(loaded.size(), defaults.size()); // ほかの項目は既定値のまま
+        for (qsizetype i = 0; i < loaded.size(); ++i) {
+            const QString& option = loaded.at(i).name;
+            if (option != QLatin1String("Threads") && !option.endsWith(QLatin1String("Hash")))
+                QCOMPARE(loaded.at(i).currentValue, defaults.at(i).currentValue);
+        }
+
+        // 利用者が保存した値は、次の起動でも変えない
+        QList<EngineOption> saved = defaults;
+        EngineProfileStore::saveOptions(name, saved);
+        BuiltinEngineDefaults::applyOnFirstRun();
+        const QList<EngineOption> kept = EngineProfileStore::loadOptions(name);
+        for (qsizetype i = 0; i < kept.size(); ++i) QCOMPARE(kept.at(i).currentValue, defaults.at(i).currentValue);
+    }
+
     void builtinShidareOptionsCanBeEditedAndSaved()
     {
         const std::optional<EngineEntry> builtin = BuiltinEngines::shidare();

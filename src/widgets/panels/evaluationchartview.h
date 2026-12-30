@@ -36,6 +36,20 @@ public:
         }
     };
 
+    /// 棋譜解析で疑問手・悪手と判定した手の印（点を囲む丸と、添える文）
+    struct MoveMark {
+        QPointF value;
+        bool blunder = false;    ///< 悪手は塗った丸、疑問手は白抜きの丸
+        double loss = 0.0;       ///< 勝率の下がり幅。文字が重なるときは大きい手の文字を残す
+        QString label;
+
+        bool operator==(const MoveMark& other) const
+        {
+            return value == other.value && blunder == other.blunder && label == other.label
+                && qFuzzyCompare(loss + 1.0, other.loss + 1.0);
+        }
+    };
+
     /// 前景に描くもの（見出し・凡例・点の印・表示中の手数の線）
     struct Overlay {
         QString summary;                 ///< 見出し（表示中の手数と評価値）。読み上げ名にもする
@@ -56,6 +70,12 @@ public:
     /// 系列（0: 先手/解析、1: 後手）の折れ線点を置き換える
     void setSeriesPoints(int side, const QList<QPointF>& points);
     const QList<QPointF>& seriesPoints(int side) const { return m_series[side == 1 ? 1 : 0]; }
+
+    /// 棋譜解析の判定の印を置き換える（折れ線と一緒に静的レイヤーへ描く）
+    void setMoveMarks(const QList<MoveMark>& marks);
+    const QList<MoveMark>& moveMarks() const { return m_moveMarks; }
+    /// 印の文を描く場所（描かない印は空。印と同じ並び）
+    QList<QRectF> moveMarkLabelRects() const;
 
     /// 前景に描くものを置き換え、変わった所（見出しの文・凡例・「N手目」の札・縦線・変わった印）だけを描き直す。
     /// 配置や軸が前に置き換えたときと違えば全体を描き直す
@@ -110,6 +130,11 @@ private:
     void rebuildBaseCache();
     void drawGridAndAxes(QPainter* painter) const;
     void drawSeriesLines(QPainter* painter) const;
+    void drawMoveMarks(QPainter* painter) const;
+    /// 印 mark の文を置く場所（placed と、ほかの印に重ならない所。無ければ空）
+    QRectF moveMarkLabelRect(const MoveMark& mark, const QList<QRectF>& placed) const;
+    /// rect に重なる折れ線の線分の数
+    int coveredSegments(const QRectF& rect) const;
     void drawSideHints(QPainter* painter) const;
     void drawCursorLine(QPainter* painter) const;
     void drawHeader(QPainter* painter) const;
@@ -125,6 +150,7 @@ private:
     EvaluationChartAxes m_axes;
     bool m_winRateMode = false;
     QList<QPointF> m_series[2];
+    QList<MoveMark> m_moveMarks;
     Overlay m_overlay;
     QRectF m_plotArea;
     Placement m_placement;

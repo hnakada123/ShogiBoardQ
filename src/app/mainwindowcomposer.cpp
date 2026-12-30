@@ -2,6 +2,7 @@
 /// @brief 2 層 DAG（AppCoreServices + 6 モジュール）を組み立てる合成ルートの実装
 
 #include "mainwindowcomposer.h"
+#include "themeicons.h"
 #include "ui_mainwindow.h"
 
 #include <QDockWidget>
@@ -63,6 +64,7 @@ MainWindowComposer::~MainWindowComposer()
 void MainWindowComposer::compose()
 {
     m_ui.setupUi(&m_window);
+    AppTheme::shadeActionIcons(&m_window);
     MainWindowActionPolicy::apply(m_ui);
     m_window.setDockNestingEnabled(true);
 
@@ -88,7 +90,7 @@ void MainWindowComposer::buildModules()
     DockRegistry* docks = m_shell->dockRegistry();
     using Id = DockRegistry::DockId;
     m_joseki->attachDocks(docks->dock(Id::Joseki), docks->dock(Id::JosekiTree));
-    m_analysis->attachResultsDock(docks->dock(Id::AnalysisResults));
+    m_analysis->attachDocks(docks->dock(Id::AnalysisResults), docks->dock(Id::EvalChart));
 }
 
 void MainWindowComposer::wireModules()

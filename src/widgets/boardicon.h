@@ -4,6 +4,7 @@
 #ifndef BOARDICON_H
 #define BOARDICON_H
 
+#include "themecolors.h"
 #include "apptheme.h"
 
 #include <QColor>
@@ -100,13 +101,13 @@ inline QIcon icon(const QColor& color, const QColor& disabledColor)
 /// ドックのパネルの小さなボタン（PanelButton）に付ける盤の印
 inline QIcon forPanelButton()
 {
-    return icon(QColor(AppTheme::Colors::kToolText), QColor(AppTheme::Colors::kToolDisabledText));
+    return icon(AppTheme::shade(QColor(AppTheme::Colors::kToolText)), AppTheme::shade(QColor(AppTheme::Colors::kToolDisabledText)));
 }
 
 /// ダイアログのボタンに付ける盤の印
 inline QIcon forDialogButton()
 {
-    return icon(QColor(AppTheme::Colors::kSecondaryText), QColor(AppTheme::Colors::kSecondaryDisabledText));
+    return icon(AppTheme::shade(QColor(AppTheme::Colors::kSecondaryText)), AppTheme::shade(QColor(AppTheme::Colors::kSecondaryDisabledText)));
 }
 
 } // namespace BoardIcon

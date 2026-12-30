@@ -62,6 +62,8 @@ public:
     QSize fieldSize() const { return m_geometry.fieldSize(); }
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
+    /// マスの幅を squareSize にしたときの盤全体（駒台・対局者カードを含む）の大きさ
+    QSize sizeForSquareSize(int squareSize) const;
     const BoardGeometry& boardGeometry() const { return m_geometry; }
 
     QRect standPieceRect(Piece piece) const { return m_geometry.standCell(piece); }

@@ -31,6 +31,8 @@ void setup(QAbstractButton* button, const QString& styleSheet = QString());
 /// 文字が収まる大きさ（基本の大きさより小さくしない。アイコンだけのボタンは基本の大きさ、文字の前にアイコンを
 /// 付けるボタンはアイコンの分だけ広い）
 QSize sizeFor(const QAbstractButton* button);
+/// button の文字が text のときの大きさ（狭い所で文字を隠すボタンが、文字を出せる幅かを調べる）
+QSize sizeFor(const QAbstractButton* button, const QString& text);
 
 } // namespace PanelButton
 

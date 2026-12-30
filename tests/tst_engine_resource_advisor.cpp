@@ -794,7 +794,7 @@ private slots:
     void dialogStaysOnScreenWhenOptionsAreWiderThanScreen()
     {
         // 画面より広い行（切れない1語の長い名前）は、ダイアログを画面からはみ出させず、横にスクロールして見せる
-        const QString hugeName = QStringLiteral("OptionNameWiderThanTheScreen").repeated(6);
+        const QString hugeName = QStringLiteral("OptionNameWiderThanTheScreen").repeated(16);
         const QList<EngineOption> options = {
             makeSpin(hugeName, QStringLiteral("0"), QStringLiteral("0"), QStringLiteral("10")),
         };

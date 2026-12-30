@@ -26,13 +26,6 @@ UsiScore KifuAnalysisRowPresenter::append(const PlyAnalysis& result)
     const UsiScore blackScore = result.book ? UsiScore{} : result.blackScore;
     const UsiScore previousEvaluation = m_previousEvaluation;
     m_previousEvaluation = blackScore;
-    std::optional<int> difference;
-    if (blackScore.isCp()) {
-        if (m_previousCp) difference = blackScore.value - *m_previousCp;
-        m_previousCp = blackScore.value;
-    } else {
-        m_previousCp.reset();
-    }
 
     qCDebug(lcAnalysis).noquote() << "append: ply=" << ply << "book=" << result.book << "pv=" << result.pv.usiText().left(30);
 
@@ -44,7 +37,6 @@ UsiScore KifuAnalysisRowPresenter::append(const PlyAnalysis& result)
     resultRow.book = result.book;
     resultRow.evaluation = blackScore;
     resultRow.previousEvaluation = previousEvaluation;
-    resultRow.evaluationDifference = difference;
     if (!result.book) resultRow.pv = result.pv;
     resultRow.depth = result.book ? -1 : result.depth;
     if (hasLine && ply > 0 && ply <= m_refs.line.moveCount() + 1)

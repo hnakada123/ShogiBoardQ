@@ -105,7 +105,8 @@ CSA通信対局のリースは、ローカル対局の `MatchCoordinator` と同
 | UI要素 | 能力 | 待機 | 対局 | 解析 | CSA対局 | 詰み探索 | 検討 | 局面編集 | CSA接続 | P2P接続 | P2P対局 |
 |---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | 新規 | `canStartNewGame` | E | D | D | D | D | D | D | E | D | D |
-| 開く | `canReplaceRecord` | E | D | D | D | D | D | D | D | D | D |
+| 開く・最近開いた棋譜 | `canReplaceRecord` | E | D | D | D | D | D | D | D | D | D |
+| 棋譜ライブラリ（見る・探す。棋譜を開けるのは `canReplaceRecord` のときだけ） | `canBrowseRecord` | E | D | E | D | E | E | D | E | E | D |
 | 上書き保存・名前を付けて保存 | `canSaveRecord` | E | D | D | D | E | E | D | E | E | D |
 | 盤面画像保存・評価値グラフ画像保存 | `canExportImage` | E | E | E | E | E | E | E | E | E | E |
 | 終了 | `canQuit` | E | E | E | E | E | E | E | E | E | E |
@@ -139,7 +140,7 @@ CSA通信対局のリースは、ローカル対局の `MatchCoordinator` と同
 | 詰み探索中止 | `canStopTsumeSearch` | D | D | D | D | E | D | D | D | D | D |
 | 詰将棋対局 | `canOpenTsumePlay` | E | D | D | D | D | D | D | D | D | D |
 | 詰将棋局面生成 | `canOpenTsumeshogiGenerator` | E | D | D | D | D | D | D | D | D | D |
-| 定跡学習 | `canOpenJosekiStudy` | E | D | D | D | D | D | D | D | D | D |
+| 定跡学習・過去の悪手の復習 | `canOpenJosekiStudy` | E | D | D | D | D | D | D | D | D | D |
 | 持将棋点数 | `canShowJishogiScore` | E | E | E | E | E | E | E | E | E | E |
 | 入玉宣言 | `canDeclareNyugyoku` | D | H | D | E | D | D | D | D | D | D |
 
@@ -154,7 +155,7 @@ CSA通信対局のリースは、ローカル対局の `MatchCoordinator` と同
 
 | UI要素 | 能力 | 待機 | 対局 | 解析 | CSA対局 | 詰み探索 | 検討 | 局面編集 | CSA接続 | P2P接続 | P2P対局 |
 |---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| 棋譜を移る操作（局面送り・棋譜欄・分岐ツリー・評価値グラフ・定跡を外れた手） | `canBrowseRecord` | E | D | D | D | E | E | D | E | E | D |
+| 棋譜を移る操作（局面送り・棋譜欄・分岐ツリー・評価値グラフ・定跡を外れた手） | `canBrowseRecord` | E | D | E | D | E | E | D | E | E | D |
 | 検討ドック「検討開始」ボタン | `canStartConsideration` | E | D | E | D | E | E | D | D | D | D |
 | 定跡ウィンドウ「棋譜に展開...」ボタン | `canEditRecord` | L | D | D | D | L | L | D | D | D | D |
 

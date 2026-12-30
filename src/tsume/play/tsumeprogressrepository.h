@@ -4,6 +4,7 @@
 /// @file tsumeprogressrepository.h
 /// @brief 詰将棋の挑戦・正答履歴リポジトリ（tsume_progress.sqlite 専用）
 
+#include <QDate>
 #include <QHash>
 #include <QObject>
 #include <QSqlDatabase>
@@ -28,7 +29,7 @@ public:
         QString lastAttempt;
         QString lastSolved;
 
-        /// 挑戦状況の表記（「正答済み ／ 挑戦N回・正答M回」「挑戦済み・未正答 ／ 挑戦N回」「未挑戦」）
+        /// 挑戦状況の表記（問題一覧の絞り込みと同じ語。「正解 ／ 挑戦N回・正解M回」「未正解 ／ 挑戦N回」「まだ」）
         QString text() const;
     };
 
@@ -42,9 +43,22 @@ public:
     Progress progress(const QString& id);
     QHash<QString, Progress> progress(const QStringList& ids);
     bool recordAttempt(const QString& id);
-    bool recordSolved(const QString& id);
+    /// 正答を記録する。elapsedMs は問題を出してから詰ませるまでの時間（kMaxElapsedMs で頭打ち）
+    bool recordSolved(const QString& id, qint64 elapsedMs = 0);
     bool resetProgress(const QStringList& ids);
     bool resetAllProgress();
+
+    // --- 日ごとの記録（その日に最初に正答したときだけを1件残す） ---
+
+    static constexpr qint64 kMaxElapsedMs = 60 * 60 * 1000;
+    struct DaySolve {
+        qint64 elapsedMs = 0;
+        bool first = false; ///< その問題を初めて正答した
+    };
+    /// day（利用者の日付）に正答した問題
+    QHash<QString, DaySolve> solvedOn(QDate day);
+    /// 1題でも正答した日が today まで（今日まだなら昨日まで）続いている日数
+    int solveStreak(QDate today);
 
 signals:
     void progressChanged(const QString& id);
@@ -52,6 +66,7 @@ signals:
 
 private:
     bool record(const QString& id, bool solved);
+    bool recordDay(const QString& id, qint64 elapsedMs);
 
     QSqlDatabase m_db;
     QString m_dataDirectory;

@@ -24,6 +24,9 @@ QString gameStatusText(const TsumePlayCoordinator& coordinator);
 QString formatOutcomeMessage(const TsumePlayCoordinator& coordinator,
                              TsumeGameSession::Outcome outcome, int remaining);
 
+/// 解いた時間の表記（「42秒」「3分5秒」）
+QString durationText(int seconds);
+
 } // namespace TsumePlayStatusPresenter
 
 #endif // TSUMEPLAYSTATUSPRESENTER_H

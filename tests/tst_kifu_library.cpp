@@ -22,8 +22,11 @@
 #include <QComboBox>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QLabel>
 #include <QLineEdit>
 #include <QLocale>
+#include <QMenu>
 #include <QPushButton>
 #include <QSignalSpy>
 #include <QTabWidget>
@@ -331,6 +334,61 @@ private slots:
         const QSet<QString> present(scan3.presentPaths.cbegin(), scan3.presentPaths.cend());
         QCOMPARE(repo.pruneMissingUnderFolders({kifuDir.path()}, present), 1);
         QCOMPARE(repo.totalRecordCount(), 4);
+    }
+
+    /// 「自分の対局者名」は対局開始ダイアログの名前にし、エンジンの名前は候補にも出さない
+    void statsUseOwnNameAndIgnoreEngineNames()
+    {
+        QTemporaryDir kifuDir;
+        QTemporaryDir dbDir;
+        QVERIFY(kifuDir.isValid() && dbDir.isValid());
+        for (int i = 0; i < 2; ++i) {
+            QVERIFY(writeUtf8File(kifuDir.filePath(QStringLiteral("g%1.kifu").arg(i)), QStringLiteral(
+                "手合割：平手\n先手：あなた\n後手：Shidare 1.0.9（5級）\n手数----指手---------消費時間--\n"
+                "   1 %1歩(%2)\n   2 投了\n").arg(i == 0 ? QStringLiteral("７六") : QStringLiteral("２六"))
+                    .arg(i == 0 ? 77 : 27)));
+        }
+        GameSettings::kifuLibraryPlayerNames.remove();
+        KifuLibraryDialog dialog(dbDir.path());
+        dialog.setOwnPlayerName(QStringLiteral("あなた"));
+        dialog.addFolderAndScan(kifuDir.path());
+        QTRY_VERIFY_WITH_TIMEOUT(!dialog.isScanning(), 10000);
+
+        auto* names = dialog.findChild<QLineEdit*>(QStringLiteral("kifuStatsPlayerNamesEdit"));
+        auto* total = dialog.findChild<QLabel*>(QStringLiteral("kifuStatsTotalLabel"));
+        auto* suggest = dialog.findChild<QPushButton*>(QStringLiteral("kifuStatsSuggestBtn"));
+        QVERIFY(names && total && suggest && suggest->menu());
+        QCOMPARE(names->text(), QStringLiteral("あなた"));
+        QVERIFY2(total->text().contains(QStringLiteral("2勝 0敗")), qPrintable(total->text()));
+        const QList<QAction*> suggested = suggest->menu()->actions();
+        QCOMPARE(suggested.size(), 1);
+        QCOMPARE(suggested.constFirst()->data().toString(), QStringLiteral("あなた"));
+
+        // 自分の名前のままなら保存しない（対局開始ダイアログの名前に従い続ける）。替えた名前は保存する
+        dialog.reject();
+        QVERIFY(!GameSettings::kifuLibraryPlayerNames.isSaved());
+        names->setText(QStringLiteral("別の名前"));
+        dialog.reject();
+        QCOMPARE(GameSettings::kifuLibraryPlayerNames(), QStringLiteral("別の名前"));
+        GameSettings::kifuLibraryPlayerNames.remove();
+        GameSettings::kifuLibraryFolders.remove();
+    }
+
+    /// 一度も追加・解除していなければ、対局の自動保存先（あるとき）を対象にする
+    void autoSaveFolderIsDefaultLibraryFolder()
+    {
+        QTemporaryDir dir;
+        const QString saved = QFileInfo(dir.path()).canonicalFilePath();
+        GameSettings::kifuLibraryFolders.remove();
+        GameSettings::StartGame::kifuSaveDir.set(dir.filePath(QStringLiteral("まだ無い")));
+        QVERIFY(GameSettings::kifuLibraryFolderList().isEmpty());
+        GameSettings::StartGame::kifuSaveDir.set(dir.path());
+        QCOMPARE(GameSettings::kifuLibraryFolderList(), QStringList{saved});
+        // 解除した後は、自動保存先を勝手に戻さない
+        GameSettings::kifuLibraryFolders.set({});
+        QVERIFY(GameSettings::kifuLibraryFolderList().isEmpty());
+        GameSettings::kifuLibraryFolders.remove();
+        GameSettings::StartGame::kifuSaveDir.remove();
     }
 
     void dialogAsyncScanFilteringStatsJumpAndOpenSignal()

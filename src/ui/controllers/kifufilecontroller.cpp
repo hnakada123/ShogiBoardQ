@@ -171,7 +171,10 @@ void KifuFileController::finishLoad(bool success, Source source, const QString& 
     KifuDocument* document = m_deps.document;
     switch (source) {
     case Source::File:
-        if (success) document->markSaved(path);
+        if (success) {
+            document->markSaved(path);
+            emit kifuFileUsed(path);
+        }
         break;
     case Source::Text:
         if (!success) return;
@@ -246,7 +249,9 @@ void KifuFileController::saveKifuToFile()
         defaultFileName(QStringLiteral("kifu")), std::bind(&KifuExport::lossIn, std::cref(*tree), std::placeholders::_1),
         &error);
     if (!error.isEmpty()) NotificationPresenter::warning(m_deps.parentWidget, tr("KIF Save Error"), error);
-    if (!path.isEmpty()) markSaved(path, tr("棋譜を保存しました: %1").arg(path));
+    if (path.isEmpty()) return;
+    markSaved(path, tr("棋譜を保存しました: %1").arg(path));
+    emit kifuFileUsed(path);
 }
 
 void KifuFileController::overwriteKifuFile()
@@ -296,8 +301,10 @@ bool KifuFileController::writeToPath(const QString& filePath, QWidget* dialogPar
     const bool ok = KifuSaveDialogs::overwriteExisting(
         dialogParent, filePath,
         std::bind(&KifuFileController::exportLines, this, std::placeholders::_1, std::placeholders::_2), errorText);
-    if (ok) markSaved(filePath, tr("棋譜を上書き保存しました: %1").arg(filePath));
-    return ok;
+    if (!ok) return false;
+    markSaved(filePath, tr("棋譜を上書き保存しました: %1").arg(filePath));
+    emit kifuFileUsed(filePath);
+    return true;
 }
 
 void KifuFileController::autoSaveKifu(const QString& saveDir, const QString& extension)

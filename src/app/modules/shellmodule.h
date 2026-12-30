@@ -14,6 +14,7 @@ class AppCoreServices;
 class AutomationServer;
 class BoardModule;
 class CandidateArrowPresenter;
+class ThinkingConcealPresenter;
 #ifdef QT_DEBUG
 class DebugScreenshotShortcut;
 #endif
@@ -21,6 +22,7 @@ class DialogLauncher;
 class DockLayoutManager;
 class ImageExportController;
 class JosekiModule;
+class ColorSchemeController;
 class LanguageController;
 class MainWindowActions;
 class MatchModule;
@@ -84,6 +86,7 @@ private:
                            RecordModule& record, BoardModule& board, AnalysisModule& analysis,
                            MatchModule& match, JosekiModule& joseki);
 
+    RecordModule& m_record;
     BoardModule& m_board;
 
     // 依存順（破棄は逆順 LIFO）
@@ -93,10 +96,12 @@ private:
     std::unique_ptr<DockLayoutManager> m_dockLayoutManager;
     std::unique_ptr<UiStatePolicyManager> m_uiStatePolicy;
     std::unique_ptr<LanguageController> m_languageController;
+    std::unique_ptr<ColorSchemeController> m_colorScheme;
     std::unique_ptr<DialogLauncher> m_dialogLauncher;
     std::unique_ptr<ImageExportController> m_images;
     std::unique_ptr<SettingsResetController> m_settingsReset;
     std::unique_ptr<CandidateArrowPresenter> m_arrows;
+    std::unique_ptr<ThinkingConcealPresenter> m_thinkingConceal;
     std::unique_ptr<MainWindowActions> m_actions;
     std::unique_ptr<AutomationServer> m_automationServer;
 #ifdef QT_DEBUG

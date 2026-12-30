@@ -23,11 +23,14 @@ class TsumeProblemCard : public QPushButton
 {
     Q_OBJECT
 public:
+    /// 挑戦状況（絞り込みの「まだ」「未正解」「正解」と同じ）
+    enum class State { Untried, Unsolved, Solved };
+
     explicit TsumeProblemCard(BoardStaticLayer::SharedCache* sharedCache, QWidget* parent = nullptr);
 
     void setProblem(int index, const QString& title, const QString& sfen);
     void setStatus(const QString& lengthText, const QString& lengthToolTip,
-                   const QString& progressText, const QString& progressToolTip,
+                   State state, const QString& progressToolTip,
                    const QString& accessibleName, bool playable);
     void refreshPreview();
 
@@ -40,7 +43,7 @@ protected:
     void changeEvent(QEvent* event) override;
 
 private:
-    static constexpr int kMinCardWidth = 350;
+    static constexpr int kMinCardWidth = 290;
     void syncMinimumHeight();
 
     int m_problemIndex = -1;

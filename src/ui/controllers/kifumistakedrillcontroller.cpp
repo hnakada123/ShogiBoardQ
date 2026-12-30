@@ -9,13 +9,11 @@
 #include "josekistudyuicontroller.h"
 #include "kifuanalysislistmodel.h"
 #include "kifuanalysisrow.h"
+#include "mistakequestions.h"
+#include "mistakereviewcontroller.h"
 #include "operationpolicy.h"
-#include "sfenutils.h"
-#include "shogiposition.h"
-#include "usimove.h"
 
 #include <QAction>
-#include <QCoreApplication>
 #include <QCursor>
 #include <QMenu>
 #include <QPushButton>
@@ -23,149 +21,7 @@
 
 namespace {
 
-inline constexpr char kDrillCourseId[] = "practical:kifu_analysis";
-inline constexpr char kOkNoteKey[] = "ok";
-inline constexpr char kNgNoteKey[] = "ng";
 inline constexpr char kDrillTitleProp[] = "drillTitle";
-
-JosekiArrowAnnotation makeMoveArrow(const UsiMove& mv, JosekiAnnotationStyle style)
-{
-    JosekiArrowAnnotation arrow;
-    arrow.to = mv.to;
-    arrow.style = style;
-    if (mv.isDrop()) {
-        arrow.dropPiece = mv.drop;
-    } else {
-        arrow.from = mv.from;
-    }
-    return arrow;
-}
-
-/// 1 局面分の解析結果データを値コピーで保持するドリル教材ソース
-class PracticalMistakeStudySource final : public JosekiStudySource
-{
-public:
-    struct Data {
-        QString courseTitle;
-        QString lessonTitle;
-        QString goalText;
-        Turn learnerSide = Turn::Black;
-        QString startSfen;
-        QString normalizedKey;
-        QString precedingMoveUsi;
-        JosekiPositionNode node;
-        QString okNote;
-        QString ngNote;
-    };
-
-    explicit PracticalMistakeStudySource(Data data)
-        : m_data(std::move(data))
-    {
-    }
-
-    QString courseId() const override { return QString::fromLatin1(kDrillCourseId); }
-    QString lessonId() const override { return {}; }
-    QString courseTitle() const override { return m_data.courseTitle; }
-    QString lessonTitle() const override { return m_data.lessonTitle; }
-    QString goalText() const override { return m_data.goalText; }
-    Turn learnerSide() const override { return m_data.learnerSide; }
-    QString startSfen() const override { return m_data.startSfen; }
-    QString precedingMoveUsi() const override { return m_data.precedingMoveUsi; }
-    QStringList mainLine() const override { return {}; }
-    int maxPlies() const override { return 1; }
-
-    std::optional<JosekiPositionNode> positionNode(const QString& normalizedSfenKey) const override
-    {
-        if (normalizedSfenKey == m_data.normalizedKey) return m_data.node;
-        return std::nullopt;
-    }
-
-    bool isGoal(const QString&) const override { return false; }
-
-    QString translate(const QString& key) const override
-    {
-        if (key == QLatin1String(kOkNoteKey)) return m_data.okNote;
-        if (key == QLatin1String(kNgNoteKey)) return m_data.ngNote;
-        return {};
-    }
-
-private:
-    Data m_data;
-};
-
-QString sideText(Turn side)
-{
-    return side == Turn::Black
-        ? QCoreApplication::translate("KifuMistakeDrillController", "▲先手番")
-        : QCoreApplication::translate("KifuMistakeDrillController", "△後手番");
-}
-
-QString buildGoalText(const KifuAnalysisRow& row, const KifuAnalysisRow::Evaluation& eval, Turn side)
-{
-    const QString turnLabel = sideText(side);
-    if (eval.mateSwing == KifuAnalysisRow::MateSwing::MissedMate) {
-        return QCoreApplication::translate(
-                   "KifuMistakeDrillController",
-                   "%1手目（%2）：実戦では詰みを逃しました。最善手を盤上で指してください。")
-            .arg(row.ply)
-            .arg(turnLabel);
-    }
-    if (eval.mateSwing == KifuAnalysisRow::MateSwing::AllowedMate) {
-        return QCoreApplication::translate(
-                   "KifuMistakeDrillController",
-                   "%1手目（%2）：実戦では詰まされる局面になりました。最善手を盤上で指してください。")
-            .arg(row.ply)
-            .arg(turnLabel);
-    }
-    if (eval.moveQuality != KifuAnalysisRow::MoveQuality::None) {
-        return QCoreApplication::translate(
-                   "KifuMistakeDrillController",
-                   "%1手目（%2）：実戦では%3（損失 %4）でした。最善手を盤上で指してください。")
-            .arg(row.ply)
-            .arg(turnLabel, KifuAnalysisListModel::qualityName(eval.moveQuality),
-                 KifuAnalysisListModel::lossText(row));
-    }
-    return QCoreApplication::translate(
-               "KifuMistakeDrillController",
-               "%1手目（%2）：エンジンの最善手を盤上で指してください。")
-        .arg(row.ply)
-        .arg(turnLabel);
-}
-
-QString buildOkNote(const KifuAnalysisListModel& model, int rowIdx, const KifuAnalysisRow& row)
-{
-    const QString scoreText = KifuAnalysisListModel::evaluationText(row.previousEvaluation);
-    const QString bestLine = model.bestLineText(rowIdx);
-    if (!bestLine.isEmpty()) {
-        return QCoreApplication::translate(
-                   "KifuMistakeDrillController",
-                   "エンジンの最善手です（直前評価値 %1）。\n想定手順: %2")
-            .arg(scoreText, bestLine);
-    }
-    return QCoreApplication::translate(
-               "KifuMistakeDrillController",
-               "エンジンの最善手です（直前評価値 %1）。")
-        .arg(scoreText);
-}
-
-QString buildNgNote(const KifuAnalysisRow& row, const KifuAnalysisRow::Evaluation& eval)
-{
-    const QString beforeEval = KifuAnalysisListModel::evaluationText(row.previousEvaluation);
-    const QString afterEval = KifuAnalysisListModel::evaluationText(row.evaluation);
-    if (eval.moveQuality != KifuAnalysisRow::MoveQuality::None) {
-        return QCoreApplication::translate(
-                   "KifuMistakeDrillController",
-                   "実戦で指した手（%1・損失 %2、評価値 %3 → %4）です。")
-            .arg(KifuAnalysisListModel::qualityName(eval.moveQuality),
-                 KifuAnalysisListModel::lossText(row),
-                 beforeEval,
-                 afterEval);
-    }
-    return QCoreApplication::translate(
-               "KifuMistakeDrillController",
-               "実戦で指した手（評価値 %1 → %2）です。より良い手を探してください。")
-        .arg(beforeEval, afterEval);
-}
 
 } // namespace
 
@@ -183,7 +39,7 @@ KifuMistakeDrillController::KifuMistakeDrillController(const Deps& deps, QObject
 
 bool KifuMistakeDrillController::isDrillableRow(const KifuAnalysisRow& row)
 {
-    return row.hasComparableCandidate() && !row.matchesCandidate();
+    return MistakeQuestions::isUsable(row);
 }
 
 QList<int> KifuMistakeDrillController::collectRows(const KifuAnalysisListModel& model,
@@ -209,57 +65,7 @@ QList<int> KifuMistakeDrillController::collectRows(const KifuAnalysisListModel& 
 QList<JosekiReview::Item> KifuMistakeDrillController::buildItems(const KifuAnalysisListModel& model,
                                                                  const QList<int>& sourceRows)
 {
-    QList<JosekiReview::Item> items;
-    for (int rowIdx : sourceRows) {
-        const KifuAnalysisRow* row = model.row(rowIdx);
-        if (!row || !isDrillableRow(*row)) continue;
-        const std::optional<Position> pos = Position::fromSfen(row->beforeSfen);
-        if (!pos) continue;
-
-        const KifuAnalysisRow::Evaluation eval = row->evaluate();
-        const Turn side = pos->sideToMove();
-        PracticalMistakeStudySource::Data data;
-        data.learnerSide = side;
-        data.startSfen = pos->toSfen();
-        data.normalizedKey = SfenUtils::normalizeSfenKey(data.startSfen);
-        data.courseTitle = tr("%1手目（%2）").arg(row->ply).arg(sideText(side));
-        data.lessonTitle = eval.moveQuality != KifuAnalysisRow::MoveQuality::None
-            ? tr("実戦: %1（%2）")
-                  .arg(KifuAnalysisListModel::qualityName(eval.moveQuality),
-                       KifuAnalysisListModel::lossText(*row))
-            : tr("実戦: 最善手不一致");
-        data.goalText = buildGoalText(*row, eval, side);
-        data.okNote = buildOkNote(model, rowIdx, *row);
-        data.ngNote = buildNgNote(*row, eval);
-
-        const int prevIdx = model.bestLineRow(rowIdx);
-        if (const KifuAnalysisRow* prev = model.row(prevIdx)) {
-            data.precedingMoveUsi = prev->lastUsiMove;
-        }
-
-        JosekiAcceptedMove accepted;
-        accepted.move = row->candidateUsi;
-        accepted.primary = true;
-        accepted.noteKey = QString::fromLatin1(kOkNoteKey);
-        if (const auto candMove = UsiMove::parse(row->candidateUsi)) {
-            accepted.arrows.append(makeMoveArrow(*candMove, JosekiAnnotationStyle::Point));
-        }
-        data.node.acceptedMoves.append(std::move(accepted));
-
-        JosekiCommonMistake mistake;
-        mistake.move = row->lastUsiMove;
-        mistake.reasonKey = QString::fromLatin1(kNgNoteKey);
-        mistake.refutationPv = row->pv.usiMoves().mid(0, JosekiCourseLimits::kMaxRefutationLength);
-        if (const auto playedMove = UsiMove::parse(row->lastUsiMove)) {
-            mistake.arrows.append(makeMoveArrow(*playedMove, JosekiAnnotationStyle::Threat));
-        }
-        data.node.commonMistakes.append(std::move(mistake));
-
-        const QString preceding = data.precedingMoveUsi;
-        auto source = std::make_shared<PracticalMistakeStudySource>(std::move(data));
-        items.append({std::move(source), *pos, preceding});
-    }
-    return items;
+    return MistakeQuestions::items(MistakeQuestions::fromRows(model, sourceRows));
 }
 
 bool KifuMistakeDrillController::canOpenDrill() const
@@ -356,6 +162,11 @@ void KifuMistakeDrillController::openDrillMenu()
                    notBestRows,
                    QStringLiteral("drillNotBestRows"));
 
+    if (m_deps.review) {
+        menu.addSeparator();
+        m_deps.review->addMenuItems(&menu, severeRows);
+    }
+
     if (m_deps.resultsPanel && m_deps.resultsPanel->drillButton()) {
         QPushButton* btn = m_deps.resultsPanel->drillButton();
         menu.exec(btn->mapToGlobal(QPoint(0, btn->height())));
@@ -392,6 +203,7 @@ void KifuMistakeDrillController::onAnalysisRowContextMenu(int sourceRow, QMenu* 
         batchTitle = tr("最善手と違う手");
     }
     addScopeAction(menu, batchLabel, batchTitle, batchRows, QStringLiteral("drillBatchFromMenu"));
+    if (m_deps.review) m_deps.review->addRowItem(menu, sourceRow);
 }
 
 void KifuMistakeDrillController::onScopeActionTriggered()

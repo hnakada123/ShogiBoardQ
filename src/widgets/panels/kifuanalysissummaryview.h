@@ -22,7 +22,7 @@ class QVBoxLayout;
  *
  * 一致率・平均損失は大きな数字で、判定の数は押せる札で出す。札を押すと qualityRequested（その手番のその判定の手だけを
  * 表に出す）、損失の大きかった手を押すと rowRequested、「?」を押すと helpRequested で知らせる。
- * 狭いときは損失の大きかった手の一覧を隠す（横の最小の幅を持たず、ドックの幅を広げさせない）。
+ * 狭いときは、損失の大きかった手の一覧・一致率の棒・手の数の順に隠し、見出しを省略して、先手・後手の数字と札を残す。
  */
 class KifuAnalysisSummaryView : public QWidget
 {
@@ -36,6 +36,9 @@ public:
     /// まとめる行がない
     bool isEmpty() const { return m_empty; }
 
+    /// 先手・後手の数字と判定の札が切れない幅（ドックはこれより狭くならない。値が替わっても変えない）
+    QSize minimumSizeHint() const override;
+
 signals:
     /// 判定の数の札が押された（side の quality の手だけを出す）
     void qualityRequested(Turn side, KifuAnalysisRow::MoveQuality quality);
@@ -46,6 +49,7 @@ signals:
 
 protected:
     void resizeEvent(QResizeEvent* event) override;
+    void changeEvent(QEvent* event) override;
 
 private slots:
     void onChipClicked();
@@ -66,8 +70,10 @@ private:
     void updateSide(const SideRow& row, Turn side, int count, double rate, int matchCount, int matchTotal,
                     bool hasLoss, double loss, const QList<int>& qualityCounts);
     void updateLosses(const KifuAnalysisListModel* model);
-    /// 損失の大きかった手の一覧を、入る幅のときだけ出す
-    void updateLossesVisibility();
+    /// 入る幅に合わせて、損失の大きかった手の一覧・一致率の棒・手の数の順に隠す（判定の札の文字を省略させない）
+    void fitToWidth();
+    /// 数字・判定の札の幅を、よくある長さの値に合わせて決める（値が替わるたびに位置や最小の幅を動かさない）
+    void reserveValueWidths();
     QToolButton* makeHelpButton(const QString& accessibleName);
 
     QWidget* m_grid = nullptr;

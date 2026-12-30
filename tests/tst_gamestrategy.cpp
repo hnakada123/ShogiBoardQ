@@ -118,7 +118,8 @@ private slots:
         QCOMPARE(h.sink.records.first().terminal, TerminalType::None);
         QCOMPARE(h.sink.records.last().terminal, TerminalType::Impasse);
         QVERIFY(h.mc->isGameOver());
-        QCOMPARE(h.messageCount(), 1);
+        QVERIFY(h.resultText().contains(QStringLiteral("最大手数")));
+        QCOMPARE(h.messageCount(), 0);   // 結果は棋譜欄の上に出し、ダイアログにはしない
     }
     void repetitionUsesMatchRecord()
     {
@@ -132,7 +133,8 @@ private slots:
         QCOMPARE(h.mc->currentPly(), 12);
         QCOMPARE(h.sink.records.size(), 13);
         QCOMPARE(h.sink.records.last().terminal, TerminalType::Repetition);
-        QCOMPARE(h.messageCount(), 1);
+        QVERIFY(h.resultText().contains(QStringLiteral("千日手")));
+        QCOMPARE(h.messageCount(), 0);
     }
     void terminalStopsFurtherEngineMoves()
     {

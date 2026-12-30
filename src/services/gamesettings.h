@@ -54,11 +54,14 @@ ListSetting<int> gameInfoColumnWidths();
 
 // --- 対局開始 ---
 
-/// 対局開始ダイアログのウィンドウサイズ（デフォルト: 1000x640）
-inline constexpr SettingKey<QSize> startGameDialogSize{"SizeRelated/startGameDialogSize", QSize(1000, 640)};
+/// 対局開始ダイアログのウィンドウサイズ（デフォルト: 1000x670）
+inline constexpr SettingKey<QSize> startGameDialogSize{"SizeRelated/startGameDialogSize", QSize(1000, 670)};
 
 /// 対局開始ダイアログのフォントサイズ（デフォルト: 9）
 inline constexpr SettingKey<int> startGameDialogFontSize{"FontSize/startGameDialog", 9};
+
+/// 段級位を選んだエンジンとの勝敗（古い順。強さのプリセットIDに、勝ちなら + 、負けなら - を付けたもの。StrengthAdvisor）
+inline const ListSetting<QString> strengthResults{"StrengthAdvisor", "result"};
 
 // --- 対局開始ダイアログの対局条件（前回の条件を次の対局で復元する） ---
 
@@ -86,15 +89,16 @@ struct Player {
     TimeControlSide defaultTime() const;
 };
 
-/// 対局者 number（'1' か '2'）の項目（キーは "GameSettings/<項目><番号>"）。human は人間が指すかの既定値
+/// 対局者 number（'1' か '2'）の項目（キーは "GameSettings/<項目><番号>"）。human は人間が指すかの既定値。
+/// 時間の既定値は10分＋秒読み30秒（後手の既定がエンジンなので、時間無制限では初回に対局を始められない）
 inline Player playerSettings(char number, bool human)
 {
     const auto key = [number](const char* name) { return QByteArray("GameSettings/") + name + number; };
     return {{key("isHuman"), human}, {key("isEngine"), !human},
             {key("humanName"), QString()}, {key("engineNumber"), 0},
             {key("engineName"), QString()}, {key("enginePath"), QString()},
-            {key("basicTimeHour"), 0}, {key("basicTimeMinutes"), 0},
-            {key("byoyomiSec"), 0}, {key("addEachMoveSec"), 0},
+            {key("basicTimeHour"), 0}, {key("basicTimeMinutes"), 10},
+            {key("byoyomiSec"), 30}, {key("addEachMoveSec"), 0},
             {key("strengthPreset"), QString()}};
 }
 
@@ -124,11 +128,16 @@ inline constexpr SettingKey<int> consecutiveGames{"GameSettings/consecutiveGames
 /// 人間を手前に表示するか（デフォルト: true）
 inline constexpr SettingKey<bool> showHumanInFront{"GameSettings/isShowHumanInFront", true};
 
-/// 終局時に棋譜を自動保存するか（デフォルト: false）
-inline constexpr SettingKey<bool> autoSaveKifu{"GameSettings/isAutoSaveKifu", false};
+/// 人間とエンジンの対局中は、形勢（評価値グラフ）と読み（思考・矢印）を隠すか（デフォルト: false）
+inline constexpr SettingKey<bool> hideThinking{"GameSettings/hideThinking", false};
 
-/// 自動保存先。未保存なら読む側でドキュメントフォルダを補う
+/// 終局時に棋譜を自動保存するか（デフォルト: true）
+inline constexpr SettingKey<bool> autoSaveKifu{"GameSettings/isAutoSaveKifu", true};
+
+/// 自動保存先。未保存なら読む側で defaultKifuSaveDir() を補う
 inline constexpr SettingKey<QString> kifuSaveDir{"GameSettings/kifuSaveDir"};
+/// 自動保存先の既定（ドキュメントフォルダの中の ShogiBoardQ。初めて保存するときに作る）
+QString defaultKifuSaveDir();
 
 /// 時間切れを負けにするか（デフォルト: true）
 inline constexpr SettingKey<bool> loseOnTimeout{"GameSettings/isLoseOnTimeout", true};
@@ -149,6 +158,9 @@ inline constexpr SettingKey<QSize> kifuPasteDialogSize{"SizeRelated/kifuPasteDia
 
 /// 棋譜貼り付けダイアログのフォントサイズ（デフォルト: 10）
 inline constexpr SettingKey<int> kifuPasteDialogFontSize{"FontSize/kifuPasteDialog", 10};
+
+/// 「最近開いた棋譜」のファイル（新しい順。件数の上限は RecentKifuController::kLimit）
+inline constexpr SettingKey<QStringList> recentKifuFiles{"KifuFile/recentFiles"};
 
 // --- 局面集 ---
 
@@ -181,10 +193,12 @@ inline constexpr SettingKey<QSize> kifuLibraryDialogSize{"KifuLibrary/dialogSize
 /// 棋譜ライブラリダイアログのフォントサイズ（デフォルト: 0 = ダイアログ既定pt基準）
 inline constexpr SettingKey<int> kifuLibraryDialogFontSize{"FontSize/kifuLibraryDialog", 0};
 
-/// 棋譜ライブラリに登録したスキャン対象フォルダ一覧
+/// 棋譜ライブラリに登録したスキャン対象フォルダ一覧（追加・解除したときだけ保存する）。読むのは kifuLibraryFolderList()
 inline constexpr SettingKey<QStringList> kifuLibraryFolders{"KifuLibrary/folders"};
+/// 棋譜ライブラリの対象フォルダ。一度も追加・解除していなければ、対局の自動保存先（フォルダがあるとき）
+QStringList kifuLibraryFolderList();
 
-/// 個人戦績集計の対象対局者名（カンマ区切り）
+/// 個人戦績集計の対象対局者名（カンマ区切り。空なら対局開始ダイアログの自分の名前）
 inline constexpr SettingKey<QString> kifuLibraryPlayerNames{"KifuLibrary/playerNames"};
 
 /// 棋譜ライブラリ一覧表の列幅

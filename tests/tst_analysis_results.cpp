@@ -335,14 +335,12 @@ private slots:
         refs.analysisModel = &model;
         KifuAnalysisRowPresenter handler(refs);
         handler.append(result(0, UsiScore::cp(120), {QStringLiteral("7g7f")}));
-        QVERIFY(!model.row(0)->evaluationDifference);
         // 開始局面は損失を出さない
         QCOMPARE(model.index(0, KifuAnalysisListModel::LossColumn).data().toString(), QString());
         handler.append(result(1, UsiScore::cp(160), {QStringLiteral("3c3d")}));
-        QCOMPARE(model.row(1)->evaluationDifference, std::optional<int>(40));
         // 先手の手で先手から見た評価値が上がった（損をしていない）ので損失は 0
-        QCOMPARE(model.index(1, KifuAnalysisListModel::LossColumn).data().toString(), QStringLiteral("0"));
-        QCOMPARE(model.index(1, KifuAnalysisListModel::LossColumn).data(KifuAnalysisListModel::LossRole).toInt(), 0);
+        QCOMPARE(model.index(1, KifuAnalysisListModel::LossColumn).data().toString(), QStringLiteral("0.0%"));
+        QCOMPARE(model.index(1, KifuAnalysisListModel::LossColumn).data(KifuAnalysisListModel::LossRole).toDouble(), 0.0);
         QCOMPARE(model.index(1, KifuAnalysisListModel::EvaluationColumn).data().toString(), QStringLiteral("+160"));
         QCOMPARE(model.index(1, KifuAnalysisListModel::EvaluationColumn).data(KifuAnalysisListModel::JudgementRole).toString(),
                  QStringLiteral("先手：やや有利"));
@@ -350,16 +348,13 @@ private slots:
         QVERIFY(model.row(2)->evaluation.isNone());
         QCOMPARE(model.index(2, KifuAnalysisListModel::EvaluationColumn).data().toString(), QStringLiteral("-"));
         QVERIFY(!model.index(2, KifuAnalysisListModel::EvaluationColumn).data(KifuAnalysisListModel::BalanceRole).isValid());
-        QVERIFY(!model.row(2)->evaluationDifference);
         // 比べられない手の損失は「-」
         QCOMPARE(model.index(2, KifuAnalysisListModel::LossColumn).data().toString(), QStringLiteral("-"));
         QVERIFY(!model.index(2, KifuAnalysisListModel::LossColumn).data(KifuAnalysisListModel::LossRole).isValid());
         QVERIFY(model.index(2, KifuAnalysisListModel::EvaluationColumn).data(KifuAnalysisListModel::JudgementRole)
                     .toString().isEmpty());
         handler.append(result(3, UsiScore::cp(-200), {QStringLiteral("8c8d")}));
-        QVERIFY(!model.row(3)->evaluationDifference);
         handler.append(result(4, UsiScore::mate(-3), {QStringLiteral("7g7f")}));
-        QVERIFY(!model.row(4)->evaluationDifference);
     }
 
     void mateJudgement_data()
@@ -376,8 +371,8 @@ private slots:
         QTest::newRow("negative") << QStringLiteral("mate -5") << QStringLiteral("-5手詰") << QStringLiteral("後手勝ち");
         QTest::newRow("positive-sign") << QStringLiteral("mate +") << QStringLiteral("詰み") << QStringLiteral("先手勝ち");
         QTest::newRow("negative-sign") << QStringLiteral("mate -") << QStringLiteral("詰み") << QStringLiteral("後手勝ち");
-        QTest::newRow("mated") << QStringLiteral("mate 0") << QStringLiteral("0手詰") << QStringLiteral("後手勝ち");
-        QTest::newRow("opponent-mated") << QStringLiteral("mate +0") << QStringLiteral("0手詰") << QStringLiteral("先手勝ち");
+        QTest::newRow("mated") << QStringLiteral("mate 0") << QStringLiteral("詰み") << QStringLiteral("後手勝ち");
+        QTest::newRow("opponent-mated") << QStringLiteral("mate +0") << QStringLiteral("詰み") << QStringLiteral("先手勝ち");
     }
 
     void mateJudgement()
@@ -427,11 +422,11 @@ private slots:
         presenter.append(analyzed(0, UsiScore::cp(100), QStringLiteral("7g7f")));
         // 1手目（先手 7g7f）：候補手と一致 → 評価が下がっても悪手にならない・損失 0 扱い
         presenter.append(analyzed(1, UsiScore::cp(-100), QStringLiteral("8c8d")));
-        // 2手目（後手 3c3d）：候補手 8c8d と不一致、先手視点 +100（後手損失 200）→ 緩手 (?!)
+        // 2手目（後手 3c3d）：候補手 8c8d と不一致、先手の勝率 45.8% → 54.2%（後手の損失 8.3%）→ 緩手
         presenter.append(analyzed(2, UsiScore::cp(100), QStringLiteral("5g5f")));
-        // 3手目（先手 2g2f）：候補手 5g5f と不一致、先手視点 -250（先手損失 350）→ 疑問手 (?)
+        // 3手目（先手 2g2f）：候補手 5g5f と不一致、先手の勝率 54.2% → 39.7%（先手の損失 14.4%）→ 疑問手
         presenter.append(analyzed(3, UsiScore::cp(-250), QStringLiteral("4c4d")));
-        // 4手目（後手 8c8d）：候補手 4c4d と不一致、先手視点 +300（後手損失 550）→ 悪手 (??)
+        // 4手目（後手 8c8d）：候補手 4c4d と不一致、先手の勝率 39.7% → 62.2%（後手の損失 22.5%）→ 悪手
         presenter.append(analyzed(4, UsiScore::cp(300), QStringLiteral("2f2e")));
         // 5手目（先手 2f2e）：候補手と一致、先手勝ちの詰みを見つけた
         presenter.append(analyzed(5, UsiScore::mate(5), QStringLiteral("4c4d")));
@@ -452,40 +447,41 @@ private slots:
         QCOMPARE(verdict(6), QString());
         QCOMPARE(model.index(4, KifuAnalysisListModel::QualityColumn).data(KifuAnalysisListModel::VerdictRole).toInt(),
                  static_cast<int>(KifuAnalysisRow::Verdict::Blunder));
-        // 損失は指した側から見た値（先手は評価値が下がった分、後手は上がった分）。最善手と同じ手は 0
-        QCOMPARE(loss(1), QStringLiteral("0"));
-        QCOMPARE(loss(2), QStringLiteral("200"));
-        QCOMPARE(loss(3), QStringLiteral("350"));
-        QCOMPARE(loss(4), QStringLiteral("550"));
-        // 詰みの評価値とは比べられない
-        QCOMPARE(loss(5), QStringLiteral("-"));
+        // 損失は指した側の勝率の下がり幅。最善手と同じ手は 0
+        QCOMPARE(loss(1), QStringLiteral("0.0%"));
+        QCOMPARE(loss(2), QStringLiteral("8.3%"));
+        QCOMPARE(loss(3), QStringLiteral("14.4%"));
+        QCOMPARE(loss(4), QStringLiteral("22.5%"));
+        // 詰みは勝率 100%・0% として比べる（すでに詰まされる局面なら、それ以上は下がらない）
+        QCOMPARE(loss(5), QStringLiteral("0.0%"));
+        QCOMPARE(loss(6), QStringLiteral("0.0%"));
         // 最善手と同じ手は「指し手と同じ」、違う手は最善手の表記
         QCOMPARE(model.index(1, KifuAnalysisListModel::CandidateColumn).data().toString(), QStringLiteral("指し手と同じ"));
         QCOMPARE(model.index(2, KifuAnalysisListModel::CandidateColumn).data().toString(), QStringLiteral("△８四歩(83)"));
-        // 損失の大きかった手は判定の重い順
+        // 損失の大きかった手は、勝率の下がり幅の大きい順
         QCOMPARE(model.largestLosses(3), (QList<int>{4, 3, 2}));
         QCOMPARE(model.largestLosses(1), (QList<int>{4}));
 
         const KifuAnalysisListModel::Summary stats = model.summary();
-        // 先手：1手目一致、3手目不一致、5手目一致 → 2/3 (66.7%)、損失は 0 と 350 → ACPL 175
+        // 先手：1手目一致、3手目不一致、5手目一致 → 2/3 (66.7%)、損失は 0・14.4%・0
         QCOMPARE(stats.black.matchCount, 2);
         QCOMPARE(stats.black.matchTotal, 3);
-        QCOMPARE(stats.black.lossCount, 2);
-        QCOMPARE(stats.black.lossSum, 350);
+        QCOMPARE(stats.black.lossCount, 3);
+        QVERIFY(qAbs(stats.black.lossSum - 14.43) < 0.01);
         QCOMPARE(stats.black.blunderCount, 0);
         QCOMPARE(stats.black.mistakeCount, 1);
         QCOMPARE(stats.black.inaccuracyCount, 0);
 
-        // 後手：2・4・6手目すべて不一致 → 0/3、損失は 200 と 550 → ACPL 375
+        // 後手：2・4・6手目すべて不一致 → 0/3、損失は 8.3%・22.5%・0
         QCOMPARE(stats.white.matchCount, 0);
         QCOMPARE(stats.white.matchTotal, 3);
-        QCOMPARE(stats.white.lossCount, 2);
-        QCOMPARE(stats.white.lossSum, 750);
+        QCOMPARE(stats.white.lossCount, 3);
+        QVERIFY(qAbs(stats.white.lossSum - 30.83) < 0.01);
         QCOMPARE(stats.white.blunderCount, 1);
         QCOMPARE(stats.white.mistakeCount, 0);
         QCOMPARE(stats.white.inaccuracyCount, 1);
 
-        // 詰み逃し（先手勝ちの詰みから通常評価値に落ちた）→ 悪手。損失の列は点数の代わりに理由を出す
+        // 詰み逃し（先手勝ちの詰みから通常評価値に落ちた）→ 勝率 100% → 58.3% なので悪手。損失の列は数字の代わりに理由を出す
         KifuAnalysisRow missedMate;
         missedMate.ply = 7;
         missedMate.previousEvaluation = UsiScore::mate(5);
@@ -494,7 +490,7 @@ private slots:
         QCOMPARE(missedMate.mateSwing(), KifuAnalysisRow::MateSwing::MissedMate);
         QCOMPARE(KifuAnalysisListModel::lossText(missedMate), QStringLiteral("詰み逃し"));
 
-        // 被詰み転落（通常評価値から相手勝ちの詰みになった）→ 悪手
+        // 被詰み転落（通常評価値から相手勝ちの詰みになった）→ 勝率 45.8% → 0% なので悪手
         KifuAnalysisRow allowedMate;
         allowedMate.ply = 8; // 後手番
         allowedMate.previousEvaluation = UsiScore::cp(100);
@@ -502,6 +498,19 @@ private slots:
         QCOMPARE(allowedMate.moveQuality(), KifuAnalysisRow::MoveQuality::Blunder);
         QCOMPARE(allowedMate.mateSwing(), KifuAnalysisRow::MateSwing::AllowedMate);
         QCOMPARE(KifuAnalysisListModel::lossText(allowedMate), QStringLiteral("詰まされる"));
+
+        // 勝敗の決まった局面では、詰みを逃しても詰まされても勝率はほとんど動かないので、緩手にとどめる
+        missedMate.evaluation = UsiScore::cp(3000);
+        QCOMPARE(missedMate.moveQuality(), KifuAnalysisRow::MoveQuality::Inaccuracy);
+        allowedMate.previousEvaluation = UsiScore::cp(3000);
+        QCOMPARE(allowedMate.moveQuality(), KifuAnalysisRow::MoveQuality::Inaccuracy);
+        // 評価値が大きく動いても、勝率が動かなければ判定を付けない
+        KifuAnalysisRow decided;
+        decided.ply = 9;
+        decided.previousEvaluation = UsiScore::cp(3000);
+        decided.evaluation = UsiScore::cp(2000);
+        QCOMPARE(decided.moveQuality(), KifuAnalysisRow::MoveQuality::None);
+        QCOMPARE(KifuAnalysisListModel::lossText(decided), QStringLiteral("2.8%"));
     }
 
     /// 絞り込み: 判定のついた手・最善手と違う手・手番・1つの判定（開始局面は絞らないときだけ）
@@ -526,9 +535,9 @@ private slots:
         };
         presenter.append(analyzed(0, 0, QStringLiteral("7g7f")));     // 開始局面
         presenter.append(analyzed(1, -20, QStringLiteral("8c8d")));   // 先手・最善手
-        presenter.append(analyzed(2, 300, QStringLiteral("2g2f")));   // 後手・損失 320 → 疑問手
+        presenter.append(analyzed(2, 300, QStringLiteral("2g2f")));   // 後手・損失 13.1% → 疑問手
         presenter.append(analyzed(3, 290, QStringLiteral("4c4d")));   // 先手・最善手（2g2f）
-        presenter.append(analyzed(4, 400, QStringLiteral("2f2e")));   // 後手・最善手と違う・損失 110 → 判定なし
+        presenter.append(analyzed(4, 400, QStringLiteral("2f2e")));   // 後手・最善手と違う・損失 4.2% → 判定なし
 
         const auto shown = [&model](const KifuAnalysisFilter& filter) {
             QList<int> rows;
@@ -556,9 +565,9 @@ private slots:
                  QList<int>{});
         // まとめの平均損失は、最善手と同じ手を 0 にした損失の平均
         const KifuAnalysisListModel::Summary stats = model.summary();
-        QCOMPARE(stats.white.lossSum, 430);
+        QVERIFY(qAbs(stats.white.lossSum - 17.30) < 0.01);
         QCOMPARE(stats.white.lossCount, 2);
-        QCOMPARE(stats.black.lossSum, 0);
+        QCOMPARE(stats.black.lossSum, 0.0);
         QCOMPARE(stats.white.count(KifuAnalysisRow::MoveQuality::Mistake), 1);
     }
 
@@ -576,7 +585,8 @@ private slots:
         KifuAnalysisRow bookRow;
         bookRow.ply = 1;
         bookRow.book = true;
-        bookRow.evaluationDifference = -500;
+        bookRow.previousEvaluation = UsiScore::cp(0);
+        bookRow.evaluation = UsiScore::cp(-500);
         cases.append(bookRow);
 
         const QString blackTurnSfen = SfenUtils::hirateSfen();
@@ -590,7 +600,8 @@ private slots:
         bestRow.candidateUsi = QStringLiteral("7g7f");
         bestRow.beforeSfen = blackTurnSfen;
         bestRow.candidateSfen = blackTurnSfen;
-        bestRow.evaluationDifference = -400;
+        bestRow.previousEvaluation = UsiScore::cp(0);
+        bestRow.evaluation = UsiScore::cp(-400);
         cases.append(bestRow);
 
         // 疑問手（後手番で +350 悪化）
@@ -600,7 +611,8 @@ private slots:
         mistakeRow.candidateUsi = QStringLiteral("8c8d");
         mistakeRow.beforeSfen = whiteTurnSfen;
         mistakeRow.candidateSfen = whiteTurnSfen;
-        mistakeRow.evaluationDifference = 350;
+        mistakeRow.previousEvaluation = UsiScore::cp(0);
+        mistakeRow.evaluation = UsiScore::cp(350);
         cases.append(mistakeRow);
 
         // 詰み逃し（先手番で詰み評価が消滅）
@@ -619,8 +631,7 @@ private slots:
             const KifuAnalysisRow& row = cases.at(i);
             const KifuAnalysisRow::Evaluation ev = row.evaluate();
             QCOMPARE(ev.mover, row.mover());
-            QCOMPARE(ev.centipawnLoss, row.centipawnLoss());
-            QCOMPARE(ev.effectiveLoss, row.effectiveLoss());
+            QCOMPARE(ev.winRateLoss, row.winRateLoss());
             QCOMPARE(ev.mateSwing, row.mateSwing());
             QCOMPARE(ev.moveQuality, row.moveQuality());
             QCOMPARE(ev.verdict, row.verdict());

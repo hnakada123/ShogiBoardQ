@@ -594,7 +594,8 @@ private slots:
         verifyEnabled(p, S::DuringTsumeSearch, E::WidgetNavigation, "WidgetNavigation");
         verifyEnabled(p, S::DuringConsideration, E::WidgetNavigation, "WidgetNavigation");
         verifyDisabled(p, S::DuringGame, E::WidgetNavigation, "WidgetNavigation");
-        verifyDisabled(p, S::DuringAnalysis, E::WidgetNavigation, "WidgetNavigation");
+        // 解析を続けたまま、済んだ局面を見られる
+        verifyEnabled(p, S::DuringAnalysis, E::WidgetNavigation, "WidgetNavigation");
         verifyDisabled(p, S::DuringCsaGame, E::WidgetNavigation, "WidgetNavigation");
         verifyDisabled(p, S::DuringPositionEdit, E::WidgetNavigation, "WidgetNavigation");
     }
@@ -632,7 +633,7 @@ private slots:
         QVERIFY(deviation->isEnabled());
         QVERIFY(breadcrumbBtn->isEnabled());
 
-        for (const S state : {S::DuringGame, S::DuringCsaGame, S::DuringAnalysis, S::DuringPositionEdit}) {
+        for (const S state : {S::DuringGame, S::DuringCsaGame, S::DuringPositionEdit}) {
             p.set(state);
             QVERIFY(pane.isNavigationDisabled());
             QVERIFY(pane.branchView()->viewport()->testAttribute(Qt::WA_TransparentForMouseEvents));

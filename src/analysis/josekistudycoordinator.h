@@ -70,8 +70,9 @@ public:
                    JosekiStudySession::Mode mode);
     /// 今日の復習を始める。1 局面 1 問で出題し、間違えた問題は最後にもう一度出す
     void startDueReview(const QList<JosekiReview::Item>& items, JosekiStudyProgressRepository* progressRepo);
-    /// 棋譜解析結果からの実戦やり直しドリルを始める（進捗 DB には記録せず 1 局面 1 問で出題する）
-    void startPracticalDrill(const QList<JosekiReview::Item>& items);
+    /// 実戦の悪手のやり直しドリルを始める（1 局面 1 問で出題する。解いた記録は progressRepo があるときだけ付ける）
+    void startPracticalDrill(const QList<JosekiReview::Item>& items,
+                             JosekiStudyProgressRepository* progressRepo = nullptr);
     /// 相手の応手の待ちと解析をやめる（画面を閉じるとき）
     void stopBackgroundWork();
 

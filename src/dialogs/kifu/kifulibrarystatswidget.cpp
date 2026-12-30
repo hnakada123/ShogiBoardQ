@@ -170,7 +170,20 @@ void KifuLibraryStatsWidget::setPlayerNamesText(const QString& text)
 
 QString KifuLibraryStatsWidget::playerNamesText() const
 {
-    return m_playerNamesEdit->text().trimmed();
+    const QString text = m_playerNamesEdit->text().trimmed();
+    return text == m_ownName ? QString() : text;
+}
+
+void KifuLibraryStatsWidget::setOwnName(const QString& name)
+{
+    m_ownName = name.trimmed();
+    fillOwnName();
+    recomputeStats();
+}
+
+void KifuLibraryStatsWidget::fillOwnName()
+{
+    if (m_playerNamesEdit->text().trimmed().isEmpty()) m_playerNamesEdit->setText(m_ownName);
 }
 
 QStringList KifuLibraryStatsWidget::parsedPlayerNames() const
@@ -208,9 +221,7 @@ void KifuLibraryStatsWidget::refresh(const QStringList& handicaps, const QString
     }
     m_suggestBtn->setEnabled(!suggestedPlayers.isEmpty());
 
-    if (m_playerNamesEdit->text().trimmed().isEmpty() && !suggestedPlayers.isEmpty()) {
-        m_playerNamesEdit->setText(suggestedPlayers.constFirst());
-    }
+    fillOwnName();
     recomputeStats();
 }
 

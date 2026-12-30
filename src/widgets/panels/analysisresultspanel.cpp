@@ -35,9 +35,11 @@ AnalysisResultsPanel::AnalysisResultsPanel(QWidget* parent)
     connect(&m_fontSize, &FontSizeHelper::fontSizeChanged, this, &AnalysisResultsPanel::applyFontSize);
     connect(m_table->selectionModel(), &QItemSelectionModel::currentRowChanged,
             this, &AnalysisResultsPanel::onCurrentRowChanged);
+    connect(m_table, &QTableView::clicked, this, &AnalysisResultsPanel::onRowClicked);
     connect(m_table, &PvTableView::boardRequested, this, &AnalysisResultsPanel::onViewBoardRequested);
     connect(m_table, &PvTableView::rowContextMenuAboutToShow, this, &AnalysisResultsPanel::onViewRowContextMenu);
     connect(m_controlBar, &KifuAnalysisControlBar::stopRequested, this, &AnalysisResultsPanel::stopRequested);
+    connect(m_controlBar, &KifuAnalysisControlBar::followingChosen, this, &AnalysisResultsPanel::followingChosen);
     connect(m_controlBar, &KifuAnalysisControlBar::drillRequested, this, &AnalysisResultsPanel::drillRequested);
     connect(m_controlBar, &KifuAnalysisControlBar::recordRequested, this, &AnalysisResultsPanel::recordRequested);
     connect(m_controlBar, &KifuAnalysisControlBar::helpRequested, this, &AnalysisResultsPanel::helpRequested);
@@ -105,12 +107,24 @@ void AnalysisResultsPanel::onRowsInserted()
     m_controlBar->setAnalyzedCount(analyzedCount());
     updateSummary();
 
-    // 解析中は最後に確定した表示行を選んで見せる（解析中の選択は onCurrentRowChanged が知らせない）
-    if (!m_controlBar->isRunning()) return;
+    // 解析を追っている間は、最後に確定した表示行を選んで見せる
+    if (isFollowing()) showLastRow();
+}
+
+void AnalysisResultsPanel::showLastRow()
+{
     const QModelIndex last = m_table->model()->index(m_table->model()->rowCount() - 1, 0);
     if (!last.isValid()) return;
+    // 棋譜は解析の進み具合で移っているので、利用者の選択としては知らせない
+    const QScopedValueRollback<bool> suppress(m_suppressSelectionSignal, true);
     m_table->setCurrentIndex(last);
-    m_table->scrollTo(last);
+    m_table->scrollToRow(last);
+}
+
+void AnalysisResultsPanel::setFollowing(bool on)
+{
+    m_controlBar->setFollowing(on);
+    if (isFollowing()) showLastRow();
 }
 
 void AnalysisResultsPanel::beginAnalysis(int totalPositions, const QString& engineName)
@@ -176,7 +190,7 @@ void AnalysisResultsPanel::updateActionButtons()
 
 void AnalysisResultsPanel::selectRow(int sourceRow)
 {
-    if (m_controlBar->isRunning()) return;
+    if (isFollowing()) return;
     // 表示の同期を利用者の選択として通知しない。ビューには選択変更を伝えて再描画させる。
     const QScopedValueRollback<bool> suppress(m_suppressSelectionSignal, true);
     const QModelIndex index = m_table->indexOfRow(sourceRow);
@@ -189,7 +203,7 @@ void AnalysisResultsPanel::selectRow(int sourceRow)
         m_table->selectionModel()->setCurrentIndex(
             index, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
     }
-    m_table->scrollTo(index);
+    m_table->scrollToRow(index);
 }
 
 void AnalysisResultsPanel::onCurrentRowChanged(const QModelIndex& current)
@@ -200,11 +214,16 @@ void AnalysisResultsPanel::onCurrentRowChanged(const QModelIndex& current)
     m_splitter->scheduleFit();   // 案内の文から説明に替わると、要る高さが変わる
     if (sourceRow < 0 || m_suppressSelectionSignal) return;
 
-    // 解析中の選択（最後に確定した行を選んだとき）は知らせない。棋譜は解析の進み具合で移している
-    if (m_controlBar->isRunning()) return;
-
     qCDebug(lcAnalysis).noquote() << "onCurrentRowChanged: row=" << sourceRow;
     emit rowSelected(sourceRow);
+}
+
+void AnalysisResultsPanel::onRowClicked(const QModelIndex& index)
+{
+    // 追っている間の選択は棋譜を動かしていないので、押された行へ棋譜を移す（「盤面」は読み筋を開くだけ）
+    if (!isFollowing() || index.column() == KifuAnalysisListModel::BoardColumn) return;
+    const int sourceRow = m_table->sourceRow(index.row());
+    if (sourceRow >= 0) emit rowSelected(sourceRow);
 }
 
 void AnalysisResultsPanel::onLargestLossRequested(int sourceRow)
@@ -216,7 +235,7 @@ void AnalysisResultsPanel::onLargestLossRequested(int sourceRow)
     if (!index.isValid()) return;
     m_table->selectionModel()->setCurrentIndex(
         index, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
-    m_table->scrollTo(index, QAbstractItemView::PositionAtCenter);
+    m_table->scrollToRow(index, QAbstractItemView::PositionAtCenter);
 }
 
 void AnalysisResultsPanel::onViewBoardRequested(int viewRow)

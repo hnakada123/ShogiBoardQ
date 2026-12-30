@@ -22,14 +22,14 @@ constexpr qsizetype kQueryBatchSize = 500;
 QString TsumeProgressRepository::Progress::text() const
 {
     if (solves > 0) {
-        return QCoreApplication::translate("TsumeProgressStore", "正答済み ／ 挑戦%1回・正答%2回")
+        return QCoreApplication::translate("TsumeProgressStore", "正解 ／ 挑戦%1回・正解%2回")
             .arg(attempts)
             .arg(solves);
     }
     if (attempts > 0) {
-        return QCoreApplication::translate("TsumeProgressStore", "挑戦済み・未正答 ／ 挑戦%1回").arg(attempts);
+        return QCoreApplication::translate("TsumeProgressStore", "未正解 ／ 挑戦%1回").arg(attempts);
     }
-    return QCoreApplication::translate("TsumeProgressStore", "未挑戦");
+    return QCoreApplication::translate("TsumeProgressStore", "まだ");
 }
 
 TsumeProgressRepository::TsumeProgressRepository(const QString& dataDirectory, QObject* parent)
@@ -57,7 +57,14 @@ bool TsumeProgressRepository::open()
             "attempts INTEGER NOT NULL DEFAULT 0, "
             "solves INTEGER NOT NULL DEFAULT 0, "
             "last_attempt TEXT, "
-            "last_solved TEXT)"))) {
+            "last_solved TEXT)"))
+        || !query.exec(QStringLiteral(
+            "CREATE TABLE IF NOT EXISTS solve_log ("
+            "day TEXT NOT NULL, "
+            "position TEXT NOT NULL, "
+            "first INTEGER NOT NULL DEFAULT 0, "
+            "elapsed_ms INTEGER NOT NULL DEFAULT 0, "
+            "PRIMARY KEY(day, position))"))) {
         m_error = query.lastError().text();
         m_db.close();
         return false;
@@ -128,9 +135,65 @@ bool TsumeProgressRepository::recordAttempt(const QString& id)
     return record(id, false);
 }
 
-bool TsumeProgressRepository::recordSolved(const QString& id)
+bool TsumeProgressRepository::recordSolved(const QString& id, qint64 elapsedMs)
 {
-    return record(id, true);
+    // 初めての正答かは、正答数を増やす前に決める
+    return recordDay(id, elapsedMs) && record(id, true);
+}
+
+bool TsumeProgressRepository::recordDay(const QString& id, qint64 elapsedMs)
+{
+    if (!m_db.isOpen() || id.isEmpty()) return false;
+    QSqlQuery query(m_db);
+    query.prepare(QStringLiteral(
+        "INSERT INTO solve_log(day,position,first,elapsed_ms) "
+        "VALUES(?,?,NOT EXISTS(SELECT 1 FROM progress WHERE position=? AND solves>0),?) "
+        "ON CONFLICT(day,position) DO NOTHING"));
+    query.addBindValue(QDate::currentDate().toString(Qt::ISODate));
+    query.addBindValue(id);
+    query.addBindValue(id);
+    query.addBindValue(std::clamp<qint64>(elapsedMs, 0, kMaxElapsedMs));
+    if (query.exec()) return true;
+    m_error = query.lastError().text();
+    return false;
+}
+
+QHash<QString, TsumeProgressRepository::DaySolve> TsumeProgressRepository::solvedOn(QDate day)
+{
+    QHash<QString, DaySolve> result;
+    if (!m_db.isOpen()) return result;
+    QSqlQuery query(m_db);
+    query.prepare(QStringLiteral("SELECT position,elapsed_ms,first FROM solve_log WHERE day=?"));
+    query.addBindValue(day.toString(Qt::ISODate));
+    if (!query.exec()) {
+        m_error = query.lastError().text();
+        return result;
+    }
+    while (query.next())
+        result.insert(query.value(0).toString(), {query.value(1).toLongLong(), query.value(2).toBool()});
+    return result;
+}
+
+int TsumeProgressRepository::solveStreak(QDate today)
+{
+    if (!m_db.isOpen()) return 0;
+    QSqlQuery query(m_db);
+    query.prepare(QStringLiteral("SELECT DISTINCT day FROM solve_log WHERE day<=? ORDER BY day DESC"));
+    query.addBindValue(today.toString(Qt::ISODate));
+    if (!query.exec()) {
+        m_error = query.lastError().text();
+        return 0;
+    }
+    int streak = 0;
+    QDate expected = today;
+    while (query.next()) {
+        const QDate day = QDate::fromString(query.value(0).toString(), Qt::ISODate);
+        if (streak == 0 && day == today.addDays(-1)) expected = day;   // 今日はまだ解いていない
+        if (day != expected) break;
+        ++streak;
+        expected = expected.addDays(-1);
+    }
+    return streak;
 }
 
 bool TsumeProgressRepository::resetProgress(const QStringList& ids)
@@ -146,9 +209,12 @@ bool TsumeProgressRepository::resetProgress(const QStringList& ids)
         return false;
     }
     QSqlQuery query(m_db);
-    bool succeeded = query.prepare(QStringLiteral("DELETE FROM progress WHERE position=?"));
-    if (succeeded) {
-        const QSet<QString> uniqueIds(ids.cbegin(), ids.cend());
+    const QSet<QString> uniqueIds(ids.cbegin(), ids.cend());
+    bool succeeded = true;
+    for (const QString& statement : {QStringLiteral("DELETE FROM progress WHERE position=?"),
+                                     QStringLiteral("DELETE FROM solve_log WHERE position=?")}) {
+        succeeded = succeeded && query.prepare(statement);
+        if (!succeeded) break;
         for (const auto& id : uniqueIds) {
             query.bindValue(0, id);
             if (!query.exec()) {
@@ -178,7 +244,7 @@ bool TsumeProgressRepository::resetAllProgress()
         return false;
     }
     QSqlQuery query(m_db);
-    if (!query.exec(QStringLiteral("DELETE FROM progress"))) {
+    if (!query.exec(QStringLiteral("DELETE FROM progress")) || !query.exec(QStringLiteral("DELETE FROM solve_log"))) {
         m_error = query.lastError().text();
         return false;
     }

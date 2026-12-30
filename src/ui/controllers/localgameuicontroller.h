@@ -12,6 +12,7 @@
 #include "matchcoordinator.h"
 
 class ConsecutiveGameSeries;
+class GameResultPresenter;
 class JosekiBookSession;
 class KifuDocument;
 class KifuFileController;
@@ -48,6 +49,7 @@ public:
         KifuFileController* kifuFileController = nullptr;     ///< 未保存の棋譜の確認（必須）
         ShogiView* shogiView = nullptr;                       ///< 手前に表示している側とダイアログ親（必須）
         MainWindowAppearanceController* appearance = nullptr; ///< 「人を手前に表示する」の盤の反転（必須）
+        GameResultPresenter* result = nullptr;                ///< 終局の結果の帯（必須）
         const JosekiBookSession* josekiBook = nullptr;        ///< 定跡ウィンドウで開いている定跡（省略可）
     };
 
@@ -62,6 +64,10 @@ public slots:
     void startGameFromDialog();
     /// 現在の局面から humanSide 側を人間・相手側を内蔵 Shidare にプリセットして対局開始ダイアログを開く
     void startGameFromCurrentPositionWithShidare(Turn humanSide);
+    /// 最後の対局と同じ条件・同じ局面から、もう一局始める
+    void rematch();
+    /// 終局の帯で勧めた強さで、もう一局始める（強さは次の対局開始画面にも残す）
+    void playSuggestedStrength();
     void undoTwoMoves();
     void resumeInterruptedGame();
     /// 「新規」時のローカル対局固有の後始末（連続対局・中断した対局を捨てる）
@@ -78,12 +84,22 @@ public slots:
 
 private:
     void openStartGameDialog(std::optional<Turn> presetShidareHumanSide);
+    /// 条件 request で対局を始める（始められなければ理由を知らせて false）
+    bool startRequested(GameStartRequest request);
+    /// 終局した対局の勝敗を強さの記録に加え、次に勧める強さを決める
+    void updateStrengthSuggestion(const MatchCoordinator::GameEndInfo& info);
+    /// 終局の結果を帯に出す（棋譜欄が見えていなければダイアログ）
+    void presentResult(const MatchCoordinator::GameEndInfo& info);
+    /// 最後の対局でエンジンが指した側（人間対エンジンでなければ -1。StartGameDialogData::players の番号）
+    int soleEngineIndex() const;
     QString recordStartSfen() const;
     bool seriesContinues() const;
     QString josekiBookName() const;
 
     Deps m_deps;
     QPointer<QMessageBox> m_gameOverNotice; ///< 連続対局の途中の局の終局通知（次の通知で閉じる）
+    std::optional<GameStartRequest> m_lastRequest; ///< 最後に始めた対局の条件（「もう一局」の元）
+    QString m_suggestedStrength;                   ///< 終局の帯で勧めた強さ（EngineStrengthPreset の ID。空なら無し）
 };
 
 #endif // LOCALGAMEUICONTROLLER_H

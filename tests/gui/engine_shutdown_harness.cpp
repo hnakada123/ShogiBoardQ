@@ -254,6 +254,8 @@ int main(int argc, char** argv)
     if (!config.isValid()) return 1;
     qputenv("XDG_CONFIG_HOME", config.path().toUtf8());
     qputenv("XDG_DATA_HOME", (config.path() + "/data").toUtf8());
+    // 自動保存の棋譜（書類のフォルダ）も隔離する
+    qputenv("SHOGIBOARDQ_DATA_HOME", (config.path() + "/data").toUtf8());
     qputenv("XDG_CACHE_HOME", (config.path() + "/cache").toUtf8());
     qInstallMessageHandler(auditMessage);
     QApplication app(argc, argv);

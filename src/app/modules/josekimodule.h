@@ -17,6 +17,7 @@ class JosekiStudyUiController;
 class JosekiTreeWindowController;
 class JosekiWindowController;
 class KifuMistakeDrillController;
+class MistakeReviewController;
 class QDockWidget;
 class QMainWindow;
 class QStatusBar;
@@ -59,6 +60,7 @@ public:
     JosekiTreeWindowController* treeController() const { return m_treeController.get(); }
     JosekiRegistrationController* registration() const { return m_registration.get(); }
     JosekiStudyUiController* studyController() const { return m_studyController.get(); }
+    MistakeReviewController* mistakeReview() const { return m_mistakeReview.get(); }
     KifuMistakeDrillController* mistakeDrill() const { return m_mistakeDrill.get(); }
 
 private:
@@ -70,6 +72,7 @@ private:
     std::unique_ptr<JosekiTreeWindowController> m_treeController;
     std::unique_ptr<JosekiRegistrationController> m_registration;
     std::unique_ptr<JosekiStudyUiController> m_studyController;
+    std::unique_ptr<MistakeReviewController> m_mistakeReview;
     std::unique_ptr<KifuMistakeDrillController> m_mistakeDrill;
     std::unique_ptr<JosekiOpeningPresenter> m_openingPresenter;
 };

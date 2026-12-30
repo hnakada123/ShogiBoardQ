@@ -2,6 +2,8 @@
 /// @brief 浮動時に独立ウィンドウ化・個別固定チェック付きタイトルバーを提供する QDockWidget の実装
 
 #include "floatingdockwidget.h"
+#include "themecolors.h"
+#include "themeicons.h"
 
 #include "dialogutils.h"
 
@@ -110,8 +112,8 @@ void FloatingDockWidget::ensureFloatingTitleBarCreated()
     m_floatingTitleBar = new QWidget(this);
     m_floatingTitleBar->setObjectName(QStringLiteral("FloatingDockTitleBar"));
     m_floatingTitleBar->setAttribute(Qt::WA_StyledBackground, true);
-    m_floatingTitleBar->setStyleSheet(QStringLiteral(
-        "#FloatingDockTitleBar { background-color: #edf0f3; }"));
+    m_floatingTitleBar->setStyleSheet(AppTheme::themed(QStringLiteral(
+        "#FloatingDockTitleBar { background-color: #edf0f3; }")));
 
     auto* layout = new QHBoxLayout(m_floatingTitleBar);
     layout->setContentsMargins(8, 4, 6, 4);
@@ -131,7 +133,7 @@ void FloatingDockWidget::ensureFloatingTitleBarCreated()
     m_floatButton->setObjectName(QStringLiteral("dockFloatButton"));
     m_floatButton->setAutoRaise(true);
     m_floatButton->setFocusPolicy(Qt::NoFocus);
-    m_floatButton->setIcon(style()->standardIcon(QStyle::SP_TitleBarNormalButton, nullptr, m_floatButton));
+    m_floatButton->setIcon(AppTheme::shadedIcon(style()->standardIcon(QStyle::SP_TitleBarNormalButton, nullptr, m_floatButton)));
     m_floatButton->setIconSize(QSize(14, 14));
     // 固定時にボタンを非表示にしても幅を保持し、「ドックを固定」チェックボックスが左右に揺れないようにする
     QSizePolicy floatButtonPolicy = m_floatButton->sizePolicy();
@@ -144,7 +146,7 @@ void FloatingDockWidget::ensureFloatingTitleBarCreated()
     m_closeButton->setObjectName(QStringLiteral("dockCloseButton"));
     m_closeButton->setAutoRaise(true);
     m_closeButton->setFocusPolicy(Qt::NoFocus);
-    m_closeButton->setIcon(style()->standardIcon(QStyle::SP_TitleBarCloseButton, nullptr, m_closeButton));
+    m_closeButton->setIcon(AppTheme::shadedIcon(style()->standardIcon(QStyle::SP_TitleBarCloseButton, nullptr, m_closeButton)));
     m_closeButton->setIconSize(QSize(14, 14));
     connect(m_closeButton, &QAbstractButton::clicked, this, &QWidget::close);
     layout->addWidget(m_closeButton);

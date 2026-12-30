@@ -49,8 +49,13 @@ public:
     /// 棋譜のコメントに書き込まれていた結果を表に入れた（engineName は書いてあったエンジン名）
     void showStoredResults(const QString& engineName);
     RunState runState() const { return m_controlBar->runState(); }
+    /// 解析している局面を追っているか（オフなら、解析中も行を選んで済んだ局面を見られる）
+    bool isFollowing() const { return m_controlBar->isRunning() && m_controlBar->isFollowing(); }
+    /// 解析を追うのをやめる・また追う（追うときは最後に確定した行を選ぶ）
+    void setFollowing(bool on);
 
-    /// 表示中の局面に合わせて行を選ぶ（ソース行番号。通知しない。範囲外や絞り込み除外時は選択解除、解析中は変更しない）
+    /// 表示中の局面に合わせて行を選ぶ（ソース行番号。通知しない。範囲外や絞り込み除外時は選択解除、
+    /// 解析を追っている間は変更しない）
     void selectRow(int row);
 
     /// 表に出す手の条件
@@ -81,6 +86,9 @@ signals:
     /// 読み筋の列と同じく直前の行 → KifuAnalysisController がその行の局面からの読み筋の盤を出す）
     void boardRequested(int row);
 
+    /// 「解析を追う」を利用者が替えた（→ KifuAnalysisController が解析中の局面へ棋譜を移す）
+    void followingChosen(bool on);
+
     /// 行選択時に発行（ソース行番号 → KifuAnalysisController が棋譜をその手へ移す）
     void rowSelected(int row);
 
@@ -104,6 +112,8 @@ private slots:
     void onDetailBoardRequested(int sourceRow);
     void onViewRowContextMenu(int viewRow, QMenu* menu);
     void onCurrentRowChanged(const QModelIndex& current);
+    /// 解析を追っている間に、選んである行（最後に確定した行）が押された（選択は変わらないので、ここで知らせる）
+    void onRowClicked(const QModelIndex& index);
 
     /// まとめの判定の数が押された（その手番のその判定の手だけを出す）
     void onQualityRequested(Turn side, KifuAnalysisRow::MoveQuality quality);
@@ -113,6 +123,8 @@ private slots:
 private:
     /// 結果の行の数（解析の済んだ局面の数）
     int analyzedCount() const;
+    /// 最後に確定した行を選んで見せる（利用者の選択としては知らせない）
+    void showLastRow();
     bool hasDrillableRows() const;
     /// 結果の行と動作状態に合わせて「棋譜に残す…」「復習ドリル…」を押せるようにする
     void updateActionButtons();

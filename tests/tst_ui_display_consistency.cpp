@@ -710,11 +710,15 @@ private slots:
         EvaluationChartWidget chart;
         h.nav.bindButtons(h.recordPane.stepButtons());
         h.nav.bindButtons(chart.stepButtons());
-        // ボタンは向きの記号だけで、説明は QAction の文（縦と横で記号は違うが説明は同じ）
+        // ボタンは向きの記号だけで、説明は QAction の文とショートカット（縦と横で記号は違うが説明は同じ）
         for (int step = 0; step < KifuNavigationController::StepCount; ++step) {
             const auto s = static_cast<StepButtons::Step>(step);
-            const QString text = h.nav.action(static_cast<KifuNavigationController::Step>(step))->text();
-            QCOMPARE(h.recordPane.stepButtons()->button(s)->toolTip(), text);
+            const QAction* const action = h.nav.action(static_cast<KifuNavigationController::Step>(step));
+            const QString text = action->text();
+            QVERIFY(h.recordPane.stepButtons()->button(s)->toolTip().startsWith(text));
+            QVERIFY(h.recordPane.stepButtons()->button(s)->toolTip().contains(
+                action->shortcut().toString(QKeySequence::NativeText)));
+            QCOMPARE(chart.stepButtons()->button(s)->toolTip(), h.recordPane.stepButtons()->button(s)->toolTip());
             QCOMPARE(chart.stepButtons()->button(s)->accessibleName(), text);
             QVERIFY(h.recordPane.stepButtons()->button(s)->text() != chart.stepButtons()->button(s)->text());
         }

@@ -199,7 +199,7 @@ kifu_analysis_result(job_id="返されたID", offset=100, max_positions=100)
 `lines` は手番側の評価、`score_cp_black` / `score_mate_black` は先手側の評価です。
 `cancel_job` で中断しても、それまでの結果を取得できます。GUIへの結果反映は行いません。
 
-言語は `actionLanguageSystem` / `actionLanguageJapanese` / `actionLanguageEnglish` で変更し、再起動後に反映されます。
+言語は `actionLanguageSystem` / `actionLanguageJapanese` / `actionLanguageEnglish` で、画面の配色は `actionColorSchemeSystem` / `actionColorSchemeLight` / `actionColorSchemeDark` で変更し、どちらも再起動後に反映されます。
 名前付きレイアウトは `actionSaveDockLayout` の入力欄を selector で指定して保存し、
 `menuSavedLayouts` から復元・削除・起動時指定を操作します。
 定跡・コメント・しおり・駒音・配色・エンジン選択などの対応表は

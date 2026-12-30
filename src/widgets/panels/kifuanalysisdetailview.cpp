@@ -2,6 +2,7 @@
 /// @brief 棋譜解析の結果の表で選んだ手の説明の実装
 
 #include "kifuanalysisdetailview.h"
+#include "themecolors.h"
 
 #include <QEvent>
 #include <QFrame>
@@ -19,6 +20,9 @@
 #include "panelbutton.h"
 
 namespace {
+constexpr int kHeaderSpacing = 10;   ///< 進行の枠の見出しの部品の間
+constexpr int kLinesSpacing = 10;    ///< 進行の枠どうしの間
+
 QString colored(const QString& text, const QColor& color, bool bold = false)
 {
     const QString span = QStringLiteral("<span style=\"color:%1\">%2</span>").arg(color.name(), text.toHtmlEscaped());
@@ -86,11 +90,11 @@ KifuAnalysisDetailView::KifuAnalysisDetailView(QWidget* parent)
     connect(m_best.board, &QPushButton::clicked, this, &KifuAnalysisDetailView::onBestBoardClicked);
     m_bestNote->setObjectName(QStringLiteral("analysisDetailBestNote"));
     m_bestNote->setWordWrap(true);
-    m_bestNote->setStyleSheet(QStringLiteral(
-        "QLabel { border: 1px dashed #C9D0D9; border-radius: 6px; padding: 6px 10px; color: #374151; }"));
+    m_bestNote->setStyleSheet(AppTheme::themed(QStringLiteral(
+        "QLabel { border: 1px dashed #C9D0D9; border-radius: 6px; padding: 6px 10px; color: #374151; }")));
 
     auto* lines = new QHBoxLayout;
-    lines->setSpacing(10);
+    lines->setSpacing(kLinesSpacing);
     lines->addWidget(m_actual.frame, 1);
     lines->addWidget(m_best.frame, 1);
     lines->addWidget(m_bestNote, 1);
@@ -118,10 +122,14 @@ KifuAnalysisDetailView::LineBox KifuAnalysisDetailView::makeLineBox(const QStrin
     LineBox box;
     box.frame = new QFrame(m_content);
     box.frame->setObjectName(objectName);
-    box.frame->setStyleSheet(QStringLiteral("QFrame#%1 { background: %2; border: 1px solid #E6E9ED; border-radius: 6px; }")
-                                 .arg(objectName, background));
+    box.frame->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);   // 2つの枠をいつも同じ幅にする
+    box.frame->setStyleSheet(AppTheme::themed(
+        QStringLiteral("QFrame#%1 { background: %2; border: 1px solid #E6E9ED; border-radius: 6px; }")
+            .arg(objectName, background)));
     box.title = new QLabel(box.frame);
     box.title->setTextFormat(Qt::RichText);
+    box.note = new QLabel(box.frame);
+    box.note->setTextFormat(Qt::RichText);
     box.evaluation = new QLabel(box.frame);
     box.evaluation->setTextFormat(Qt::RichText);
     box.line = new ElideLabel(box.frame);
@@ -133,18 +141,20 @@ KifuAnalysisDetailView::LineBox KifuAnalysisDetailView::makeLineBox(const QStrin
     // 表の「盤面」列と同じ盤の印を付ける（同じ読み筋盤を開く）
     box.board->setIcon(BoardIcon::forPanelButton());
     box.board->setObjectName(objectName + QStringLiteral("Board"));
+    box.board->setAccessibleName(tr("盤面で見る"));
     box.board->setToolTip(tr("この進行を読み筋の盤面に表示します"));
     PanelButton::setup(box.board);
 
     auto* layout = new QGridLayout(box.frame);
     layout->setContentsMargins(10, 6, 8, 6);
-    layout->setHorizontalSpacing(10);
+    layout->setHorizontalSpacing(kHeaderSpacing);
     layout->setVerticalSpacing(4);
     layout->addWidget(box.title, 0, 0);
-    layout->addWidget(box.evaluation, 0, 1, Qt::AlignRight);
-    layout->addWidget(box.board, 0, 2);
-    layout->addWidget(box.line, 1, 0, 1, 3);
-    layout->setColumnStretch(0, 1);
+    layout->addWidget(box.note, 0, 1);
+    layout->addWidget(box.evaluation, 0, 2, Qt::AlignRight);
+    layout->addWidget(box.board, 0, 3);
+    layout->addWidget(box.line, 1, 0, 1, 4);
+    layout->setColumnStretch(1, 1);
     return box;
 }
 
@@ -189,8 +199,8 @@ void KifuAnalysisDetailView::refresh()
         lines.append(muted(r->ply > 0 ? tr("指した後") : tr("評価値")) + QStringLiteral("&nbsp;") + scoreHtml(r->evaluation));
     }
     const QString criterion = KifuAnalysisListModel::verdictCriterion(verdict);
-    const QColor accent = KifuAnalysisStyle::lossTextColor(verdict, 1);
-    const std::optional<int> loss = r->effectiveLoss();
+    const QColor accent = KifuAnalysisStyle::lossTextColor(verdict, true);
+    const std::optional<double> loss = r->winRateLoss();
     if (r->ply <= 0) {
         lines.append(muted(tr("開始局面の評価値です。")));
     } else if (r->book) {
@@ -199,17 +209,19 @@ void KifuAnalysisDetailView::refresh()
         lines.append(colored(tr("エンジンの最善手と同じ手です。"), KifuAnalysisStyle::badgeColors(verdict).text, true)
                      + QStringLiteral("&nbsp;") + muted(tr("損失は 0 とします。")));
     } else if (const KifuAnalysisRow::MateSwing swing = r->mateSwing(); swing != KifuAnalysisRow::MateSwing::None) {
-        const QString reason = swing == KifuAnalysisRow::MateSwing::MissedMate ? tr("勝ちの詰みを逃しました")
-                                                                               : tr("詰まされる局面にしました");
+        QString reason = swing == KifuAnalysisRow::MateSwing::MissedMate ? tr("勝ちの詰みを逃しました")
+                                                                         : tr("詰まされる局面にしました");
+        if (loss) reason = tr("%1（勝率 -%2）").arg(reason, KifuAnalysisListModel::percentText(*loss));
         lines.append(colored(reason, accent, true) + QStringLiteral("&nbsp;→&nbsp;")
                      + muted(tr("%1（%2）").arg(KifuAnalysisListModel::verdictName(verdict), criterion)));
     } else if (loss && mover) {
-        const QString sentence = *loss > 0 ? tr("%1から見て %2 点の損失").arg(sideName(*mover)).arg(*loss)
-                                           : tr("%1から見て評価値は下がっていません").arg(sideName(*mover));
+        const QString sentence = *loss > 0
+            ? tr("%1の勝率が %2 下がりました").arg(sideName(*mover), KifuAnalysisListModel::percentText(*loss))
+            : tr("%1の勝率は下がっていません").arg(sideName(*mover));
         const QString result = verdict == KifuAnalysisRow::Verdict::None
-            ? tr("判定なし（損失 %1 点未満）").arg(KifuAnalysisRow::kInaccuracyLoss)
+            ? tr("判定なし（損失 %1% 未満）").arg(KifuAnalysisRow::kInaccuracyLoss)
             : tr("%1（%2）").arg(KifuAnalysisListModel::verdictName(verdict), criterion);
-        lines.append(colored(sentence, verdict == KifuAnalysisRow::Verdict::None ? QColor(0x1F, 0x23, 0x28) : accent, true)
+        lines.append(colored(sentence, verdict == KifuAnalysisRow::Verdict::None ? AppTheme::shade(QColor(0x1F, 0x23, 0x28)) : accent, true)
                      + QStringLiteral("&nbsp;→&nbsp;") + muted(result));
     } else {
         lines.append(muted(tr("直前の局面を解析していないため、損失を出せません。")));
@@ -218,8 +230,8 @@ void KifuAnalysisDetailView::refresh()
 
     // 実戦の進行（指した手と、指した後の読み筋）
     const QString move = m_model->moveText(m_row);
-    m_actual.title->setText(QStringLiteral("<b>%1</b>").arg(tr("実戦の進行").toHtmlEscaped())
-                            + (r->ply > 0 ? QStringLiteral("&nbsp;&nbsp;") + muted(tr("%1 を指した後").arg(move)) : QString()));
+    m_actual.title->setText(QStringLiteral("<b>%1</b>").arg(tr("実戦の進行").toHtmlEscaped()));
+    m_actual.note->setText(r->ply > 0 ? muted(tr("%1 を指した後").arg(move)) : QString());
     m_actual.evaluation->setText(r->evaluation.isNone() ? QString() : scoreHtml(r->evaluation));
     const QString pv = m_model->pvText(m_row);
     m_actual.line->setFullText(r->ply > 0 && !r->book ? move + pv : pv);
@@ -230,8 +242,8 @@ void KifuAnalysisDetailView::refresh()
     const KifuAnalysisRow* before = m_model->row(m_bestRow);
     m_best.frame->setVisible(before != nullptr);
     if (before) {
-        m_best.title->setText(QStringLiteral("<b>%1</b>").arg(tr("最善の進行").toHtmlEscaped()) + QStringLiteral("&nbsp;&nbsp;")
-                              + muted(tr("%1 を指した場合").arg(m_model->candidateText(m_row))));
+        m_best.title->setText(QStringLiteral("<b>%1</b>").arg(tr("最善の進行").toHtmlEscaped()));
+        m_best.note->setText(muted(tr("%1 を指した場合").arg(m_model->candidateText(m_row))));
         m_best.evaluation->setText(before->evaluation.isNone() ? QString() : scoreHtml(before->evaluation));
         m_best.line->setFullText(m_model->pvText(m_bestRow));
         m_best.board->setEnabled(before->pv.isDisplayable());
@@ -243,6 +255,36 @@ void KifuAnalysisDetailView::refresh()
     }
     m_bestNote->setText(note);
     m_bestNote->setVisible(!note.isEmpty());
+    fitLineHeaders();
+}
+
+void KifuAnalysisDetailView::fitLineHeaders()
+{
+    // 進行の枠は2つ（か、枠と注記）を半分ずつに並べる
+    const bool alone = m_best.frame->isHidden() && m_bestNote->isHidden();
+    const int frameWidth = alone ? width() : (width() - kLinesSpacing) / 2;
+    for (const LineBox* box : {&m_actual, &m_best}) {
+        const QMargins margins = box->frame->layout()->contentsMargins();
+        const int boardWithText = PanelButton::sizeFor(box->board, tr("盤面で見る")).width();
+        const int titleAndIcon = margins.left() + margins.right() + 2 + box->title->sizeHint().width() + kHeaderSpacing
+            + PanelButton::kSize.width();
+        const int withEvaluation = titleAndIcon + kHeaderSpacing + box->evaluation->sizeHint().width();
+        const int withText = withEvaluation - PanelButton::kSize.width() + boardWithText;
+        const int withNote = withText + kHeaderSpacing + box->note->sizeHint().width();
+
+        box->note->setVisible(!box->note->text().isEmpty() && withNote <= frameWidth);
+        box->evaluation->setVisible(withEvaluation <= frameWidth);
+        const QString text = withText <= frameWidth ? tr("盤面で見る") : QString();
+        if (box->board->text() == text) continue;
+        box->board->setText(text);
+        box->board->setFixedSize(PanelButton::sizeFor(box->board));
+    }
+}
+
+void KifuAnalysisDetailView::resizeEvent(QResizeEvent* event)
+{
+    QWidget::resizeEvent(event);
+    fitLineHeaders();
 }
 
 void KifuAnalysisDetailView::applyFonts()

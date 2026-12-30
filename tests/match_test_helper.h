@@ -67,7 +67,7 @@ struct MatchHarness {
     EngineSlots engines;
     RecordingSink sink;
     std::unique_ptr<MatchCoordinator> mc;
-    std::unique_ptr<QSignalSpy> messages;  ///< 終局・中断の知らせ（gameOverMessage）
+    std::unique_ptr<QSignalSpy> messages;  ///< ダイアログで出す知らせ（gameOverMessage）
 
     MatchHarness()
     {
@@ -121,6 +121,9 @@ struct MatchHarness {
         document.editHeader({{handicap ? GameInfoKeys::kShitatePlayer : GameInfoKeys::kBlackPlayer,
                               QStringLiteral("対局者")}});
     }
+
+    /// 終局の結果の文（終局していなければ空）
+    QString resultText() const { return mc->gameEnd() ? mc->resultMessage(*mc->gameEnd()) : QString(); }
 
     int messageCount() const { return static_cast<int>(messages->count()); }
     QString lastMessageTitle() const { return messages->isEmpty() ? QString() : messages->last().at(0).toString(); }

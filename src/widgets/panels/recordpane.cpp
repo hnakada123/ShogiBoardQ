@@ -2,9 +2,12 @@
 /// @brief 棋譜欄ペインクラスの実装
 
 #include "recordpane.h"
+#include "themeicons.h"
+#include "themecolors.h"
 #include "panelbutton.h"
 #include "stepbuttons.h"
 #include "fontsizecontrol.h"
+#include "gameresultpanel.h"
 #include "tablemodelutils.h"
 #include "kifurecordlistmodel.h"
 #include "kifubranchlistmodel.h"
@@ -18,6 +21,7 @@
 #include <QHeaderView>
 #include <QScrollBar>
 #include <QAbstractItemView>
+#include <QEvent>
 #include <QPushButton>
 #include <QToolButton>
 #include <QSplitter>
@@ -55,6 +59,10 @@ void applyTableFont(QTableView* view, int fontSize)
     view->setFont(font);
     view->verticalHeader()->setDefaultSectionSize(KifuMoveDelegate::textHeight(view->font()) + 4);
 }
+
+constexpr int kNavColumnWidth = 50; ///< ボタンの列1つの幅
+constexpr int kNavColumnGap = 11;   ///< 道具と局面送りの間
+constexpr int kNavMargin = 4;       ///< ボタンの列の上下の余白
 } // namespace
 
 RecordPane::RecordPane(QWidget* parent)
@@ -73,7 +81,7 @@ RecordPane::RecordPane(QWidget* parent)
 QString RecordPane::tableStyleSheet(int fontSize)
 {
     return TableStyles::header(fontSize) + TableStyles::selection()
-         + QStringLiteral("QTableView { background-color: #ffffff; color: #303841; }");
+         + AppTheme::themed(QStringLiteral("QTableView { background-color: #ffffff; color: #303841; }"));
 }
 
 void RecordPane::applyAppearance()
@@ -147,7 +155,7 @@ void RecordPane::buildToolButtons()
     // --- しおり編集ボタン ---
     m_btnBookmarkEdit = new QPushButton(this);
     m_btnBookmarkEdit->setObjectName(QStringLiteral("kifuBookmarkEdit"));
-    m_btnBookmarkEdit->setIcon(QIcon(QStringLiteral(":/images/actions/actionEditBookmark.svg")));
+    m_btnBookmarkEdit->setIcon(AppTheme::icon(QStringLiteral(":/images/actions/actionEditBookmark.svg")));
     m_btnBookmarkEdit->setToolTip(tr("しおりを編集"));
     PanelButton::setup(m_btnBookmarkEdit);
 
@@ -157,7 +165,7 @@ void RecordPane::buildToolButtons()
     m_btnToggleTime->setObjectName(QStringLiteral("kifuToggleTime"));
     m_btnToggleTime->setCheckable(true);
     m_btnToggleTime->setChecked(m_appearance.timeVisible);
-    m_btnToggleTime->setIcon(QIcon(QStringLiteral(":/images/actions/actionToggleTimeColumn.svg")));
+    m_btnToggleTime->setIcon(AppTheme::icon(QStringLiteral(":/images/actions/actionToggleTimeColumn.svg")));
     m_btnToggleTime->setToolTip(tr("消費時間列の表示/非表示"));
     PanelButton::setup(m_btnToggleTime);
 
@@ -165,7 +173,7 @@ void RecordPane::buildToolButtons()
     m_btnToggleBookmark->setObjectName(QStringLiteral("kifuToggleBookmark"));
     m_btnToggleBookmark->setCheckable(true);
     m_btnToggleBookmark->setChecked(m_appearance.bookmarkVisible);
-    m_btnToggleBookmark->setIcon(QIcon(QStringLiteral(":/images/actions/actionToggleBookmarkColumn.svg")));
+    m_btnToggleBookmark->setIcon(AppTheme::icon(QStringLiteral(":/images/actions/actionToggleBookmarkColumn.svg")));
     m_btnToggleBookmark->setToolTip(tr("しおり列の表示/非表示"));
     PanelButton::setup(m_btnToggleBookmark);
 
@@ -173,7 +181,7 @@ void RecordPane::buildToolButtons()
     m_btnToggleComment->setObjectName(QStringLiteral("kifuToggleComment"));
     m_btnToggleComment->setCheckable(true);
     m_btnToggleComment->setChecked(m_appearance.commentVisible);
-    m_btnToggleComment->setIcon(QIcon(QStringLiteral(":/images/actions/actionToggleCommentColumn.svg")));
+    m_btnToggleComment->setIcon(AppTheme::icon(QStringLiteral(":/images/actions/actionToggleCommentColumn.svg")));
     m_btnToggleComment->setToolTip(tr("コメント列の表示/非表示"));
     PanelButton::setup(m_btnToggleComment);
 }
@@ -184,23 +192,35 @@ void RecordPane::buildNavigationPanel()
     m_stepButtons->setObjectName(QStringLiteral("kifuNavigation"));
 
     // ナビゲーションボタンを縦に配置（ツール・トグルボタンも含む）
+    auto* tools = new QVBoxLayout;
+    tools->setSpacing(3);
+    tools->addWidget(m_btnFontDown, 0, Qt::AlignHCenter);
+    tools->addWidget(m_btnFontUp, 0, Qt::AlignHCenter);
+    tools->addSpacing(8);
+    tools->addWidget(m_btnBookmarkEdit, 0, Qt::AlignHCenter);
+    tools->addWidget(m_btnToggleTime, 0, Qt::AlignHCenter);
+    tools->addWidget(m_btnToggleBookmark, 0, Qt::AlignHCenter);
+    tools->addWidget(m_btnToggleComment, 0, Qt::AlignHCenter);
+
+    m_navColumns = new QBoxLayout(QBoxLayout::TopToBottom);
+    m_navColumns->setContentsMargins(0, 0, 0, 0);
+    m_navColumns->setSpacing(kNavColumnGap);
+    m_navColumns->addLayout(tools);
+    m_navColumns->addWidget(m_stepButtons, 0, Qt::AlignHCenter | Qt::AlignTop);
+
     auto* navLay = new QVBoxLayout;
-    navLay->setContentsMargins(2, 4, 2, 4);
-    navLay->setSpacing(3);
-    navLay->addWidget(m_btnFontDown, 0, Qt::AlignHCenter);
-    navLay->addWidget(m_btnFontUp, 0, Qt::AlignHCenter);
-    navLay->addSpacing(8);
-    navLay->addWidget(m_btnBookmarkEdit, 0, Qt::AlignHCenter);
-    navLay->addWidget(m_btnToggleTime, 0, Qt::AlignHCenter);
-    navLay->addWidget(m_btnToggleBookmark, 0, Qt::AlignHCenter);
-    navLay->addWidget(m_btnToggleComment, 0, Qt::AlignHCenter);
-    navLay->addSpacing(8);
-    navLay->addWidget(m_stepButtons, 0, Qt::AlignHCenter);
+    // 最小の高さは2列に並べたときの高さにする（updateNavigationColumns）
+    navLay->setSizeConstraint(QLayout::SetNoConstraint);
+    navLay->setContentsMargins(2, kNavMargin, 2, kNavMargin);
+    navLay->setSpacing(0);
+    navLay->addLayout(m_navColumns);
     navLay->addStretch();
 
     m_navButtons = new QWidget(this);
     m_navButtons->setLayout(navLay);
-    m_navButtons->setFixedWidth(50);
+    m_navButtons->setFixedWidth(kNavColumnWidth);
+    m_navButtons->setMinimumHeight(qMax(tools->sizeHint().height(), m_stepButtons->sizeHint().height())
+                                   + 2 * kNavMargin);
     m_navButtons->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
 }
 
@@ -229,11 +249,11 @@ void RecordPane::buildBranchPanel()
     m_branchToggle->setChecked(GameSettings::kifuBranchExpanded());
     m_branchToggle->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     m_branchToggle->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    m_branchToggle->setStyleSheet(QStringLiteral(
+    m_branchToggle->setStyleSheet(AppTheme::themed(QStringLiteral(
         "QToolButton { background: #f1f3f5; color: #46515c; border: none;"
         " border-bottom: 1px solid #d8dee5; padding: 2px; }"
         "QToolButton:hover { background: #e7f0f8; }"
-        "QToolButton:focus { border: 1px solid #52799c; }"));
+        "QToolButton:focus { border: 1px solid #52799c; }")));
     branchLay->addWidget(m_branchToggle);
     branchLay->addWidget(m_branch, 1);
 }
@@ -250,7 +270,10 @@ void RecordPane::buildMainLayout()
     auto* root = new QVBoxLayout(this);
     root->setContentsMargins(0,0,0,0);
     root->setSpacing(0);
-    root->addWidget(m_lr);
+    m_resultPanel = new GameResultPanel(this);
+    m_resultPanel->installEventFilter(this);
+    root->addWidget(m_resultPanel);
+    root->addWidget(m_lr, 1);
     setLayout(root);
 }
 
@@ -290,6 +313,52 @@ void RecordPane::wireSignals()
     setupSelection(m_branch);
 }
 
+void RecordPane::measureColumns()
+{
+    m_kifu->ensurePolished();
+    for (const int column : {Column::MoveColumn, Column::TimeColumn, Column::BookmarkColumn})
+        if (!m_kifu->isColumnHidden(column)) m_kifu->resizeColumnToContents(column);
+    updateKifuTableWidth();
+}
+
+void RecordPane::setNarrowAllowed(bool allowed)
+{
+    if (m_appearance.narrowAllowed == allowed) return;
+    m_appearance.narrowAllowed = allowed;
+    updateKifuTableWidth();
+}
+
+void RecordPane::resizeEvent(QResizeEvent* event)
+{
+    QWidget::resizeEvent(event);
+    updateNavigationColumns();
+}
+
+bool RecordPane::eventFilter(QObject* watched, QEvent* event)
+{
+    // 表の高さは、帯の後で配置し直してから決まる
+    if (watched == m_resultPanel && event->type() == QEvent::Show)
+        QMetaObject::invokeMethod(this, &RecordPane::showCurrentRow, Qt::QueuedConnection);
+    return QWidget::eventFilter(watched, event);
+}
+
+void RecordPane::showCurrentRow()
+{
+    if (layout()) layout()->activate();
+    if (const QModelIndex current = m_kifu->currentIndex(); current.isValid()) m_kifu->scrollTo(current);
+}
+
+void RecordPane::updateNavigationColumns()
+{
+    const int oneColumn = m_navColumns->itemAt(0)->sizeHint().height() + kNavColumnGap
+        + m_stepButtons->sizeHint().height() + 2 * kNavMargin;
+    const auto direction = height() < oneColumn ? QBoxLayout::LeftToRight : QBoxLayout::TopToBottom;
+    if (m_navColumns->direction() == direction) return;
+    m_navColumns->setDirection(direction);
+    m_navButtons->setFixedWidth(direction == QBoxLayout::LeftToRight ? 2 * kNavColumnWidth - 8 : kNavColumnWidth);
+    updateKifuTableWidth();
+}
+
 void RecordPane::updateKifuTableWidth()
 {
     updateBranchAppearance();
@@ -299,13 +368,12 @@ void RecordPane::updateKifuTableWidth()
     const int scrollBarWidth = scrollBar->sizeHint().width();
     const auto* header = m_kifu->horizontalHeader();
     int tableWidth = scrollBarWidth + 2 * m_kifu->frameWidth();
-    bool hasStretchColumn = false;
     for (int column = 0; column < header->count(); ++column) {
         if (m_kifu->isColumnHidden(column)) continue;
+        if (m_appearance.narrowAllowed && column != Column::MoveColumn && column != Column::TimeColumn) continue;
         if (header->sectionResizeMode(column) == QHeaderView::Stretch) {
             // 長いコメントでウィンドウを広げすぎず、見出しと閲覧用の幅を確保する。
             tableWidth += qMax(120, header->sectionSizeHint(column));
-            hasStretchColumn = true;
         } else {
             // 内容に合わせる列の幅で、外から来た長い文字（独自の終局語）がウィンドウを広げないようにする
             static constexpr int kMaxColumnWidth = 600;
@@ -315,7 +383,6 @@ void RecordPane::updateKifuTableWidth()
 
     const int paneWidth = tableWidth + m_navButtons->width() + m_branchContainer->width()
         + m_lr->handleWidth() * (m_lr->count() - 1);
-    Q_UNUSED(hasStretchColumn)
     // ウィンドウを通常リサイズできるよう固定幅は使わず、内容が欠けない最小幅のみを保証する
     if (m_kifu->maximumWidth() != QWIDGETSIZE_MAX) m_kifu->setMaximumWidth(QWIDGETSIZE_MAX);
     if (m_kifu->minimumWidth() != tableWidth) m_kifu->setMinimumWidth(tableWidth);

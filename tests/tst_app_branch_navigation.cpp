@@ -7,12 +7,16 @@
 #include <QtTest>
 #include <QComboBox>
 #include <QDockWidget>
+#include <QKeyEvent>
+#include <QKeySequence>
 #include <QPushButton>
 #include <QSignalSpy>
+#include <QTableView>
 #include <QTemporaryDir>
 
 #include "branchtreeview.h"
 #include "appactivitystate.h"
+#include "editactions.h"
 #include "evaluationchartview.h"
 #include "evaluationchartwidget.h"
 #include "evaluationgraphpresenter.h"
@@ -104,6 +108,98 @@ private slots:
         QCOMPARE(p.record().navState()->currentNode(), p.record().branchTree()->root());
         QCOMPARE(boardPosition(p), position(SfenUtils::hirateSfen()));
         QCOMPARE(p.record().kifuRecord()->currentHighlightRow(), 0);
+    }
+
+    /// 矢印キー・Home・End で棋譜を移る。ツリーにフォーカスがある間は、ツリーが自分で受け取る
+    void keyboardShortcutsStepThroughTheRecord()
+    {
+        MainWindow window;
+        auto& p = window.composer();
+        QVERIFY(loadRecord(p));
+        window.show();
+        window.activateWindow();
+        QTRY_VERIFY(window.isActiveWindow());
+        window.setFocus();
+        KifuNavigationState* nav = p.record().navState();
+
+        QTest::keyClick(&window, Qt::Key_Right);
+        QCOMPARE(nav->currentPly(), 1);
+        QTest::keyClick(&window, Qt::Key_End);
+        QCOMPARE(nav->currentPly(), 5);
+        QTest::keyClick(&window, Qt::Key_Left);
+        QCOMPARE(nav->currentPly(), 4);
+        QTest::keyClick(&window, Qt::Key_Left, Qt::ControlModifier);
+        QCOMPARE(nav->currentPly(), 0);
+        QTest::keyClick(&window, Qt::Key_Right, Qt::ControlModifier);
+        QCOMPARE(nav->currentPly(), 5);
+        QTest::keyClick(&window, Qt::Key_Home);
+        QCOMPARE(nav->currentPly(), 0);
+
+        // 表（棋譜欄）にフォーカスがあっても効く
+        QWidget* table = p.record().recordPane()->kifuView();
+        QTest::keyClick(table, Qt::Key_Right);
+        QCOMPARE(nav->currentPly(), 1);
+
+        // 分岐ツリーは、矢印キーで自分の手を選ぶ（右は最初の子、左は親）
+        auto* tree = window.findChild<BranchTreeView*>();
+        QVERIFY(tree);
+        QKeyEvent override(QEvent::ShortcutOverride, Qt::Key_Right, Qt::NoModifier);
+        override.ignore();
+        QCoreApplication::sendEvent(tree, &override);
+        QVERIFY(override.isAccepted());
+
+        // 説明にキーを添える
+        QCOMPARE(p.record().recordPane()->stepButtons()->nextButton()->toolTip(),
+                 QStringLiteral("1手進む (%1)").arg(QKeySequence(Qt::Key_Right).toString(QKeySequence::NativeText)));
+
+        // 局面送りを止めている間（対局中など）は、キーも効かない
+        p.record().kifuNavController()->setStepActionsEnabled(false);
+        QTest::keyClick(&window, Qt::Key_End);
+        QCOMPARE(nav->currentPly(), 1);
+    }
+
+    /// メニューのショートカットが重ならず、貼り付けのキーは対局情報の欄の貼り付けと食い合わない
+    void menuShortcutsAreUnambiguous()
+    {
+        MainWindow window;
+        QHash<QString, QString> used;
+        const auto actions = window.findChildren<QAction*>();
+        for (const QAction* action : actions) {
+            if (action->shortcutContext() != Qt::WindowShortcut) continue;
+            const auto shortcuts = action->shortcuts();
+            for (const QKeySequence& key : shortcuts) {
+                const QString text = key.toString(QKeySequence::PortableText);
+                QVERIFY2(!used.contains(text), qPrintable(text + QLatin1Char(' ') + action->text()));
+                used.insert(text, action->objectName());
+            }
+        }
+        QCOMPARE(used.value(QStringLiteral("Ctrl+Shift+S")), QStringLiteral("actionSaveAs"));
+        QCOMPARE(used.value(QStringLiteral("Ctrl+V")), QStringLiteral("actionPasteKifu"));
+        QCOMPARE(used.value(QStringLiteral("Ctrl+N")), QStringLiteral("actionNewGame"));
+        QVERIFY(!used.contains(QStringLiteral("Ctrl+A")));
+
+        window.show();
+        window.activateWindow();
+        QTRY_VERIFY(window.isActiveWindow());
+        auto* host = new QWidget(&window);
+        auto* actionsOfHost = new EditActions(host);
+        host->setFocusPolicy(Qt::StrongFocus);
+        host->show();
+        host->setFocus();
+        QTRY_VERIFY(host->hasFocus());
+        QSignalSpy pasted(actionsOfHost->action(EditActions::Paste), &QAction::triggered);
+        auto* pasteKifu = window.findChild<QAction*>(QStringLiteral("actionPasteKifu"));
+        pasteKifu->disconnect(); // ダイアログを開かずに、届いたかだけを見る
+        QSignalSpy menuPasted(pasteKifu, &QAction::triggered);
+        actionsOfHost->setEnabled(EditActions::Paste, true);
+        QTest::keyClick(host, Qt::Key_V, Qt::ControlModifier);
+        QCOMPARE(pasted.count(), 1);
+        QCOMPARE(menuPasted.count(), 0);
+        // 貼り付けられない欄では、棋譜の貼り付けになる
+        actionsOfHost->setEnabled(EditActions::Paste, false);
+        QTest::keyClick(host, Qt::Key_V, Qt::ControlModifier);
+        QCOMPARE(pasted.count(), 1);
+        QCOMPARE(menuPasted.count(), 1);
     }
 
     void evaluationGraphNavigationFollowsGameState_data()

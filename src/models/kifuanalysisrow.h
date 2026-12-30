@@ -5,6 +5,7 @@
 /// @brief 棋譜解析の結果の表の1行（1局面の解析結果）
 
 #include <QString>
+#include <algorithm>
 #include <optional>
 
 #include "pvtext.h"
@@ -18,17 +19,22 @@
  * 表のモデル（KifuAnalysisListModel）が作る。
  */
 struct KifuAnalysisRow {
-    /// 指し手の判定（評価値損失や詰み逃しによる分類）
+    /**
+     * @brief 指し手の判定（指した側の勝率の下がり幅による分類）
+     *
+     * 評価値の点数で決めると、勝敗の決まった後の大きな評価値の揺れがすべて悪手になる。勝率なら、
+     * 形勢の動いた手だけに判定が付く。詰みを逃した・詰まされる局面にした手は、勝率が動かなくても緩手にする。
+     */
     enum class MoveQuality {
         None,        ///< 通常の手・開始局面・定跡・比較不可
-        Inaccuracy,  ///< 緩手：評価値損失 150〜299
-        Mistake,     ///< 疑問手：評価値損失 300〜499
-        Blunder,     ///< 悪手：評価値損失 500 以上、または詰み逃し・被詰み転落
+        Inaccuracy,  ///< 緩手：勝率の下がり幅 5% 以上（詰みが絡む手は下がり幅によらない）
+        Mistake,     ///< 疑問手：10% 以上
+        Blunder,     ///< 悪手：20% 以上
     };
 
     /// 結果の表の「判定」の列に出す評価（指し手の質に、定跡と最善手の一致を加えたもの）
     enum class Verdict {
-        None,        ///< 開始局面・判定のない手（損失 150 未満・比べられない）
+        None,        ///< 開始局面・判定のない手（損失 5% 未満・比べられない）
         Book,        ///< 定跡（判定しない）
         Best,        ///< エンジンの最善手（候補手）と同じ手（判定しない）
         Inaccuracy,  ///< 緩手
@@ -36,16 +42,17 @@ struct KifuAnalysisRow {
         Blunder,     ///< 悪手
     };
 
-    /// 詰みが絡む悪手の理由（損失の点数の代わりに出す）
+    /// 詰みが絡む手（損失の数字の代わりに出す）
     enum class MateSwing {
         None,
         MissedMate,   ///< 勝ちの詰みを逃した
         AllowedMate,  ///< 詰みでない局面から、詰まされる局面にした
     };
 
-    static constexpr int kInaccuracyLoss = 150;
-    static constexpr int kMistakeLoss = 300;
-    static constexpr int kBlunderLoss = 500;
+    /// 判定の境目（指した側の勝率の下がり幅。%）
+    static constexpr int kInaccuracyLoss = 5;
+    static constexpr int kMistakeLoss = 10;
+    static constexpr int kBlunderLoss = 20;
 
     int ply = -1;                             ///< 解析した局面の手数（sfen の局面）
     QString move;                             ///< 指した手（棋譜の表記 RecordEntry::displayText。開始局面の行は空）
@@ -54,8 +61,7 @@ struct KifuAnalysisRow {
     QString beforeSfen;                       ///< 指す前の局面
     QString sfen;                             ///< 指した後の局面（読み筋の始まり）
     UsiScore evaluation;                      ///< 先手から見た評価値（定跡・未取得は None）
-    UsiScore previousEvaluation;              ///< 直前の解析局面の評価値（先手視点。詰み逃し判定に使う）
-    std::optional<int> evaluationDifference;  ///< 直前の解析局面からの評価値の増減（比べられなければ nullopt）
+    UsiScore previousEvaluation;              ///< 直前の解析局面の評価値（先手から見た値。損失と詰み逃しの判定に使う）
     bool book = false;                        ///< 定跡（読み筋の代わりに定跡の印を出す）
     PvText pv;                                ///< 読み筋（sfen の局面の上で指した手。定跡は空）
     int depth = -1;                           ///< 読み筋の探索深さ（無ければ -1）
@@ -89,8 +95,7 @@ struct KifuAnalysisRow {
         std::optional<Turn> mover;
         bool matchesCandidate = false;
         bool hasComparableCandidate = false;
-        std::optional<int> centipawnLoss;
-        std::optional<int> effectiveLoss;
+        std::optional<double> winRateLoss;
         MateSwing mateSwing = MateSwing::None;
         MoveQuality moveQuality = MoveQuality::None;
         Verdict verdict = Verdict::None;
@@ -105,10 +110,10 @@ struct KifuAnalysisRow {
         e.hasComparableCandidate = hasComparableCandidate();
 
         if (ply > 0 && !book) {
-            if (evaluationDifference && e.mover) {
-                const int rawLoss = (*e.mover == Turn::Black) ? -(*evaluationDifference) : *evaluationDifference;
-                e.centipawnLoss = rawLoss;
-                e.effectiveLoss = e.matchesCandidate ? 0 : (rawLoss > 0 ? rawLoss : 0);
+            if (!previousEvaluation.isNone() && !evaluation.isNone() && e.mover) {
+                const double before = previousEvaluation.viewedBy(*e.mover).winRatePercent();
+                const double after = evaluation.viewedBy(*e.mover).winRatePercent();
+                e.winRateLoss = e.matchesCandidate ? 0.0 : std::max(0.0, before - after);
             }
             if (!e.matchesCandidate && !previousEvaluation.isNone() && !evaluation.isNone() && e.mover) {
                 const int sideSign = (*e.mover == Turn::Black) ? 1 : -1;
@@ -123,17 +128,13 @@ struct KifuAnalysisRow {
                     if (!hadOppMate && hasOppMate) e.mateSwing = MateSwing::AllowedMate;
                 }
             }
-            if (!e.matchesCandidate) {
-                if (e.mateSwing != MateSwing::None) {
+            if (e.winRateLoss) {
+                if (*e.winRateLoss >= kBlunderLoss)
                     e.moveQuality = MoveQuality::Blunder;
-                } else if (e.effectiveLoss) {
-                    if (*e.effectiveLoss >= kBlunderLoss)
-                        e.moveQuality = MoveQuality::Blunder;
-                    else if (*e.effectiveLoss >= kMistakeLoss)
-                        e.moveQuality = MoveQuality::Mistake;
-                    else if (*e.effectiveLoss >= kInaccuracyLoss)
-                        e.moveQuality = MoveQuality::Inaccuracy;
-                }
+                else if (*e.winRateLoss >= kMistakeLoss)
+                    e.moveQuality = MoveQuality::Mistake;
+                else if (*e.winRateLoss >= kInaccuracyLoss || e.mateSwing != MateSwing::None)
+                    e.moveQuality = MoveQuality::Inaccuracy;
             }
         }
 
@@ -154,20 +155,17 @@ struct KifuAnalysisRow {
         return e;
     }
 
-    /// 手番側から見た評価値損失（正が悪化、負が改善。比較できないときは nullopt）
-    std::optional<int> centipawnLoss() const { return evaluate().centipawnLoss; }
-
     /**
-     * @brief 表と平均損失に使う損失（手番側から見て。比べられないときは nullopt）
+     * @brief 損失（指した側の勝率が下がった幅。%。判定・表・平均に使う。比べられないときは nullopt）
      *
-     * 評価値が上がった手は 0、最善手（候補手）と同じ手も 0 とする（探索のぶれを損失に数えない）。
+     * 勝率が上がった手は 0、最善手（候補手）と同じ手も 0 とする（探索のぶれを損失に数えない）。
      */
-    std::optional<int> effectiveLoss() const { return evaluate().effectiveLoss; }
+    std::optional<double> winRateLoss() const { return evaluate().winRateLoss; }
 
-    /// 詰みが絡む悪手か（勝ちの詰みを逃した・詰まされる局面にした）
+    /// 詰みが絡む手か（勝ちの詰みを逃した・詰まされる局面にした）
     MateSwing mateSwing() const { return evaluate().mateSwing; }
 
-    /// 評価値損失と詰み逃しから判定した指し手の質
+    /// 勝率の下がり幅と詰み逃しから判定した指し手の質
     MoveQuality moveQuality() const { return evaluate().moveQuality; }
 
     /// 「判定」の列の評価

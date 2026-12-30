@@ -2,6 +2,8 @@
 /// @brief 対局開始ダイアログクラスの実装
 
 #include "startgamedialog.h"
+#include "themeicons.h"
+#include "apppaths.h"
 #include "automationmeta.h"
 #include "builtinengines.h"
 #include "dialogutils.h"
@@ -18,19 +20,15 @@
 #include <QCoreApplication>
 #include <QFile>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QIcon>
-#include <QStandardPaths>
 #include <QTimer>
+#include <QVBoxLayout>
 #include <utility>
 #include "timecontrolvalidator.h"
 
 namespace {
 namespace Saved = GameSettings::StartGame;
-
-QString defaultKifuSaveDir()
-{
-    return QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
-}
 
 /// 「現在の局面」の項目の値（手合割の項目は Handicaps::kAll の添字）
 constexpr int kCurrentPosition = -1;
@@ -83,7 +81,6 @@ StartGameDialog::StartGameDialog(QWidget *parent)
     auto* startButton = ui->buttonBox->button(QDialogButtonBox::Ok);
     startButton->setText(tr("対局開始"));
     startButton->setDefault(true);
-    startButton->setToolTip(tr("設定を保存して対局を開始します。"));
 
     // 文字の大きさ（QScrollArea 配下を含めダイアログ内の全部品）
     DialogFontScale::Options fontOptions;
@@ -111,6 +108,8 @@ void StartGameDialog::buildPlayerSections()
         const int side = static_cast<int>(i) + 1;
         m_players[i] = new PlayerSetupWidget(side, *saved[i], playerCards[i]);
         playerCards[i]->layout()->addWidget(m_players[i]);
+        // 欄の少ない側（人間）も上から詰める（余った高さで見出しの札や欄を伸ばさず、左右の欄を同じ高さに揃える）
+        static_cast<QVBoxLayout*>(playerCards[i]->layout())->addStretch(1);
     }
     m_timePanel = new TimeControlPanel(ui->frameTime);
     ui->frameTime->layout()->addWidget(m_timePanel);
@@ -138,7 +137,7 @@ void StartGameDialog::applyAppearance()
     // 先後の入れ替えは、2人の対局者の欄の間に置く
     // アイコンはアプリのリソースにある（リソースを含めないテストでは読まない）
     const QString swapIcon = QStringLiteral(":/images/actions/swapSides.svg");
-    if (QFile::exists(swapIcon)) ui->pushButtonSwapSides->setIcon(QIcon(swapIcon));
+    if (QFile::exists(swapIcon)) ui->pushButtonSwapSides->setIcon(AppTheme::icon(swapIcon));
     ui->pushButtonSwapSides->setIconSize(QSize(20, 20));
     ui->labelSwapSides->setBuddy(ui->pushButtonSwapSides);
 
@@ -150,7 +149,8 @@ void StartGameDialog::applyAppearance()
 
     // 対局者名・エンジン名は外から来た文字列なので、帯の文は HTML を逃がしてから入れる（updateSummary）
     ui->labelStartSummary->setTextFormat(Qt::RichText);
-    AppTheme::setRole(ui->labelStartSummary, AppTheme::Role::InfoBanner);
+    ui->pushButtonFixTime->setText(tr("%1にする").arg(TimeControlPanel::describe(Saved::player1.defaultTime())));
+    AppTheme::setRole(ui->pushButtonFixTime, AppTheme::Role::SecondaryAction);
 }
 
 void StartGameDialog::populateStartingPositions()
@@ -169,8 +169,9 @@ void StartGameDialog::bindSettings()
     m_form.add(ui->spinBoxMaxMoves, Saved::maxMoves);
     m_form.add(ui->spinBoxConsecutiveGames, Saved::consecutiveGames);
     m_form.add(ui->checkBoxShowHumanInFront, Saved::showHumanInFront);
+    m_form.add(ui->checkBoxHideThinking, Saved::hideThinking);
     m_form.add(ui->checkBoxAutoSaveKifu, Saved::autoSaveKifu);
-    m_form.add(ui->lineEditKifuSaveDir, Saved::kifuSaveDir, &defaultKifuSaveDir);
+    m_form.add(ui->lineEditKifuSaveDir, Saved::kifuSaveDir, &Saved::defaultKifuSaveDir);
     m_form.add(m_timePanel->loseOnTimeoutBox(), Saved::loseOnTimeout);
     m_form.add(ui->checkBoxSwitchTurnEachGame, Saved::switchTurnEachGame);
     m_form.add(ui->comboBoxJishogi, Saved::jishogiRule);
@@ -194,8 +195,8 @@ void StartGameDialog::connectSignalsAndSlots()
     connect(ui->pushButtonSwapSides, &QPushButton::clicked, this, &StartGameDialog::swapSides);
     connect(ui->pushButtonResetToDefault, &QPushButton::clicked, this, &StartGameDialog::resetSettingsToDefault);
     connect(ui->pushButtonSaveSettingsOnly, &QPushButton::clicked, this, &StartGameDialog::saveSettingsOnly);
+    connect(ui->pushButtonFixTime, &QPushButton::clicked, this, &StartGameDialog::applyDefaultTime);
 
-    // OK/キャンセル: OKはパラメータ取得→時間設定の検証→設定保存→ダイアログ閉じの順で実行される
     connect(ui->buttonBox, &QDialogButtonBox::accepted, this, &StartGameDialog::onStartRequested);
     connect(ui->buttonBox, &QDialogButtonBox::rejected, this, &StartGameDialog::reject);
 
@@ -304,6 +305,7 @@ StartGameDialogData StartGameDialog::data() const
     data.autoSaveKifu = ui->checkBoxAutoSaveKifu->isChecked();
     data.kifuSaveDir = ui->lineEditKifuSaveDir->text().trimmed();
     data.isShowHumanInFront = ui->checkBoxShowHumanInFront->isChecked();
+    data.hideThinking = ui->checkBoxHideThinking->isChecked();
     data.consecutiveGames = ui->spinBoxConsecutiveGames->value();
     data.isSwitchTurnEachGame = ui->checkBoxSwitchTurnEachGame->isEnabled()
                                 && ui->checkBoxSwitchTurnEachGame->isChecked();
@@ -316,8 +318,8 @@ StartGameDialogData StartGameDialog::data() const
 
 void StartGameDialog::onStartRequested()
 {
-    // 開始できない時間設定なら、設定を保存せずにダイアログを開いたままにする。
-    if (!confirmTimeSettings()) return;
+    // 始められない時間設定なら「対局開始」は押せない（理由は下の帯に出している）
+    if (!timeProblem().isEmpty()) return;
     // 自動保存を指定したのに保存先が無ければ、黙って保存しないまま対局を始めない（通信対局と同じ規則）
     if (MatchAutoSave{ui->checkBoxAutoSaveKifu->isChecked(), ui->lineEditKifuSaveDir->text().trimmed()}.lacksDir()) {
         DialogUtils::warning(this, tr("棋譜の自動保存"), tr("棋譜の自動保存先フォルダを指定してください。"));
@@ -368,6 +370,19 @@ void StartGameDialog::updatePlayerKinds()
 
 void StartGameDialog::updateSummary()
 {
+    // 始められない時間設定なら、押す前に理由と直すボタンを出す
+    const QString problem = timeProblem();
+    const bool canStart = problem.isEmpty();
+    AppTheme::setRole(ui->labelStartSummary, canStart ? AppTheme::Role::InfoBanner : AppTheme::Role::WarningBanner);
+    ui->pushButtonFixTime->setVisible(!canStart);
+    QPushButton* startButton = ui->buttonBox->button(QDialogButtonBox::Ok);
+    startButton->setEnabled(canStart);
+    startButton->setToolTip(canStart ? tr("設定を保存して対局を開始します。") : problem);
+    if (!canStart) {
+        DialogUtils::setWrappedText(ui->labelStartSummary, problem.toHtmlEscaped());
+        return;
+    }
+
     // 駒落ちの開始局面なら下手・上手と呼ぶ（「現在の局面」と平手は先手・後手）
     const int position = ui->comboBoxStartingPosition->currentData().toInt();
     const bool handicap = position > 0;
@@ -422,10 +437,10 @@ void StartGameDialog::saveSettingsOnly()
 
 void StartGameDialog::onSelectKifuDirClicked()
 {
-    // 空の場合はドキュメントフォルダをデフォルトに
+    // 空か、まだ作っていない保存先なら、ドキュメントフォルダから選ばせる
     QString currentDir = ui->lineEditKifuSaveDir->text();
-    if (currentDir.isEmpty()) {
-        currentDir = defaultKifuSaveDir();
+    if (currentDir.isEmpty() || !QFileInfo::exists(currentDir)) {
+        currentDir = AppPaths::documentsDirectory();
     }
 
     QString selectedDir = QFileDialog::getExistingDirectory(
@@ -487,35 +502,25 @@ void StartGameDialog::resetSettingsToDefault()
 // 対局開始ダイアログ - 時間設定の確認
 // ============================================================
 
-bool StartGameDialog::confirmTimeSettings()
+QString StartGameDialog::timeProblem() const
 {
     using TimeControlValidator::Issue;
-    const StartGameDialogData d = data();
-    const bool hasEngine = d.hasEngine();
-    const Issue issue = TimeControlValidator::validate(d.players[0].time, d.players[1].time, hasEngine);
-
-    QString message;
-    switch (issue) {
+    const bool hasEngine = m_players[0]->isEngine() || m_players[1]->isEngine();
+    switch (TimeControlValidator::validate(m_timePanel->value(0), m_timePanel->value(1), hasEngine)) {
     case Issue::None:
-        return true;
+        break;
     case Issue::Player1HasNoTime:
-    case Issue::Player2HasNoTime: {
-        const QString side = (issue == Issue::Player1HasNoTime) ? tr("先手／下手") : tr("後手／上手");
-        message = hasEngine
-            ? tr("%1の持ち時間・秒読み・加算がすべて0秒です。\n"
-                 "片方の対局者だけを時間無制限にすることはできません。"
-                 "両方の対局者に時間を設定してください。").arg(side)
-            : tr("%1の持ち時間・秒読み・加算がすべて0秒です。\n"
-                 "片方の対局者だけを時間無制限にすることはできません。"
-                 "両方の対局者に時間を設定するか、時間無制限で対局する場合は両方とも0秒にしてください。").arg(side);
-        break;
-    }
+        return tr("先手／下手の時間がありません。片方だけを時間無制限にはできません。");
+    case Issue::Player2HasNoTime:
+        return tr("後手／上手の時間がありません。片方だけを時間無制限にはできません。");
     case Issue::EngineWithoutLimit:
-        message = tr("エンジンが参加する対局は、時間無制限（持ち時間・秒読み・加算がすべて0秒）にできません。\n"
-                     "エンジンは使える時間を0秒と受け取り、ほとんど考えずに指してしまいます。"
-                     "持ち時間・秒読み・加算のいずれかを設定してください。");
-        break;
+        return tr("エンジンとの対局では、時間無制限にできません。");
     }
-    DialogUtils::warning(this, tr("時間設定"), message);
-    return false;
+    return {};
+}
+
+void StartGameDialog::applyDefaultTime()
+{
+    m_timePanel->separateBox()->setChecked(Saved::separateSecondPlayerTime.defaultValue());
+    m_timePanel->setValues(Saved::player1.defaultTime(), Saved::player2.defaultTime());
 }

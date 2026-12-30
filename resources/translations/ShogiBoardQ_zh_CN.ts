@@ -1287,52 +1287,52 @@
         <translation type="vanished">&lt;p&gt;（双击展开）&lt;/p&gt;</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="205"/>
+        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="206"/>
         <source>開始局面</source>
         <translation>初始局面</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="307"/>
+        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="308"/>
         <source>%1手目</source>
         <translation>第 %1 手</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="546"/>
+        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="547"/>
         <source>この変化を展開する</source>
         <translation>展开此变化</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="546"/>
+        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="547"/>
         <source>この変化を折りたたむ</source>
         <translation>折叠此变化</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="549"/>
+        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="550"/>
         <source>すべての変化を展開する</source>
         <translation>展开所有变化</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="550"/>
+        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="551"/>
         <source>変化を詰めて表示する</source>
         <translation>紧凑显示变化</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/shogitreegraphicsview.cpp" line="187"/>
+        <location filename="../../src/widgets/panels/shogitreegraphicsview.cpp" line="200"/>
         <source>拡大</source>
         <translation>放大</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/shogitreegraphicsview.cpp" line="189"/>
+        <location filename="../../src/widgets/panels/shogitreegraphicsview.cpp" line="202"/>
         <source>縮小</source>
         <translation>缩小</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/shogitreegraphicsview.cpp" line="191"/>
+        <location filename="../../src/widgets/panels/shogitreegraphicsview.cpp" line="204"/>
         <source>標準の大きさ（100%）</source>
         <translation>标准大小（100%）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/branchnodeitem.cpp" line="93"/>
+        <location filename="../../src/widgets/panels/branchnodeitem.cpp" line="95"/>
         <source>（ダブルクリックで展開）</source>
         <translation>（双击展开）</translation>
     </message>
@@ -1413,7 +1413,7 @@
 <context>
     <name>CandidateArrowPresenter</name>
     <message>
-        <location filename="../../src/ui/presenters/candidatearrowpresenter.cpp" line="275"/>
+        <location filename="../../src/ui/presenters/candidatearrowpresenter.cpp" line="283"/>
         <source>先読み：%1を想定</source>
         <translation>后台思考：假设对手走%1</translation>
     </message>
@@ -1558,6 +1558,21 @@
         <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="347"/>
         <source>このまま適用</source>
         <translation>仍要应用</translation>
+    </message>
+</context>
+<context>
+    <name>ColorSchemeController</name>
+    <message>
+        <location filename="../../src/ui/controllers/colorschemecontroller.cpp" line="37"/>
+        <source>画面の配色</source>
+        <translation>界面配色</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/colorschemecontroller.cpp" line="38"/>
+        <source>設定を変更しました。
+変更を反映するにはアプリケーションを再起動してください。</source>
+        <translation>设置已修改。
+请重新启动应用程序以应用设置。</translation>
     </message>
 </context>
 <context>
@@ -3056,18 +3071,18 @@
 <context>
     <name>CsaWaitingDialog</name>
     <message>
-        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="86"/>
+        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="87"/>
         <source>通信対局（CSA）</source>
         <translation>网络对局 (CSA)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="97"/>
-        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="195"/>
+        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="98"/>
+        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="196"/>
         <source>対局相手を待機中...</source>
         <translation>正在等待对手...</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="136"/>
+        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="137"/>
         <source>対局キャンセル</source>
         <translation>取消对局</translation>
     </message>
@@ -3080,47 +3095,47 @@
         <translation type="vanished">放大字号</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="189"/>
+        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="190"/>
         <source>待機中...</source>
         <translation>等待中...</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="191"/>
+        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="192"/>
         <source>サーバーに接続中...</source>
         <translation>正在连接服务器...</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="193"/>
+        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="194"/>
         <source>ログイン中...</source>
         <translation>正在登录...</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="197"/>
+        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="198"/>
         <source>対局条件を確認中...</source>
         <translation>正在确认对局条件...</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="199"/>
+        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="200"/>
         <source>対局開始！</source>
         <translation>对局开始！</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="201"/>
+        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="202"/>
         <source>対局終了</source>
         <translation>对局结束</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="203"/>
+        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="204"/>
         <source>エラーが発生しました</source>
         <translation>发生错误</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="205"/>
+        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="206"/>
         <source>不明な状態</source>
         <translation>未知状态</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="215"/>
+        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="216"/>
         <source>CSA通信ログ</source>
         <translation>CSA 日志</translation>
     </message>
@@ -3141,7 +3156,7 @@
         <translation type="vanished">放大字号</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="127"/>
+        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="128"/>
         <source>通信ログ</source>
         <translation>通信日志</translation>
     </message>
@@ -3150,7 +3165,7 @@
         <translation type="vanished">输入命令后按 Enter</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="229"/>
+        <location filename="../../src/dialogs/match/csawaitingdialog.cpp" line="230"/>
         <source>閉じる</source>
         <translation>关闭</translation>
     </message>
@@ -3334,12 +3349,37 @@
 <context>
     <name>DialogLauncher</name>
     <message>
-        <location filename="../../src/ui/controllers/dialoglauncher.cpp" line="57"/>
+        <location filename="../../src/ui/controllers/dialoglauncher.cpp" line="90"/>
+        <source>棋譜を移る</source>
+        <translation>浏览棋谱</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/dialoglauncher.cpp" line="96"/>
+        <source>棋譜コメント・ツリー</source>
+        <translation>注释与变化树</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/dialoglauncher.cpp" line="97"/>
+        <source>コメントを更新する</source>
+        <translation>更新注释</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/dialoglauncher.cpp" line="98"/>
+        <source>分岐ツリー・定跡ツリーで手を選ぶ</source>
+        <translation>在变化树、定跡树中选择着法</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/dialoglauncher.cpp" line="98"/>
+        <source>矢印キー</source>
+        <translation>方向键</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/dialoglauncher.cpp" line="114"/>
         <source>エラー</source>
         <translation>错误</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/dialoglauncher.cpp" line="57"/>
+        <location filename="../../src/ui/controllers/dialoglauncher.cpp" line="114"/>
         <source>盤面データがありません。</source>
         <translation>没有棋盘数据。</translation>
     </message>
@@ -3449,72 +3489,72 @@
 <context>
     <name>DockRegistry</name>
     <message>
-        <location filename="../../src/ui/docks/dockregistry.cpp" line="32"/>
+        <location filename="../../src/ui/docks/dockregistry.cpp" line="33"/>
         <source>棋譜</source>
         <translation>棋谱</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/dockregistry.cpp" line="34"/>
+        <location filename="../../src/ui/docks/dockregistry.cpp" line="35"/>
         <source>対局情報</source>
         <translation>对局信息</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/dockregistry.cpp" line="36"/>
+        <location filename="../../src/ui/docks/dockregistry.cpp" line="37"/>
         <source>思考</source>
         <translation>思考</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/dockregistry.cpp" line="38"/>
+        <location filename="../../src/ui/docks/dockregistry.cpp" line="39"/>
         <source>検討</source>
         <translation>研究</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/dockregistry.cpp" line="40"/>
+        <location filename="../../src/ui/docks/dockregistry.cpp" line="41"/>
         <source>USI通信ログ</source>
         <translation>USI 日志</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/dockregistry.cpp" line="42"/>
+        <location filename="../../src/ui/docks/dockregistry.cpp" line="43"/>
         <source>CSA通信ログ</source>
         <translation>CSA 日志</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/dockregistry.cpp" line="44"/>
+        <location filename="../../src/ui/docks/dockregistry.cpp" line="45"/>
         <source>棋譜コメント</source>
         <translation>注释</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/dockregistry.cpp" line="46"/>
+        <location filename="../../src/ui/docks/dockregistry.cpp" line="47"/>
         <source>分岐ツリー</source>
         <translation>变化树</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/dockregistry.cpp" line="48"/>
+        <location filename="../../src/ui/docks/dockregistry.cpp" line="49"/>
         <source>評価値グラフ</source>
         <translation>评价值图表</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/dockregistry.cpp" line="50"/>
+        <location filename="../../src/ui/docks/dockregistry.cpp" line="51"/>
         <source>メニュー</source>
         <translation>菜单</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/dockregistry.cpp" line="53"/>
+        <location filename="../../src/ui/docks/dockregistry.cpp" line="54"/>
         <source>定跡</source>
         <translation>定跡</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/dockregistry.cpp" line="56"/>
+        <location filename="../../src/ui/docks/dockregistry.cpp" line="57"/>
         <source>定跡ツリー</source>
         <translation>定跡树</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/dockregistry.cpp" line="59"/>
+        <location filename="../../src/ui/docks/dockregistry.cpp" line="60"/>
         <source>棋譜解析</source>
         <translation>棋谱分析</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/floatingdockwidget.cpp" line="124"/>
+        <location filename="../../src/ui/docks/floatingdockwidget.cpp" line="126"/>
         <source>ドックを固定</source>
         <translation>锁定面板</translation>
     </message>
@@ -3522,32 +3562,32 @@
 <context>
     <name>EditActions</name>
     <message>
-        <location filename="../../src/widgets/editactions.cpp" line="22"/>
+        <location filename="../../src/widgets/editactions.cpp" line="24"/>
         <source>元に戻す</source>
         <translation>撤销</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/editactions.cpp" line="23"/>
+        <location filename="../../src/widgets/editactions.cpp" line="25"/>
         <source>やり直す</source>
         <translation>重做</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/editactions.cpp" line="24"/>
+        <location filename="../../src/widgets/editactions.cpp" line="26"/>
         <source>切り取り</source>
         <translation>剪切</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/editactions.cpp" line="25"/>
+        <location filename="../../src/widgets/editactions.cpp" line="27"/>
         <source>コピー</source>
         <translation>复制</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/editactions.cpp" line="26"/>
+        <location filename="../../src/widgets/editactions.cpp" line="28"/>
         <source>貼り付け</source>
         <translation>粘贴</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/editactions.cpp" line="37"/>
+        <location filename="../../src/widgets/editactions.cpp" line="39"/>
         <source>%1 (%2)</source>
         <translation>%1 (%2)</translation>
     </message>
@@ -4216,19 +4256,19 @@
     </message>
     <message>
         <location filename="../../src/dialogs/engine/engineregistrationdialog.ui" line="73"/>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="423"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="425"/>
         <source>追加…</source>
         <translation>添加…</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/engine/engineregistrationdialog.ui" line="106"/>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="168"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="169"/>
         <source>上へ移動</source>
         <translation>上移</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/engine/engineregistrationdialog.ui" line="113"/>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="169"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="170"/>
         <source>下へ移動</source>
         <translation>下移</translation>
     </message>
@@ -4303,12 +4343,12 @@
     </message>
     <message>
         <location filename="../../src/dialogs/engine/engineregistrationdialog.ui" line="50"/>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="167"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="168"/>
         <source>登録済みエンジン</source>
         <translation>已注册引擎</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="280"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="282"/>
         <source>ファイルの選択</source>
         <translation>选择文件</translation>
     </message>
@@ -4317,47 +4357,47 @@
         <translation type="vanished">所选文件不是可执行的引擎：%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="353"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="355"/>
         <source>実行ファイルの場所をコピーしました。</source>
         <translation>已复制可执行文件路径。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="366"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="368"/>
         <source>%1 の実行ファイルの選択</source>
         <translation>选择 %1 的可执行文件</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="384"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="386"/>
         <source>%1（内蔵）</source>
         <translation>%1（内置）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="394"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="396"/>
         <source>%1件</source>
         <translation>%1 个</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="423"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="425"/>
         <source>登録中...</source>
         <translation>正在注册...</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="443"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="445"/>
         <source>エンジンの情報を取得しています…</source>
         <translation>正在获取引擎信息…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="446"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="448"/>
         <source>内蔵エンジンは登録せずにそのまま対局・検討・解析に使えます。「思考設定を開く…」で強さやスレッド数を変更できます。</source>
         <translation>内置引擎无需注册即可直接用于对局、研究和分析。点击“打开搜索设置…”可更改棋力和线程数。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="448"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="450"/>
         <source>実行ファイルをこの画面にドロップしても追加できます。</source>
         <translation>也可以将可执行文件拖放到此窗口来添加。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="458"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="460"/>
         <source>エンジンが登録されていません。
 「追加…」でエンジンの実行ファイルを選ぶか、
 実行ファイルをこの画面にドロップしてください。</source>
@@ -4371,7 +4411,7 @@
 请点击“添加…”选择引擎可执行文件，或将可执行文件拖放到此窗口。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="460"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="462"/>
         <source>左の一覧からエンジンを選んでください。</source>
         <translation>请从左侧列表中选择引擎。</translation>
     </message>
@@ -4380,7 +4420,7 @@
         <translation type="vanished">%1 %2（内置）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="480"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="482"/>
         <source>作者&#x3000;%1</source>
         <translation>作者&#x3000;%1</translation>
     </message>
@@ -4393,9 +4433,9 @@
         <translation type="vanished">选择引擎后点击“设置”进行配置，或双击引擎。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="306"/>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="321"/>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="416"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="308"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="323"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="418"/>
         <source>エラー</source>
         <translation>错误</translation>
     </message>
@@ -4404,8 +4444,8 @@
         <translation type="vanished">引擎 %1 已添加。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="306"/>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="321"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="308"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="323"/>
         <source>将棋エンジンを1つ選択してください。</source>
         <translation>请选择一个将棋引擎。</translation>
     </message>
@@ -4934,12 +4974,12 @@
 <context>
     <name>EvaluationChartWidget</name>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="317"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="326"/>
         <source>先手</source>
         <translation>先手</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="317"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="326"/>
         <source>後手</source>
         <translation>后手</translation>
     </message>
@@ -4952,93 +4992,102 @@
         <translation type="vanished">%1胜 · 诘棋</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="88"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="97"/>
         <source>グラフの表示形式</source>
         <translation>图表显示方式</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="89"/>
         <source>縦軸を評価値または先手勝率（%）で表示します。</source>
-        <translation>纵轴显示评价值或先手胜率（%）。</translation>
+        <translation type="vanished">纵轴显示评价值或先手胜率（%）。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="90"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="98"/>
+        <source>縦軸を先手の勝率（%）または評価値で表示します。</source>
+        <translation>纵轴以先手胜率（%）或评价值显示。</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="99"/>
         <source>評価値</source>
         <translation>评价值</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="90"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="99"/>
         <source>勝率</source>
         <translation>胜率</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="95"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="104"/>
         <source>表示範囲</source>
         <translation>显示范围</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="96"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="105"/>
         <source>グラフの表示範囲（自動／手動固定）を切り替えます。</source>
         <translation>切换图表显示范围（自动／手动固定）。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="320"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="330"/>
         <source>%1（%2%）</source>
         <translation>%1（%2%）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="326"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="336"/>
         <source>%1%（%2）</source>
         <translation>%1%（%2）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="328"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="338"/>
         <source>%1（表示範囲外）</source>
         <translation>%1（超出范围）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="335"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="345"/>
         <source>先手エンジン</source>
         <translation>先手引擎</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="335"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="345"/>
         <source>後手エンジン</source>
         <translation>后手引擎</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="388"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="407"/>
         <source>%1：%2</source>
         <translation>%1：%2</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="399"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="418"/>
         <source>%1手目  |  %2</source>
         <translation>第 %1 手 | %2</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="400"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="419"/>
         <source>評価値なし</source>
         <translation>无评价值</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="477"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="496"/>
         <source>先手勝率（元の評価値）</source>
         <translation>先手胜率（原评价值）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="477"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="496"/>
         <source>先手視点の評価値</source>
         <translation>先手视角的评价值</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="478"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="497"/>
         <source>%1
 %2手目：%3
 %4</source>
         <translation>%1
 第%2手：%3
 %4</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="501"/>
+        <source>%1（勝率 -%2%）</source>
+        <translation>%1（胜率 -%2%）</translation>
     </message>
     <message>
         <source>本譜</source>
@@ -5049,20 +5098,20 @@
         <translation type="vanished">变化 %1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartview.cpp" line="171"/>
-        <location filename="../../src/widgets/panels/evaluationchartview.cpp" line="327"/>
+        <location filename="../../src/widgets/panels/evaluationchartview.cpp" line="188"/>
+        <location filename="../../src/widgets/panels/evaluationchartview.cpp" line="446"/>
         <source>先手有利</source>
         <translation>先手有利</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartview.cpp" line="172"/>
-        <location filename="../../src/widgets/panels/evaluationchartview.cpp" line="330"/>
+        <location filename="../../src/widgets/panels/evaluationchartview.cpp" line="189"/>
+        <location filename="../../src/widgets/panels/evaluationchartview.cpp" line="449"/>
         <source>後手有利</source>
         <translation>后手有利</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartview.cpp" line="202"/>
-        <location filename="../../src/widgets/panels/evaluationchartview.cpp" line="374"/>
+        <location filename="../../src/widgets/panels/evaluationchartview.cpp" line="219"/>
+        <location filename="../../src/widgets/panels/evaluationchartview.cpp" line="493"/>
         <source>%1手目</source>
         <translation>第 %1 手</translation>
     </message>
@@ -5083,17 +5132,17 @@
         <translation type="vanished">范围：</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="97"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="106"/>
         <source>自動</source>
         <translation>自动</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="97"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="106"/>
         <source>手動固定</source>
         <translation>固定</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="102"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="111"/>
         <source>表示設定…</source>
         <translation>显示设置…</translation>
     </message>
@@ -5118,7 +5167,7 @@
         <translation type="vanished">跳到终点</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="319"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="329"/>
         <source>%1勝ち・%2</source>
         <translation>%1胜 · %2</translation>
     </message>
@@ -5230,7 +5279,7 @@ ABC abc 0123456789</translation>
 <context>
     <name>GameInfoPane</name>
     <message>
-        <location filename="../../src/widgets/panels/gameinfopane.cpp" line="136"/>
+        <location filename="../../src/widgets/panels/gameinfopane.cpp" line="138"/>
         <source>対局情報</source>
         <translation>对局信息</translation>
     </message>
@@ -5285,22 +5334,22 @@ ABC abc 0123456789</translation>
         <translation type="vanished">粘贴 (Ctrl+V)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/gameinfopane.cpp" line="347"/>
+        <location filename="../../src/widgets/panels/gameinfopane.cpp" line="349"/>
         <source>行を追加</source>
         <translation>添加行</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/gameinfopane.cpp" line="347"/>
+        <location filename="../../src/widgets/panels/gameinfopane.cpp" line="349"/>
         <source>新しい行を追加する</source>
         <translation>添加新行</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/gameinfopane.cpp" line="348"/>
+        <location filename="../../src/widgets/panels/gameinfopane.cpp" line="350"/>
         <source>行を削除</source>
         <translation>删除行</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/gameinfopane.cpp" line="349"/>
+        <location filename="../../src/widgets/panels/gameinfopane.cpp" line="351"/>
         <source>選択行を削除する（元に戻す操作で復元できます）</source>
         <translation>删除选中行（可通过撤销恢复）</translation>
     </message>
@@ -5317,20 +5366,59 @@ ABC abc 0123456789</translation>
         <translation type="vanished">有尚未应用的修改</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/gameinfopane.cpp" line="359"/>
+        <location filename="../../src/widgets/panels/gameinfopane.cpp" line="361"/>
         <source>内容をダブルクリックして編集</source>
         <translation>双击内容进行编辑</translation>
     </message>
 </context>
 <context>
+    <name>GameResultPanel</name>
+    <message>
+        <location filename="../../src/widgets/panels/gameresultpanel.cpp" line="19"/>
+        <source>この棋譜を解析する</source>
+        <translation>分析这份棋谱</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/gameresultpanel.cpp" line="20"/>
+        <source>同じ条件でもう一局</source>
+        <translation>以相同条件再来一局</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/gameresultpanel.cpp" line="38"/>
+        <location filename="../../src/widgets/panels/gameresultpanel.cpp" line="39"/>
+        <source>閉じる</source>
+        <translation>关闭</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/gameresultpanel.cpp" line="113"/>
+        <source>棋譜を保存しました</source>
+        <translation>棋谱已保存</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/gameresultpanel.cpp" line="113"/>
+        <source>棋譜はまだ保存していません</source>
+        <translation>棋谱尚未保存</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/gameresultpanel.cpp" line="115"/>
+        <source>棋譜ライブラリを開く</source>
+        <translation>打开棋谱库</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/gameresultpanel.cpp" line="115"/>
+        <source>保存…</source>
+        <translation>保存…</translation>
+    </message>
+</context>
+<context>
     <name>GameSession</name>
     <message>
-        <location filename="../../src/ui/controllers/localgameuicontroller.cpp" line="100"/>
+        <location filename="../../src/ui/controllers/localgameuicontroller.cpp" line="113"/>
         <source>対局開始</source>
         <translation>开始对局</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/localgameuicontroller.cpp" line="114"/>
+        <location filename="../../src/ui/controllers/localgameuicontroller.cpp" line="155"/>
         <source>保存していない定跡</source>
         <translation>未保存的定跡</translation>
     </message>
@@ -6966,7 +7054,7 @@ YaneuraOu 定跡格式的着法行至少需要 5 个字段
 <context>
     <name>JosekiDrillStrip</name>
     <message>
-        <location filename="../../src/dialogs/joseki/josekidrillstrip.cpp" line="31"/>
+        <location filename="../../src/dialogs/joseki/josekidrillstrip.cpp" line="32"/>
         <source>一度で正解: %1 手、間違えたかヒントを使った手: %2 手、残り: %3 手</source>
         <translation>首次即答对：%1 手，走错或使用提示：%2 手，剩余：%3 手</translation>
     </message>
@@ -7508,7 +7596,7 @@ OKを選択すると保存先が指定できます。</source>
 <context>
     <name>JosekiMergeDialog</name>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="160"/>
+        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="161"/>
         <source>棋譜から定跡にマージ</source>
         <translation>将棋谱合并到定跡库</translation>
     </message>
@@ -7521,7 +7609,7 @@ OKを選択すると保存先が指定できます。</source>
         <translation type="vanished">A+</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="178"/>
+        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="179"/>
         <source>棋譜の指し手を定跡に登録します。「登録」ボタンで個別に、「全て登録」で一括登録できます。</source>
         <translation>将对局着法录入定跡库。使用“注册”逐手录入，或使用“全部注册”批量录入。</translation>
     </message>
@@ -7530,94 +7618,94 @@ OKを選択すると保存先が指定できます。</source>
         <translation type="vanished">※ 注册时自动保存到定跡文件</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="187"/>
+        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="188"/>
         <source>※ 登録した手は評価値0・深さ0になります。やねうら王に読ませるときは、エンジン設定で BookDepthLimit を 0 にしてください（既定の16では使われません）</source>
         <translation>※ 注册的着法评价值为 0、深度为 0。让 YaneuraOu 使用此定跡时，请在引擎设置中将 BookDepthLimit 设为 0（默认值 16 时不会使用这些着法）。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="106"/>
+        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="107"/>
         <source>手数</source>
         <translation>手数</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="107"/>
+        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="108"/>
         <source>指し手</source>
         <translation>着法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="84"/>
-        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="108"/>
+        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="85"/>
+        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="109"/>
         <source>登録</source>
         <translation>注册</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="109"/>
+        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="110"/>
         <source>状態</source>
         <translation>状态</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="218"/>
+        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="219"/>
         <source>全て登録</source>
         <translation>全部注册</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="221"/>
+        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="222"/>
         <source>全ての指し手を定跡に登録</source>
         <translation>将所有着法录入定跡库</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="225"/>
+        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="226"/>
         <source>閉じる</source>
         <translation>关闭</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="167"/>
+        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="168"/>
         <source>%1手の棋譜</source>
         <translation>%1 手棋谱</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="182"/>
+        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="183"/>
         <source>※ 登録した手は、定跡ウィンドウの「保存」で定跡ファイルに保存してください</source>
         <translation>注册的着法请在定跡窗口中点击“保存”，保存到定跡文件。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="269"/>
+        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="270"/>
         <source>マージ先: (未設定)</source>
         <translation>目标：（未设置）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="270"/>
+        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="271"/>
         <source>マージ先: %1</source>
         <translation>目标：%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="84"/>
+        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="85"/>
         <source>登録済</source>
         <translation>已注册</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="85"/>
+        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="86"/>
         <source>✓登録済</source>
         <translation>✓已注册</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="301"/>
+        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="302"/>
         <source>情報</source>
         <translation>信息</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="167"/>
-        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="301"/>
+        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="168"/>
+        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="302"/>
         <source>登録する指し手がありません。</source>
         <translation>没有可注册的着法。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="305"/>
+        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="306"/>
         <source>一括登録完了</source>
         <translation>批量注册完成</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="305"/>
+        <location filename="../../src/dialogs/joseki/josekimergedialog.cpp" line="306"/>
         <source>%1件の指し手を定跡に登録しました。</source>
         <translation>已将 %1 手着法录入定跡库。</translation>
     </message>
@@ -7625,12 +7713,12 @@ OKを選択すると保存先が指定できます。</source>
 <context>
     <name>JosekiMoveDialog</name>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="35"/>
+        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="36"/>
         <source>定跡手の編集</source>
         <translation>编辑定跡着法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="35"/>
+        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="36"/>
         <source>定跡手の追加</source>
         <translation>添加定跡着法</translation>
     </message>
@@ -7655,7 +7743,7 @@ OKを選択すると保存先が指定できます。</source>
         <translation type="vanished">起点和终点必须是不同的格子。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="215"/>
+        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="216"/>
         <source>指し手が現在の局面の合法手ではありません。移動元・移動先・成りを確認してください。</source>
         <translation>此着法在当前局面不合法。请检查起点、终点和升变设置。</translation>
     </message>
@@ -7668,89 +7756,89 @@ OKを選択すると保存先が指定できます。</source>
         <translation type="vanished">预期应手在执行此着法后的局面不合法。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="294"/>
+        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="295"/>
         <source>登録する局面: %1番</source>
         <translation>定跡局面：%1行棋</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="294"/>
+        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="295"/>
         <source>先手</source>
         <translation>先手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="294"/>
+        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="295"/>
         <source>後手</source>
         <translation>后手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="98"/>
+        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="99"/>
         <source>評価情報</source>
         <translation>评价信息</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="115"/>
+        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="116"/>
         <source>評価値:</source>
         <translation>评价值：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="113"/>
+        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="114"/>
         <source>この指し手を指した時の評価値。
 正の値は手番側が有利、負の値は手番側が不利。</source>
         <translation>执行此着法后的评价值。
 正值有利于行棋方，负值不利。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="122"/>
+        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="123"/>
         <source>探索深さ:</source>
         <translation>搜索深度：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="121"/>
+        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="122"/>
         <source>この評価値を算出した時の探索深さ。</source>
         <translation>计算此评价值时的搜索深度。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="129"/>
+        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="130"/>
         <source>出現頻度:</source>
         <translation>次数：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="128"/>
+        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="129"/>
         <source>この指し手が選択された回数。</source>
         <translation>此着法被选择的次数。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="63"/>
+        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="64"/>
         <source>① 指し手</source>
         <translation>① 着法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="70"/>
+        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="71"/>
         <source>② 予想応手（省略可）</source>
         <translation>② 预期应手（选填）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="134"/>
+        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="135"/>
         <source>コメント（任意）</source>
         <translation>注释（选填）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="140"/>
+        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="141"/>
         <source>コメントを入力（任意）</source>
         <translation>输入注释（选填）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="167"/>
+        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="168"/>
         <source>更新</source>
         <translation>更新</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="167"/>
+        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="168"/>
         <source>追加</source>
         <translation>添加</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="168"/>
+        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="169"/>
         <source>キャンセル</source>
         <translation>取消</translation>
     </message>
@@ -7763,32 +7851,32 @@ OKを選択すると保存先が指定できます。</source>
         <translation type="vanished">着法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="213"/>
+        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="214"/>
         <source>指し手を選んでください。</source>
         <translation>请选择着法。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="216"/>
+        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="217"/>
         <source>予想応手を選ぶか、「なし」を選んでください。</source>
         <translation>请选择预期应手，或选择“无”。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="246"/>
+        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="247"/>
         <source>指し手を盤で指すか、一覧から選んでください</source>
         <translation>请在棋盘上走棋，或从列表中选择着法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="249"/>
+        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="250"/>
         <source>予想応手を盤で指すか、一覧から選べます（省略できます）</source>
         <translation>可在棋盘上走棋或从列表中选择预期应手（选填）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="252"/>
+        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="253"/>
         <source>指し手と予想応手が決まりました</source>
         <translation>着法和预期应手已确定</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="327"/>
+        <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="328"/>
         <source>定跡手: %1</source>
         <translation>定跡着法：%1</translation>
     </message>
@@ -8016,83 +8104,83 @@ OKを選択すると保存先が指定できます。</source>
 <context>
     <name>JosekiPositionBar</name>
     <message>
-        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="52"/>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="53"/>
         <source>局面:</source>
         <translation>局面：</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="43"/>
-        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="110"/>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="44"/>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="111"/>
         <source>(未設定)</source>
         <translation>（未设置）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="45"/>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="46"/>
         <source>コピー</source>
         <translation>复制</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="59"/>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="60"/>
         <source>局面のSFENをコピー</source>
         <translation>复制局面的 SFEN</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="89"/>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="90"/>
         <source>定跡: (該当なし)</source>
         <translation>定跡：（无匹配）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="91"/>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="92"/>
         <source>定跡SFEN: %1</source>
         <translation>定跡 SFEN：%1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="95"/>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="96"/>
         <source>（手数違いの登録: %1）</source>
         <translation>（以不同手数分别注册：%1）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="98"/>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="99"/>
         <source>局面SFEN: %1</source>
         <translation>局面 SFEN：%1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="114"/>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="115"/>
         <source>先手</source>
         <translation>先手</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="114"/>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="115"/>
         <source>後手</source>
         <translation>后手</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="116"/>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="117"/>
         <source>初期配置</source>
         <translation>初始局面</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="118"/>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="119"/>
         <source>%1手目</source>
         <translation>第 %1 手</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="119"/>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="120"/>
         <source>%1 (%2番)</source>
         <translation>%1（%2行棋）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="129"/>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="130"/>
         <source>%1手目の%2で定跡を外れています</source>
         <translation>在第 %1 手的%2脱离定跡</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="130"/>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="131"/>
         <source>押すとその手へ移ります</source>
         <translation>点击后移动到该着法</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="132"/>
+        <location filename="../../src/widgets/panels/josekipositionbar.cpp" line="133"/>
         <source>表示中の手順はすべて定跡にあります</source>
         <translation>当前手顺全部在定跡中</translation>
     </message>
@@ -8289,7 +8377,7 @@ OKを選択すると保存先が指定できます。</source>
         <translation>将当前局面载入主界面并显示研讨标签页。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="184"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="185"/>
         <source>実戦やり直しドリル - %1</source>
         <translation>实战错手复盘练习 - %1</translation>
     </message>
@@ -8406,7 +8494,7 @@ OKを選択すると保存先が指定できます。</source>
         <translation type="vanished">回到原局面</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="191"/>
+        <location filename="../../src/dialogs/joseki/josekistudydialog.cpp" line="192"/>
         <source>定跡学習 - %1</source>
         <translation>定式学习 - %1</translation>
     </message>
@@ -9110,22 +9198,22 @@ OKを選択すると保存先が指定できます。</source>
 <context>
     <name>JosekiTableModel</name>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="165"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="166"/>
         <source>なし</source>
         <translation>无</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="46"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="47"/>
         <source>（%1）</source>
         <translation>（%1）</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="134"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="135"/>
         <source>ダブルクリックで着手</source>
         <translation>双击执行着法</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="137"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="138"/>
         <source>予想応手は「なし」です。
 次の局面の定跡手で出現頻度（同じなら評価値）が最も高い手を表示しています。
 やねうら王はこの手を先読みに使います。</source>
@@ -9134,65 +9222,65 @@ OKを選択すると保存先が指定できます。</source>
 YaneuraOu 会以此着法进行后台思考。</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="151"/>
-        <location filename="../../src/models/josekitablemodel.cpp" line="208"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="152"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="209"/>
         <source>着手</source>
         <translation>执行</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="167"/>
-        <location filename="../../src/models/josekitablemodel.cpp" line="211"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="168"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="212"/>
         <source>編集</source>
         <translation>编辑</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="168"/>
-        <location filename="../../src/models/josekitablemodel.cpp" line="212"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="169"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="213"/>
         <source>削除</source>
         <translation>删除</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="204"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="205"/>
         <source>この局面の定跡手の出現頻度の合計に対する割合</source>
         <translation>占此局面定跡着法次数合计的比例</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="207"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="208"/>
         <source>No.</source>
         <translation>序号</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="209"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="210"/>
         <source>定跡手</source>
         <translation>定跡着法</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="210"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="211"/>
         <source>予想応手</source>
         <translation>预期应手</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="213"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="214"/>
         <source>評価値</source>
         <translation>评价值</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="214"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="215"/>
         <source>深さ</source>
         <translation>深度</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="215"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="216"/>
         <source>出現頻度</source>
         <translation>次数</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="216"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="217"/>
         <source>比率</source>
         <translation>比例</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="217"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="218"/>
         <source>コメント</source>
         <translation>注释</translation>
     </message>
@@ -9248,194 +9336,194 @@ YaneuraOu 会以此着法进行后台思考。</translation>
 <context>
     <name>JosekiToolBar</name>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="66"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="67"/>
         <source>新規</source>
         <translation>新建</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="66"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="67"/>
         <source>新しい空の定跡ファイルを作成</source>
         <translation>创建空白定跡文件</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="68"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="69"/>
         <source>開く</source>
         <translation>打开</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="68"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="69"/>
         <source>定跡ファイル(.db / .ybb / .sbk / .bin)を開く</source>
         <translation>打开定跡文件 (.db / .ybb / .sbk / .bin)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="70"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="71"/>
         <source>保存</source>
         <translation>保存</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="70"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="71"/>
         <source>現在のファイルに上書き保存</source>
         <translation>保存到当前文件</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="73"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="74"/>
         <source>別名保存</source>
         <translation>另存为</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="73"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="74"/>
         <source>別の名前で保存</source>
         <translation>以新名称保存</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="75"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="76"/>
         <source>履歴</source>
         <translation>历史记录</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="75"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="76"/>
         <source>最近使ったファイルを開く</source>
         <translation>打开最近使用的文件</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="98"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="99"/>
         <source>＋追加</source>
         <translation>＋添加</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="98"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="99"/>
         <source>現在の局面に定跡手を追加</source>
         <translation>为当前局面添加定跡着法</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="99"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="100"/>
         <source>元に戻す</source>
         <translation>撤销</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="99"/>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="205"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="100"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="206"/>
         <source>直前の定跡の変更を元に戻す</source>
         <translation>撤销上一次定跡更改</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="103"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="104"/>
         <source>マージ ▼</source>
         <translation>合并 ▼</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="104"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="105"/>
         <source>棋譜や別の定跡ファイルから定跡に登録（棋譜ファイル・フォルダはウィンドウへのドロップでも登録できる）</source>
         <translation>从棋谱或其他定跡文件注册到定跡（也可以将棋谱文件和文件夹拖放到窗口中注册）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="111"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="112"/>
         <source>現在の棋譜から</source>
         <translation>从当前棋谱</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="112"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="113"/>
         <source>棋譜ファイルから</source>
         <translation>从棋谱文件</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="114"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="115"/>
         <source>複数の棋譜から...</source>
         <translation>从多个棋谱...</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="115"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="116"/>
         <source>定跡ファイルから...</source>
         <translation>从定跡文件...</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="118"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="119"/>
         <source>棋譜に展開...</source>
         <translation>展开到棋谱...</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="118"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="119"/>
         <source>表示中の局面から定跡手をたどり、棋譜の変化として足す</source>
         <translation>从当前局面沿定跡着法前进，作为棋谱的变化加入</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="120"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="121"/>
         <source>定跡ツリー</source>
         <translation>定跡树</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="120"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="121"/>
         <source>定跡ツリードックを表示する</source>
         <translation>显示定跡树面板</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="122"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="123"/>
         <source>定跡学習…</source>
         <translation>定式学习…</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="122"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="123"/>
         <source>有名な定跡や囲いを解説とドリルで学ぶ</source>
         <translation>通过讲解与练习学习经典定式与围玉</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="124"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="125"/>
         <source>盤の手を登録</source>
         <translation>注册棋盘着法</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="126"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="127"/>
         <source>盤で指した手と対局で指された手（人間・エンジンとも）を、指す前の局面の定跡手として登録する（登録済みの手は変えない。局面編集の手は登録しない。アプリを起動し直すとオフに戻る）</source>
         <translation>将在棋盘上走的着法和对局中走的着法（人和引擎都包括）注册为走子前局面的定跡着法（不改变已注册的着法；局面编辑中的着法不注册；重新启动应用程序后恢复为关闭）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="129"/>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="196"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="130"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="197"/>
         <source>■ 停止</source>
         <translation>■ 停止</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="129"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="130"/>
         <source>定跡表示を停止/再開</source>
         <translation>停止／恢复定跡显示</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="161"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="162"/>
         <source>自動読込</source>
         <translation>自动载入</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="162"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="163"/>
         <source>定跡ウィンドウ表示時に前回のファイルを自動で読み込む</source>
         <translation>打开定跡窗口时自动载入上次的文件</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="164"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="165"/>
         <source>盤に矢印</source>
         <translation>棋盘箭头</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="166"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="167"/>
         <source>表示中の局面の定跡手を盤に矢印で表示する（「表示」メニューの「盤に定跡手を表示」と同じ）</source>
         <translation>在棋盘上用箭头显示当前局面的定跡着法（与“视图”菜单的“在棋盘上显示定跡着法”相同）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="196"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="197"/>
         <source>▶ 再開</source>
         <translation>▶ 恢复</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="205"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="206"/>
         <source>直前の定跡の変更を元に戻す (%1)</source>
         <translation>撤销上一次定跡更改 (%1)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="206"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="207"/>
         <source>元に戻す: %1</source>
         <translation>撤销: %1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="206"/>
+        <location filename="../../src/widgets/panels/josekitoolbar.cpp" line="207"/>
         <source>元に戻す: %1 (%2)</source>
         <translation>撤销: %1 (%2)</translation>
     </message>
@@ -9551,211 +9639,211 @@ YaneuraOu 会以此着法进行后台思考。</translation>
 <context>
     <name>JosekiTreeToolBar</name>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="53"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="54"/>
         <source>現在局面から</source>
         <translation>从当前局面</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="54"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="55"/>
         <source>開始局面から</source>
         <translation>从初始局面</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="55"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="56"/>
         <source>定跡ツリーの起点にする局面を選びます</source>
         <translation>选择作为定跡树起点的局面</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="58"/>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="232"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="59"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="233"/>
         <source>起点固定</source>
         <translation>固定起点</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="58"/>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="235"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="59"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="236"/>
         <source>現在の起点局面を固定し、棋譜を動かしても起点を変えない</source>
         <translation>固定当前起点局面，移动棋谱时不改变起点</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="72"/>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="275"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="73"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="276"/>
         <source>起点局面から何手先まで自動で展開するか</source>
         <translation>从起点局面自动展开的步数</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="73"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="74"/>
         <source>深さ:</source>
         <translation>深度:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="78"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="79"/>
         <source>1つの局面から展開する定跡手の最大数</source>
         <translation>每个局面最多展开的定跡手数</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="79"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="80"/>
         <source>分岐:</source>
         <translation>分支:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="87"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="88"/>
         <source>出現比率がこの値未満の手を省略します（出現頻度の無い定跡では絞り込みません）</source>
         <translation>省略出现比例低于此值的着法（无出现次数的定跡不筛选）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="88"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="89"/>
         <source>比率:</source>
         <translation>比例:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="93"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="94"/>
         <source>なし</source>
         <translation>无</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="95"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="96"/>
         <source>出現頻度がこの値未満の手を省略します（0で制限なし）</source>
         <translation>省略出现频次低于此值的着法（0 表示不限制）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="96"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="97"/>
         <source>頻度:</source>
         <translation>频次:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="102"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="103"/>
         <source>同時に表示するノード数の上限（巨大定跡で重くならないための安全上限）</source>
         <translation>同时显示的最大节点数（防止大型定跡卡顿的安全上限）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="103"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="104"/>
         <source>上限:</source>
         <translation>上限:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="107"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="108"/>
         <source>ファイル順</source>
         <translation>文件顺序</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="108"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="109"/>
         <source>出現頻度順</source>
         <translation>按出现次数</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="109"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="110"/>
         <source>評価値順</source>
         <translation>按评价值</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="110"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="111"/>
         <source>各局面の定跡手の優先順</source>
         <translation>各局面定跡手的优先顺序</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="111"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="112"/>
         <source>順:</source>
         <translation>排序:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="118"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="119"/>
         <source>1行（コンパクト）</source>
         <translation>单行（紧凑）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="119"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="120"/>
         <source>比率・評価値</source>
         <translation>比例与评价值</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="120"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="121"/>
         <source>評価値・深さ</source>
         <translation>评价值与深度</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="121"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="122"/>
         <source>出現頻度</source>
         <translation>次数</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="122"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="123"/>
         <source>各ノードの2行目に表示する情報</source>
         <translation>各节点第二行显示的信息</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="123"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="124"/>
         <source>表示:</source>
         <translation>显示:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="127"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="128"/>
         <source>指し手・コメント検索</source>
         <translation>搜索着法与注释</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="142"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="143"/>
         <source>盤面</source>
         <translation>棋盘</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="142"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="143"/>
         <source>選択中ノードのミニ盤面プレビューを表示/非表示</source>
         <translation>显示/隐藏选中节点的迷你棋盘预览</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="147"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="148"/>
         <source>展開リセット</source>
         <translation>重置展开</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="147"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="148"/>
         <source>個別に追加展開・全表示した枝を初期状態に戻す</source>
         <translation>将单独展开或全部显示的分支恢复为初始状态</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="151"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="152"/>
         <source>元に戻す</source>
         <translation>撤销</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="151"/>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="244"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="152"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="245"/>
         <source>直前の定跡の変更を元に戻す</source>
         <translation>撤销上一次定跡更改</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="232"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="233"/>
         <source>固定中</source>
         <translation>已固定</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="234"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="235"/>
         <source>固定中の起点: %1（クリックで解除）</source>
         <translation>已固定起点: %1（点击取消固定）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="244"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="245"/>
         <source>直前の定跡の変更を元に戻す (%1)</source>
         <translation>撤销上一次定跡更改 (%1)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="245"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="246"/>
         <source>元に戻す: %1</source>
         <translation>撤销: %1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="245"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="246"/>
         <source>元に戻す: %1 (%2)</source>
         <translation>撤销: %1 (%2)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="274"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="275"/>
         <source>起点局面から何手先まで自動で展開するか（横幅に合わせて自動調整中）</source>
         <translation>从起点局面自动展开的步数（正根据宽度自动调整）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="333"/>
+        <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="334"/>
         <source>%1件</source>
         <translation>%1项</translation>
     </message>
@@ -9763,47 +9851,47 @@ YaneuraOu 会以此着法进行后台思考。</translation>
 <context>
     <name>JosekiTreeView</name>
     <message>
-        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="253"/>
+        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="254"/>
         <source>起点局面（%1手目）</source>
         <translation>起点局面（第%1手）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="257"/>
+        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="258"/>
         <source>%1手目 %2</source>
         <translation>第%1手 %2</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="259"/>
+        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="260"/>
         <source>予想応手: %1</source>
         <translation>预期应手: %1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="264"/>
+        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="265"/>
         <source>評価値: %1 / 深さ: %2</source>
         <translation>评价值: %1 / 深度: %2</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="269"/>
+        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="270"/>
         <source>出現頻度: %1</source>
         <translation>出现次数: %1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="284"/>
+        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="285"/>
         <source>⇄ 合流: %1手目 %2 の局面と同一</source>
         <translation>⇄ 合流：与第%1手 %2 的局面相同</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="287"/>
+        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="288"/>
         <source>起点局面</source>
         <translation>起点局面</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="291"/>
+        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="292"/>
         <source>↻ 先祖の同一局面へ循環するため展開停止</source>
         <translation>↻ 回到祖先相同局面形成循环，停止展开</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="293"/>
+        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="294"/>
         <source>▸ ダブルクリックでここからさらに展開</source>
         <translation>▸ 双击此处继续展开</translation>
     </message>
@@ -9818,19 +9906,19 @@ YaneuraOu 会以此着法进行后台思考。</translation>
         <translation>初始局面</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreediagram.cpp" line="202"/>
+        <location filename="../../src/widgets/panels/josekitreediagram.cpp" line="203"/>
         <source>…他 %1 手</source>
         <translation>…其余 %1 手</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreediagram.cpp" line="203"/>
+        <location filename="../../src/widgets/panels/josekitreediagram.cpp" line="204"/>
         <source>絞り込みで省略された定跡手が %1 手あります。
 クリックするとすべて表示します。</source>
         <translation>有 %1 手定跡因筛选条件被省略。
 点击此处显示全部。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreediagram.cpp" line="40"/>
+        <location filename="../../src/widgets/panels/josekitreediagram.cpp" line="41"/>
         <source>%1手目</source>
         <translation>第%1手</translation>
     </message>
@@ -10211,7 +10299,7 @@ YaneuraOu 会以此着法进行后台思考。</translation>
         <translation type="vanished">打开定跡文件 (.db / .ybb / .sbk)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="87"/>
+        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="88"/>
         <source>元に戻す</source>
         <translation>撤销</translation>
     </message>
@@ -10232,7 +10320,7 @@ YaneuraOu 会以此着法进行后台思考。</translation>
         <translation type="vanished">放大字号</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="82"/>
+        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="83"/>
         <source>※ 追加・編集・削除後は「保存」ボタンで定跡ファイルに保存してください</source>
         <translation>添加、编辑或删除着法后，请点击“保存”以保存定跡文件。</translation>
     </message>
@@ -10493,36 +10581,36 @@ OKを選択すると保存先が指定できます。</source>
         <translation type="vanished">将棋谱合并到定跡库 - %1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="359"/>
+        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="360"/>
         <source>定跡表示を停止しています。「再開」で表示を再開します。</source>
         <translation>定跡显示已暂停。点击“恢复”重新显示定跡着法。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="358"/>
+        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="359"/>
         <source>定跡ファイルを読み込んでいます...</source>
         <translation>正在载入定跡文件...</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="360"/>
+        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="361"/>
         <source>将棋盤で局面を表示すると、その局面の定跡を確認できます。</source>
         <translation>在棋盘上显示局面，即可查看其定跡着法。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="362"/>
+        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="363"/>
         <source>「開く」で定跡ファイルを読み込むと、表示中の局面の定跡手が表示されます。
 「新規」で新しい定跡ファイルを作ることもできます。</source>
         <translation>点击“打开”读取定跡文件后，会显示当前局面的定跡着法。
 也可以点击“新建”创建新的定跡文件。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="366"/>
+        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="367"/>
         <source>この局面には定跡が登録されていません。
 （読み取り専用モードのため編集できません）</source>
         <translation>此局面没有定跡着法。
 （只读模式下无法编辑）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="368"/>
+        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="369"/>
         <source>この局面には定跡が登録されていません。
 「＋追加」で指し手を登録するか、「マージ」から棋譜を取り込めます。</source>
         <translation>此局面没有定跡着法。
@@ -10543,7 +10631,7 @@ OKを選択すると保存先が指定できます。</source>
         <translation type="vanished">当前轮到引擎行棋，无法执行着法。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="255"/>
+        <location filename="../../src/widgets/panels/josekiwindow.cpp" line="256"/>
         <source>「%1」をコピーしました</source>
         <translation>已复制“%1”</translation>
     </message>
@@ -10670,67 +10758,77 @@ OKを選択すると保存先が指定できます。</source>
 <context>
     <name>KifuAnalysisControlBar</name>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="51"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="53"/>
         <source>解析中止</source>
         <translation>停止分析</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="57"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="59"/>
+        <source>解析を追う</source>
+        <translation>跟随分析</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="62"/>
+        <source>オンの間は、解析している局面を盤と棋譜に出します。棋譜や結果の表で別の手を選ぶとオフになり、解析を続けたまま済んだ局面を見られます。</source>
+        <translation>开启时，棋盘和棋谱会显示正在分析的局面。在棋谱或结果表中选择其他着法后会自动关闭，可以在分析继续进行的同时查看已完成的局面。</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="67"/>
         <source>棋譜に残す…</source>
         <translation>保存到棋谱…</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="59"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="69"/>
         <source>解析結果を棋譜の各手のコメントに書き込みます。保存した棋譜を開くと、この表と評価値グラフに戻ります</source>
         <translation>将分析结果写入棋谱各手的注释。打开保存的棋谱时，会恢复此表和评价值图表</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="64"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="74"/>
         <source>復習ドリル…</source>
         <translation>错手练习…</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="66"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="76"/>
         <source>解析で見つかった悪手・疑問手などの局面を、盤上で1問ずつ解き直します</source>
         <translation>将分析发现的恶手、疑问手等局面在棋盘上逐题重新解答</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="71"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="81"/>
         <source>判定の基準</source>
         <translation>判定标准</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="73"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="83"/>
         <source>評価値・形勢・損失・判定（緩手・疑問手・悪手）の基準と、一致率・平均損失の意味を表示します</source>
         <translation>显示评价值、形势、损失、判定（缓手・疑问手・恶手）的标准，以及一致率和平均损失的含义</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="84"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="93"/>
         <source>解析の進捗</source>
         <translation>分析进度</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="158"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="220"/>
         <source>解析中 · %1 / %2局面を解析済み</source>
         <translation>分析中 · 已分析 %1 / %2 个局面</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="161"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="223"/>
         <source>解析中止 · %1 / %2局面を解析済み</source>
         <translation>已停止 · 已分析 %1 / %2 个局面</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="165"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="227"/>
         <source>解析完了 · %1局面</source>
         <translation>分析完成 · %1 个局面</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="169"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="231"/>
         <source>棋譜に残した解析結果 · %1局面</source>
         <translation>保存在棋谱中的分析结果 · %1个局面</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="172"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="234"/>
         <source>解析条件を設定して、棋譜解析を開始してください。</source>
         <translation>请选择分析设置，开始分析棋谱。</translation>
     </message>
@@ -10738,28 +10836,33 @@ OKを選択すると保存先が指定できます。</source>
 <context>
     <name>KifuAnalysisController</name>
     <message>
-        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="70"/>
-        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="143"/>
+        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="73"/>
+        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="146"/>
         <source>解析対象の棋譜データが不正です。</source>
         <translation>用于分析的棋谱数据无效。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="89"/>
+        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="92"/>
         <source>エンジン選択が不正です。</source>
         <translation>引擎选择无效。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="161"/>
+        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="166"/>
         <source>エンジン初期化に失敗しました。エンジン設定を確認してください。</source>
         <translation>引擎初始化失败。请检查引擎设置。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="244"/>
+        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="265"/>
+        <source>%1手目 %2 %3</source>
+        <translation>第 %1 手 %2 %3</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="289"/>
         <source>エンジンエラー: %1</source>
         <translation>引擎错误：%1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="279"/>
+        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="324"/>
         <source>棋譜解析</source>
         <translation>棋谱分析</translation>
     </message>
@@ -10767,139 +10870,159 @@ OKを選択すると保存先が指定できます。</source>
 <context>
     <name>KifuAnalysisDetailView</name>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="42"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="46"/>
         <source>先手</source>
         <translation>先手</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="42"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="46"/>
         <source>後手</source>
         <translation>后手</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="58"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="62"/>
         <source>表の行を選ぶと、その手の判定の理由と、実戦と最善の進行をここに表示します。</source>
         <translation>选择表格中的行，即可在此查看该着法的判定理由，以及实战与最佳的进行。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="132"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="140"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="144"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="268"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="277"/>
         <source>盤面で見る</source>
         <translation>在棋盘上查看</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="136"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="145"/>
         <source>この進行を読み筋の盤面に表示します</source>
         <translation>在棋盘上显示此进行</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="177"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="187"/>
         <source>%1手目・%2の手</source>
         <translation>第 %1 手・%2</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="177"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="187"/>
         <source>開始局面</source>
         <translation>初始局面</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="185"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="195"/>
         <source>指す前</source>
         <translation>着手前</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="186"/>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="189"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="196"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="199"/>
         <source>指した後</source>
         <translation>着手后</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="189"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="199"/>
         <source>評価値</source>
         <translation>评价值</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="195"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="205"/>
         <source>開始局面の評価値です。</source>
         <translation>这是初始局面的评价值。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="197"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="207"/>
         <source>定跡の手は判定しません。</source>
         <translation>定跡着法不作判定。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="199"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="209"/>
         <source>エンジンの最善手と同じ手です。</source>
         <translation>与引擎的最善手相同。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="200"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="210"/>
         <source>損失は 0 とします。</source>
         <translation>损失计为 0。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="202"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="212"/>
         <source>勝ちの詰みを逃しました</source>
         <translation>错失了必胜的将死</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="203"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="213"/>
         <source>詰まされる局面にしました</source>
         <translation>走成了被将死的局面</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="205"/>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="211"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="214"/>
+        <source>%1（勝率 -%2）</source>
+        <translation>%1（胜率 -%2）</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="216"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="223"/>
         <source>%1（%2）</source>
         <translation>%1（%2）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="207"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="219"/>
+        <source>%1の勝率が %2 下がりました</source>
+        <translation>%1的胜率下降了 %2</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="220"/>
+        <source>%1の勝率は下がっていません</source>
+        <translation>%1的胜率没有下降</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="222"/>
+        <source>判定なし（損失 %1% 未満）</source>
+        <translation>无判定（损失不足 %1%）</translation>
+    </message>
+    <message>
         <source>%1から見て %2 点の損失</source>
-        <translation>%1方损失 %2 点</translation>
+        <translation type="vanished">%1方损失 %2 点</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="208"/>
         <source>%1から見て評価値は下がっていません</source>
-        <translation>%1方的评价值没有下降</translation>
+        <translation type="vanished">%1方的评价值没有下降</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="210"/>
         <source>判定なし（損失 %1 点未満）</source>
-        <translation>无判定（损失不足 %1 点）</translation>
+        <translation type="vanished">无判定（损失不足 %1 点）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="215"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="227"/>
         <source>直前の局面を解析していないため、損失を出せません。</source>
         <translation>未分析上一局面，无法计算损失。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="221"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="233"/>
         <source>実戦の進行</source>
         <translation>实战的进行</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="222"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="234"/>
         <source>%1 を指した後</source>
         <translation>%1 之后</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="233"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="245"/>
         <source>最善の進行</source>
         <translation>最佳的进行</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="234"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="246"/>
         <source>%1 を指した場合</source>
         <translation>若走 %1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="241"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="253"/>
         <source>エンジンの最善手と同じ手なので、最善の進行は実戦の進行と同じです。</source>
         <translation>该着法与引擎的最善手相同，最佳的进行即为实战的进行。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="242"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="254"/>
         <source>指す前の局面を解析していないため、最善の進行を出せません。</source>
         <translation>未分析着手前的局面，无法显示最佳的进行。</translation>
     </message>
@@ -11047,92 +11170,92 @@ OKを選択すると保存先が指定できます。</source>
 <context>
     <name>KifuAnalysisFilterBar</name>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="55"/>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="64"/>
         <source>表示する手</source>
         <translation>显示着法</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="56"/>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="65"/>
         <source>すべての手</source>
         <translation>全部着法</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="57"/>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="66"/>
         <source>判定のついた手</source>
         <translation>有判定的着法</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="58"/>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="67"/>
         <source>最善手と違う手</source>
         <translation>与最善手不同</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="62"/>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="71"/>
         <source>解析したすべての手を表示します</source>
         <translation>显示已分析的全部着法</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="63"/>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="72"/>
         <source>緩手・疑問手・悪手の手だけを表示します</source>
         <translation>只显示缓手・疑问手・恶手</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="64"/>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="73"/>
         <source>エンジンの最善手と違う手だけを表示します</source>
         <translation>只显示与引擎最善手不同的着法</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="67"/>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="77"/>
         <source>手番</source>
         <translation>行棋方</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="68"/>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="78"/>
         <source>両方</source>
         <translation>双方</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="69"/>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="79"/>
         <source>▲先手</source>
         <translation>▲先手</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="70"/>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="80"/>
         <source>△後手</source>
         <translation>△后手</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="119"/>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="130"/>
         <source>絞り込みを解除して、すべての手を表示します</source>
         <translation>解除筛选，显示全部着法</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="120"/>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="131"/>
         <source>絞り込みを解除</source>
         <translation>解除筛选</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="152"/>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="164"/>
         <source>%1だけを表示（%2手）</source>
         <translation>只显示%1（%2 手）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="153"/>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="165"/>
         <source>%1の%2だけを表示（%3手）</source>
         <translation>只显示%1的%2（%3 手）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="154"/>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="166"/>
         <source>先手</source>
         <translation>先手</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="154"/>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="166"/>
         <source>後手</source>
         <translation>后手</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="156"/>
+        <location filename="../../src/widgets/panels/kifuanalysisfilterbar.cpp" line="168"/>
         <source>%1手を表示</source>
         <translation>显示 %1 手</translation>
     </message>
@@ -11140,152 +11263,168 @@ OKを選択すると保存先が指定できます。</source>
 <context>
     <name>KifuAnalysisHelpDialog</name>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="37"/>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="38"/>
         <source>形勢のものさし</source>
         <translation>形势标尺</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="127"/>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="128"/>
         <source>◀ 後手が有利</source>
         <translation>◀ 后手有利</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="128"/>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="129"/>
         <source>先手が有利 ▶</source>
         <translation>先手有利 ▶</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="261"/>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="224"/>
+        <source>その手を指した側の勝率が、指す前より何％下がったかです。大きいほど悪い手です。勝率が上がった手と、エンジンの最善手と同じ手は 0 とします。勝率は評価値から求めます（0 点が 50%、600 点が約 73%）。</source>
+        <translation>走这一手的一方，其胜率比走之前下降了多少个百分点。数值越大，着法越差。胜率上升的着法以及与引擎最佳着法相同的着法计为 0。胜率由评价值换算（0 分为 50%，600 分约为 73%）。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="234"/>
+        <source>指す前 +64（先手の勝率 52.7%）→ 指した後 +422（66.9%）</source>
+        <translation>走之前 +64（先手胜率 52.7%）→ 走之后 +422（66.9%）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="235"/>
+        <source>後手の勝率が 14.2% 下がったので、疑問手です。</source>
+        <translation>后手的胜率下降了 14.2%，因此是疑问手。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="255"/>
+        <source>損失が %1% 未満の手には判定を付けません。勝敗の決まった局面では、評価値が大きく動いても勝率はほとんど変わりません。</source>
+        <translation>损失不足 %1% 的着法不作判定。在胜负已定的局面中，即使评价值大幅变动，胜率也几乎不变。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="263"/>
         <source>判定の基準と用語</source>
         <translation>判定标准与用语</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="267"/>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="269"/>
         <source>数値は、使ったエンジンと1局面あたりの解析時間で変わります。</source>
         <translation>数值会随所用引擎和每个局面的分析时间而变化。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="271"/>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="273"/>
         <source>評価値</source>
         <translation>评价值</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="272"/>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="274"/>
         <source>先手から見た点数です。＋なら先手、−なら後手が有利です。目安として、歩1枚の得がおよそ 100 点です（エンジンによって違います）。</source>
         <translation>以先手为基准的分数。正值先手有利，负值后手有利。大致上，多一枚步约为 100 点（因引擎而异）。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="201"/>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="202"/>
         <source>形勢</source>
         <translation>形势</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="202"/>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="203"/>
         <source>評価値の大きさで5段階に分けます。棒は中央から有利な側へ伸びます。</source>
         <translation>按评价值的大小分为 5 个等级。条形从中央向有利的一方延伸。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="207"/>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="208"/>
         <source>-%1 〜 +%1 点</source>
         <translation>-%1 〜 +%1 点</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="210"/>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="211"/>
         <source>%1 〜 %2 点</source>
         <translation>%1 〜 %2 点</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="213"/>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="214"/>
         <source>%1 点以上</source>
         <translation>%1 点以上</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="214"/>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="215"/>
         <source>勝ち</source>
         <translation>胜</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="215"/>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="216"/>
         <source>詰みまでの手順が見えている（先手勝ち・後手勝ち）</source>
         <translation>已看到将死的手顺（先手胜・后手胜）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="222"/>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="223"/>
         <source>損失</source>
         <translation>损失</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="223"/>
         <source>その手を指した側から見て、指す前より評価値が何点下がったかです。大きいほど悪い手です。評価値が上がった手と、エンジンの最善手と同じ手は 0 とします。</source>
-        <translation>从走这步的一方来看，评价值比着手前下降了多少点。数值越大，着法越差。评价值上升的着法和与引擎最善手相同的着法计为 0。</translation>
+        <translation type="vanished">从走这步的一方来看，评价值比着手前下降了多少点。数值越大，着法越差。评价值上升的着法和与引擎最善手相同的着法计为 0。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="231"/>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="233"/>
         <source>例：後手の手</source>
         <translation>例：后手的着法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="232"/>
         <source>指す前 +64（互角）→ 指した後 +422（先手：やや有利）</source>
-        <translation>着手前 +64（均势）→ 着手后 +422（先手：稍有利）</translation>
+        <translation type="vanished">着手前 +64（均势）→ 着手后 +422（先手：稍有利）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="233"/>
         <source>後手から見て 358 点の損失なので、疑問手です。</source>
-        <translation>后手方损失 358 点，因此是疑问手。</translation>
+        <translation type="vanished">后手方损失 358 点，因此是疑问手。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="237"/>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="239"/>
         <source>判定</source>
         <translation>判定</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="244"/>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="246"/>
         <source>%1。少し損をした手</source>
         <translation>%1。略有损失的着法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="245"/>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="247"/>
         <source>%1。はっきり損をした手</source>
         <translation>%1。明显损失的着法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="246"/>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="248"/>
         <source>%1。形勢を大きく損ねた手</source>
         <translation>%1。严重损害形势的着法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="247"/>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="249"/>
         <source>%1。判定はしません</source>
         <translation>%1。不作判定</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="253"/>
         <source>損失が %1 点未満の手には判定を付けません。</source>
-        <translation>损失不足 %1 点的着法不作判定。</translation>
+        <translation type="vanished">损失不足 %1 点的着法不作判定。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="280"/>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="282"/>
         <source>まとめの数値</source>
         <translation>汇总数值</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="282"/>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="284"/>
         <source>一致率</source>
         <translation>一致率</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="283"/>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="285"/>
         <source>エンジンの最善手と同じ手を指した割合。定跡の手と、比べられない手は数えません。</source>
         <translation>与引擎最善手相同的着法所占比例。定跡着法和无法比较的着法不计入。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="284"/>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="286"/>
         <source>平均損失</source>
         <translation>平均损失</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="285"/>
+        <location filename="../../src/dialogs/kifu/kifuanalysishelpdialog.cpp" line="287"/>
         <source>1手あたりの損失の平均。小さいほどエンジンに近い指し回しです。</source>
         <translation>每手损失的平均值。越小越接近引擎的着法。</translation>
     </message>
@@ -11301,7 +11440,7 @@ OKを選択すると保存先が指定できます。</source>
         <translation type="vanished">显示</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="375"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="379"/>
         <source>棋譜で実際に指された手。この手を指した後の局面を評価します。</source>
         <translation>对局中实际指下的着法。评价值对应此着法后的局面。</translation>
     </message>
@@ -11314,173 +11453,193 @@ OKを選択すると保存先が指定できます。</source>
         <translation type="vanished">实际着法与推荐着法一致时显示圆圈。</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="93"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="94"/>
         <source>=== 開始局面 ===</source>
         <translation>=== 初始局面 ===</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="170"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="171"/>
         <source>先手勝ち</source>
         <translation>先手胜</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="170"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="171"/>
         <source>後手勝ち</source>
         <translation>后手胜</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="159"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="160"/>
         <source>互角</source>
         <translation>均势</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="160"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="161"/>
         <source>やや有利</source>
         <translation>稍有利</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="161"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="162"/>
         <source>有利</source>
         <translation>有利</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="162"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="163"/>
         <source>優勢</source>
         <translation>优势</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="163"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="164"/>
         <source>勝勢</source>
         <translation>胜势</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="178"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="179"/>
         <source>先手</source>
         <translation>先手</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="178"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="179"/>
         <source>後手</source>
         <translation>后手</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="179"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="180"/>
         <source>%1：%2</source>
         <translation>%1：%2</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="192"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="193"/>
         <source>悪手</source>
         <translation>恶手</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="193"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="194"/>
         <source>疑問手</source>
         <translation>疑问手</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="194"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="195"/>
         <source>緩手</source>
         <translation>缓手</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="195"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="196"/>
         <source>最善手</source>
         <translation>最善手</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="196"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="197"/>
         <source>定跡</source>
         <translation>定跡</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="217"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="218"/>
+        <source>勝率が %1% 以上下がった</source>
+        <translation>胜率下降 %1% 以上</translation>
+    </message>
+    <message>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="220"/>
+        <source>勝率が %1〜%2% 下がった</source>
+        <translation>胜率下降 %1～%2%</translation>
+    </message>
+    <message>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="222"/>
+        <source>勝率が %1〜%2% 下がった、または詰みを逃した・詰まされる局面にした</source>
+        <translation>胜率下降 %1～%2%，或错失将死、走成会被将死的局面</translation>
+    </message>
+    <message>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="381"/>
+        <source>指した側の勝率が何％下がったかによる判定です。緩手は %1% 以上（詰みを逃した・詰まされる局面にした手も）、疑問手は %2% 以上、悪手は %3% 以上。エンジンの最善手と同じ手は「最善手」、定跡の手は判定しません。</source>
+        <translation>根据走棋方胜率下降的幅度判定。缓手为 %1% 以上（也包括错失将死、走成会被将死局面的着法），疑问手为 %2% 以上，恶手为 %3% 以上。与引擎最佳着法相同的着法标为“最佳着法”，定跡着法不作判定。</translation>
+    </message>
+    <message>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="386"/>
+        <source>その手を指した側の勝率が、指す前より何％下がったか。大きいほど悪い手です。勝率が上がった手と、エンジンの最善手と同じ手は 0。比べられない手は「-」で表示します。</source>
+        <translation>走这一手的一方，其胜率比走之前下降了多少个百分点。数值越大，着法越差。胜率上升的着法以及与引擎最佳着法相同的着法为 0。无法比较的着法显示“-”。</translation>
+    </message>
+    <message>
         <source>損失 %1 点以上、または詰みを逃した・詰まされる局面にした</source>
-        <translation>损失 %1 点以上，或错失将死・走成被将死的局面</translation>
+        <translation type="vanished">损失 %1 点以上，或错失将死・走成被将死的局面</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="219"/>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="221"/>
         <source>損失 %1〜%2 点</source>
-        <translation>损失 %1〜%2 点</translation>
+        <translation type="vanished">损失 %1〜%2 点</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="223"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="225"/>
         <source>エンジンの最善手と同じ手</source>
         <translation>与引擎的最善手相同</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="225"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="227"/>
         <source>定跡の手は判定しません</source>
         <translation>定跡着法不作判定</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="235"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="237"/>
         <source>詰み逃し</source>
         <translation>错失将死</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="236"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="238"/>
         <source>詰まされる</source>
         <translation>被将死</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="334"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="338"/>
         <source>%1（%2）</source>
         <translation>%1（%2）</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="336"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="340"/>
         <source>この行の読み筋を盤面で表示します。</source>
         <translation>在棋盘上显示此行的主要变化。</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="357"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="361"/>
         <source>指し手と同じ</source>
         <translation>与着法相同</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="377"/>
         <source>指した側から見た損失による判定です。緩手は損失 %1〜%2 点、疑問手は %3〜%4 点、悪手は %5 点以上か、詰みを逃した・詰まされる局面にした手。エンジンの最善手と同じ手は「最善手」、定跡の手は判定しません。</source>
-        <translation>根据走这步的一方的损失判定。缓手为损失 %1〜%2 点，疑问手为 %3〜%4 点，恶手为 %5 点以上，或错失将死・走成被将死的局面。与引擎最善手相同的着法标为「最善手」，定跡着法不作判定。</translation>
+        <translation type="vanished">根据走这步的一方的损失判定。缓手为损失 %1〜%2 点，疑问手为 %3〜%4 点，恶手为 %5 点以上，或错失将死・走成被将死的局面。与引擎最善手相同的着法标为「最善手」，定跡着法不作判定。</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="383"/>
         <source>その手を指した側から見て、指す前より評価値が何点下がったか。大きいほど悪い手です。評価値が上がった手と、エンジンの最善手と同じ手は 0。比べられない手は「-」で表示します。</source>
-        <translation>从走这步的一方来看，评价值比着手前下降了多少点。越大越差。评价值上升的着法和与引擎最善手相同的着法为 0。无法比较时显示「-」。</translation>
+        <translation type="vanished">从走这步的一方来看，评价值比着手前下降了多少点。越大越差。评价值上升的着法和与引擎最善手相同的着法为 0。无法比较时显示「-」。</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="386"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="389"/>
         <source>先手から見た評価値と形勢です。＋は先手、−は後手が有利で、棒は有利な側へ伸びます。</source>
         <translation>以先手为基准的评价值与形势。正值先手有利，负值后手有利，条形向有利的一方延伸。</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="388"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="391"/>
         <source>指す前の局面でエンジンが最善とした手。解析範囲の先頭では空欄になります。</source>
         <translation>引擎在着手前的局面中认为最好的着法。分析范围的首个局面留空。</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="391"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="394"/>
         <source>指す前の局面からの読み筋です。先頭の手がエンジンの最善手で、解析範囲の先頭では空欄になります。</source>
         <translation>从着手前的局面开始的主要变化。第一手是引擎的最善手，分析范围的首个局面留空。</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="404"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="407"/>
         <source>損失（指した側）</source>
         <translation>损失（走子方）</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="405"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="408"/>
         <source>形勢（先手から見た評価値）</source>
         <translation>形势（先手视角的评价值）</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="406"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="409"/>
         <source>最善手（指す前）</source>
         <translation>最善手（着手前）</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="408"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="411"/>
         <source>読み筋（指す前）</source>
         <translation>主要变化（着手前）</translation>
     </message>
@@ -11545,7 +11704,7 @@ OKを選択すると保存先が指定できます。</source>
         <translation type="vanished">基于行棋方评价值损失的招法判定（?!：缓手 150〜、?：疑问手 300〜、??：恶手 500〜或漏杀）。</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="389"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="392"/>
         <source>クリックまたはEnterキーで読み筋を盤面に表示します。</source>
         <translation>点击或按 Enter 在棋盘上显示后续变化。</translation>
     </message>
@@ -11554,7 +11713,7 @@ OKを選択すると保存先が指定できます。</source>
         <translation type="vanished">执行此着法后的局面变化。</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="402"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="405"/>
         <source>指し手</source>
         <translation>着法</translation>
     </message>
@@ -11579,13 +11738,13 @@ OKを選択すると保存先が指定できます。</source>
         <translation type="vanished">评价值变化</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="403"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="406"/>
         <source>判定</source>
         <translation>判定</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="362"/>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="407"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="366"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="410"/>
         <source>盤面</source>
         <translation>棋盘</translation>
     </message>
@@ -11605,63 +11764,67 @@ OKを選択すると保存先が指定できます。</source>
 <context>
     <name>KifuAnalysisSummaryView</name>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="56"/>
+        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="60"/>
         <source>▲先手</source>
         <translation>▲先手</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="56"/>
+        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="60"/>
         <source>△後手</source>
         <translation>△后手</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="115"/>
+        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="139"/>
         <source>%1 %2（%3 %4）へ移る</source>
         <translation>转到 %1 %2（%3 %4）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="177"/>
-        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="422"/>
+        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="201"/>
+        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="443"/>
         <source>%1手目</source>
         <translation>第 %1 手</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="236"/>
+        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="258"/>
         <source>一致率の説明</source>
         <translation>一致率说明</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="238"/>
+        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="260"/>
         <source>平均損失の説明</source>
         <translation>平均损失说明</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="240"/>
+        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="262"/>
         <source>最善手との一致率</source>
         <translation>与最善手的一致率</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="241"/>
+        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="263"/>
         <source>エンジンの最善手と同じ手を指した割合。定跡の手と、比べられない手は数えません。</source>
         <translation>与引擎最善手相同的着法所占比例。定跡着法和无法比较的着法不计入。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="242"/>
+        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="264"/>
         <source>平均損失（1手あたり）</source>
         <translation>平均损失（每手）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="243"/>
-        <source>1手あたりの損失の平均。小さいほどエンジンに近い指し回しです。損失は、指した側から見て評価値が何点下がったかです。</source>
-        <translation>每手损失的平均值。越小越接近引擎的着法。损失是指从走这步的一方来看评价值下降了多少点。</translation>
+        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="265"/>
+        <source>1手あたりの損失の平均。小さいほどエンジンに近い指し回しです。損失は、指した側の勝率が何％下がったかです。</source>
+        <translation>每手的平均损失。数值越小，越接近引擎的下法。损失是走棋方胜率下降的百分点。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="245"/>
+        <source>1手あたりの損失の平均。小さいほどエンジンに近い指し回しです。損失は、指した側から見て評価値が何点下がったかです。</source>
+        <translation type="vanished">每手损失的平均值。越小越接近引擎的着法。损失是指从走这步的一方来看评价值下降了多少点。</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="267"/>
         <source>判定（押すとその手だけを表示）</source>
         <translation>判定（点击只显示这些着法）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="260"/>
+        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="282"/>
         <source>損失の大きかった手（押すとその手へ移る）</source>
         <translation>损失较大的着法（点击转到该着法）</translation>
     </message>
@@ -11674,37 +11837,36 @@ OKを選択すると保存先が指定できます。</source>
         <translation type="vanished">点击转到该着法</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="266"/>
+        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="288"/>
         <source>判定のついた手はありません</source>
         <translation>没有带判定的着法</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="291"/>
+        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="314"/>
         <source>判定の基準と用語を開きます</source>
         <translation>打开判定标准与用语</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="384"/>
+        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="407"/>
         <source>%1 / %2 手</source>
         <translation>%1 / %2 手</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="390"/>
+        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="413"/>
         <source>%1：エンジンの最善手と同じ手 %2 / 比べた手 %3</source>
         <translation>%1：与引擎最善手相同 %2 / 比较 %3</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="394"/>
         <source>点</source>
-        <translation>点</translation>
+        <translation type="vanished">点</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="405"/>
+        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="426"/>
         <source>%1の%2 %3手を表に表示します</source>
         <translation>在表格中显示%1的%2 %3 手</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="406"/>
+        <location filename="../../src/widgets/panels/kifuanalysissummaryview.cpp" line="427"/>
         <source>%1の%2はありません</source>
         <translation>%1没有%2</translation>
     </message>
@@ -11712,7 +11874,7 @@ OKを選択すると保存先が指定できます。</source>
 <context>
     <name>KifuAnalysisTableView</name>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysistableview.cpp" line="36"/>
+        <location filename="../../src/widgets/panels/kifuanalysistableview.cpp" line="38"/>
         <source>棋譜解析結果</source>
         <translation>棋谱分析结果</translation>
     </message>
@@ -11808,59 +11970,59 @@ OKを選択すると保存先が指定できます。</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="180"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="183"/>
         <source>棋譜を取り込みました</source>
         <translation>棋谱已导入</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="188"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="191"/>
         <source>局面を反映しました</source>
         <translation>局面已应用</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="188"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="191"/>
         <source>局面の反映に失敗しました</source>
         <translation>应用局面失败</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="248"/>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="262"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="251"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="267"/>
         <source>KIF Save Error</source>
         <translation>KIF 保存错误</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="249"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="253"/>
         <source>棋譜を保存しました: %1</source>
         <translation>棋谱已保存：%1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="299"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="305"/>
         <source>棋譜を上書き保存しました: %1</source>
         <translation>棋谱已覆盖保存：%1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="307"/>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="326"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="314"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="333"/>
         <source>棋譜の自動保存先を作成できません: %1</source>
         <translation>无法创建自动保存文件夹：%1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="318"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="325"/>
         <source>棋譜データが空のため自動保存をスキップしました</source>
         <translation>棋谱数据为空，已跳过自动保存</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="332"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="339"/>
         <source>棋譜を自動保存しました: %1</source>
         <translation>已自动保存棋谱：%1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="339"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="346"/>
         <source>棋譜の自動保存</source>
         <translation>自动保存棋谱</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="340"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="347"/>
         <source>棋譜の自動保存に失敗しました: %1</source>
         <translation>自动保存棋谱失败：%1</translation>
     </message>
@@ -12027,150 +12189,157 @@ OKを選択すると保存先が指定できます。</source>
 <context>
     <name>KifuLibraryDialog</name>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="52"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="55"/>
         <source>棋譜ライブラリ・個人戦績</source>
         <translation>棋谱库与个人战绩</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="87"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="90"/>
         <source>棋譜一覧・検索</source>
         <translation>棋谱列表与搜索</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="92"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="95"/>
         <source>個人戦績・戦型別勝率</source>
         <translation>个人战绩与战型胜率</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="107"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="110"/>
         <source>対象フォルダ:</source>
         <translation>目标文件夹:</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="114"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="117"/>
         <source>フォルダを追加…</source>
         <translation>添加文件夹…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="120"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="123"/>
         <source>解除</source>
         <translation>移除</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="122"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="125"/>
         <source>選択中のフォルダを監視対象から外し、その配下の索引を整理します</source>
         <translation>将所选文件夹移出库并清理其下的索引记录</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="127"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="130"/>
         <source>再スキャン</source>
         <translation>重新扫描</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="129"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="132"/>
         <source>登録フォルダ内の新規・更新棋譜を差分解析して索引を更新します</source>
         <translation>增量扫描已注册文件夹中的新增与更新棋谱并更新索引</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="161"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="164"/>
         <source>対局者:</source>
         <translation>对局者:</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="164"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="167"/>
         <source>先手・後手の名前</source>
         <translation>先手或后手姓名</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="169"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="172"/>
         <source>検索語:</source>
         <translation>关键词:</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="172"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="175"/>
         <source>棋戦名・ファイル名など</source>
         <translation>赛事名、文件名等</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="185"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="188"/>
         <source>戦型・囲い:</source>
         <translation>战型／围玉:</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="192"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="195"/>
         <source>手合割:</source>
         <translation>让子:</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="199"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="202"/>
         <source>結果:</source>
         <translation>结果:</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="202"/>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="373"/>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="385"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="205"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="383"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="395"/>
         <source>すべて</source>
         <translation>全部</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="203"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="206"/>
         <source>▲先手／下手勝ち</source>
         <translation>▲先手／下手胜</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="204"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="207"/>
         <source>△後手／上手勝ち</source>
         <translation>△后手／上手胜</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="205"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="208"/>
         <source>引分・その他</source>
         <translation>和棋／其他</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="210"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="213"/>
         <source>現在の盤面と同一局面を含む</source>
         <translation>包含当前盘面相同局面</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="212"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="215"/>
         <source>メイン画面で現在表示している局面が本譜に現れる棋譜だけを検索します</source>
         <translation>仅搜索本谱中出现主窗口当前所显示局面的棋谱</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="216"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="219"/>
         <source>条件クリア</source>
         <translation>清除条件</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="274"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="247"/>
+        <source>まだ棋譜がありません。対局が終わると、自動保存した棋譜がここに載ります。
+手元の棋譜は「フォルダを追加…」で登録できます。</source>
+        <translation>还没有棋谱。对局结束后，自动保存的棋谱会显示在这里。
+手头的棋谱可通过“添加文件夹…”登记。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="284"/>
         <source>メイン画面で開く</source>
         <translation>在主窗口中打开</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="355"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="365"/>
         <source>（フォルダ未登録 — 「フォルダを追加…」で棋譜保存先を選んでください）</source>
         <translation>（未注册文件夹 — 请点击“添加文件夹…”选择棋谱保存目录）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="363"/>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="519"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="373"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="554"/>
         <source>索引済み: %1 局</source>
         <translation>已索引: %1 局</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="403"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="413"/>
         <source>棋譜フォルダを追加</source>
         <translation>添加棋谱文件夹</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="455"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="465"/>
         <source>スキャン中…</source>
         <translation>扫描中…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="520"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="555"/>
         <source>表示: %1 / %2 局</source>
         <translation>显示: %1 / %2 局</translation>
     </message>
@@ -12204,7 +12373,7 @@ OKを選択すると保存先が指定できます。</source>
     </message>
     <message>
         <location filename="../../src/dialogs/kifu/kifulibrarystatswidget.cpp" line="91"/>
-        <location filename="../../src/dialogs/kifu/kifulibrarystatswidget.cpp" line="194"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarystatswidget.cpp" line="207"/>
         <source>すべて</source>
         <translation>全部</translation>
     </message>
@@ -12279,22 +12448,22 @@ OKを選択すると保存先が指定できます。</source>
         <translation>双击可在列表标签页中筛选并查看该战型或围玉的棋谱</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarystatswidget.cpp" line="232"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarystatswidget.cpp" line="243"/>
         <source>該当対局なし</source>
         <translation>无匹配对局</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarystatswidget.cpp" line="234"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarystatswidget.cpp" line="245"/>
         <source>%1 局（0勝 0敗 %2分）</source>
         <translation>%1 局（0胜 0负 %2和）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarystatswidget.cpp" line="236"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarystatswidget.cpp" line="247"/>
         <source>%1 局（%2勝 %3敗 %4分） ／ 勝率 %5%</source>
         <translation>%1 局（%2胜 %3负 %4和） ／ 胜率 %5%</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarystatswidget.cpp" line="266"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarystatswidget.cpp" line="277"/>
         <source>（定跡外・未分類）</source>
         <translation>（定式外／未分类）</translation>
     </message>
@@ -12468,151 +12637,151 @@ OKを選択すると保存先が指定できます。</source>
 <context>
     <name>KifuMistakeDrillController</name>
     <message>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="99"/>
+        <location filename="../../src/ui/controllers/mistakequestions.cpp" line="105"/>
         <source>▲先手番</source>
         <translation>▲先手番</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="100"/>
+        <location filename="../../src/ui/controllers/mistakequestions.cpp" line="106"/>
         <source>△後手番</source>
         <translation>△后手番</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="107"/>
+        <location filename="../../src/ui/controllers/mistakequestions.cpp" line="120"/>
         <source>%1手目（%2）：実戦では詰みを逃しました。最善手を盤上で指してください。</source>
         <translation>第 %1 手（%2）：实战中错失了诘棋。请在棋盘上走出最佳着法。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="114"/>
+        <location filename="../../src/ui/controllers/mistakequestions.cpp" line="127"/>
         <source>%1手目（%2）：実戦では詰まされる局面になりました。最善手を盤上で指してください。</source>
         <translation>第 %1 手（%2）：实战中走成了被杀局面。请在棋盘上走出最佳着法。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="121"/>
+        <location filename="../../src/ui/controllers/mistakequestions.cpp" line="134"/>
         <source>%1手目（%2）：実戦では%3（損失 %4）でした。最善手を盤上で指してください。</source>
         <translation>第 %1 手（%2）：实战中为%3（损失 %4）。请在棋盘上走出最佳着法。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="128"/>
+        <location filename="../../src/ui/controllers/mistakequestions.cpp" line="140"/>
         <source>%1手目（%2）：エンジンの最善手を盤上で指してください。</source>
         <translation>第 %1 手（%2）：请在棋盘上走出引擎的最佳着法。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="140"/>
+        <location filename="../../src/ui/controllers/mistakequestions.cpp" line="154"/>
         <source>エンジンの最善手です（直前評価値 %1）。
 想定手順: %2</source>
         <translation>这是引擎的最佳着法（此前评估值 %1）。
 预计变化: %2</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="145"/>
+        <location filename="../../src/ui/controllers/mistakequestions.cpp" line="159"/>
         <source>エンジンの最善手です（直前評価値 %1）。</source>
         <translation>这是引擎的最佳着法（此前评估值 %1）。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="156"/>
+        <location filename="../../src/ui/controllers/mistakequestions.cpp" line="170"/>
         <source>実戦で指した手（%1・損失 %2、評価値 %3 → %4）です。</source>
         <translation>实战中走出的着法（%1，损失 %2，评估值 %3 → %4）。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="164"/>
+        <location filename="../../src/ui/controllers/mistakequestions.cpp" line="175"/>
         <source>実戦で指した手（評価値 %1 → %2）です。より良い手を探してください。</source>
         <translation>实战中走出的着法（评估值 %1 → %2）。请寻找更好的着法。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="225"/>
+        <location filename="../../src/ui/controllers/mistakequestions.cpp" line="256"/>
         <source>%1手目（%2）</source>
         <translation>第 %1 手（%2）</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="227"/>
+        <location filename="../../src/ui/controllers/mistakequestions.cpp" line="259"/>
         <source>実戦: %1（%2）</source>
         <translation>实战: %1（%2）</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="230"/>
+        <location filename="../../src/ui/controllers/mistakequestions.cpp" line="261"/>
         <source>実戦: 最善手不一致</source>
         <translation>实战: 非最佳着法</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="308"/>
+        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="114"/>
         <source>現在の絞り込み対象を復習（%1 問）</source>
         <translation>练习当前筛选结果（%1 题）</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="309"/>
+        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="115"/>
         <source>絞り込み対象</source>
         <translation>当前筛选结果</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="333"/>
+        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="139"/>
         <source>悪手・疑問手を復習（%1 問）</source>
         <translation>练习恶手与疑问手（%1 题）</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="334"/>
+        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="140"/>
         <source>悪手・疑問手</source>
         <translation>恶手与疑问手</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="338"/>
+        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="144"/>
         <source>すべての判定手（悪手・疑問手・緩手）を復習（%1 問）</source>
         <translation>练习全部判定着法（恶手、疑问手、缓手）（%1 题）</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="339"/>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="386"/>
+        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="145"/>
+        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="197"/>
         <source>すべての判定手</source>
         <translation>全部判定着法</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="343"/>
+        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="149"/>
         <source>▲先手の判定手を復習（%1 問）</source>
         <translation>练习▲先手的判定着法（%1 题）</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="344"/>
+        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="150"/>
         <source>▲先手の判定手</source>
         <translation>▲先手的判定着法</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="348"/>
+        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="154"/>
         <source>△後手の判定手を復習（%1 問）</source>
         <translation>练习△后手的判定着法（%1 题）</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="349"/>
+        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="155"/>
         <source>△後手の判定手</source>
         <translation>△后手的判定着法</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="354"/>
+        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="160"/>
         <source>最善手と違うすべての手を復習（%1 問）</source>
         <translation>练习全部非最佳着法（%1 题）</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="355"/>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="392"/>
+        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="161"/>
+        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="203"/>
         <source>最善手と違う手</source>
         <translation>非最佳着法</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="377"/>
+        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="188"/>
         <source>この手をドリルで解き直す</source>
         <translation>在练习中重解此手</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="378"/>
+        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="189"/>
         <source>%1手目の解き直し</source>
         <translation>重解第 %1 手</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="385"/>
+        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="196"/>
         <source>判定手（悪手・疑問手・緩手）をまとめて復習（%1 問）</source>
         <translation>集中练习判定着法（恶手、疑问手、缓手）（%1 题）</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="391"/>
+        <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="202"/>
         <source>最善手と違う手をまとめて復習（%1 問）</source>
         <translation>集中练习非最佳着法（%1 题）</translation>
     </message>
@@ -12620,34 +12789,39 @@ OKを選択すると保存先が指定できます。</source>
 <context>
     <name>KifuNavigationController</name>
     <message>
-        <location filename="../../src/ui/controllers/kifunavigationcontroller.cpp" line="30"/>
+        <location filename="../../src/ui/controllers/kifunavigationcontroller.cpp" line="33"/>
         <source>最初に戻る</source>
         <translation>跳到起点</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifunavigationcontroller.cpp" line="31"/>
+        <location filename="../../src/ui/controllers/kifunavigationcontroller.cpp" line="34"/>
         <source>10手戻る</source>
         <translation>后退 10 手</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifunavigationcontroller.cpp" line="32"/>
+        <location filename="../../src/ui/controllers/kifunavigationcontroller.cpp" line="35"/>
         <source>1手戻る</source>
         <translation>后退一手</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifunavigationcontroller.cpp" line="33"/>
+        <location filename="../../src/ui/controllers/kifunavigationcontroller.cpp" line="36"/>
         <source>1手進む</source>
         <translation>前进一手</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifunavigationcontroller.cpp" line="34"/>
+        <location filename="../../src/ui/controllers/kifunavigationcontroller.cpp" line="37"/>
         <source>10手進む</source>
         <translation>前进 10 手</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifunavigationcontroller.cpp" line="35"/>
+        <location filename="../../src/ui/controllers/kifunavigationcontroller.cpp" line="38"/>
         <source>最後に進む</source>
         <translation>跳到终点</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/kifunavigationcontroller.cpp" line="56"/>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
     </message>
 </context>
 <context>
@@ -12991,32 +13165,32 @@ OKを選択すると保存先が指定できます。</source>
 <context>
     <name>KifuRecordListModel</name>
     <message>
-        <location filename="../../src/models/kifurecordlistmodel.cpp" line="65"/>
+        <location filename="../../src/models/kifurecordlistmodel.cpp" line="66"/>
         <source>=== 開始局面 ===</source>
         <translation>=== 初始局面 ===</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifurecordlistmodel.cpp" line="82"/>
+        <location filename="../../src/models/kifurecordlistmodel.cpp" line="83"/>
         <source>（１手 / 合計）</source>
         <translation>（每手／累计）</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifurecordlistmodel.cpp" line="113"/>
+        <location filename="../../src/models/kifurecordlistmodel.cpp" line="114"/>
         <source>指し手</source>
         <translation>着法</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifurecordlistmodel.cpp" line="114"/>
+        <location filename="../../src/models/kifurecordlistmodel.cpp" line="115"/>
         <source>消費時間</source>
         <translation>用时</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifurecordlistmodel.cpp" line="115"/>
+        <location filename="../../src/models/kifurecordlistmodel.cpp" line="116"/>
         <source>しおり</source>
         <translation>书签</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifurecordlistmodel.cpp" line="116"/>
+        <location filename="../../src/models/kifurecordlistmodel.cpp" line="117"/>
         <source>コメント</source>
         <translation>注释</translation>
     </message>
@@ -13305,6 +13479,137 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     </message>
 </context>
 <context>
+    <name>LocalGameResultText</name>
+    <message>
+        <location filename="../../src/ui/controllers/localgameresulttext.cpp" line="35"/>
+        <source>%1・%2手</source>
+        <translation>%1・%2 手</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/localgameresulttext.cpp" line="38"/>
+        <source>・消費時間 %1分%2秒</source>
+        <translation>・用时 %1 分 %2 秒</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/localgameresulttext.cpp" line="45"/>
+        <source>引き分け</source>
+        <translation>和棋</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/localgameresulttext.cpp" line="47"/>
+        <source>あなたの負け</source>
+        <translation>您输了</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/localgameresulttext.cpp" line="47"/>
+        <source>あなたの勝ち</source>
+        <translation>您赢了</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/localgameresulttext.cpp" line="48"/>
+        <source>上手の勝ち</source>
+        <translation>上手胜</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/localgameresulttext.cpp" line="48"/>
+        <source>下手の勝ち</source>
+        <translation>下手胜</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/localgameresulttext.cpp" line="49"/>
+        <source>後手の勝ち</source>
+        <translation>后手胜</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/localgameresulttext.cpp" line="49"/>
+        <source>先手の勝ち</source>
+        <translation>先手胜</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/localgameresulttext.cpp" line="55"/>
+        <source>下手</source>
+        <translation>下手</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/localgameresulttext.cpp" line="55"/>
+        <source>上手</source>
+        <translation>上手</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/localgameresulttext.cpp" line="56"/>
+        <source>先手</source>
+        <translation>先手</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/localgameresulttext.cpp" line="56"/>
+        <source>後手</source>
+        <translation>后手</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/localgameresulttext.cpp" line="61"/>
+        <source>%1の投了</source>
+        <translation>%1认输</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/localgameresulttext.cpp" line="63"/>
+        <source>%1の時間切れ</source>
+        <translation>%1超时</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/localgameresulttext.cpp" line="65"/>
+        <source>%1の反則負け</source>
+        <translation>%1犯规负</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/localgameresulttext.cpp" line="67"/>
+        <source>%1の連続王手の千日手</source>
+        <translation>%1连续王手千日手</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/localgameresulttext.cpp" line="69"/>
+        <source>%1の入玉宣言</source>
+        <translation>%1入玉宣言</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/localgameresulttext.cpp" line="71"/>
+        <source>千日手</source>
+        <translation>千日手</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/localgameresulttext.cpp" line="73"/>
+        <source>持将棋</source>
+        <translation>持将棋</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/localgameresulttext.cpp" line="75"/>
+        <source>最大手数に到達</source>
+        <translation>达到最大手数</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/localgameresulttext.cpp" line="77"/>
+        <source>詰み</source>
+        <translation>将死</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/localgameresulttext.cpp" line="82"/>
+        <source>対局終了</source>
+        <translation>对局结束</translation>
+    </message>
+</context>
+<context>
+    <name>LocalGameUiController</name>
+    <message>
+        <location filename="../../src/ui/controllers/localgameuicontroller.cpp" line="242"/>
+        <source>%1と指す</source>
+        <translation>与%1对局</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/localgameuicontroller.cpp" line="246"/>
+        <source>対局終了</source>
+        <translation>对局结束</translation>
+    </message>
+</context>
+<context>
     <name>LogPanel</name>
     <message>
         <location filename="../../src/widgets/panels/logpanel.cpp" line="89"/>
@@ -13373,12 +13678,12 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">编辑(&amp;E)</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="47"/>
+        <location filename="../../src/app/mainwindow.ui" line="53"/>
         <source>棋譜コピー</source>
         <translation>复制棋谱</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="59"/>
+        <location filename="../../src/app/mainwindow.ui" line="65"/>
         <source>局面コピー</source>
         <translation>复制局面</translation>
     </message>
@@ -13395,12 +13700,12 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">设置(&amp;S)</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="138"/>
+        <location filename="../../src/app/mainwindow.ui" line="145"/>
         <source>言語設定</source>
         <translation>语言</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="147"/>
+        <location filename="../../src/app/mainwindow.ui" line="162"/>
         <source>棋譜と盤の座標表記</source>
         <translation>棋谱与棋盘坐标表示</translation>
     </message>
@@ -13409,24 +13714,23 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">帮助(&amp;H)</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="184"/>
+        <location filename="../../src/app/mainwindow.ui" line="203"/>
         <source>toolBar</source>
         <translation>工具栏</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="219"/>
+        <location filename="../../src/app/mainwindow.ui" line="238"/>
         <source>上書き保存</source>
         <translation>保存</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="222"/>
+        <location filename="../../src/app/mainwindow.ui" line="241"/>
         <source>Ctrl+S</source>
         <translation>Ctrl+S</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="234"/>
         <source>Ctrl+A</source>
-        <translation>Ctrl+A</translation>
+        <translation type="vanished">Ctrl+A</translation>
     </message>
     <message>
         <source>淡虎斑</source>
@@ -13589,212 +13893,237 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">墨（墨色）</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="243"/>
+        <location filename="../../src/app/mainwindow.ui" line="262"/>
         <source>将棋盤の画像をファイルに保存…</source>
         <translation>保存棋盘图片…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="252"/>
+        <location filename="../../src/app/mainwindow.ui" line="271"/>
         <source>棋譜貼り付け…</source>
         <translation>粘贴棋谱…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="270"/>
+        <location filename="../../src/app/mainwindow.ui" line="292"/>
         <source>評価値グラフ画像コピー</source>
         <translation>复制评价值图表图片</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="291"/>
+        <location filename="../../src/app/mainwindow.ui" line="313"/>
         <source>対局…</source>
         <translation>对局…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="339"/>
+        <location filename="../../src/app/mainwindow.ui" line="361"/>
         <source>棋譜解析…</source>
         <translation>分析棋谱…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="393"/>
+        <location filename="../../src/app/mainwindow.ui" line="415"/>
         <source>エンジン設定…</source>
         <translation>引擎设置…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="495"/>
+        <location filename="../../src/app/mainwindow.ui" line="544"/>
         <source>開く…</source>
         <translation>打开…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="558"/>
+        <location filename="../../src/app/mainwindow.ui" line="607"/>
         <source>詰み探索…</source>
         <translation>将死搜索…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="567"/>
+        <location filename="../../src/app/mainwindow.ui" line="616"/>
         <source>詰み探索中止</source>
         <translation>取消将死搜索</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="621"/>
+        <location filename="../../src/app/mainwindow.ui" line="670"/>
         <source>通信対局（CSA）…</source>
         <translation>网络对局 (CSA)…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="630"/>
+        <location filename="../../src/app/mainwindow.ui" line="679"/>
         <source>P2P対局…</source>
         <translation>P2P对局…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="657"/>
+        <location filename="../../src/app/mainwindow.ui" line="706"/>
         <source>GUI全体のフォント…</source>
         <translation>应用程序字体…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="660"/>
+        <location filename="../../src/app/mainwindow.ui" line="709"/>
         <source>GUI全体で使用する書体を選択します</source>
         <translation>选择整个应用程序使用的字体</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="669"/>
+        <location filename="../../src/app/mainwindow.ui" line="718"/>
         <source>設定を初期値に戻す…</source>
         <translation>恢复默认设置…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="681"/>
+        <location filename="../../src/app/mainwindow.ui" line="730"/>
         <source>简体中文</source>
         <translation>简体中文</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="689"/>
+        <location filename="../../src/app/mainwindow.ui" line="738"/>
         <source>繁體中文</source>
         <translation>繁體中文</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="697"/>
+        <location filename="../../src/app/mainwindow.ui" line="746"/>
         <source>言語に合わせる</source>
         <translation>跟随界面语言</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="705"/>
+        <location filename="../../src/app/mainwindow.ui" line="754"/>
         <source>日本語表記（▲７六歩、段は一〜九）</source>
         <translation>日文记法（▲７六歩；段为一至九）</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="713"/>
+        <location filename="../../src/app/mainwindow.ui" line="762"/>
         <source>英語表記（▲P-7f、段はa〜i）</source>
         <translation>西文记法（▲P-7f；段为 a 至 i）</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="721"/>
+        <location filename="../../src/app/mainwindow.ui" line="770"/>
         <source>英語表記で移動元を常に表示</source>
         <translation>西文记法始终显示起点</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="787"/>
+        <location filename="../../src/app/mainwindow.ui" line="824"/>
+        <source>OSの配色に合わせる</source>
+        <translation>配色跟随系统</translation>
+    </message>
+    <message>
+        <location filename="../../src/app/mainwindow.ui" line="836"/>
+        <source>明るい配色</source>
+        <translation>浅色配色</translation>
+    </message>
+    <message>
+        <location filename="../../src/app/mainwindow.ui" line="848"/>
+        <source>暗い配色</source>
+        <translation>深色配色</translation>
+    </message>
+    <message>
+        <location filename="../../src/app/mainwindow.ui" line="872"/>
         <source>局面集ビューア</source>
         <translation>SFEN 局面集查看器</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="796"/>
+        <location filename="../../src/app/mainwindow.ui" line="881"/>
         <source>棋譜ライブラリ・戦績…</source>
         <translation>棋谱库与战绩…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="799"/>
+        <location filename="../../src/app/mainwindow.ui" line="884"/>
         <source>棋譜フォルダの検索・戦型判定・同一局面検索・個人戦績を表示します</source>
         <translation>搜索棋谱文件夹、判定战型、检索相同局面并查看个人战绩</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="817"/>
+        <location filename="../../src/app/mainwindow.ui" line="902"/>
         <source>ドックレイアウトを保存…</source>
         <translation>保存面板布局…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="844"/>
+        <location filename="../../src/app/mainwindow.ui" line="929"/>
         <source>駒音</source>
         <translation>走子音效</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="847"/>
+        <location filename="../../src/app/mainwindow.ui" line="932"/>
         <source>駒を指したときに駒音を鳴らす</source>
         <translation>移动棋子时播放声音</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="856"/>
+        <location filename="../../src/app/mainwindow.ui" line="941"/>
         <source>駒音の設定…</source>
         <translation>走子音效设置…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="874"/>
+        <location filename="../../src/app/mainwindow.ui" line="959"/>
         <source>秒読み音声</source>
         <translation>读秒语音</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="877"/>
+        <location filename="../../src/app/mainwindow.ui" line="962"/>
         <source>対局中の秒読みや残り時間のカウントダウン音声を鳴らす</source>
         <translation>在对局读秒或剩余时间不足时播放倒计时提示音</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="886"/>
+        <location filename="../../src/app/mainwindow.ui" line="971"/>
         <source>秒読み音声の設定…</source>
         <translation>读秒语音设置…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="889"/>
+        <location filename="../../src/app/mainwindow.ui" line="974"/>
         <source>秒読み音声の音量やカスタム音声フォルダを設定する</source>
         <translation>设置读秒语音的音量和自定义语音文件夹</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="924"/>
+        <location filename="../../src/app/mainwindow.ui" line="1009"/>
         <source>定跡学習…</source>
         <translation>定式学习…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="927"/>
+        <location filename="../../src/app/mainwindow.ui" line="1012"/>
         <source>有名な定跡や囲いを解説とドリルで学ぶ</source>
         <translation>通过讲解与练习学习经典定式与围玉</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="945"/>
+        <location filename="../../src/app/mainwindow.ui" line="1021"/>
+        <source>過去の悪手の復習…</source>
+        <translation>复习过去的恶手…</translation>
+    </message>
+    <message>
+        <location filename="../../src/app/mainwindow.ui" line="1024"/>
+        <source>棋譜解析で見つかった自分の悪手を、日をあけて解き直す</source>
+        <translation>隔日重新解答棋谱分析中发现的自己的恶手</translation>
+    </message>
+    <message>
+        <location filename="../../src/app/mainwindow.ui" line="1042"/>
         <source>指せるマスを表示</source>
         <translation>显示合法落点</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="946"/>
+        <location filename="../../src/app/mainwindow.ui" line="1043"/>
         <source>選択した駒を指せるマスに色を付けます</source>
         <translation>高亮显示所选棋子可以移动到的格子</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="954"/>
+        <location filename="../../src/app/mainwindow.ui" line="1051"/>
         <source>盤に定跡手を表示</source>
         <translation>在棋盘上显示定跡着法</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="955"/>
+        <location filename="../../src/app/mainwindow.ui" line="1052"/>
         <source>定跡ウィンドウで開いている定跡の、表示中の局面の定跡手を盤に矢印で表示します（定跡ウィンドウで定跡ファイルを開くと表示します）</source>
         <translation>用箭头在棋盘上显示定跡窗口中打开的定跡里当前局面的定跡着法（在定跡窗口中打开定跡文件后显示）</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="963"/>
+        <location filename="../../src/app/mainwindow.ui" line="1060"/>
         <source>対局画面の外観…</source>
         <translation>对局外观…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="576"/>
+        <location filename="../../src/app/mainwindow.ui" line="625"/>
         <source>持将棋点数</source>
         <translation>持将棋点数</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="648"/>
+        <location filename="../../src/app/mainwindow.ui" line="697"/>
         <source>メニュー</source>
         <translation>菜单</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="778"/>
+        <location filename="../../src/app/mainwindow.ui" line="863"/>
         <source>ツールバー</source>
         <translation>工具栏</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="261"/>
+        <location filename="../../src/app/mainwindow.ui" line="283"/>
         <source>将棋盤画像コピー</source>
         <translation>复制棋盘图片</translation>
     </message>
@@ -13808,192 +14137,212 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>文件(&amp;F)</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="43"/>
+        <location filename="../../src/app/mainwindow.ui" line="32"/>
+        <source>最近開いた棋譜</source>
+        <translation>最近打开的棋谱</translation>
+    </message>
+    <message>
+        <location filename="../../src/app/mainwindow.ui" line="49"/>
         <source>編集(&amp;E)</source>
         <translation>编辑(&amp;E)</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="82"/>
+        <location filename="../../src/app/mainwindow.ui" line="88"/>
         <source>表示(&amp;I)</source>
         <translation>视图(&amp;V)</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="108"/>
+        <location filename="../../src/app/mainwindow.ui" line="114"/>
         <source>対局(&amp;G)</source>
         <translation>对局(&amp;G)</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="134"/>
+        <location filename="../../src/app/mainwindow.ui" line="141"/>
         <source>設定(&amp;S)</source>
         <translation>设置(&amp;S)</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="167"/>
+        <location filename="../../src/app/mainwindow.ui" line="155"/>
+        <source>画面の配色</source>
+        <translation>界面配色</translation>
+    </message>
+    <message>
+        <location filename="../../src/app/mainwindow.ui" line="183"/>
         <source>ヘルプ(&amp;H)</source>
         <translation>帮助(&amp;H)</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="279"/>
+        <location filename="../../src/app/mainwindow.ui" line="301"/>
         <source>盤面の回転</source>
         <translation>翻转棋盘</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="300"/>
+        <location filename="../../src/app/mainwindow.ui" line="322"/>
         <source>投了</source>
         <translation>认输</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="306"/>
+        <location filename="../../src/app/mainwindow.ui" line="328"/>
         <source>再開</source>
         <translation>继续</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="307"/>
+        <location filename="../../src/app/mainwindow.ui" line="329"/>
         <source>中断した対局を局面・残り時間を引き継いで再開</source>
         <translation>从中断时的局面和剩余时间继续对局</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="315"/>
+        <location filename="../../src/app/mainwindow.ui" line="337"/>
         <source>中断</source>
         <translation>中断</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="330"/>
+        <location filename="../../src/app/mainwindow.ui" line="352"/>
         <source>終了</source>
         <translation>退出</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="348"/>
+        <location filename="../../src/app/mainwindow.ui" line="370"/>
         <source>局面編集開始</source>
         <translation>开始编辑局面</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="357"/>
+        <location filename="../../src/app/mainwindow.ui" line="379"/>
         <source>平手初期配置</source>
         <translation>平手布局</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="366"/>
+        <location filename="../../src/app/mainwindow.ui" line="388"/>
         <source>詰将棋初期配置</source>
         <translation>诘棋布局</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="375"/>
+        <location filename="../../src/app/mainwindow.ui" line="397"/>
         <source>全ての駒を駒箱へ</source>
         <translation>将所有棋子放入棋子盒</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="384"/>
+        <location filename="../../src/app/mainwindow.ui" line="406"/>
         <source>手番変更</source>
         <translation>切换行棋方</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="402"/>
+        <location filename="../../src/app/mainwindow.ui" line="424"/>
+        <source>使い方のガイド（Web）</source>
+        <translation>使用指南（网页）</translation>
+    </message>
+    <message>
+        <location filename="../../src/app/mainwindow.ui" line="436"/>
+        <source>キーボードショートカット一覧…</source>
+        <translation>键盘快捷键一览…</translation>
+    </message>
+    <message>
+        <location filename="../../src/app/mainwindow.ui" line="448"/>
         <source>ホームページ</source>
         <translation>官方网站</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="411"/>
+        <location filename="../../src/app/mainwindow.ui" line="457"/>
         <source>バージョン情報</source>
         <translation>版本信息</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="420"/>
+        <location filename="../../src/app/mainwindow.ui" line="466"/>
         <source>Qtについて</source>
         <translation>关于 Qt</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="432"/>
+        <location filename="../../src/app/mainwindow.ui" line="478"/>
         <source>KIF形式</source>
         <translation>KIF 格式</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="441"/>
+        <location filename="../../src/app/mainwindow.ui" line="487"/>
         <source>KI2形式</source>
         <translation>KI2 格式</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="450"/>
+        <location filename="../../src/app/mainwindow.ui" line="496"/>
         <source>CSA形式</source>
         <translation>CSA 格式</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="459"/>
+        <location filename="../../src/app/mainwindow.ui" line="505"/>
         <source>USI形式（現在の指し手まで）</source>
         <translation>USI 格式（截至当前着法）</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="468"/>
+        <location filename="../../src/app/mainwindow.ui" line="514"/>
         <source>SFEN形式</source>
         <translation>SFEN 格式</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="477"/>
+        <location filename="../../src/app/mainwindow.ui" line="523"/>
         <source>BOD形式</source>
         <translation>BOD 格式</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="486"/>
+        <location filename="../../src/app/mainwindow.ui" line="532"/>
         <source>新規</source>
         <translation>新建</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="498"/>
+        <location filename="../../src/app/mainwindow.ui" line="547"/>
         <source>Ctrl+O</source>
         <translation>Ctrl+O</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="507"/>
+        <location filename="../../src/app/mainwindow.ui" line="556"/>
         <source>待った</source>
         <translation>悔棋</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="516"/>
+        <location filename="../../src/app/mainwindow.ui" line="565"/>
         <source>すぐ指させる</source>
         <translation>立即落子</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="525"/>
+        <location filename="../../src/app/mainwindow.ui" line="574"/>
         <source>将棋盤の拡大</source>
         <translation>放大棋盘</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="528"/>
+        <location filename="../../src/app/mainwindow.ui" line="577"/>
         <source>Ctrl++</source>
         <translation>Ctrl++</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="537"/>
+        <location filename="../../src/app/mainwindow.ui" line="586"/>
         <source>将棋盤の縮小</source>
         <translation>缩小棋盘</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="540"/>
+        <location filename="../../src/app/mainwindow.ui" line="589"/>
         <source>Ctrl+-</source>
         <translation>Ctrl+-</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="549"/>
+        <location filename="../../src/app/mainwindow.ui" line="598"/>
         <source>局面編集終了</source>
         <translation>结束编辑局面</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="585"/>
+        <location filename="../../src/app/mainwindow.ui" line="634"/>
         <source>入玉宣言</source>
         <translation>入玉宣言</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="594"/>
+        <location filename="../../src/app/mainwindow.ui" line="643"/>
         <source>USI形式（全て）</source>
         <translation>USI 格式（全部）</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="603"/>
+        <location filename="../../src/app/mainwindow.ui" line="652"/>
         <source>JSON棋譜フォーマット</source>
         <translation>JSON 棋谱格式</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="612"/>
+        <location filename="../../src/app/mainwindow.ui" line="661"/>
         <source>USEN</source>
         <translation>USEN</translation>
     </message>
@@ -14002,27 +14351,27 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">P2P对局（实验版）…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="639"/>
+        <location filename="../../src/app/mainwindow.ui" line="688"/>
         <source>棋譜解析中止</source>
         <translation>取消分析</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="728"/>
+        <location filename="../../src/app/mainwindow.ui" line="777"/>
         <source>棋譜表記の読み方…</source>
         <translation>棋谱记法说明…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="739"/>
+        <location filename="../../src/app/mainwindow.ui" line="788"/>
         <source>システム設定に従う</source>
         <translation>跟随系统设置</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="751"/>
+        <location filename="../../src/app/mainwindow.ui" line="800"/>
         <source>日本語</source>
         <translation>日本語</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="763"/>
+        <location filename="../../src/app/mainwindow.ui" line="812"/>
         <source>English</source>
         <translation>English</translation>
     </message>
@@ -14035,27 +14384,27 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">没有棋盘数据。</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="808"/>
+        <location filename="../../src/app/mainwindow.ui" line="893"/>
         <source>ドックレイアウトをリセット</source>
         <translation>重置面板布局</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="86"/>
+        <location filename="../../src/app/mainwindow.ui" line="92"/>
         <source>保存済みレイアウト</source>
         <translation>已保存的布局</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="829"/>
+        <location filename="../../src/app/mainwindow.ui" line="914"/>
         <source>ドックを固定</source>
         <translation>锁定面板</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="897"/>
+        <location filename="../../src/app/mainwindow.ui" line="982"/>
         <source>（保存済みレイアウトなし）</source>
         <translation>（无已保存的布局）</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="231"/>
+        <location filename="../../src/app/mainwindow.ui" line="250"/>
         <source>名前を付けて保存…</source>
         <translation>另存为…</translation>
     </message>
@@ -14064,30 +14413,38 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">标准棋子</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="859"/>
+        <location filename="../../src/app/mainwindow.ui" line="944"/>
         <source>駒音の音量・音の高さ・音質を調整する</source>
         <translation>调整走子音效的音量、音高和音色</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="906"/>
+        <location filename="../../src/app/mainwindow.ui" line="991"/>
         <source>評価値グラフの画像をファイルに保存…</source>
         <translation>保存评价值图表图片…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="915"/>
+        <location filename="../../src/app/mainwindow.ui" line="1000"/>
         <source>詰将棋対局…</source>
         <translation>练习诘棋…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="936"/>
+        <location filename="../../src/app/mainwindow.ui" line="1033"/>
         <source>詰将棋局面生成…</source>
         <translation>诘棋局面生成器…</translation>
     </message>
 </context>
 <context>
+    <name>MainWindowAppearanceController</name>
+    <message>
+        <location filename="../../src/ui/controllers/mainwindowappearancecontroller.cpp" line="208"/>
+        <source>盤はこれ以上大きくできません。ウィンドウを広げるか、ドックを閉じると大きくできます。</source>
+        <translation>棋盘无法再放大。请拉大窗口或关闭面板后再放大。</translation>
+    </message>
+</context>
+<context>
     <name>MatchCoordinator</name>
     <message>
-        <location filename="../../src/game/matchcoordinator.cpp" line="200"/>
+        <location filename="../../src/game/matchcoordinator.cpp" line="201"/>
         <source>エンジンに送る局面を作れません</source>
         <translation>无法生成要发送给引擎的局面</translation>
     </message>
@@ -14100,69 +14457,78 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">%1（定跡 %2%）</translation>
     </message>
     <message>
-        <location filename="../../src/game/matchcoordinator.cpp" line="328"/>
+        <location filename="../../src/game/matchcoordinator.cpp" line="329"/>
         <source>対局中断</source>
         <translation>对局已中断</translation>
     </message>
     <message>
-        <location filename="../../src/game/matchcoordinator.cpp" line="328"/>
+        <location filename="../../src/game/matchcoordinator.cpp" line="329"/>
         <source>エンジンエラー: %1</source>
         <translation>引擎错误：%1</translation>
     </message>
     <message>
-        <location filename="../../src/game/matchcoordinator.cpp" line="369"/>
         <source>対局終了</source>
-        <translation>对局结束</translation>
+        <translation type="vanished">对局结束</translation>
     </message>
     <message>
-        <location filename="../../src/game/matchcoordinator.cpp" line="382"/>
+        <location filename="../../src/game/matchcoordinator.cpp" line="380"/>
         <source>下手</source>
         <translation>下手</translation>
     </message>
     <message>
-        <location filename="../../src/game/matchcoordinator.cpp" line="382"/>
+        <location filename="../../src/game/matchcoordinator.cpp" line="380"/>
         <source>先手</source>
         <translation>先手</translation>
     </message>
     <message>
-        <location filename="../../src/game/matchcoordinator.cpp" line="383"/>
+        <location filename="../../src/game/matchcoordinator.cpp" line="381"/>
         <source>上手</source>
         <translation>上手</translation>
     </message>
     <message>
-        <location filename="../../src/game/matchcoordinator.cpp" line="383"/>
+        <location filename="../../src/game/matchcoordinator.cpp" line="381"/>
         <source>後手</source>
         <translation>后手</translation>
     </message>
     <message>
-        <location filename="../../src/game/matchcoordinator.cpp" line="389"/>
+        <location filename="../../src/game/matchcoordinator.cpp" line="387"/>
         <source>%1の投了。%2の勝ちです。</source>
         <translation>%1认输。%2获胜。</translation>
     </message>
     <message>
-        <location filename="../../src/game/matchcoordinator.cpp" line="391"/>
+        <location filename="../../src/game/matchcoordinator.cpp" line="389"/>
         <source>%1の時間切れ。%2の勝ちです。</source>
         <translation>%1超时。%2获胜。</translation>
     </message>
     <message>
-        <location filename="../../src/game/matchcoordinator.cpp" line="393"/>
+        <location filename="../../src/game/matchcoordinator.cpp" line="391"/>
         <source>最大手数に達しました。持将棋です。</source>
         <translation>已达到最大手数。持将棋（和棋）。</translation>
     </message>
     <message>
-        <location filename="../../src/game/matchcoordinator.cpp" line="395"/>
+        <location filename="../../src/game/matchcoordinator.cpp" line="393"/>
         <source>%1の反則負け。%2の勝ちです。</source>
         <translation>%1犯规。%2获胜。</translation>
     </message>
     <message>
-        <location filename="../../src/game/matchcoordinator.cpp" line="397"/>
+        <location filename="../../src/game/matchcoordinator.cpp" line="395"/>
         <source>千日手が成立しました。</source>
         <translation>千日手成立（重复局面和棋）。</translation>
     </message>
     <message>
-        <location filename="../../src/game/matchcoordinator.cpp" line="399"/>
+        <location filename="../../src/game/matchcoordinator.cpp" line="397"/>
         <source>%1の連続王手の千日手。%2の勝ちです。</source>
         <translation>%1连续王手千日手。%2获胜。</translation>
+    </message>
+    <message>
+        <location filename="../../src/game/matchcoordinator.cpp" line="399"/>
+        <source>%1の入玉宣言。持将棋です。</source>
+        <translation>%1入玉宣言。持将棋（和棋）。</translation>
+    </message>
+    <message>
+        <location filename="../../src/game/matchcoordinator.cpp" line="401"/>
+        <source>%1の入玉宣言。%1の勝ちです。</source>
+        <translation>%1入玉宣言。%1获胜。</translation>
     </message>
     <message>
         <location filename="../../src/game/matchcoordinator.cpp" line="407"/>
@@ -14173,7 +14539,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>MatchEngineSeat</name>
     <message>
-        <location filename="../../src/game/matchengineseat.cpp" line="116"/>
+        <location filename="../../src/game/matchengineseat.cpp" line="117"/>
         <source>エンジンを別の処理が使い始めたため、対局のエンジンを止めました</source>
         <translation>其他处理开始使用引擎，因此已停止对局的引擎</translation>
     </message>
@@ -14246,12 +14612,12 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">菜单</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/menuwindow.cpp" line="57"/>
+        <location filename="../../src/widgets/panels/menuwindow.cpp" line="58"/>
         <source>Decrease button size</source>
         <translation>缩小按钮</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/menuwindow.cpp" line="65"/>
+        <location filename="../../src/widgets/panels/menuwindow.cpp" line="66"/>
         <source>Increase button size</source>
         <translation>放大按钮</translation>
     </message>
@@ -14264,45 +14630,214 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">放大字号</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/menuwindow.cpp" line="92"/>
-        <location filename="../../src/widgets/panels/menuwindow.cpp" line="358"/>
+        <location filename="../../src/widgets/panels/menuwindow.cpp" line="93"/>
+        <location filename="../../src/widgets/panels/menuwindow.cpp" line="359"/>
         <source>お気に入り編集</source>
         <translation>编辑收藏</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/menuwindow.cpp" line="94"/>
+        <location filename="../../src/widgets/panels/menuwindow.cpp" line="95"/>
         <source>お気に入りの追加・削除・並べ替え</source>
         <translation>添加、移除或重新排列收藏</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/menuwindow.cpp" line="101"/>
+        <location filename="../../src/widgets/panels/menuwindow.cpp" line="102"/>
         <source>各項目の＋で追加、×で削除できます。お気に入りはドラッグで並べ替えできます。</source>
         <translation>使用＋添加项目，使用×移除项目。拖动收藏可调整顺序。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/menuwindow.cpp" line="109"/>
+        <location filename="../../src/widgets/panels/menuwindow.cpp" line="110"/>
         <source>このタブの項目を検索</source>
         <translation>搜索此标签页的项目</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/menuwindow.cpp" line="161"/>
+        <location filename="../../src/widgets/panels/menuwindow.cpp" line="162"/>
         <source>お気に入り</source>
         <translation>收藏</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/menuwindow.cpp" line="343"/>
+        <location filename="../../src/widgets/panels/menuwindow.cpp" line="344"/>
         <source>お気に入りはまだありません。「お気に入り編集」を押して、各タブの項目を追加してください。</source>
         <translation>尚无收藏。请选择“编辑收藏”，从各标签页添加项目。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/menuwindow.cpp" line="344"/>
+        <location filename="../../src/widgets/panels/menuwindow.cpp" line="345"/>
         <source>該当する項目がありません。</source>
         <translation>没有匹配的项目。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/menuwindow.cpp" line="358"/>
+        <location filename="../../src/widgets/panels/menuwindow.cpp" line="359"/>
         <source>編集完了</source>
         <translation>完成编辑</translation>
+    </message>
+</context>
+<context>
+    <name>MistakeReviewController</name>
+    <message>
+        <location filename="../../src/ui/controllers/mistakereviewcontroller.cpp" line="82"/>
+        <source>過去の悪手の復習</source>
+        <translation>复习过去的恶手</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/mistakereviewcontroller.cpp" line="83"/>
+        <source>復習帳に書き込めませんでした。
+%1</source>
+        <translation>无法写入复习本。
+%1</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/mistakereviewcontroller.cpp" line="86"/>
+        <source>悪手・疑問手を復習帳に %1問入れました（「対局」→「過去の悪手の復習…」で解き直せます）</source>
+        <translation>已将 %1 道恶手、疑问手加入复习本（可从“对局”→“复习过去的恶手…”重新解答）</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/mistakereviewcontroller.cpp" line="87"/>
+        <source>選んだ手はすでに復習帳にあります</source>
+        <translation>所选着法已在复习本中</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/mistakereviewcontroller.cpp" line="107"/>
+        <source>▲先手の悪手・疑問手を復習帳に入れる（%1 問）</source>
+        <translation>将▲先手的恶手、疑问手加入复习本（%1 题）</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/mistakereviewcontroller.cpp" line="109"/>
+        <source>△後手の悪手・疑問手を復習帳に入れる（%1 問）</source>
+        <translation>将△后手的恶手、疑问手加入复习本（%1 题）</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/mistakereviewcontroller.cpp" line="111"/>
+        <source>過去の悪手の復習…</source>
+        <translation>复习过去的恶手…</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/mistakereviewcontroller.cpp" line="120"/>
+        <source>この手を復習帳に入れる</source>
+        <translation>将这一手加入复习本</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/mistakereviewcontroller.cpp" line="142"/>
+        <source>過去の悪手</source>
+        <translation>过去的恶手</translation>
+    </message>
+</context>
+<context>
+    <name>MistakeReviewDialog</name>
+    <message>
+        <location filename="../../src/dialogs/kifu/mistakereviewdialog.cpp" line="66"/>
+        <location filename="../../src/dialogs/kifu/mistakereviewdialog.cpp" line="226"/>
+        <source>過去の悪手の復習</source>
+        <translation>复习过去的恶手</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/kifu/mistakereviewdialog.cpp" line="76"/>
+        <source>棋譜解析のたびに、自分の悪手・疑問手を入れる</source>
+        <translation>每次分析棋谱时加入自己的恶手、疑问手</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/kifu/mistakereviewdialog.cpp" line="80"/>
+        <source>棋譜の対局者名が次の名前と同じ側の手を入れます。名前は、対局開始の画面の対局者名と、棋譜ライブラリの戦績で指定した名前です。</source>
+        <translation>加入棋谱中对局者姓名与以下名称相同一方的着法。名称取自“开始对局”画面的对局者姓名，以及在棋谱库战绩中指定的姓名。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/kifu/mistakereviewdialog.cpp" line="82"/>
+        <source>、</source>
+        <translation>、</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/kifu/mistakereviewdialog.cpp" line="86"/>
+        <source>今日の復習を始める</source>
+        <translation>开始今日复习</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/kifu/mistakereviewdialog.cpp" line="89"/>
+        <source>選んだ問題を解く</source>
+        <translation>解答所选题目</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/kifu/mistakereviewdialog.cpp" line="91"/>
+        <source>選んだ問題を消す…</source>
+        <translation>删除所选题目…</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/kifu/mistakereviewdialog.cpp" line="112"/>
+        <source>入れた日</source>
+        <translation>加入日期</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/kifu/mistakereviewdialog.cpp" line="112"/>
+        <source>対局</source>
+        <translation>对局</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/kifu/mistakereviewdialog.cpp" line="112"/>
+        <source>手数</source>
+        <translation>手数</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/kifu/mistakereviewdialog.cpp" line="112"/>
+        <source>実戦の手</source>
+        <translation>实战着法</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/kifu/mistakereviewdialog.cpp" line="112"/>
+        <source>判定</source>
+        <translation>判定</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/kifu/mistakereviewdialog.cpp" line="112"/>
+        <source>損失</source>
+        <translation>损失</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/kifu/mistakereviewdialog.cpp" line="112"/>
+        <source>次の復習</source>
+        <translation>下次复习</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/kifu/mistakereviewdialog.cpp" line="135"/>
+        <source>（対局者名なし）</source>
+        <translation>（无对局者姓名）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/kifu/mistakereviewdialog.cpp" line="136"/>
+        <source>%1 対 %2</source>
+        <translation>%1 对 %2</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/kifu/mistakereviewdialog.cpp" line="148"/>
+        <source>今日</source>
+        <translation>今天</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/kifu/mistakereviewdialog.cpp" line="167"/>
+        <source>まだ問題がありません。棋譜解析をすると自分の悪手・疑問手が入り、解析の結果の「復習ドリル…」からも入れられます。解いた問題は、日をあけてもう一度出します。</source>
+        <translation>还没有题目。进行棋谱分析后，自己的恶手、疑问手会加入这里，也可以从分析结果的“错手练习…”加入。解答过的题目会隔日再次出题。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/kifu/mistakereviewdialog.cpp" line="170"/>
+        <source>今日の復習は %1問です（全部で %2問）</source>
+        <translation>今日复习 %1 题（共 %2 题）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/kifu/mistakereviewdialog.cpp" line="173"/>
+        <source>今日の復習は終わりました。次は %1 です（全部で %2問）</source>
+        <translation>今日复习已完成。下次为 %1（共 %2 题）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/kifu/mistakereviewdialog.cpp" line="220"/>
+        <source>選んだ問題を消す</source>
+        <translation>删除所选题目</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/kifu/mistakereviewdialog.cpp" line="221"/>
+        <source>選んだ %1問を復習帳から消します。元に戻せません。</source>
+        <translation>将从复习本中删除所选的 %1 题。此操作无法撤销。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/kifu/mistakereviewdialog.cpp" line="222"/>
+        <source>消す</source>
+        <translation>删除</translation>
     </message>
 </context>
 <context>
@@ -15412,16 +15947,16 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>P2pGameUiController</name>
     <message>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="106"/>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="124"/>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="134"/>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="215"/>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="227"/>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="235"/>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="378"/>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="407"/>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="418"/>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="428"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="107"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="125"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="135"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="216"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="228"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="236"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="379"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="408"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="419"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="429"/>
         <source>P2P対局</source>
         <translation>P2P对局</translation>
     </message>
@@ -15434,7 +15969,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">这台电脑上最多可同时有 %1 个 ShogiBoardQ-P2P 使用 P2P对局。请关闭其他 ShogiBoardQ-P2P 后再打开。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="125"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="126"/>
         <source>P2P対局の記録が 1 GiB を超えています。「対局記録」で古い記録を削除してください。</source>
         <translation>P2P对局记录超过 1 GiB。请在「对局记录」中删除旧记录。</translation>
     </message>
@@ -15443,7 +15978,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">启用自动化 API 启动时，无法使用P2P对局。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="216"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="217"/>
         <source>プレイヤー鍵を読み込めませんでした。「設定」でプレイヤー鍵を作り直せます。</source>
         <translation>无法读取玩家密钥。可在「设置」中重新生成。</translation>
     </message>
@@ -15452,7 +15987,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">另一个 ShogiBoardQ-P2P 正在使用P2P对局。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="107"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="108"/>
         <source>このPCで同時に P2P対局を使える ShogiBoardQ は %1 個までです。ほかの ShogiBoardQ を閉じてから開いてください。</source>
         <translation>这台电脑上最多可同时有 %1 个 ShogiBoardQ 使用 P2P对局。请关闭其他 ShogiBoardQ 后再打开。</translation>
     </message>
@@ -15473,57 +16008,57 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">尚未读取玩家密钥。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="236"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="237"/>
         <source>対局中です。切断すると対局は中断され、結果は確定しません。切断しますか？</source>
         <translation>正在对局。断开连接将中断对局，结果不会确定。要断开吗？</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="237"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="238"/>
         <source>切断</source>
         <translation>断开</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="248"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="249"/>
         <source>プレイヤー鍵</source>
         <translation>玩家密钥</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="248"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="249"/>
         <source>切断してから作り直してください。</source>
         <translation>请先断开连接再重新生成。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="251"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="252"/>
         <source>プレイヤー鍵を作り直す</source>
         <translation>重新生成玩家密钥</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="252"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="253"/>
         <source>プレイヤー鍵を作り直すとプレイヤーIDが変わり、相手からは別人に見えます。古い鍵は消します。作り直しますか？</source>
         <translation>重新生成玩家密钥会改变您的玩家ID，对手会把您看作另一个人。旧密钥将被删除。要重新生成吗？</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="254"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="255"/>
         <source>作り直す</source>
         <translation>重新生成</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="293"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="294"/>
         <source>この友だちは、今は在席を知らせていません。</source>
         <translation>这位好友现在没有告知在线状态。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="296"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="297"/>
         <source>交渉中・対局中は、対局を申し込めません。</source>
         <translation>协商中或对局中无法申请对局。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="299"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="300"/>
         <source>接続していないか、合言葉に対応した協力ノードにつながっていません。</source>
         <translation>尚未连接，或者没有连接到支持暗号的协作节点。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="302"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="303"/>
         <source>対局の申し込み</source>
         <translation>对局申请</translation>
     </message>
@@ -15532,33 +16067,33 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">无法使用对方的在线通知（已过期）。请稍等片刻后再试。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="313"/>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="315"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="314"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="316"/>
         <source>対局をやめる</source>
         <translation>退出对局</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="314"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="315"/>
         <source>対局をやめますか？ 結果は確定せず、相手には中断が伝わります。</source>
         <translation>要退出对局吗？结果不会确定，对手会收到中断通知。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="371"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="372"/>
         <source>相手が対局を始めませんでした。</source>
         <translation>对手没有开始对局。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="371"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="372"/>
         <source>対局を始められませんでした。</source>
         <translation>无法开始对局。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="372"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="373"/>
         <source>相手が取りやめました。</source>
         <translation>对手已取消。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="375"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="376"/>
         <source>相手のアプリは、エンジンが指す対局に対応していない版です。相手のアプリを新しい版にするか、「対局者」を「人間」にしてください。</source>
         <translation>对手的应用版本不支持由引擎下棋的对局。请让对手更新应用，或将「对局者」设为「人类」。</translation>
     </message>
@@ -15595,12 +16130,12 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">对手拒绝了提议。对局继续。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="403"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="404"/>
         <source>終局: %1</source>
         <translation>终局：%1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="406"/>
+        <location filename="../../src/ui/controllers/p2pgameuicontroller.cpp" line="407"/>
         <source>対局の記録（証跡）を保存できませんでした。</source>
         <translation>无法保存对局记录（凭证）。</translation>
     </message>
@@ -19479,17 +20014,17 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>PlayerSetupWidget</name>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="70"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="72"/>
         <source>対局者</source>
         <translation>对局者</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="78"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="80"/>
         <source>名前</source>
         <translation>姓名</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="82"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="84"/>
         <source>エンジン設定</source>
         <translation>引擎设置</translation>
     </message>
@@ -19498,52 +20033,72 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">定跡</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="89"/>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="189"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="91"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="208"/>
         <source>定跡を使う</source>
         <translation>使用定跡</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="91"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="93"/>
         <source>条件…</source>
         <translation>条件…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="120"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="141"/>
         <source>強さ</source>
         <translation>棋力</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="126"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="146"/>
         <source>この対局でのエンジンの強さ（段級位）を選びます。エンジンの保存設定は書き換えません。</source>
         <translation>选择本局引擎的棋力（段级位），不会修改已保存的引擎设置。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="140"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="127"/>
         <source>人間</source>
         <translation>人类</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="189"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="208"/>
         <source>定跡を使う（%1）</source>
         <translation>使用定跡（%1）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="191"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="210"/>
         <source>定跡ウィンドウで開いている定跡の手を、エンジンに探索させずに指します</source>
         <translation>不让引擎搜索，直接走定跡窗口中打开的定跡里的着法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="192"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="211"/>
         <source>定跡ウィンドウで定跡ファイルを開くと使えます</source>
         <translation>在定跡窗口中打开定跡文件后可用</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="212"/>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="233"/>
-        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="243"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="231"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="264"/>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="274"/>
         <source>You</source>
         <translation>您</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="328"/>
+        <source>おすすめ: %1</source>
+        <translation>推荐：%1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="332"/>
+        <source>はじめての対局に勧める強さです。押すと選びます。</source>
+        <translation>推荐用于首次对局的棋力。点击即可选择。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="336"/>
+        <source>%1に%2局続けて勝っています。押すと選びます。</source>
+        <translation>您已连续战胜%1 %2 局。点击即可选择。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="340"/>
+        <source>%1に%2局続けて負けています。押すと選びます。</source>
+        <translation>您已连续负于%1 %2 局。点击即可选择。</translation>
     </message>
 </context>
 <context>
@@ -19741,6 +20296,21 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     </message>
 </context>
 <context>
+    <name>RecentKifuController</name>
+    <message>
+        <location filename="../../src/ui/controllers/recentkifucontroller.cpp" line="43"/>
+        <source>最近開いた棋譜</source>
+        <translation>最近打开的棋谱</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/recentkifucontroller.cpp" line="44"/>
+        <source>ファイルが見つからないため、一覧から除きました。
+%1</source>
+        <translation>找不到该文件，已从列表中移除。
+%1</translation>
+    </message>
+</context>
+<context>
     <name>RecordPane</name>
     <message>
         <source>文字を大きくする</source>
@@ -19751,22 +20321,22 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">缩小字号</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/recordpane.cpp" line="151"/>
+        <location filename="../../src/widgets/panels/recordpane.cpp" line="159"/>
         <source>しおりを編集</source>
         <translation>编辑书签</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/recordpane.cpp" line="161"/>
+        <location filename="../../src/widgets/panels/recordpane.cpp" line="169"/>
         <source>消費時間列の表示/非表示</source>
         <translation>显示／隐藏用时列</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/recordpane.cpp" line="169"/>
+        <location filename="../../src/widgets/panels/recordpane.cpp" line="177"/>
         <source>しおり列の表示/非表示</source>
         <translation>显示／隐藏书签列</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/recordpane.cpp" line="177"/>
+        <location filename="../../src/widgets/panels/recordpane.cpp" line="185"/>
         <source>コメント列の表示/非表示</source>
         <translation>显示／隐藏注释列</translation>
     </message>
@@ -19819,19 +20389,19 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">跳到终点</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/recordpane.cpp" line="442"/>
-        <location filename="../../src/widgets/panels/recordpane.cpp" line="443"/>
-        <location filename="../../src/widgets/panels/recordpane.cpp" line="448"/>
+        <location filename="../../src/widgets/panels/recordpane.cpp" line="509"/>
+        <location filename="../../src/widgets/panels/recordpane.cpp" line="510"/>
+        <location filename="../../src/widgets/panels/recordpane.cpp" line="515"/>
         <source>分岐候補</source>
         <translation>候选变化</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/recordpane.cpp" line="444"/>
+        <location filename="../../src/widgets/panels/recordpane.cpp" line="511"/>
         <source>分岐候補を折りたたむ</source>
         <translation>折叠变化</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/recordpane.cpp" line="444"/>
+        <location filename="../../src/widgets/panels/recordpane.cpp" line="511"/>
         <source>分岐候補を展開する</source>
         <translation>展开变化</translation>
     </message>
@@ -20203,6 +20773,14 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     </message>
 </context>
 <context>
+    <name>ShortcutListDialog</name>
+    <message>
+        <location filename="../../src/dialogs/settings/shortcutlistdialog.cpp" line="40"/>
+        <source>キーボードショートカット一覧</source>
+        <translation>键盘快捷键一览</translation>
+    </message>
+</context>
+<context>
     <name>SoundEqualizerBox</name>
     <message>
         <location filename="../../src/widgets/soundequalizerbox.cpp" line="14"/>
@@ -20233,34 +20811,32 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>对局</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.ui" line="496"/>
         <source>終局したら自動保存する</source>
-        <translation>终局后自动保存</translation>
+        <translation type="vanished">终局后自动保存</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.ui" line="555"/>
+        <location filename="../../src/dialogs/match/startgamedialog.ui" line="570"/>
         <source>この条件で始めます</source>
         <translation>将以这些条件开始对局</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.ui" line="570"/>
+        <location filename="../../src/dialogs/match/startgamedialog.ui" line="590"/>
         <source>A-</source>
         <translation>A-</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.ui" line="573"/>
-        <location filename="../../src/dialogs/match/startgamedialog.ui" line="576"/>
+        <location filename="../../src/dialogs/match/startgamedialog.ui" line="593"/>
+        <location filename="../../src/dialogs/match/startgamedialog.ui" line="596"/>
         <source>文字を小さくする</source>
         <translation>缩小字号</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.ui" line="589"/>
+        <location filename="../../src/dialogs/match/startgamedialog.ui" line="609"/>
         <source>A+</source>
         <translation>A+</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/match/startgamedialog.ui" line="116"/>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="503"/>
         <source>先手／下手</source>
         <translation>先手／下手</translation>
     </message>
@@ -20283,7 +20859,6 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     </message>
     <message>
         <location filename="../../src/dialogs/match/startgamedialog.ui" line="206"/>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="503"/>
         <source>後手／上手</source>
         <translation>后手／上手</translation>
     </message>
@@ -20422,24 +20997,39 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>不限</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.ui" line="387"/>
+        <location filename="../../src/dialogs/match/startgamedialog.ui" line="372"/>
+        <source>エンジンの読み・評価値グラフ・盤の矢印を、終局するまで隠します</source>
+        <translation>在终局前隐藏引擎的思考、评价值图表和棋盘箭头</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/match/startgamedialog.ui" line="375"/>
+        <source>対局中は形勢と読みを隠す</source>
+        <translation>对局中隐藏形势与思考</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/match/startgamedialog.ui" line="397"/>
         <source>連続対局</source>
         <translation>连续对局</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.ui" line="397"/>
+        <location filename="../../src/dialogs/match/startgamedialog.ui" line="407"/>
         <source>両方をエンジンにすると使えます</source>
         <translation>双方均为引擎时可用</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.ui" line="430"/>
+        <location filename="../../src/dialogs/match/startgamedialog.ui" line="440"/>
         <source> 局</source>
         <translation> 局</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.ui" line="433"/>
+        <location filename="../../src/dialogs/match/startgamedialog.ui" line="443"/>
         <source>エンジン同士の対局で利用できます。</source>
         <translation>仅适用于引擎之间的对局。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/match/startgamedialog.ui" line="506"/>
+        <source>終局したら自動保存し、棋譜ライブラリに載せる</source>
+        <translation>终局时自动保存并加入棋谱库</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/match/startgamedialog.ui" line="309"/>
@@ -20486,17 +21076,17 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">超时判负</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.ui" line="440"/>
+        <location filename="../../src/dialogs/match/startgamedialog.ui" line="450"/>
         <source>1局ごとに手番を入れ替える</source>
         <translation>每局后交换先后手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.ui" line="443"/>
+        <location filename="../../src/dialogs/match/startgamedialog.ui" line="453"/>
         <source>エンジン同士で2局以上対局する場合に利用できます。</source>
         <translation>适用于两局以上的引擎连续对局。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.ui" line="489"/>
+        <location filename="../../src/dialogs/match/startgamedialog.ui" line="499"/>
         <source>棋譜の保存</source>
         <translation>棋谱保存</translation>
     </message>
@@ -20505,22 +21095,22 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">自动保存</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.ui" line="521"/>
+        <location filename="../../src/dialogs/match/startgamedialog.ui" line="531"/>
         <source>棋譜の保存先</source>
         <translation>棋谱文件夹</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.ui" line="528"/>
+        <location filename="../../src/dialogs/match/startgamedialog.ui" line="538"/>
         <source>参照...</source>
         <translation>浏览...</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.ui" line="531"/>
+        <location filename="../../src/dialogs/match/startgamedialog.ui" line="541"/>
         <source>棋譜の保存先フォルダを選択します。</source>
         <translation>选择棋谱保存文件夹。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.ui" line="518"/>
+        <location filename="../../src/dialogs/match/startgamedialog.ui" line="528"/>
         <source>保存先を選択...</source>
         <translation>选择保存位置...</translation>
     </message>
@@ -20529,163 +21119,179 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">↔ 交换先后手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.ui" line="592"/>
-        <location filename="../../src/dialogs/match/startgamedialog.ui" line="595"/>
+        <location filename="../../src/dialogs/match/startgamedialog.ui" line="612"/>
+        <location filename="../../src/dialogs/match/startgamedialog.ui" line="615"/>
         <source>文字を大きくする</source>
         <translation>放大字号</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.ui" line="605"/>
+        <location filename="../../src/dialogs/match/startgamedialog.ui" line="625"/>
         <source>この画面の条件を初期設定に戻します（保存するのは「対局開始」か「設定のみ保存」を押したときです）。</source>
         <translation>将此画面的条件恢复为默认值（按下“开始对局”或“仅保存设置”时才会保存）。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.ui" line="612"/>
+        <location filename="../../src/dialogs/match/startgamedialog.ui" line="632"/>
         <source>設定のみ保存</source>
         <translation>仅保存设置</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.ui" line="602"/>
+        <location filename="../../src/dialogs/match/startgamedialog.ui" line="622"/>
         <source>初期設定に戻す</source>
         <translation>恢复默认值</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="84"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="82"/>
         <source>対局開始</source>
         <translation>开始对局</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="86"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="380"/>
         <source>設定を保存して対局を開始します。</source>
         <translation>保存设置并开始对局。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="364"/>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="380"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="366"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="395"/>
         <source>人間</source>
         <translation>人类</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="250"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="152"/>
+        <source>%1にする</source>
+        <translation>改为%1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="251"/>
         <source>%1の定跡の条件</source>
         <translation>%1的定跡条件</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="323"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="325"/>
         <source>棋譜の自動保存</source>
         <translation>自动保存棋谱</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="323"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="325"/>
         <source>棋譜の自動保存先フォルダを指定してください。</source>
         <translation>请指定自动保存棋谱的文件夹。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="364"/>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="380"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="366"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="395"/>
         <source>エンジン</source>
         <translation>引擎</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="374"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="389"/>
         <source>下手</source>
         <translation>下手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="374"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="389"/>
         <source>先手</source>
         <translation>先手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="374"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="389"/>
         <source>上手</source>
         <translation>上手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="374"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="389"/>
         <source>後手</source>
         <translation>后手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="385"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="400"/>
         <source>エンジン・%1</source>
         <translation>引擎・%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="389"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="404"/>
         <source>%1（%2）</source>
         <translation>%1（%2）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="390"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="405"/>
         <source>%1 &lt;b&gt;%2&lt;/b&gt;（%3）</source>
         <translation>%1 &lt;b&gt;%2&lt;/b&gt;（%3）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="397"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="412"/>
         <source>時間無制限</source>
         <translation>不限时</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="399"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="414"/>
         <source>持ち時間 %1 %2 ／ %3 %4</source>
         <translation>用时 %1 %2 ／ %3 %4</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="402"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="417"/>
         <source>持ち時間 %1</source>
         <translation>用时 %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="407"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="422"/>
         <source>%1 対 %2</source>
         <translation>%1 对 %2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="410"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="425"/>
         <source>最大%1手</source>
         <translation>最多%1手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="410"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="425"/>
         <source>手数の上限なし</source>
         <translation>不限手数</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="413"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="428"/>
         <source>&lt;b&gt;この条件で始めます&lt;/b&gt;&#x3000;%1</source>
         <translation>&lt;b&gt;将以此条件开始&lt;/b&gt;&#x3000;%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="413"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="428"/>
         <source>&#x3000;・&#x3000;</source>
         <translation>&#x3000;·&#x3000;</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="505"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="513"/>
+        <source>先手／下手の時間がありません。片方だけを時間無制限にはできません。</source>
+        <translation>先手／下手没有设置时间。不能只让一方不限时。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="515"/>
+        <source>後手／上手の時間がありません。片方だけを時間無制限にはできません。</source>
+        <translation>后手／上手没有设置时间。不能只让一方不限时。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="517"/>
+        <source>エンジンとの対局では、時間無制限にできません。</source>
+        <translation>与引擎对局时不能设为不限时。</translation>
+    </message>
+    <message>
         <source>%1の持ち時間・秒読み・加算がすべて0秒です。
 片方の対局者だけを時間無制限にすることはできません。両方の対局者に時間を設定してください。</source>
-        <translation>%1的持时、读秒和每手加时均为0秒。
+        <translation type="vanished">%1的持时、读秒和每手加时均为0秒。
 不能只让一方对局者不限时。请为双方对局者设置用时。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="508"/>
         <source>%1の持ち時間・秒読み・加算がすべて0秒です。
 片方の対局者だけを時間無制限にすることはできません。両方の対局者に時間を設定するか、時間無制限で対局する場合は両方とも0秒にしてください。</source>
-        <translation>%1的持时、读秒和每手加时均为0秒。
+        <translation type="vanished">%1的持时、读秒和每手加时均为0秒。
 不能只让一方对局者不限时。请为双方对局者设置用时；若要不限时对局，请将双方都设为0秒。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="514"/>
         <source>エンジンが参加する対局は、時間無制限（持ち時間・秒読み・加算がすべて0秒）にできません。
 エンジンは使える時間を0秒と受け取り、ほとんど考えずに指してしまいます。持ち時間・秒読み・加算のいずれかを設定してください。</source>
-        <translation>有引擎参加的对局不能设为不限时（持时、读秒和每手加时均为0秒）。
+        <translation type="vanished">有引擎参加的对局不能设为不限时（持时、读秒和每手加时均为0秒）。
 引擎会把可用时间当作0秒，几乎不加思考就落子。请设置持时、读秒或每手加时。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="519"/>
         <source>時間設定</source>
-        <translation>用时规则</translation>
+        <translation type="vanished">用时规则</translation>
     </message>
     <message>
         <source>情報</source>
@@ -20708,12 +21314,12 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">先手／下手用时规则</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="419"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="434"/>
         <source>設定を保存しました</source>
         <translation>设置已保存</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="433"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="448"/>
         <source>棋譜保存先を選択</source>
         <translation>选择棋谱保存位置</translation>
     </message>
@@ -20804,6 +21410,14 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <location filename="../../src/core/terminaltype.cpp" line="65"/>
         <source>トライ</source>
         <translation>Try 获胜</translation>
+    </message>
+</context>
+<context>
+    <name>ThinkingConcealPresenter</name>
+    <message>
+        <location filename="../../src/ui/presenters/thinkingconcealpresenter.cpp" line="17"/>
+        <source>対局中は形勢と読みを隠しています。終局すると見られます。</source>
+        <translation>对局中隐藏了形势与思考。终局后即可查看。</translation>
     </message>
 </context>
 <context>
@@ -21051,7 +21665,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>TsumeCollectionDialog</name>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="38"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="52"/>
         <source>詰将棋問題一覧</source>
         <translation>诘棋题集</translation>
     </message>
@@ -21060,78 +21674,64 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">Hayanagi（内置，最多 %1 手）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog_ui.cpp" line="34"/>
         <source>局面集を開く…</source>
-        <translation>打开题集…</translation>
+        <translation type="vanished">打开题集…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog_ui.cpp" line="38"/>
         <source>局面集を選択してください。</source>
-        <translation>请选择题集。</translation>
+        <translation type="vanished">请选择题集。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog_ui.cpp" line="43"/>
         <source>この局面集の履歴を初期化…</source>
-        <translation>重置此题集的历史记录…</translation>
+        <translation type="vanished">重置此题集的历史记录…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog_ui.cpp" line="50"/>
         <source>全局面集の履歴を初期化…</source>
-        <translation>重置所有题集的历史记录…</translation>
+        <translation type="vanished">重置所有题集的历史记录…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog_ui.cpp" line="58"/>
         <source>判定エンジン:</source>
-        <translation>诘棋引擎：</translation>
+        <translation type="vanished">诘棋引擎：</translation>
     </message>
     <message>
         <source>Hayanagi（内蔵・31手まで）</source>
         <translation type="vanished">Hayanagi（内置，最多 31 手）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog_ui.cpp" line="62"/>
         <source>判定時間:</source>
-        <translation>搜索时间：</translation>
+        <translation type="vanished">搜索时间：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog_ui.cpp" line="67"/>
         <source> 秒</source>
-        <translation> 秒</translation>
+        <translation type="vanished"> 秒</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog_ui.cpp" line="69"/>
         <source>このページを再判定</source>
-        <translation>重新验证此页</translation>
+        <translation type="vanished">重新验证此页</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog_ui.cpp" line="84"/>
         <source>表示件数:</source>
-        <translation>每页题数：</translation>
+        <translation type="vanished">每页题数：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog_ui.cpp" line="90"/>
         <source>挑戦状況:</source>
-        <translation>进度：</translation>
+        <translation type="vanished">进度：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog_ui.cpp" line="94"/>
         <source>すべて</source>
-        <translation>全部</translation>
+        <translation type="vanished">全部</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog_ui.cpp" line="94"/>
         <source>未挑戦</source>
-        <translation>未尝试</translation>
+        <translation type="vanished">未尝试</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog_ui.cpp" line="94"/>
         <source>挑戦済み・未正答</source>
-        <translation>已尝试，未解答</translation>
+        <translation type="vanished">已尝试，未解答</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog_ui.cpp" line="94"/>
         <source>正答済み</source>
-        <translation>已解答</translation>
+        <translation type="vanished">已解答</translation>
     </message>
     <message>
         <source>文字サイズを縮小</source>
@@ -21142,27 +21742,37 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">放大字号</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog_ui.cpp" line="139"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog_ui.cpp" line="53"/>
+        <source>判定と履歴の設定</source>
+        <translation>判定与记录设置</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog_ui.cpp" line="57"/>
+        <source>詰みの判定に使うエンジンと時間、表示する件数、挑戦履歴の初期化</source>
+        <translation>将死判定所用的引擎与时间、每页显示题数、重置挑战记录</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog_ui.cpp" line="106"/>
         <source>最初</source>
         <translation>第一页</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog_ui.cpp" line="140"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog_ui.cpp" line="107"/>
         <source>前ページ</source>
         <translation>上一页</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog_ui.cpp" line="141"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog_ui.cpp" line="108"/>
         <source>次ページ</source>
         <translation>下一页</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog_ui.cpp" line="142"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog_ui.cpp" line="109"/>
         <source>最後</source>
         <translation>最后一页</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog_ui.cpp" line="149"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog_ui.cpp" line="119"/>
         <source>閉じる</source>
         <translation>关闭</translation>
     </message>
@@ -21179,39 +21789,65 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">内置引擎最多支持 %1 手。对于更长的题目，请注册 KomoringHeights 引擎并在此选择。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="131"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="143"/>
         <source>履歴を保存できません: %1</source>
         <translation>无法保存进度：%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="136"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="149"/>
         <source>判定中…</source>
         <translation>验证中…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="138"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="151"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="491"/>
         <source>%1手詰</source>
         <translation>%1 手诘</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="139"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="152"/>
         <source>不詰（確認済み）</source>
         <translation>无诘（已验证）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="140"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="153"/>
         <source>判定不能（再判定できます）</source>
         <translation>未确定（可重试）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="143"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="156"/>
         <source>手数未判定</source>
         <translation>尚未验证手数</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="143"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="156"/>
         <source>参考手順: %1手・未検証</source>
         <translation>参考变化：%1 手，未验证</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="188"/>
+        <source>最終挑戦: %1
+最終正解: %2</source>
+        <translation>上次尝试：%1
+上次答对：%2</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="320"/>
+        <source>過去に開いたすべての局面集の挑戦・正解の履歴を初期化し、すべての問題を「まだ」に戻します。
+この操作は取り消せません。初期化しますか？</source>
+        <translation>清除所有已打开题集的尝试与答对记录，将全部题目恢复为“未挑战”。
+此操作无法撤销。重置历史吗？</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="321"/>
+        <source>「%1」の全問題の挑戦・正解の履歴を初期化し、「まだ」に戻します。
+表示中のページや絞り込みに関係なく、この局面集の全問題が対象です。
+同じ局面が他の局面集にもある場合、その共有履歴も初期化されます。
+この操作は取り消せません。初期化しますか？</source>
+        <translation>清除“%1”中所有题目的尝试与答对记录，并恢复为“未挑战”。
+此操作涵盖题集中的全部题目，不受当前页或筛选条件限制。
+其他题集中的相同局面共用此历史，也将被重置。
+此操作无法撤销。重置历史吗？</translation>
     </message>
     <message>
         <source>正答済み ／ 挑戦%1回・正答%2回</source>
@@ -21222,19 +21858,23 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">已尝试，未解答／尝试 %1 次</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="169"/>
         <source>最終挑戦: %1
 最終正答: %2</source>
-        <translation>上次尝试：%1
+        <translation type="vanished">上次尝试：%1
 上次解答：%2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="170"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="190"/>
         <source>第%1問 / %2 / %3</source>
         <translation>题目 %1 / %2 / %3</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="203"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="230"/>
+        <source>付属の問題集を開けませんでした。</source>
+        <translation>无法打开附带的题集。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="248"/>
         <source>詰将棋の局面集を開く</source>
         <translation>打开诘棋题集</translation>
     </message>
@@ -21257,23 +21897,20 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">防守与将死验证均由内置的 Hayanagi 负责。对于验证耗时较长的长手数题目，请增加搜索时间，或注册 KomoringHeights 引擎并在此选择。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="57"/>
         <source>内蔵の判定</source>
-        <translation>内置判定</translation>
+        <translation type="vanished">内置判定</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="114"/>
         <source>詰み判定と玉方の応手に、選んだエンジンを使います（玉方は、各応手の後の詰み手数をこのエンジンで調べて、いちばん長く粘る手を選びます）。参考手順の手数と、確認済みの詰み手数を区別して表示します。</source>
-        <translation>将死验证与防守方的应手均使用所选引擎（防守方用该引擎查看每个应手之后的将死手数，并选择坚持最久的应手）。参考变化长度与已验证的将死手数会分别显示。</translation>
+        <translation type="vanished">将死验证与防守方的应手均使用所选引擎（防守方用该引擎查看每个应手之后的将死手数，并选择坚持最久的应手）。参考变化长度与已验证的将死手数会分别显示。</translation>
     </message>
     <message>
         <source>詰み判定と玉方の応手は内蔵の判定です（Hayanagiの反復深化の探索と、ShogiBoardQの証明数探索を同時に動かします）。判定に時間のかかる長手数の問題は、判定時間を増やすか、エンジン登録でKomoringHeightsを登録し、ここで選択してください。</source>
         <translation type="vanished">将死验证与防守方的应手由内置判定负责（同时运行 Hayanagi 的迭代加深搜索与 ShogiBoardQ 的证明数搜索）。对于验证耗时较长的长手数题目，请增加搜索时间，或注册 KomoringHeights 引擎并在此选择。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="116"/>
         <source>詰み判定と玉方の応手は内蔵の判定です（Shidareの反復深化探索と証明数探索を同時に動かします）。判定に時間のかかる長手数の問題は、判定時間を増やすか、エンジン登録でKomoringHeightsを登録し、ここで選択してください。</source>
-        <translation>将死验证与防守方的应手由内置判定负责（同时运行 Shidare 的迭代加深搜索与证明数搜索）。对于验证耗时较长的长手数题目，请增加搜索时间，或注册 KomoringHeights 引擎并在此选择。</translation>
+        <translation type="vanished">将死验证与防守方的应手由内置判定负责（同时运行 Shidare 的迭代加深搜索与证明数搜索）。对于验证耗时较长的长手数题目，请增加搜索时间，或注册 KomoringHeights 引擎并在此选择。</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsume/tsumecollectionloader.cpp" line="37"/>
@@ -21281,91 +21918,282 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>无法读取局面集。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="242"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="287"/>
         <source>有効な詰将棋局面がありません。SFEN形式と玉方の玉を確認してください。</source>
         <translation>未找到有效的诘棋局面。请检查 SFEN 格式和防守方玉将。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="259"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="303"/>
         <source> ほか %1 行</source>
         <translation> 另有 %1 行</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="260"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="304"/>
         <source>次の行は形式が不正なため読み込めませんでした: %1</source>
         <translation>以下行因格式无效而无法载入：%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="263"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="307"/>
         <source>行数が多いので、先頭の %1 行だけを読みました。</source>
         <translation>行数过多，仅读取了前 %1 行。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="276"/>
         <source>過去に開いたすべての局面集の挑戦・正答履歴を初期化し、すべての問題を未挑戦に戻します。
 この操作は取り消せません。初期化しますか？</source>
-        <translation>清除所有已打开题集的尝试与解答历史，将全部题目标记为未尝试。
+        <translation type="vanished">清除所有已打开题集的尝试与解答历史，将全部题目标记为未尝试。
 此操作无法撤销。重置历史吗？</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="277"/>
         <source>「%1」の全問題の挑戦・正答履歴を初期化し、未挑戦に戻します。
 表示中のページや絞り込みに関係なく、この局面集の全問題が対象です。
 同じ局面が他の局面集にもある場合、その共有履歴も初期化されます。
 この操作は取り消せません。初期化しますか？</source>
-        <translation>清除“%1”中所有题目的尝试与解答历史，并标记为未尝试。
+        <translation type="vanished">清除“%1”中所有题目的尝试与解答历史，并标记为未尝试。
 此操作涵盖题集中的全部题目，不受当前页或筛选条件限制。
 其他题集中的相同局面共用此历史，也将被重置。
 此操作无法撤销。重置历史吗？</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="278"/>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="283"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="322"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="327"/>
         <source>履歴の初期化</source>
         <translation>重置历史</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="278"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="322"/>
         <source>初期化する</source>
         <translation>重置</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="283"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="327"/>
         <source>履歴を初期化できませんでした。
 %1</source>
         <translation>无法重置历史。
 %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="313"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="359"/>
+        <source>%1〜%2問目（%3問中）</source>
+        <translation>第 %1～%2 题（共 %3 题）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="370"/>
+        <source>問題がありません。上の手数のボタンか「自分の局面集を開く…」から選んでください。</source>
+        <translation>没有题目。请选择上方的手数按钮或“打开自己的局面集…”。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="404"/>
+        <source>第%1問</source>
+        <translation>题目 %1</translation>
+    </message>
+    <message>
         <source>%1問中 %2〜%3問 ／ %4/%5ページ</source>
-        <translation>共 %1 题，显示 %2–%3 / 第 %4 页，共 %5 页</translation>
+        <translation type="vanished">共 %1 题，显示 %2–%3 / 第 %4 页，共 %5 页</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="328"/>
         <source>問題がありません。「局面集を開く…」からSFEN形式のファイルを選んでください。</source>
-        <translation>尚未载入题目。请选择“打开题集…”，并选择 SFEN 文件。</translation>
+        <translation type="vanished">尚未载入题目。请选择“打开题集…”，并选择 SFEN 文件。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="329"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="371"/>
         <source>この挑戦状況に一致する問題はありません。絞り込みを「すべて」にすると全問を表示できます。</source>
         <translation>没有符合此进度筛选条件的题目。选择“全部”显示所有题目。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="362"/>
         <source>第%1問（%2行目）</source>
-        <translation>题目 %1（第 %2 行）</translation>
+        <translation type="vanished">题目 %1（第 %2 行）</translation>
+    </message>
+</context>
+<context>
+    <name>TsumeCollectionHomeBar</name>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionhomebar.cpp" line="66"/>
+        <source>自分の局面集を開く…</source>
+        <translation>打开自己的局面集…</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionhomebar.cpp" line="92"/>
+        <source>ランダムに1題</source>
+        <translation>随机一题</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionhomebar.cpp" line="95"/>
+        <source>この問題集の、まだ正解していない問題から1題を選びます</source>
+        <translation>从此题集中尚未答对的题目里选一题</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionhomebar.cpp" line="110"/>
+        <source>今日の詰将棋</source>
+        <translation>今日诘棋</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionhomebar.cpp" line="117"/>
+        <source>この問題集から毎日5問を選びます。前の日までに正解した問題は選びません</source>
+        <translation>每天从此题集中选出 5 题，不会选择前一天之前已答对的题目</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionhomebar.cpp" line="158"/>
+        <source>%1手詰（%2題）</source>
+        <translation>%1 手诘（%2 题）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionhomebar.cpp" line="180"/>
+        <source>%1手詰</source>
+        <translation>%1 手诘</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionhomebar.cpp" line="181"/>
+        <source>%1〜%2手詰</source>
+        <translation>%1～%2 手诘</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionhomebar.cpp" line="183"/>
+        <source>付属の問題集（%1題）</source>
+        <translation>附带题集（%1 题）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionhomebar.cpp" line="189"/>
+        <source>問題集を選んでください</source>
+        <translation>请选择题集</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionhomebar.cpp" line="192"/>
+        <source>付属の問題集&#x3000;%1題</source>
+        <translation>附带题集&#x3000;%1 题</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionhomebar.cpp" line="193"/>
+        <source>%1題</source>
+        <translation>%1 题</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionhomebar.cpp" line="201"/>
+        <source>前回の続き</source>
+        <translation>继续上次</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionhomebar.cpp" line="201"/>
+        <source>次の問題</source>
+        <translation>下一题</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionhomebar.cpp" line="203"/>
+        <source>解く問題集を選ぶと、ここから始められます。</source>
+        <translation>选择要解答的题集后，即可从这里开始。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionhomebar.cpp" line="204"/>
+        <source>%1の問題をすべて正解しました。</source>
+        <translation>已答对“%1”的全部题目。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionhomebar.cpp" line="205"/>
+        <source>%1 第%2問</source>
+        <translation>%1 题目 %2</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionhomebar.cpp" line="206"/>
+        <source>続きから解く</source>
+        <translation>继续解答</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionhomebar.cpp" line="206"/>
+        <source>解き始める</source>
+        <translation>开始解答</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionhomebar.cpp" line="215"/>
+        <source>%1/%2問 正解</source>
+        <translation>已答对 %1/%2 题</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionhomebar.cpp" line="216"/>
+        <source>平均 %1</source>
+        <translation>平均 %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionhomebar.cpp" line="217"/>
+        <source>%1日連続</source>
+        <translation>连续 %1 天</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionhomebar.cpp" line="219"/>
+        <source>残り%1問を解く</source>
+        <translation>解答剩余 %1 题</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionhomebar.cpp" line="220"/>
+        <source>今日の%1問を解く</source>
+        <translation>解答今日 %1 题</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionhomebar.cpp" line="221"/>
+        <source>もう一度解く</source>
+        <translation>再解一次</translation>
+    </message>
+</context>
+<context>
+    <name>TsumeCollectionSettingsPanel</name>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionsettingspanel.cpp" line="36"/>
+        <source>内蔵の判定</source>
+        <translation>内置判定</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionsettingspanel.cpp" line="50"/>
+        <source>判定エンジン:</source>
+        <translation>诘棋引擎：</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionsettingspanel.cpp" line="54"/>
+        <source>判定時間:</source>
+        <translation>搜索时间：</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionsettingspanel.cpp" line="59"/>
+        <source> 秒</source>
+        <translation> 秒</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionsettingspanel.cpp" line="61"/>
+        <source>このページを再判定</source>
+        <translation>重新验证此页</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionsettingspanel.cpp" line="72"/>
+        <source>表示件数:</source>
+        <translation>每页题数：</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionsettingspanel.cpp" line="78"/>
+        <source>この局面集の履歴を初期化…</source>
+        <translation>重置此题集的历史记录…</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionsettingspanel.cpp" line="84"/>
+        <source>全局面集の履歴を初期化…</source>
+        <translation>重置所有题集的历史记录…</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionsettingspanel.cpp" line="130"/>
+        <source>詰み判定と玉方の応手に、選んだエンジンを使います（玉方は、各応手の後の詰み手数をこのエンジンで調べて、いちばん長く粘る手を選びます）。参考手順の手数と、確認済みの詰み手数を区別して表示します。</source>
+        <translation>将死验证与防守方的应手均使用所选引擎（防守方用该引擎查看每个应手之后的将死手数，并选择坚持最久的应手）。参考变化长度与已验证的将死手数会分别显示。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectionsettingspanel.cpp" line="132"/>
+        <source>詰み判定と玉方の応手は内蔵の判定です（Shidareの反復深化探索と証明数探索を同時に動かします）。判定に時間のかかる長手数の問題は、判定時間を増やすか、エンジン登録でKomoringHeightsを登録し、ここで選択してください。</source>
+        <translation>将死验证与防守方的应手由内置判定负责（同时运行 Shidare 的迭代加深搜索与证明数搜索）。对于验证耗时较长的长手数题目，请增加搜索时间，或注册 KomoringHeights 引擎并在此选择。</translation>
     </message>
 </context>
 <context>
     <name>TsumeGameSession</name>
     <message>
-        <location filename="../../src/tsume/play/tsumegamesession.cpp" line="323"/>
+        <location filename="../../src/tsume/play/tsumegamesession.cpp" line="326"/>
         <source>すべての応手を時間内に確認できませんでした。時間を増やして再判定できます。</source>
         <translation>未能在时限内检查所有防守着法。请增加时间后重试。</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/play/tsumegamesession.cpp" line="368"/>
+        <location filename="../../src/tsume/play/tsumegamesession.cpp" line="371"/>
         <source>内蔵判定の制限時間に達しました。判定時間を増やすか、問題一覧でKomoringHeightsを選択して再判定できます。</source>
         <translation>内置引擎已达到时间限制。请增加判定时间，或在题目列表中选择 KomoringHeights 后重试。</translation>
     </message>
@@ -21442,22 +22270,22 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>让从当前局面将死所需走动的棋子发光。走棋后停止发光。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="25"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="26"/>
         <source>ヒントを探しています…</source>
         <translation>正在寻找提示…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="29"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="30"/>
         <source>ヒント: 光っている持ち駒を打ちます。</source>
         <translation>提示：打入发光的持驹。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="30"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="31"/>
         <source>ヒント: 光っている駒を動かします。</source>
         <translation>提示：走动发光的棋子。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="34"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="35"/>
         <source>ヒントを見つけられませんでした。判定時間を増やして、もう一度「ヒント」を押してください。</source>
         <translation>未能找到提示。请增加搜索时间，再次点击“提示”。</translation>
     </message>
@@ -21802,37 +22630,37 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>TsumePlayDialog</name>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="55"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="71"/>
         <source>詰将棋対局</source>
         <translation>诘棋练习</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="73"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="70"/>
         <source>前の問題</source>
         <translation>上一题</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="74"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="71"/>
         <source>次の問題</source>
         <translation>下一题</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="86"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="83"/>
         <source>判定時間:</source>
         <translation>搜索时间：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="91"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="88"/>
         <source> 秒</source>
         <translation> 秒</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="104"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="101"/>
         <source>王手を続け、表示された手数以内に詰ませてください。別解も判定します。</source>
         <translation>连续王手，在显示的手数以内将死防守方。允许其他正确解法。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="182"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="179"/>
         <source>正解手順</source>
         <translation>解答</translation>
     </message>
@@ -21845,27 +22673,27 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">放大字号</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="211"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="208"/>
         <source>一手戻す</source>
         <translation>撤销上一手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="229"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="226"/>
         <source>探索中止</source>
         <translation>停止搜索</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="230"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="227"/>
         <source>再判定</source>
         <translation>重试搜索</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="309"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="306"/>
         <source>一覧に戻る</source>
         <translation>返回题集</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="210"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="207"/>
         <source>最初から解き直す</source>
         <translation>重新开始此题</translation>
     </message>
@@ -21882,22 +22710,27 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">翻转棋盘</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="52"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="53"/>
         <source>第%1問 — 詰み手数を確認しています…</source>
         <translation>题目 %1 — 正在验证将死手数…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="108"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="77"/>
+        <source>正解です。%1で詰ませました！</source>
+        <translation>正确。用时 %1 完成将死！</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="110"/>
         <source>詰みと玉方の応手を確認しています…</source>
         <translation>正在验证将死及防守着法…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="84"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="86"/>
         <source>判定が完了していません。不正解とは判定していません。時間を増やして再判定してください。</source>
         <translation>搜索尚未完成，您的着法未被判错。请增加时间后重试。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="195"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="189"/>
         <source>あなた</source>
         <translation>您</translation>
     </message>
@@ -21922,12 +22755,12 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">题目 %1 — %2 手诘／防守：Hayanagi</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="105"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="107"/>
         <source>あなたの手番です。残り%1手以内で詰ませてください。</source>
         <translation>轮到您行棋。请在剩余 %1 手内将死防守方。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="113"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="115"/>
         <source>判定を中断しました。判定時間を増やして「再判定」するか、一手戻してください。</source>
         <translation>搜索已暂停。请增加搜索时间后重试，或撤销上一手。</translation>
     </message>
@@ -21940,144 +22773,153 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">未解答／尝试 %1 次</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="47"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="48"/>
         <source>第%1問 — %2手詰 ／ 玉方: コンピューター</source>
         <translation>题目 %1 — %2 手诘／防守：电脑</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="65"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="66"/>
         <source>履歴を保存できません: %1</source>
         <translation>无法保存进度：%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="76"/>
         <source>正解です。玉方を詰ませました！</source>
-        <translation>正确！您已将死防守方玉将。</translation>
+        <translation type="vanished">正确！您已将死防守方玉将。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="78"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="80"/>
         <source>この応手で詰みを防がれました。王手を続けても詰みません。</source>
         <translation>此应手避免了将死，继续王手也无法将死。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="80"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="82"/>
         <source>この応手により、残り%1手以内では詰みません。一手戻して考え直してください。</source>
         <translation>此应手可避免在剩余 %1 手内被将死。请撤销上一手后重试。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="90"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="92"/>
         <source>この局面は王手の連続で詰ませられません。別の問題を選んでください。</source>
         <translation>此局面无法通过连续王手强制将死。请选择其他题目。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="102"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="104"/>
         <source>王手になる合法手を指してください。二歩・打ち歩詰め・自玉の王手放置はできません。</source>
         <translation>请走合法的王手。禁止二步、打步诘及己方玉将仍被王手的着法。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="570"/>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="115"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="132"/>
+        <source>%1秒</source>
+        <translation>%1 秒</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumeplaystatuspresenter.cpp" line="133"/>
+        <source>%1分%2秒</source>
+        <translation>%1 分 %2 秒</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="524"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="112"/>
         <source>正解手順:</source>
         <translation>解答：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="257"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="254"/>
         <source>1手戻る</source>
         <translation>后退一手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="258"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="255"/>
         <source>1手進む</source>
         <translation>前进一手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="259"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="256"/>
         <source>詰み局面へ</source>
         <translation>最终将死局面</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="188"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="185"/>
         <source>対局に戻る</source>
         <translation>继续解题</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="121"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="118"/>
         <source>手順</source>
         <translation>着法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="582"/>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="126"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="536"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="123"/>
         <source>正解手順をコピー</source>
         <translation>复制解答</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="158"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="155"/>
         <source>詰み手順を見る</source>
         <translation>查看将死手顺</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="162"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="159"/>
         <source>この応手の後の詰みまでの手順を、別のウィンドウの盤で1手ずつ確かめます。</source>
         <translation>在另一个窗口的棋盘上，逐手查看此应手之后直至将死的手顺。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="256"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="253"/>
         <source>開始局面へ</source>
         <translation>初始局面</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="264"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="261"/>
         <source>元の手順に戻る</source>
         <translation>返回原手顺</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="266"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="263"/>
         <source>別の応手の手順をやめて、分かれる前の局面に戻ります。</source>
         <translation>离开其他应手的变化，回到分岔前的局面。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="166"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="163"/>
         <source>応手の一覧</source>
         <translation>应手一览</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="293"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="290"/>
         <source>棋譜をコピー</source>
         <translation>复制棋谱</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="296"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="293"/>
         <source>表示している手順と、この問題で調べた変化を、変化付きの棋譜（KIF 形式）としてコピーします。本体の「棋譜貼り付け…」で開くと、変化をたどったり検討したりできます。</source>
         <translation>将显示的手顺和在本题中查看过的变化，作为带变化的棋谱（KIF 格式）复制。在主窗口的“粘贴棋谱…”中打开后，可以浏览变化或进行研究。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="301"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="298"/>
         <source>棋譜を保存…</source>
         <translation>保存棋谱…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="304"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="301"/>
         <source>同じ棋譜を、詰将棋の画面を閉じずにファイルに保存します。形式は本体の「名前を付けて保存」と同じく、ファイルの種類（拡張子）で選べます。</source>
         <translation>不关闭诘棋画面，将同一棋谱保存到文件。与主窗口的“另存为…”相同，可通过文件类型（扩展名）选择格式。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="168"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="165"/>
         <source>玉方が指せる応手をすべて並べ、それぞれの後の詰みまでの手数を別のウィンドウに出します。</source>
         <translation>在另一个窗口中列出防守方可走的所有应手，以及每个应手之后到将死的手数。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="212"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="209"/>
         <source>応手を調べる</source>
         <translation>查看其他应手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="216"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="213"/>
         <source>対局で指した手順を表示します。玉方の手番の局面で、盤で別の応手を指すと、その後の詰み手順を確かめられます。</source>
         <translation>显示已下的着法。在防守方行棋的局面，可在棋盘上走出其他应手，查看其后的将死手顺。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="330"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="283"/>
         <source>%1 の後の詰み手順</source>
         <translation>%1 之后的将死手顺</translation>
     </message>
@@ -22109,67 +22951,67 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>防守方</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="195"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="189"/>
         <source>コンピューター</source>
         <translation>电脑</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="396"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="349"/>
         <source>この駒の働きを調べる</source>
         <translation>检查此棋子的作用</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="400"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="353"/>
         <source>「正解手順」で手順を再生している間に調べられます</source>
         <translation>在“解答”回放手顺时可检查</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="401"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="354"/>
         <source>正解手順を確かめ終えてから調べられます</source>
         <translation>解答验证完成后可检查</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="402"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="355"/>
         <source>問題の局面に無い駒（打った駒）は調べられません</source>
         <translation>无法检查题目局面中没有的棋子（打入的棋子）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="403"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="356"/>
         <source>玉方の玉は調べられません</source>
         <translation>无法检查防守方的玉</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="479"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="432"/>
         <source>棋譜をコピーしました（調べた変化: %1）。詰将棋の画面と問題一覧を閉じてから、本体の「編集」→「棋譜貼り付け…」で開けます。</source>
         <translation>已复制棋谱（查看过的变化：%1）。关闭诘棋画面和题集后，可在主窗口的“编辑”→“粘贴棋谱…”中打开。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="495"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="448"/>
         <source>詰将棋_第%1問_%2手詰</source>
         <translation>诘棋_题目%1_%2手诘</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="498"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="451"/>
         <source>棋譜の保存</source>
         <translation>保存棋谱</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="501"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="454"/>
         <source>棋譜を保存しました（調べた変化: %1）: %2</source>
         <translation>已保存棋谱（查看过的变化：%1）：%2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="575"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="529"/>
         <source>正解手順を確認中…</source>
         <translation>正在验证解答…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="576"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="530"/>
         <source>正解手順を取得しています。探索中止または対局に戻る操作で中断できます。</source>
         <translation>正在寻找解答。可选择“停止搜索”或“继续解题”取消。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="582"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="536"/>
         <source>表示中の手順をコピー</source>
         <translation>复制当前手顺</translation>
     </message>
@@ -22253,7 +23095,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>正在查看已下的着法。在防守方行棋的局面，可在棋盘上走出其他应手。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="575"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="529"/>
         <source>正解手順: 未確認</source>
         <translation>解答：未验证</translation>
     </message>
@@ -22298,21 +23140,99 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     </message>
 </context>
 <context>
+    <name>TsumeProblemCard</name>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumeproblemcard.cpp" line="78"/>
+        <source>正解</source>
+        <translation>已答对</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumeproblemcard.cpp" line="79"/>
+        <source>未正解</source>
+        <translation>未答对</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumeproblemcard.cpp" line="80"/>
+        <source>まだ</source>
+        <translation>未挑战</translation>
+    </message>
+</context>
+<context>
+    <name>TsumeProgressFilterBar</name>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumeprogressfilterbar.cpp" line="19"/>
+        <source>挑戦状況</source>
+        <translation>挑战状态</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumeprogressfilterbar.cpp" line="23"/>
+        <source>すべての問題を表示します</source>
+        <translation>显示全部题目</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumeprogressfilterbar.cpp" line="23"/>
+        <source>まだ挑戦していない問題だけを表示します</source>
+        <translation>只显示尚未挑战的题目</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumeprogressfilterbar.cpp" line="24"/>
+        <source>挑戦したが、まだ正解していない問題だけを表示します</source>
+        <translation>只显示已挑战但尚未答对的题目</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumeprogressfilterbar.cpp" line="25"/>
+        <source>正解した問題だけを表示します</source>
+        <translation>只显示已答对的题目</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumeprogressfilterbar.cpp" line="65"/>
+        <source>すべて</source>
+        <translation>全部</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumeprogressfilterbar.cpp" line="65"/>
+        <source>まだ</source>
+        <translation>未挑战</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumeprogressfilterbar.cpp" line="65"/>
+        <source>未正解</source>
+        <translation>未答对</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumeprogressfilterbar.cpp" line="65"/>
+        <source>正解</source>
+        <translation>已答对</translation>
+    </message>
+</context>
+<context>
     <name>TsumeProgressStore</name>
     <message>
-        <location filename="../../src/tsume/play/tsumeprogressrepository.cpp" line="25"/>
         <source>正答済み ／ 挑戦%1回・正答%2回</source>
-        <translation>已解答／尝试 %1 次，解答 %2 次</translation>
+        <translation type="vanished">已解答／尝试 %1 次，解答 %2 次</translation>
+    </message>
+    <message>
+        <source>挑戦済み・未正答 ／ 挑戦%1回</source>
+        <translation type="vanished">已尝试，未解答／尝试 %1 次</translation>
+    </message>
+    <message>
+        <source>未挑戦</source>
+        <translation type="vanished">未尝试</translation>
+    </message>
+    <message>
+        <location filename="../../src/tsume/play/tsumeprogressrepository.cpp" line="25"/>
+        <source>正解 ／ 挑戦%1回・正解%2回</source>
+        <translation>已答对／尝试 %1 次，答对 %2 次</translation>
     </message>
     <message>
         <location filename="../../src/tsume/play/tsumeprogressrepository.cpp" line="30"/>
-        <source>挑戦済み・未正答 ／ 挑戦%1回</source>
-        <translation>已尝试，未解答／尝试 %1 次</translation>
+        <source>未正解 ／ 挑戦%1回</source>
+        <translation>未答对／尝试 %1 次</translation>
     </message>
     <message>
         <location filename="../../src/tsume/play/tsumeprogressrepository.cpp" line="32"/>
-        <source>未挑戦</source>
-        <translation>未尝试</translation>
+        <source>まだ</source>
+        <translation>未挑战</translation>
     </message>
 </context>
 <context>
@@ -22614,6 +23534,19 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <location filename="../../src/dialogs/tsume/tsumeshogisearchdialog.cpp" line="75"/>
         <source>使用できるエンジンがありません。「設定」→「エンジン設定」で登録してください。</source>
         <translation>没有可用引擎。请在“设置 → 引擎设置”中注册。</translation>
+    </message>
+</context>
+<context>
+    <name>TsumeStatusBar</name>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumestatusbar.cpp" line="37"/>
+        <source>一手戻す</source>
+        <translation>悔一手</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumestatusbar.cpp" line="38"/>
+        <source>次の問題</source>
+        <translation>下一题</translation>
     </message>
 </context>
 <context>
@@ -23618,12 +24551,12 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>UsiLogPanel</name>
     <message>
-        <location filename="../../src/widgets/panels/usilogpanel.cpp" line="36"/>
+        <location filename="../../src/widgets/panels/usilogpanel.cpp" line="37"/>
         <source>USI通信ログ</source>
         <translation>USI 日志</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/usilogpanel.cpp" line="37"/>
+        <location filename="../../src/widgets/panels/usilogpanel.cpp" line="38"/>
         <source>エンジンとの通信ログを表示します（▶ 送信 / ◀ 受信）</source>
         <translation>引擎通信将显示在此处（▶ 发送／◀ 接收）</translation>
     </message>
@@ -23668,23 +24601,23 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">清空当前显示的日志</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/usilogpanel.cpp" line="61"/>
+        <location filename="../../src/widgets/panels/usilogpanel.cpp" line="62"/>
         <source>コマンドの送信先を選択</source>
         <translation>选择命令发送目标</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/usilogpanel.cpp" line="62"/>
-        <location filename="../../src/widgets/panels/usilogpanel.cpp" line="64"/>
+        <location filename="../../src/widgets/panels/usilogpanel.cpp" line="63"/>
+        <location filename="../../src/widgets/panels/usilogpanel.cpp" line="65"/>
         <source>送信先</source>
         <translation>发送到</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/usilogpanel.cpp" line="68"/>
+        <location filename="../../src/widgets/panels/usilogpanel.cpp" line="69"/>
         <source>USIコマンド</source>
         <translation>USI 命令</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/usilogpanel.cpp" line="69"/>
+        <location filename="../../src/widgets/panels/usilogpanel.cpp" line="70"/>
         <source>USIコマンドを入力してEnter</source>
         <translation>输入 USI 命令后按 Enter</translation>
     </message>
@@ -23693,7 +24626,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">发送</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/usilogpanel.cpp" line="70"/>
+        <location filename="../../src/widgets/panels/usilogpanel.cpp" line="71"/>
         <source>選択した送信先へUSIコマンドを送信</source>
         <translation>向所选目标发送 USI 命令</translation>
     </message>
@@ -23701,8 +24634,8 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>UsiMatchHandler</name>
     <message>
-        <location filename="../../src/engine/usimatchhandler.cpp" line="155"/>
-        <location filename="../../src/engine/usimatchhandler.cpp" line="163"/>
+        <location filename="../../src/engine/usimatchhandler.cpp" line="178"/>
+        <location filename="../../src/engine/usimatchhandler.cpp" line="198"/>
         <source>Invalid bestmove format: &quot;%1&quot;</source>
         <translation>bestmove 格式无效：“%1”</translation>
     </message>

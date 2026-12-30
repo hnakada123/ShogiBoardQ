@@ -5,6 +5,7 @@
 
 #include "apptheme.h"
 #include "automationmeta.h"
+#include "builtinengines.h"
 #include "columnwidthmemory.h"
 #include "dialogfontscale.h"
 #include "dialogutils.h"
@@ -14,6 +15,7 @@
 #include "josekicoursetext.h"
 #include "kifulibrarystatswidget.h"
 #include "kifulibrarytablemodel.h"
+#include "registeredengines.h"
 
 #include <QAbstractItemView>
 #include <QCheckBox>
@@ -38,6 +40,7 @@
 #include <QTabWidget>
 #include <QTableView>
 #include <QVBoxLayout>
+#include <algorithm>
 #include <utility>
 
 namespace {
@@ -53,7 +56,7 @@ KifuLibraryDialog::KifuLibraryDialog(const QString& dataDirectory, QWidget* pare
     setMinimumSize(kMinimumDialogSize);
 
     m_repo.open();
-    m_folders = GameSettings::kifuLibraryFolders();
+    m_folders = GameSettings::kifuLibraryFolderList();
 
     m_scanRunner.connectProgressRange(this, &KifuLibraryDialog::onScanProgressRange);
     m_scanRunner.connectProgressValue(this, &KifuLibraryDialog::onScanProgressValue);
@@ -66,7 +69,7 @@ KifuLibraryDialog::KifuLibraryDialog(const QString& dataDirectory, QWidget* pare
     refreshFolderControls();
     refreshFilterCombos();
     runSearch();
-    m_statsWidget->refresh(m_repo.distinctHandicaps(), m_repo.frequentPlayerNames());
+    refreshStats();
     applyTableMetrics();
 }
 
@@ -239,6 +242,13 @@ QWidget* KifuLibraryDialog::buildSearchTab()
     layout->setContentsMargins(6, 6, 6, 6);
     layout->setSpacing(6);
     buildSearchFilters(layout, page);
+
+    m_emptyHint = DialogUtils::wrappedLabel(
+        tr("まだ棋譜がありません。対局が終わると、自動保存した棋譜がここに載ります。\n"
+           "手元の棋譜は「フォルダを追加…」で登録できます。"), page);
+    m_emptyHint->setObjectName(QStringLiteral("kifuLibraryEmptyHint"));
+    AppTheme::setRole(m_emptyHint, AppTheme::Role::InfoBanner);
+    layout->addWidget(m_emptyHint);
 
     m_tableModel = new KifuLibraryTableModel(this);
     m_tableView = new QTableView(page);
@@ -434,7 +444,7 @@ void KifuLibraryDialog::onRemoveFolderClicked()
     refreshFolderControls();
     refreshFilterCombos();
     runSearch();
-    m_statsWidget->refresh(m_repo.distinctHandicaps(), m_repo.frequentPlayerNames());
+    refreshStats();
 }
 
 void KifuLibraryDialog::onRescanClicked()
@@ -496,7 +506,31 @@ void KifuLibraryDialog::onScanFinished()
     refreshFolderControls();
     refreshFilterCombos();
     runSearch();
-    m_statsWidget->refresh(m_repo.distinctHandicaps(), m_repo.frequentPlayerNames());
+    refreshStats();
+}
+
+void KifuLibraryDialog::setOwnPlayerName(const QString& name)
+{
+    m_statsWidget->setOwnName(name);
+}
+
+void KifuLibraryDialog::refreshStats()
+{
+    // エンジンの名前は「自分」の候補に出さない（棋譜では「Shidare 1.0.9」「名前（5級）」のように後ろが付く）
+    QStringList engines{QLatin1String(BuiltinEngines::kShidareName)};
+    engines += RegisteredEngines::load().names();
+    const auto isEngine = [&engines](const QString& name) {
+        return std::any_of(engines.cbegin(), engines.cend(), [&name](const QString& engine) {
+            if (!name.startsWith(engine)) return false;
+            const QStringView rest = QStringView(name).mid(engine.size());
+            return rest.isEmpty() || rest.front() == u' ' || rest.front() == u'（';
+        });
+    };
+    constexpr int kSearchedNames = 50;
+    constexpr int kSuggestedNames = 5;
+    QStringList names = m_repo.frequentPlayerNames(kSearchedNames);
+    names.removeIf(isEngine);
+    m_statsWidget->refresh(m_repo.distinctHandicaps(), names.mid(0, kSuggestedNames));
 }
 
 void KifuLibraryDialog::runSearch()
@@ -513,6 +547,7 @@ void KifuLibraryDialog::runSearch()
 
     const QList<KifuLibraryRecord> rows = m_repo.search(query);
     m_tableModel->setRecords(rows);
+    m_emptyHint->setVisible(m_repo.totalRecordCount() == 0);
     if (!m_scanRunner.isPending()) {
         const int total = m_repo.totalRecordCount();
         m_folderBar.statusLabel->setText(rows.size() == total
@@ -594,16 +629,17 @@ void KifuLibraryDialog::notifyFileSaved(const QString& filePath)
     if (m_repo.upsertSingleFile(filePath, m_detector)) {
         refreshFilterCombos();
         runSearch();
-        m_statsWidget->refresh(m_repo.distinctHandicaps(), m_repo.frequentPlayerNames());
+        refreshStats();
     }
 }
 
 void KifuLibraryDialog::done(int result)
 {
     m_scanRunner.cancelAndWait();
-    GameSettings::kifuLibraryFolders.set(m_folders);
     if (m_statsWidget) {
-        GameSettings::kifuLibraryPlayerNames.set(m_statsWidget->playerNamesText());
+        const QString names = m_statsWidget->playerNamesText();
+        if (names.isEmpty()) GameSettings::kifuLibraryPlayerNames.remove();
+        else GameSettings::kifuLibraryPlayerNames.set(names);
     }
     QDialog::done(result);
 }

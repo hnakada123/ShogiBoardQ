@@ -32,9 +32,9 @@ public:
 };
 
 /**
- * @brief 損失の列: 損失の大きさの棒と点数を描く
+ * @brief 損失の列: 損失（勝率の下がり幅）の棒と数字を描く
  *
- * 棒は 600 点で端に届く。色は判定（KifuAnalysisListModel::VerdictRole）で決める。点数のない行（詰み逃しなど）は文字だけ。
+ * 棒は 40% で端に届く。色は判定（KifuAnalysisListModel::VerdictRole）で決める。比べられない行は文字だけ。
  */
 class KifuAnalysisLossDelegate : public KifuAnalysisCellDelegate
 {
@@ -43,8 +43,8 @@ public:
     void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override;
     QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override;
 
-    /// 棒が端に届く損失
-    static constexpr int kFullScale = 600;
+    /// 棒が端に届く損失（勝率の下がり幅。%）
+    static constexpr double kFullScale = 40.0;
 };
 
 /**

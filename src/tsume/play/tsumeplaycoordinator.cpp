@@ -334,7 +334,6 @@ void TsumePlayCoordinator::onSessionFinished(TsumeGameSession::Outcome outcome, 
     m_lastOutcomeRemaining = remaining;
     m_moveRejected = false;
     emit stateChanged();
-    emit outcomeReady(outcome, remaining);
 }
 
 void TsumePlayCoordinator::onSessionMoveRejected()

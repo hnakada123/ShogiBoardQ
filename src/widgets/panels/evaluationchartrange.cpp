@@ -29,16 +29,6 @@ int interval(int minimum, int requested)
 }
 } // namespace
 
-double EvaluationChartRange::winRatePercent(const UsiScore& score)
-{
-    if (score.isMate()) return score.mateSign() > 0 ? 100.0 : 0.0;
-    if (!score.isCp()) return 50.0;
-    // 将棋の標準的なロジスティック変換（600cp で勝率約 73.1%）
-    constexpr double kWinRateScale = 600.0;
-    const double exponent = qBound(-60.0, -static_cast<double>(score.value) / kWinRateScale, 60.0);
-    return 100.0 / (1.0 + std::exp(exponent));
-}
-
 EvaluationChartAxes EvaluationChartRange::compute(const EvaluationChartSettings& settings, int maxCp, int maxPly,
                                                   const QSizeF& plotSize)
 {
@@ -51,7 +41,9 @@ EvaluationChartAxes EvaluationChartRange::compute(const EvaluationChartSettings&
                                                 / qMax(64, fm.horizontalAdvance(QString::number(axes.xLimit)) + 28)));
     if (settings.winRateMode) {
         axes.yLimit = 100;
-        axes.yInterval = plotSize.height() >= fm.height() * 6.0 ? 25 : 50;
+        // 低い所では目盛りを間引く（隣の文字と重ねない）
+        const double labelRows = plotSize.height() / fm.height();
+        axes.yInterval = labelRows >= 6.0 ? 25 : labelRows >= 2.5 ? 50 : 100;
     } else {
         axes.yLimit = settings.automatic ? niceCeiling(qMax(1000, maxCp)) : settings.yLimit;
         // 正負対称の目盛りを保ち、文字サイズに応じて縦方向も間引く。

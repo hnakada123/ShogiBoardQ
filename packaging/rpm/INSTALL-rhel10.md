@@ -57,7 +57,7 @@ sha256sum ShogiBoardQ-rhel10.zip
 |---|---|
 | `/usr/bin/ShogiBoardQ`、`/usr/bin/shogiboardq-cli` | アプリと CLI（`/usr/lib64/shogiboardq/` の本体へのリンク） |
 | `/usr/lib64/shogiboardq/Shidare/shidare` | Shidare（内蔵エンジンとして登録不要で利用可能）。定跡（`book/shidare_book.db`）は自動で読み込みます |
-| `/usr/share/shogiboardq/tsumeshogi/` | 詰将棋問題集。「対局」→「詰将棋対局…」の「局面集を開く…」から選びます |
+| `/usr/share/shogiboardq/tsumeshogi/` | 詰将棋問題集。「対局」→「詰将棋対局…」の手数のボタンで開けます |
 | `/usr/share/licenses/shogiboardq/` | ライセンス文書。「バージョン情報」からも読めます |
 
 ## 日本語の表示と入力

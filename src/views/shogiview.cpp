@@ -108,8 +108,13 @@ QSize ShogiView::sizeHint() const
 
 QSize ShogiView::minimumSizeHint() const
 {
+    return sizeForSquareSize(BoardSquareSize::kMin);
+}
+
+QSize ShogiView::sizeForSquareSize(int squareSize) const
+{
     BoardGeometry::Params params = m_geometry.params();
-    params.squareSize = BoardSquareSize::kMin;
+    params.squareSize = squareSize;
     return BoardGeometry(params).viewSize();
 }
 

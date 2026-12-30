@@ -125,7 +125,6 @@ void AnalysisModule::createControllers(QMainWindow& window, QStatusBar* statusBa
     kd.session = m_kifuAnalysisSession.get();
     kd.analysisModel = m_model.get();
     kd.resultsPanel = m_analysisResults;
-    kd.resultsDock = nullptr;
     kd.navState = navState;
     kd.pvBoards = m_pvBoardController.get();
     kd.navController = record.kifuNavController();
@@ -148,9 +147,9 @@ void AnalysisModule::createControllers(QMainWindow& window, QStatusBar* statusBa
         TsumeSearchUiController::Deps{&window, navState, m_analysisSession.get()});
 }
 
-void AnalysisModule::attachResultsDock(QDockWidget* resultsDock)
+void AnalysisModule::attachDocks(QDockWidget* resultsDock, QDockWidget* graphDock)
 {
-    if (m_kifuAnalysis) m_kifuAnalysis->attachDock(resultsDock);
+    if (m_kifuAnalysis) m_kifuAnalysis->attachDocks(resultsDock, graphDock);
 }
 
 void AnalysisModule::wireInternal()

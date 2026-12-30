@@ -41,6 +41,7 @@ signals:
 
 protected:
     void changeEvent(QEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
 
 private slots:
     void onActualBoardClicked();
@@ -51,6 +52,7 @@ private:
     struct LineBox {
         QFrame* frame = nullptr;
         QLabel* title = nullptr;
+        QLabel* note = nullptr;        ///< 「%1 を指した後」（入る幅のときだけ出す）
         QLabel* evaluation = nullptr;
         ElideLabel* line = nullptr;
         QPushButton* board = nullptr;
@@ -59,6 +61,8 @@ private:
     LineBox makeLineBox(const QString& objectName, const QString& background);
     void applyFonts();
     void refresh();
+    /// 進行の枠の見出しを幅に合わせる（狭ければ、注記・「盤面で見る」の文字（盤の印は残す）・上の行にもある評価値の順に隠す）
+    void fitLineHeaders();
 
     QPointer<const KifuAnalysisListModel> m_model;
     int m_row = -1;

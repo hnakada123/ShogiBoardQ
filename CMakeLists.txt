@@ -384,6 +384,8 @@ set(SRC_SERVICES
     src/services/engineselectionsettings.cpp
     src/services/engineselectionsettings.h
     src/services/enginestrengthpreset.cpp
+    src/services/strengthadvisor.cpp
+    src/services/strengthadvisor.h
     src/services/enginestrengthpreset.h
     src/services/gamesettings.cpp
     src/services/gamesettings.h
@@ -441,6 +443,9 @@ set(SRC_KIFU_LIBRARY
     src/kifu/library/kifulibraryscanner.cpp
     src/kifu/library/kifulibraryscanner.h
     src/kifu/library/kifulibrarytypes.h
+    src/kifu/review/mistakedeck.cpp
+    src/kifu/review/mistakedeck.h
+    src/kifu/review/mistakequestion.h
 )
 
 set(SRC_KIFU
@@ -602,8 +607,11 @@ set(SRC_KIFU
 )
 
 set(SRC_ENGINE
+    src/engine/enginemovedelay.h
     src/engine/engineprocessmanager.cpp
     src/engine/engineprocessmanager.h
+    src/engine/builtinenginedefaults.cpp
+    src/engine/builtinenginedefaults.h
     src/engine/engineregistrationhandler.cpp
     src/engine/engineregistrationhandler.h
     src/engine/engineresourceadvisor.cpp
@@ -731,6 +739,8 @@ set(SRC_TSUME_SOLVER
 set(SRC_TSUME_PLAY
     src/tsume/play/tsumeanalysisservice.cpp
     src/tsume/play/tsumeanalysisservice.h
+    src/tsume/play/tsumebundledcollections.cpp
+    src/tsume/play/tsumebundledcollections.h
     src/tsume/play/tsumecollection.cpp
     src/tsume/play/tsumecollection.h
     src/tsume/play/tsumecollectionsession.cpp
@@ -936,6 +946,10 @@ set(SRC_STYLE
     src/style/safesvg.cpp
     src/style/safesvg.h
     src/style/tablestyles.h
+    src/style/themecolors.cpp
+    src/style/themecolors.h
+    src/style/themeicons.cpp
+    src/style/themeicons.h
 )
 
 set(SRC_MODELS
@@ -989,6 +1003,8 @@ set(SRC_WIDGETS
     src/widgets/colorswatchbutton.h
     src/widgets/columnwidthmemory.cpp
     src/widgets/columnwidthmemory.h
+    src/widgets/concealcover.cpp
+    src/widgets/concealcover.h
     src/widgets/countspinbox.cpp
     src/widgets/countspinbox.h
     src/widgets/dialogcontentfit.cpp
@@ -1140,6 +1156,8 @@ set(SRC_WIDGETS
     src/widgets/panels/pvtableview.h
     src/widgets/panels/recordhighlightdelegate.cpp
     src/widgets/panels/recordhighlightdelegate.h
+    src/widgets/panels/gameresultpanel.cpp
+    src/widgets/panels/gameresultpanel.h
     src/widgets/panels/recordpane.cpp
     src/widgets/panels/recordpane.h
     src/widgets/panels/shogitreegraphicsview.cpp
@@ -1271,6 +1289,8 @@ set(SRC_DIALOGS
     src/dialogs/kifu/kifupastedialog.h
     src/dialogs/kifu/kifusavedialogs.cpp
     src/dialogs/kifu/kifusavedialogs.h
+    src/dialogs/kifu/mistakereviewdialog.cpp
+    src/dialogs/kifu/mistakereviewdialog.h
     src/dialogs/kifu/pvboarddialog.cpp
     src/dialogs/kifu/pvboarddialog.h
     src/dialogs/kifu/pvline.cpp
@@ -1307,6 +1327,8 @@ set(SRC_DIALOGS
     src/dialogs/settings/evaluationchartsettingsdialog.h
     src/dialogs/settings/fontsettingsdialog.cpp
     src/dialogs/settings/fontsettingsdialog.h
+    src/dialogs/settings/shortcutlistdialog.cpp
+    src/dialogs/settings/shortcutlistdialog.h
     src/dialogs/settings/piececreatorbasictab.cpp
     src/dialogs/settings/piececreatorbasictab.h
     src/dialogs/settings/piececreatordialog.cpp
@@ -1322,8 +1344,12 @@ set(SRC_DIALOGS
     src/dialogs/tsume/tsumecollectiondialog.cpp
     src/dialogs/tsume/tsumecollectiondialog.h
     src/dialogs/tsume/tsumecollectiondialog_ui.cpp
+    src/dialogs/tsume/tsumecollectionhomebar.cpp
+    src/dialogs/tsume/tsumecollectionhomebar.h
     src/dialogs/tsume/tsumecollectionloader.cpp
     src/dialogs/tsume/tsumecollectionloader.h
+    src/dialogs/tsume/tsumecollectionsettingspanel.cpp
+    src/dialogs/tsume/tsumecollectionsettingspanel.h
     src/dialogs/tsume/tsumegeneratorprogressformatter.cpp
     src/dialogs/tsume/tsumegeneratorprogressformatter.h
     src/dialogs/tsume/tsumehintcontrol.cpp
@@ -1339,10 +1365,14 @@ set(SRC_DIALOGS
     src/dialogs/tsume/tsumepositionpreview.h
     src/dialogs/tsume/tsumeproblemcard.cpp
     src/dialogs/tsume/tsumeproblemcard.h
+    src/dialogs/tsume/tsumeprogressfilterbar.cpp
+    src/dialogs/tsume/tsumeprogressfilterbar.h
     src/dialogs/tsume/tsumereplaypresenter.cpp
     src/dialogs/tsume/tsumereplaypresenter.h
     src/dialogs/tsume/tsumereplylistwindow.cpp
     src/dialogs/tsume/tsumereplylistwindow.h
+    src/dialogs/tsume/tsumestatusbar.cpp
+    src/dialogs/tsume/tsumestatusbar.h
     src/dialogs/tsume/tsumeshogigeneratordialog.cpp
     src/dialogs/tsume/tsumeshogigeneratordialog.h
     src/dialogs/tsume/tsumeshogigeneratorsettingspanel.cpp
@@ -1373,6 +1403,8 @@ set(SRC_UI
     src/ui/controllers/boardsynccontroller.h
     src/ui/controllers/branchtreeeditcontroller.cpp
     src/ui/controllers/branchtreeeditcontroller.h
+    src/ui/controllers/colorschemecontroller.cpp
+    src/ui/controllers/colorschemecontroller.h
     src/ui/controllers/commentcontroller.cpp
     src/ui/controllers/commentcontroller.h
     src/ui/controllers/considerationuicontroller.cpp
@@ -1421,6 +1453,8 @@ set(SRC_UI
     src/ui/controllers/kifunavigationcontroller.h
     src/ui/controllers/languagecontroller.cpp
     src/ui/controllers/languagecontroller.h
+    src/ui/controllers/localgameresulttext.cpp
+    src/ui/controllers/localgameresulttext.h
     src/ui/controllers/localgameuicontroller.cpp
     src/ui/controllers/localgameuicontroller.h
     src/ui/controllers/mainwindowactions.cpp
@@ -1433,11 +1467,17 @@ set(SRC_UI
     src/ui/controllers/matchrecordsession.h
     src/ui/controllers/menuwindowcontroller.cpp
     src/ui/controllers/menuwindowcontroller.h
+    src/ui/controllers/mistakequestions.cpp
+    src/ui/controllers/mistakequestions.h
+    src/ui/controllers/mistakereviewcontroller.cpp
+    src/ui/controllers/mistakereviewcontroller.h
     src/ui/controllers/pendingdocumenteditors.h
     src/ui/controllers/pvboardcontroller.cpp
     src/ui/controllers/pvboardcontroller.h
     src/ui/controllers/pvvariationcontroller.cpp
     src/ui/controllers/pvvariationcontroller.h
+    src/ui/controllers/recentkifucontroller.cpp
+    src/ui/controllers/recentkifucontroller.h
     src/ui/controllers/screenshotservice.cpp
     src/ui/controllers/screenshotservice.h
     src/ui/controllers/sessionresetcoordinator.cpp
@@ -1473,6 +1513,8 @@ set(SRC_UI
     src/ui/presenters/enginedisplaypresenter.h
     src/ui/presenters/evaluationgraphpresenter.cpp
     src/ui/presenters/evaluationgraphpresenter.h
+    src/ui/presenters/gameresultpresenter.cpp
+    src/ui/presenters/gameresultpresenter.h
     src/ui/presenters/josekiopeningpresenter.cpp
     src/ui/presenters/josekiopeningpresenter.h
     src/ui/presenters/josekitreetextformatter.cpp
@@ -1485,6 +1527,8 @@ set(SRC_UI
     src/ui/presenters/notificationpresenter.h
     src/ui/presenters/playerinfopresenter.cpp
     src/ui/presenters/playerinfopresenter.h
+    src/ui/presenters/thinkingconcealpresenter.cpp
+    src/ui/presenters/thinkingconcealpresenter.h
     src/ui/presenters/timedisplaypresenter.cpp
     src/ui/presenters/timedisplaypresenter.h
     src/ui/presenters/usimodelbinding.cpp
@@ -1915,9 +1959,10 @@ qt_add_library(sbq_joseki_study STATIC ${SRC_JOSEKI_STUDY})
 target_include_directories(sbq_joseki_study PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/kifu/joseki/study)
 target_link_libraries(sbq_joseki_study PUBLIC sbq_core sbq_sqlite)
 
-# 3d. 棋譜ライブラリ（SQLite 索引・自動戦型判定・同一局面検索・個人戦績集計）
+# 3d. 棋譜ライブラリ（SQLite 索引・自動戦型判定・同一局面検索・個人戦績集計）と、過去の悪手の復習帳
 qt_add_library(sbq_kifu_library STATIC ${SRC_KIFU_LIBRARY})
-target_include_directories(sbq_kifu_library PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/kifu/library)
+target_include_directories(sbq_kifu_library PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/kifu/library
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/kifu/review)
 target_link_libraries(sbq_kifu_library PUBLIC sbq_core sbq_sqlite sbq_joseki_study Qt6::Sql)
 
 # 4. 詰将棋対局・問題集・進捗（SQLite + 問題集リソース。gen 非依存）
@@ -2263,6 +2308,39 @@ elseif(CMAKE_CONFIGURATION_TYPES)
     )
 endif()
 
+# ==== 付属の詰将棋問題集（詰将棋問題一覧が、実行ファイルの近くの tsumeshogi/ から開く） ====
+file(GLOB _bundled_tsume_inputs CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/data/tsumeshogi/tsume_*ply_1000_*.txt")
+set(_bundled_tsume_stamp "${CMAKE_CURRENT_BINARY_DIR}/.bundled_tsumeshogi.stamp")
+add_custom_command(
+    OUTPUT "${_bundled_tsume_stamp}"
+    COMMAND ${CMAKE_COMMAND}
+        -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/data/tsumeshogi
+        -DDEST_DIR=${CMAKE_CURRENT_BINARY_DIR}/tsumeshogi
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/copy_bundled_tsumeshogi.cmake
+    COMMAND ${CMAKE_COMMAND} -E touch "${_bundled_tsume_stamp}"
+    DEPENDS
+        ${_bundled_tsume_inputs}
+        "${CMAKE_CURRENT_SOURCE_DIR}/cmake/copy_bundled_tsumeshogi.cmake"
+    COMMENT "Syncing bundled tsume collections"
+    VERBATIM
+)
+add_custom_target(bundled_tsumeshogi ALL DEPENDS "${_bundled_tsume_stamp}")
+add_dependencies(ShogiBoardQ bundled_tsumeshogi)
+if(APPLE)
+    set(_bundled_tsume_app_dir "$<TARGET_FILE_DIR:ShogiBoardQ>/../Resources/tsumeshogi")
+elseif(CMAKE_CONFIGURATION_TYPES)
+    set(_bundled_tsume_app_dir "$<TARGET_FILE_DIR:ShogiBoardQ>/tsumeshogi")
+endif()
+if(DEFINED _bundled_tsume_app_dir)
+    add_custom_command(TARGET ShogiBoardQ POST_BUILD
+        COMMAND ${CMAKE_COMMAND}
+            -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/data/tsumeshogi
+            -DDEST_DIR=${_bundled_tsume_app_dir}
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/copy_bundled_tsumeshogi.cmake
+        VERBATIM
+    )
+endif()
+
 # ==== P2P対局の通信プロセス（Rust。ENABLE_P2P_PLAY のときだけ） ====
 # Cargo.lock で版を固定した依存だけを使い（--locked）、実行ファイルはアプリと同じフォルダに置く（実装仕様 10.4節）。
 if(ENABLE_P2P_PLAY)
@@ -2432,7 +2510,7 @@ install(FILES ${QM_FILES}
     DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 
-# 同梱の追加駒セット・定跡学習コース（macOS ではバンドルの Contents/Resources/ へ POST_BUILD で同梱済み）
+# 同梱の追加駒セット・定跡学習コース・詰将棋問題集（macOS ではバンドルの Contents/Resources/ へ POST_BUILD で同梱済み）
 if(WIN32)
     install(DIRECTORY resources/images/pieces/
         DESTINATION ${CMAKE_INSTALL_BINDIR}/pieces
@@ -2446,6 +2524,7 @@ if(WIN32)
         DESTINATION ${CMAKE_INSTALL_BINDIR}/courses
         FILES_MATCHING PATTERN "*.json"
     )
+    install(FILES ${_bundled_tsume_inputs} DESTINATION ${CMAKE_INSTALL_BINDIR}/data/tsumeshogi)
 elseif(NOT APPLE)
     install(DIRECTORY resources/images/pieces/
         DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/shogiboardq/pieces
@@ -2459,6 +2538,7 @@ elseif(NOT APPLE)
         DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/shogiboardq/courses
         FILES_MATCHING PATTERN "*.json"
     )
+    install(FILES ${_bundled_tsume_inputs} DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/shogiboardq/tsumeshogi)
 endif()
 
 # ==== Finalize ====

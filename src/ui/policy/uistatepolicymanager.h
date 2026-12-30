@@ -76,6 +76,7 @@ public:
         GameTsumePlay,            ///< 詰将棋対局
         GameTsumeshogiGenerator,  ///< 詰将棋局面生成
         GameJosekiStudy,          ///< 定跡学習
+        GameMistakeReview,        ///< 過去の悪手の復習
         GameJishogiScore,
         GameNyugyokuDeclaration,
 

@@ -409,7 +409,6 @@ private slots:
         result.ply = 1;
         result.move = QStringLiteral("▲７六歩(77)");
         result.evaluation = UsiScore::cp(10);
-        result.evaluationDifference = 0;
         result.pv = info->pv();  // 思考の表と同じ読み筋の値
         result.beforeSfen = imported.startSfen();
         result.lastUsiMove = QStringLiteral("7g7f");

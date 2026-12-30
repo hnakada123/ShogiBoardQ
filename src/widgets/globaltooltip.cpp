@@ -2,6 +2,7 @@
 /// @brief グローバルツールチップクラスの実装
 
 #include "globaltooltip.h"
+#include "themecolors.h"
 #include "texttruncate.h"
 
 #include <QHBoxLayout>
@@ -27,12 +28,11 @@ GlobalToolTip::GlobalToolTip(QWidget* parent)
     setFrameShadow(QFrame::Plain);
 
     // 役割：背景・文字色・パディング・角丸の基本スタイルを指定
-    setStyleSheet(
+    setStyleSheet(AppTheme::themed(QStringLiteral(
         "background-color:#FFF9C4;"
         "color:#333;"
         "padding:10px 12px;"
-        "border-radius:6px;"
-        );
+        "border-radius:6px;")));
 
     // 役割：単純な横並びレイアウトを作成（中身は QLabel のみ）
     auto* lay = new QHBoxLayout(this);
@@ -109,12 +109,12 @@ void GlobalToolTip::setCompact(bool on)
         lay->setContentsMargins(padH, padV, padH, padV);
 
     // フレームの padding/角丸を更新（背景・文字色は据え置き）
-    setStyleSheet(QStringLiteral(
+    setStyleSheet(AppTheme::themed(QStringLiteral(
                       "background-color:#FFF9C4;"
                       "color:#333;"
                       "padding:%1px %2px;"
                       "border-radius:%3px;"
-                      ).arg(padV).arg(padH).arg(radius));
+                      )).arg(padV).arg(padH).arg(radius));
 
     adjustSize();
 }

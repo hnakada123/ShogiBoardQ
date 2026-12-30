@@ -37,7 +37,7 @@ protected:
 
 private:
     static constexpr int kMinHeaderHeight = 22;
-    static constexpr int kSquareSize = 24;
+    static constexpr int kSquareSize = 20;
     /// 駒台の幅（駒1つと枚数の分）と段の数（持ち駒は多くて7種）
     static constexpr double kStandColumns = 1.8;
     static constexpr int kStandRows = 7;

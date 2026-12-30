@@ -27,6 +27,7 @@ void MatchEngineSeat::start(const Params& params)
     engine->setLogIdentity(params.slot == 2 ? QStringLiteral("E2") : QStringLiteral("E1"), role,
                            params.engineName.isEmpty() ? QStringLiteral("Engine") : params.engineName);
     engine->setMatchTimeSource(params.timeSource);
+    engine->setMoveDelay(params.moveDelay);
     if (!params.sessionOptions.isEmpty()) {
         engine->session()->setSessionOptions(params.sessionOptions);
     }

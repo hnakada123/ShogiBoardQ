@@ -3,13 +3,25 @@
 
 #include "gamesettings.h"
 
+#include <QFileInfo>
+
 #include <iterator>
+
+#include "apppaths.h"
 
 namespace GameSettings {
 
 ListSetting<int> gameInfoColumnWidths()
 {
     return ListSetting<int>{QStringLiteral("GameInfo/columnWidths"), "width"};
+}
+
+QStringList kifuLibraryFolderList()
+{
+    if (kifuLibraryFolders.isSaved()) return kifuLibraryFolders();
+    const QString dir =
+        QFileInfo(StartGame::kifuSaveDir.valueOr(StartGame::defaultKifuSaveDir())).canonicalFilePath();
+    return dir.isEmpty() ? QStringList() : QStringList{dir};
 }
 
 } // namespace GameSettings
@@ -60,6 +72,11 @@ TimeControlSide Player::defaultTime() const
 {
     return timeOf(basicTimeHour.defaultValue(), basicTimeMinutes.defaultValue(), byoyomiSec.defaultValue(),
                   addEachMoveSec.defaultValue());
+}
+
+QString defaultKifuSaveDir()
+{
+    return AppPaths::documentsDirectory() + QStringLiteral("/ShogiBoardQ");
 }
 
 const Handicaps::Handicap* startingPosition()

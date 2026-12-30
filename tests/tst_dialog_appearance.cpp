@@ -70,6 +70,7 @@
 #include "engineprofilestore.h"
 #include "registeredengines.h"
 #include "fontsettingsdialog.h"
+#include "shortcutlistdialog.h"
 #include "jishogiscoredialog.h"
 #include "josekibookdrillsetupdialog.h"
 #include "josekibooksession.h"
@@ -91,6 +92,7 @@
 #include "boardviewerwidget.h"
 #include "gamesettings.h"
 #include "startgamedialog.h"
+#include "tsumebundledcollections.h"
 #include "tsumecollectiondialog.h"
 #include "tsumeplaydialog.h"
 #include "tsumeshogigeneratordialog.h"
@@ -217,6 +219,14 @@ class TestDialogAppearance : public QObject
         if (name == QLatin1String("csaWaiting")) return std::make_unique<CsaWaitingDialog>(nullptr);
         if (name == QLatin1String("engines")) return std::make_unique<EngineRegistrationDialog>();
         if (name == QLatin1String("fontSettings")) return std::make_unique<FontSettingsDialog>();
+        if (name == QLatin1String("shortcutList")) {
+            const QList<ShortcutListDialog::Section> sections{
+                {QStringLiteral("ファイル(&F)"), {{QStringLiteral("名前を付けて保存…"), QStringLiteral("Ctrl+Shift+S")},
+                                                  {QStringLiteral("開く…"), QStringLiteral("Ctrl+O")}}},
+                {QStringLiteral("空の見出し"), {}},
+                {QStringLiteral("棋譜を移る"), {{QStringLiteral("1手進む"), QStringLiteral("Right")}}}};
+            return std::make_unique<ShortcutListDialog>(sections);
+        }
         if (name == QLatin1String("jishogi")) return std::make_unique<JishogiScoreDialog>(JishogiCalculator::JishogiResult{}, false, false);
         if (name == QLatin1String("josekiBookDrill")) {
             JosekiBook book;
@@ -297,6 +307,7 @@ private slots:
     void init()
     {
         QVERIFY(SettingsCommon::resetAllSettings());
+        TsumeBundledCollections::setDirectoryOverride(QStringLiteral(SOURCE_DIR "/data/tsumeshogi"));
         ApplicationFonts::initialize();
     }
 
@@ -305,7 +316,7 @@ private slots:
         QTest::addColumn<QString>("name");
         QTest::addColumn<bool>("english");
         for (const auto* name : {"boardColors", "pieceCreator", "customPieceMetadata", "engineOptions", "csaGame", "csaWaiting", "engines",
-             "fontSettings", "jishogi", "josekiBookDrill", "josekiCourse", "josekiMerge", "josekiMove", "josekiStudy", "kifuLibrary", "analysis", "paste", "sound", "byoyomiSound", "promotion",
+             "fontSettings", "shortcutList", "jishogi", "josekiBookDrill", "josekiCourse", "josekiMerge", "josekiMove", "josekiStudy", "kifuLibrary", "analysis", "paste", "sound", "byoyomiSound", "promotion",
              "pv", "sfen", "startGame", "tsumeCollection", "tsumePlay", "generator", "tsumeSearch", "version", "input",
              "messageBox", "messageBoxChoices"}) {
             for (bool english : {false, true})
@@ -366,7 +377,7 @@ private slots:
         QTest::addColumn<bool>("english");
         // QMessageBox は大きさを自分で決めて固定するので除く
         for (const auto* name : {"boardColors", "pieceCreator", "customPieceMetadata", "engineOptions", "csaGame", "csaWaiting", "engines",
-             "fontSettings", "jishogi", "josekiBookDrill", "josekiCourse", "josekiMerge", "josekiMove", "josekiStudy", "kifuLibrary", "analysis", "paste", "sound", "byoyomiSound", "promotion",
+             "fontSettings", "shortcutList", "jishogi", "josekiBookDrill", "josekiCourse", "josekiMerge", "josekiMove", "josekiStudy", "kifuLibrary", "analysis", "paste", "sound", "byoyomiSound", "promotion",
              "pv", "sfen", "startGame", "tsumeCollection", "tsumePlay", "generator", "tsumeSearch", "version", "input"}) {
             for (bool english : {false, true})
                 QTest::newRow(qPrintable(QString::fromLatin1(name) + (english ? "-en" : "-ja"))) << QString::fromLatin1(name) << english;

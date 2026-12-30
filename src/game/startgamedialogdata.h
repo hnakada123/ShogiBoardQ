@@ -50,6 +50,7 @@ struct StartGameDialogData {
     bool    autoSaveKifu      = false;  ///< 棋譜自動保存フラグ
     QString kifuSaveDir;               ///< 棋譜保存ディレクトリ
     bool    isShowHumanInFront = false; ///< 人間を手前に表示するか
+    bool    hideThinking      = false;  ///< 対局中は形勢と読みを隠すか（人間とエンジンの対局だけ）
     int     consecutiveGames  = 1;     ///< 連続対局数
     bool    isSwitchTurnEachGame = false; ///< 1局ごとに手番入替フラグ
 

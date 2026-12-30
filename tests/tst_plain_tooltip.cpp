@@ -268,7 +268,6 @@ private slots:
         blunder.move = kExternal;
         blunder.previousEvaluation = UsiScore::cp(0);
         blunder.evaluation = UsiScore::cp(-600);
-        blunder.evaluationDifference = -600;
         model.appendRow(blunder);
 
         KifuAnalysisSummaryView summary;

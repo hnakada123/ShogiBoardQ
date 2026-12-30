@@ -8,6 +8,7 @@
 
 #include <QObject>
 #include <QStringList>
+#include <QElapsedTimer>
 #include <QTimer>
 
 #include <optional>
@@ -48,6 +49,8 @@ public:
     /// m_phase からの純粋射影（m_state 二重保持なし）
     State state() const;
     int remainingPlies() const { return m_remaining; }
+    /// 問題を出してから詰ませるまでの時間（詰ませていなければ 0）
+    qint64 solvedMs() const { return m_solvedMs; }
     bool canUndo() const { return !m_history.empty(); }
     QString sfen() const;
     /// 開始局面から盤に指した手（攻め方と玉方。待ったで戻した手は入らない）
@@ -119,6 +122,8 @@ private:
     QString m_problemId;
     bool m_attemptRecorded = false;
     bool m_solvedRecorded = false;
+    QElapsedTimer m_clock;      ///< 問題を出してからの時間
+    qint64 m_solvedMs = 0;
     QString m_detail;
     QStringList m_knownLine;
     QStringList m_moves;

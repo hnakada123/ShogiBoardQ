@@ -4,6 +4,8 @@
 #include "usimatchhandler.h"
 
 #include <QPointer>
+#include <QRandomGenerator>
+#include <algorithm>
 #include <utility>
 
 #include "logcategories.h"
@@ -35,6 +37,9 @@ void UsiMatchHandler::requestMove(const UsiPosition& position)
     const UsiPosition prevPonder = std::exchange(m_ponder, {});
     cancelAsync();
     m_position = position;
+    m_turnElapsed.start();
+    m_moveDelayMs = m_moveDelay.isEnabled()
+        ? QRandomGenerator::global()->bounded(m_moveDelay.minMs, m_moveDelay.maxMs + 1) : 0;
 
     // 先読みの予想が当たれば ponderhit で続ける（応答期限は UsiEngineSession 単一タイマーへ一元化）
     if (!prevPonder.isEmpty() && position == prevPonder && m_session->isPondering()) {
@@ -99,7 +104,7 @@ void UsiMatchHandler::startBookMove(const UsiPosition& position, const UsiMove& 
 
 bool UsiMatchHandler::playBookMoveNow()
 {
-    if (m_pending != Pending::BookMove) return false;
+    if (m_pending != Pending::BookMove && m_pending != Pending::HeldMove) return false;
     m_bookTimer.stop();
     onBookMoveTimer();
     return true;
@@ -124,8 +129,26 @@ void UsiMatchHandler::onSessionReady()
     if (book.immediate) playBookMoveNow();
 }
 
+int UsiMatchHandler::remainingDelayMs() const
+{
+    if (m_moveDelayMs <= 0) return 0;
+    // 残り時間が少なければ、間はその1割までにする（間を置くために時間切れに近づかない）
+    constexpr int kShareOfTime = 10;
+    const SearchTiming timing = searchTiming(m_position.sideToMove());
+    if (timing.expired) return 0;
+    const qint64 wait = m_moveDelayMs - m_turnElapsed.elapsed();
+    return static_cast<int>(std::clamp<qint64>(wait, 0, qMax(0, timing.timeoutMs / kShareOfTime)));
+}
+
 void UsiMatchHandler::onBookMoveTimer()
 {
+    if (m_pending == Pending::HeldMove) {
+        m_pending = Pending::None;
+        // 時計は間の分も進んでいるので、考えた時間もそれに合わせる
+        m_heldMove.elapsedMs = qMax(m_heldMove.elapsedMs, m_turnElapsed.elapsed());
+        playSearchedMove(m_heldMove);
+        return;
+    }
     if (m_pending != Pending::BookMove) return;
     m_pending = Pending::None;
     const Turn side = m_position.sideToMove();
@@ -157,6 +180,18 @@ void UsiMatchHandler::onBestMoveReceived(const UsiBestMove& result)
     case SpecialMove::None:
         break;
     }
+    if (const int wait = remainingDelayMs(); wait > 0 && result.isMove()) {
+        m_heldMove = result;
+        m_pending = Pending::HeldMove;
+        m_bookTimer.start(wait);
+        return;
+    }
+    playSearchedMove(result);
+}
+
+void UsiMatchHandler::playSearchedMove(const UsiBestMove& result)
+{
+    const Turn side = m_position.sideToMove();
     if (!finishTurn() || !result.isMove()) return;
     const std::optional<UsiMove> move = UsiMove::parse(result.move.trimmed());
     if (!move) {

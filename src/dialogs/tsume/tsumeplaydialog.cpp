@@ -23,6 +23,7 @@
 #include "tsumereplylistwindow.h"
 #include "tsumereplysurvey.h"
 #include "tsumeshogisettings.h"
+#include "tsumestatusbar.h"
 #include "usimove.h"
 
 #include <QAction>
@@ -32,7 +33,6 @@
 #include <QDir>
 #include <QLabel>
 #include <QMenu>
-#include <QMessageBox>
 #include <QPushButton>
 #include <QScreen>
 #include <QSignalBlocker>
@@ -40,6 +40,22 @@
 #include <QStackedWidget>
 #include <algorithm>
 #include <limits>
+
+namespace {
+/// 対局の状態に合う、盤の下の案内の見た目
+TsumeStatusBar::Kind statusKind(TsumeGameSession::State state)
+{
+    switch (state) {
+    case TsumeGameSession::State::Solved: return TsumeStatusBar::Kind::Solved;
+    case TsumeGameSession::State::Failed: return TsumeStatusBar::Kind::Failed;
+    case TsumeGameSession::State::Paused: return TsumeStatusBar::Kind::Notice;
+    case TsumeGameSession::State::Empty:
+    case TsumeGameSession::State::Ready:
+    case TsumeGameSession::State::Thinking: break;
+    }
+    return TsumeStatusBar::Kind::Guide;
+}
+} // namespace
 
 TsumePlayDialog::TsumePlayDialog(QWidget* parent)
     : TsumePlayDialog(nullptr, parent)
@@ -53,9 +69,6 @@ TsumePlayDialog::TsumePlayDialog(TsumeAnalysisService* sharedService, QWidget* p
 {
     setObjectName(QStringLiteral("tsumePlayDialog"));
     setWindowTitle(tr("詰将棋対局"));
-    m_outcomeTimer.setSingleShot(true);
-    m_outcomeTimer.setTimerType(Qt::PreciseTimer);
-    connect(&m_outcomeTimer, &QTimer::timeout, this, &TsumePlayDialog::showPendingOutcome);
 
     m_board->setSfen(SfenUtils::hirateSfen());
     buildUi();
@@ -75,7 +88,6 @@ TsumePlayDialog::TsumePlayDialog(TsumeAnalysisService* sharedService, QWidget* p
             this, &TsumePlayDialog::onBoardPositionChanged);
     connect(m_coordinator, &TsumePlayCoordinator::hintHighlightsChanged,
             this, &TsumePlayDialog::onHintHighlightsChanged);
-    connect(m_coordinator, &TsumePlayCoordinator::outcomeReady, this, &TsumePlayDialog::showOutcome);
     connect(m_coordinator, &TsumePlayCoordinator::reviewWindowsShouldClose,
             this, &TsumePlayDialog::closeReviewWindows);
     connect(m_hintControl, &TsumeHintControl::requestHint, m_coordinator, &TsumePlayCoordinator::requestHint);
@@ -85,8 +97,6 @@ TsumePlayDialog::TsumePlayDialog(TsumeAnalysisService* sharedService, QWidget* p
 
 TsumePlayDialog::~TsumePlayDialog()
 {
-    cancelPendingOutcome();
-    closeNoticeBox();
     m_coordinator->cancelAll();
     if (!m_prefsSaved) savePlayPreferences();
     m_interaction->clearAllHighlights();
@@ -94,8 +104,6 @@ TsumePlayDialog::~TsumePlayDialog()
 
 void TsumePlayDialog::done(int result)
 {
-    cancelPendingOutcome();
-    closeNoticeBox();
     closeReviewWindows();
     m_coordinator->cancelAll();
     savePlayPreferences();
@@ -111,22 +119,9 @@ void TsumePlayDialog::savePlayPreferences()
     TsumeshogiSettings::playPreferences.set(preferences);
 }
 
-void TsumePlayDialog::cancelPendingOutcome()
-{
-    m_outcomeTimer.stop();
-    m_pendingOutcome.clear();
-}
-
-void TsumePlayDialog::closeNoticeBox()
-{
-    if (m_noticeBox) m_noticeBox->close();
-}
-
 void TsumePlayDialog::setProblem(const TsumeProblem& problem, int number, const QString& enginePath,
                                  TsumeEvaluationCache* cache, TsumeProgressRepository* repository, int timeoutSec)
 {
-    cancelPendingOutcome();
-    closeNoticeBox();
     m_presenter.reset();
     m_infoUi.line->strip()->setLine({}, {});
     {
@@ -144,6 +139,7 @@ void TsumePlayDialog::setProblemNavigation(bool hasPrevious, bool hasNext)
 {
     m_problemUi.previous->setEnabled(hasPrevious);
     m_problemUi.next->setEnabled(hasNext);
+    applyControlStates();
 }
 
 int TsumePlayDialog::timeoutSec() const
@@ -158,8 +154,6 @@ int TsumePlayDialog::timeoutMs() const
 
 void TsumePlayDialog::selectProblem()
 {
-    cancelPendingOutcome();
-    closeNoticeBox();
     m_interaction->cancelPendingClick();
     m_interaction->clearAllHighlights();
     m_view->endDrag();
@@ -214,7 +208,6 @@ void TsumePlayDialog::submit(const BoardLocation& from, const BoardLocation& to)
 
 void TsumePlayDialog::onBoardPositionChanged(const QString& sfen, const QString& move, bool playSound)
 {
-    cancelPendingOutcome();
     m_view->endDrag();
     m_interaction->cancelPendingClick();
     m_board->setSfen(sfen);
@@ -229,7 +222,6 @@ void TsumePlayDialog::onHintHighlightsChanged(const QList<BoardLocation>& locati
 
 void TsumePlayDialog::updateState()
 {
-    cancelPendingOutcome();
     if (!acceptsInput()) m_interaction->cancelPendingClick();
 
     const QString header = TsumePlayStatusPresenter::headerText(*m_coordinator);
@@ -238,48 +230,12 @@ void TsumePlayDialog::updateState()
         m_problemUi.history->setText(TsumePlayStatusPresenter::historyText(*m_coordinator));
     }
     if (!m_coordinator->reviewing()) {
-        m_infoUi.status->setText(TsumePlayStatusPresenter::gameStatusText(*m_coordinator));
+        m_infoUi.status->showMessage(statusKind(m_coordinator->session()->state()),
+                              TsumePlayStatusPresenter::gameStatusText(*m_coordinator));
     }
     applyControlStates();
     updateReplayInfo();
     surveyReplies();
-}
-
-void TsumePlayDialog::showOutcome(TsumeGameSession::Outcome outcome, int remaining)
-{
-    cancelPendingOutcome();
-    const QString message = TsumePlayStatusPresenter::formatOutcomeMessage(*m_coordinator, outcome, remaining);
-    m_infoUi.status->setText(message);
-    if (outcome == TsumeGameSession::Outcome::NoMate || outcome == TsumeGameSession::Outcome::TooLong) {
-        // 玉方の応手を描いた盤面を1秒間確認できるようにしてから通知する
-        m_pendingOutcome = message;
-        m_outcomeTimer.start(1000);
-        return;
-    }
-    if (outcome == TsumeGameSession::Outcome::Solved) {
-        // 正解確定時は同期クリック完了直後にモーダル通知する（進行中の非同期探索はない）
-        DialogUtils::information(this, windowTitle(), message);
-        return;
-    }
-    showAsyncNotice(message);
-}
-
-void TsumePlayDialog::showPendingOutcome()
-{
-    const QString message = m_pendingOutcome;
-    m_pendingOutcome.clear();
-    if (message.isEmpty() || !isVisible()) return;
-    showAsyncNotice(message);
-}
-
-void TsumePlayDialog::showAsyncNotice(const QString& message)
-{
-    closeNoticeBox();
-    QMessageBox* box = DialogUtils::createNoticeBox(this, QMessageBox::Information, windowTitle(), message);
-    if (!box) return;
-    box->setWindowModality(Qt::ApplicationModal);
-    m_noticeBox = box;
-    box->show();
 }
 
 void TsumePlayDialog::updateTimeLimit()
@@ -290,20 +246,17 @@ void TsumePlayDialog::updateTimeLimit()
 
 void TsumePlayDialog::openSolution()
 {
-    cancelPendingOutcome();
     m_coordinator->enterSolutionReview();
 }
 
 void TsumePlayDialog::examineReplies()
 {
-    cancelPendingOutcome();
     m_coordinator->enterGameReview();
 }
 
 void TsumePlayDialog::seekReplay(int ply)
 {
     if (!m_coordinator->reviewing()) return;
-    cancelPendingOutcome();
     m_coordinator->seekReplay(ply);
 }
 
@@ -522,6 +475,7 @@ void TsumePlayDialog::applyControlStates()
     const bool reviewing = m_coordinator->reviewing();
     m_actionUi.restart->setEnabled(controls.restart);
     m_actionUi.undo->setEnabled(controls.undo);
+    m_infoUi.status->setActions(controls.undo, m_problemUi.next->isEnabled());
     m_actionUi.examine->setEnabled(controls.examine);
     m_actionUi.stop->setEnabled(controls.stop);
     m_actionUi.retry->setEnabled(controls.retry);

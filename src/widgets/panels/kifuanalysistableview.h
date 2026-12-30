@@ -38,8 +38,12 @@ public:
     int sourceRow(int viewRow) const;
     /// 元のモデルの行の、ビューのインデックス（範囲外・絞り込みで隠れていれば無効）
     QModelIndex indexOfRow(int sourceRow) const;
+    /// 行が見えるまで縦にだけ送る（横に送ると、押したボタンが指を離す前に動いて反応しない）
+    void scrollToRow(const QModelIndex& index, ScrollHint hint = EnsureVisible);
 
 protected:
+    /// 選んだ手の説明が開いて表が低くなっても、見えていた現在の行を見える所に残す
+    void resizeEvent(QResizeEvent* event) override;
     /// 文字の大きさを変えた後: 表の最小の高さを決め直し、列幅を測り直す
     void fitColumns() override;
 

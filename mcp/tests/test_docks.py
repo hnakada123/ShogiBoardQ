@@ -105,7 +105,7 @@ async def test_reset_includes_analysis_results(dock_env):
         for name in await ui.list():
             await ui.configure(name, "float")
         await ui.call("trigger_action", name="actionResetDockLayout")
-        await ui.wait("AnalysisResultsDock", floating=False, hidden=True, area="bottom")
+        await ui.wait("AnalysisResultsDock", floating=False, hidden=True, area="right")
         docks = await ui.list()
         assert all(not d["floating"] for d in docks.values())
         assert docks["RecordPaneDock"]["area"] == "right"
@@ -115,8 +115,13 @@ async def test_reset_includes_analysis_results(dock_env):
         # Repeated resets must not accumulate stale tab groups.
         await ui.call("trigger_action", name="actionResetDockLayout")
         await ui.wait("ThinkingDock", exposed=True)
-        assert set((await ui.list())["ThinkingDock"]["tabified_with"]) == {
-            "EvalChartDock", "GameInfoDock", "UsiLogDock", "CsaLogDock", "CommentDock", "BranchTreeDock", "ConsiderationDock"}
+        # The offscreen test screen is 800x800, so the app uses the arrangement for low screens:
+        # the record group on top of the right column and the other panels below it.
+        docks = await ui.list()
+        assert docks["ThinkingDock"]["area"] == "right"
+        assert set(docks["ThinkingDock"]["tabified_with"]) == {
+            "EvalChartDock", "UsiLogDock", "CsaLogDock", "ConsiderationDock"}
+        assert set(docks["RecordPaneDock"]["tabified_with"]) == {"GameInfoDock", "CommentDock", "BranchTreeDock"}
 
 
 async def test_title_bar_drag_undocks_panel(dock_env):

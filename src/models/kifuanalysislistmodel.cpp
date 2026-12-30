@@ -2,6 +2,7 @@
 /// @brief 棋譜解析の結果の表のモデルの実装
 
 #include "kifuanalysislistmodel.h"
+#include "themecolors.h"
 #include "plaintooltip.h"
 #include "movefont.h"
 #include "kifupresentation.h"
@@ -49,8 +50,8 @@ void KifuAnalysisListModel::accumulateSummary(const Entry& entry)
         ++side.matchTotal;
         if (entry.eval.matchesCandidate) ++side.matchCount;
     }
-    if (entry.eval.effectiveLoss) {
-        side.lossSum += *entry.eval.effectiveLoss;
+    if (entry.eval.winRateLoss) {
+        side.lossSum += *entry.eval.winRateLoss;
         ++side.lossCount;
     }
     switch (entry.eval.moveQuality) {
@@ -214,11 +215,12 @@ QString KifuAnalysisListModel::verdictCriterion(KifuAnalysisRow::Verdict verdict
 {
     switch (verdict) {
     case KifuAnalysisRow::Verdict::Blunder:
-        return tr("損失 %1 点以上、または詰みを逃した・詰まされる局面にした").arg(KifuAnalysisRow::kBlunderLoss);
+        return tr("勝率が %1% 以上下がった").arg(KifuAnalysisRow::kBlunderLoss);
     case KifuAnalysisRow::Verdict::Mistake:
-        return tr("損失 %1〜%2 点").arg(KifuAnalysisRow::kMistakeLoss).arg(KifuAnalysisRow::kBlunderLoss - 1);
+        return tr("勝率が %1〜%2% 下がった").arg(KifuAnalysisRow::kMistakeLoss).arg(KifuAnalysisRow::kBlunderLoss);
     case KifuAnalysisRow::Verdict::Inaccuracy:
-        return tr("損失 %1〜%2 点").arg(KifuAnalysisRow::kInaccuracyLoss).arg(KifuAnalysisRow::kMistakeLoss - 1);
+        return tr("勝率が %1〜%2% 下がった、または詰みを逃した・詰まされる局面にした")
+            .arg(KifuAnalysisRow::kInaccuracyLoss).arg(KifuAnalysisRow::kMistakeLoss);
     case KifuAnalysisRow::Verdict::Best:
         return tr("エンジンの最善手と同じ手");
     case KifuAnalysisRow::Verdict::Book:
@@ -244,7 +246,12 @@ QString KifuAnalysisListModel::formatLossText(const KifuAnalysisRow& row, const 
     if (row.ply <= 0 || row.book) return QString();
     const QString swing = mateSwingName(eval.mateSwing);
     if (!swing.isEmpty()) return swing;
-    return eval.effectiveLoss ? QString::number(*eval.effectiveLoss) : QStringLiteral("-");
+    return eval.winRateLoss ? percentText(*eval.winRateLoss) : QStringLiteral("-");
+}
+
+QString KifuAnalysisListModel::percentText(double percent)
+{
+    return QStringLiteral("%1%").arg(percent, 0, 'f', 1);
 }
 
 QString KifuAnalysisListModel::lossText(const KifuAnalysisRow& row)
@@ -261,16 +268,13 @@ QList<int> KifuAnalysisListModel::largestLosses(int count) const
 {
     if (count <= 0 || m_qualityRowIndices.isEmpty()) return {};
     QList<int> rows = m_qualityRowIndices;
-    // 判定の重い順（詰みが絡む悪手は損失の点数がないので、判定で並べる）、同じ判定なら損失の大きい順、同じなら手の順
+    // 損失（勝率の下がり幅）の大きい順、同じなら手の順。境目は判定と同じ値なので、判定の重い順にもなる
     const auto better = [this](int a, int b) {
         const Entry& ea = m_rows.at(a);
         const Entry& eb = m_rows.at(b);
-        const int qa = static_cast<int>(ea.eval.moveQuality);
-        const int qb = static_cast<int>(eb.eval.moveQuality);
-        if (qa != qb) return qa > qb;
-        const int la = ea.eval.effectiveLoss.value_or(0);
-        const int lb = eb.eval.effectiveLoss.value_or(0);
-        if (la != lb) return la > lb;
+        const double la = ea.eval.winRateLoss.value_or(0.0);
+        const double lb = eb.eval.winRateLoss.value_or(0.0);
+        if (la > lb || lb > la) return la > lb;
         return a < b;
     };
     const qsizetype k = qMin<qsizetype>(count, rows.size());
@@ -288,7 +292,7 @@ QVariant KifuAnalysisListModel::cellRole(const Entry& entry, int column, int rol
         return QVariant();
     case Qt::ForegroundRole:
         // 最善手と同じ手は「指し手と同じ」を控えめに出す
-        if (column == CandidateColumn && entry.eval.matchesCandidate) return QColor(QStringLiteral("#6B7280"));
+        if (column == CandidateColumn && entry.eval.matchesCandidate) return AppTheme::shade(QColor(QStringLiteral("#6B7280")));
         return QVariant();
     case Qt::TextAlignmentRole:
         if (column == LossColumn) return QVariant::fromValue<int>(Qt::AlignRight | Qt::AlignVCenter);
@@ -299,7 +303,7 @@ QVariant KifuAnalysisListModel::cellRole(const Entry& entry, int column, int rol
         return QVariant();
     case LossRole:
         if (column != LossColumn) return QVariant();
-        if (entry.eval.effectiveLoss) return *entry.eval.effectiveLoss;
+        if (entry.eval.winRateLoss) return *entry.eval.winRateLoss;
         return QVariant();
     case BalanceRole:
         if (column != EvaluationColumn) return QVariant();
@@ -374,14 +378,13 @@ QVariant KifuAnalysisListModel::headerData(int section, Qt::Orientation orientat
         switch (section) {
         case MoveColumn: return tr("棋譜で実際に指された手。この手を指した後の局面を評価します。");
         case QualityColumn:
-            return tr("指した側から見た損失による判定です。緩手は損失 %1〜%2 点、疑問手は %3〜%4 点、悪手は %5 点以上か、"
-                      "詰みを逃した・詰まされる局面にした手。エンジンの最善手と同じ手は「最善手」、定跡の手は判定しません。")
-                .arg(KifuAnalysisRow::kInaccuracyLoss).arg(KifuAnalysisRow::kMistakeLoss - 1)
-                .arg(KifuAnalysisRow::kMistakeLoss).arg(KifuAnalysisRow::kBlunderLoss - 1)
+            return tr("指した側の勝率が何％下がったかによる判定です。緩手は %1% 以上（詰みを逃した・詰まされる局面にした手も）、"
+                      "疑問手は %2% 以上、悪手は %3% 以上。エンジンの最善手と同じ手は「最善手」、定跡の手は判定しません。")
+                .arg(KifuAnalysisRow::kInaccuracyLoss).arg(KifuAnalysisRow::kMistakeLoss)
                 .arg(KifuAnalysisRow::kBlunderLoss);
         case LossColumn:
-            return tr("その手を指した側から見て、指す前より評価値が何点下がったか。大きいほど悪い手です。"
-                      "評価値が上がった手と、エンジンの最善手と同じ手は 0。比べられない手は「-」で表示します。");
+            return tr("その手を指した側の勝率が、指す前より何％下がったか。大きいほど悪い手です。"
+                      "勝率が上がった手と、エンジンの最善手と同じ手は 0。比べられない手は「-」で表示します。");
         case EvaluationColumn:
             return tr("先手から見た評価値と形勢です。＋は先手、−は後手が有利で、棒は有利な側へ伸びます。");
         case CandidateColumn:

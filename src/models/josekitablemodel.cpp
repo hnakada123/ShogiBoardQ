@@ -2,6 +2,7 @@
 /// @brief 定跡ウィンドウの表の実装
 
 #include "josekitablemodel.h"
+#include "themecolors.h"
 
 #include "kifupresentation.h"
 #include "plaintooltip.h"
@@ -141,7 +142,7 @@ QVariant JosekiTableModel::data(const QModelIndex &index, int role) const
         }
     }
     if (role == Qt::ForegroundRole) {
-        if (column == NextMove && !derivedReply.isEmpty()) return QColor(Qt::darkGray);
+        if (column == NextMove && !derivedReply.isEmpty()) return AppTheme::shade(QColor(Qt::darkGray));
         return {};
     }
     if (role != Qt::DisplayRole) return {};

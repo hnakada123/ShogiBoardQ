@@ -2,6 +2,7 @@
 /// @brief USI通信ログパネルクラスの実装
 
 #include "usilogpanel.h"
+#include "themecolors.h"
 #include "automationmeta.h"
 #include "elidelabel.h"
 
@@ -16,8 +17,8 @@
 #include "enginestatusmodel.h"
 
 namespace {
-const QColor kEngine1Color(0x20, 0x60, 0xa0);
-const QColor kEngine2Color(0xa0, 0x20, 0x60);
+QColor engine1Color() { return AppTheme::shade(QColor(0x20, 0x60, 0xa0)); }
+QColor engine2Color() { return AppTheme::shade(QColor(0xa0, 0x20, 0x60)); }
 
 LogPanel::Names usiNames()
 {
@@ -41,9 +42,9 @@ UsiLogPanel::UsiLogPanel(QWidget* parent)
 
     // 操作列のエンジン名（エンジンごとのログの色）
     m_engine1Label->setFullText(QStringLiteral("E1: ---"));
-    m_engine1Label->setStyleSheet(QStringLiteral("QLabel { color: %1; font-weight: bold; }").arg(kEngine1Color.name()));
+    m_engine1Label->setStyleSheet(QStringLiteral("QLabel { color: %1; font-weight: bold; }").arg(engine1Color().name()));
     m_engine2Label->setFullText(QStringLiteral("E2: ---"));
-    m_engine2Label->setStyleSheet(QStringLiteral("QLabel { color: %1; font-weight: bold; }").arg(kEngine2Color.name()));
+    m_engine2Label->setStyleSheet(QStringLiteral("QLabel { color: %1; font-weight: bold; }").arg(engine2Color().name()));
     for (auto* label : {m_engine1Label, m_engine2Label}) {
         label->setElideMode(Qt::ElideRight);
         label->setMaximumWidth(220);
@@ -99,7 +100,7 @@ void UsiLogPanel::setModels(EngineStatusModel* log1, EngineStatusModel* log2)
 void UsiLogPanel::appendStatus(const QString& message)
 {
     if (message.isEmpty()) return;
-    appendLine(QStringLiteral("⚙ ") + message, QColor(0x66, 0x66, 0x66));
+    appendLine(QStringLiteral("⚙ ") + message, AppTheme::shade(QColor(0x66, 0x66, 0x66)));
 }
 
 void UsiLogPanel::sendToTarget(const QString& command)
@@ -127,12 +128,12 @@ void UsiLogPanel::onEngine2NameChanged()
 
 void UsiLogPanel::onLog1Lines(const QStringList& lines)
 {
-    appendLines(lines, kEngine1Color);
+    appendLines(lines, engine1Color());
 }
 
 void UsiLogPanel::onLog2Lines(const QStringList& lines)
 {
-    appendLines(lines, kEngine2Color);
+    appendLines(lines, engine2Color());
 }
 
 void UsiLogPanel::onTargetChanged(int index)

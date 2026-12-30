@@ -116,6 +116,8 @@
 #include "kifupresentation.h"
 #include "../test_replay.h"
 
+constexpr int kLargestSquare = 0; ///< boardEditingPieceBoxLayout: 拡大できる最大の大きさ（ウィンドウで決まる）
+
 class GuiAudit : public QObject
 {
     Q_OBJECT
@@ -2257,8 +2259,9 @@ private slots:
         QTest::addColumn<bool>("flipped");
         QTest::addColumn<int>("size");
         for (bool flipped : {false, true}) {
-            for (int size : {30, 50, 100}) {
-                const QString name = QStringLiteral("%1-%2").arg(flipped ? "flipped" : "normal").arg(size);
+            for (int size : {30, 50, kLargestSquare}) {
+                const QString name = QStringLiteral("%1-%2").arg(flipped ? "flipped" : "normal",
+                                                                 size == kLargestSquare ? QStringLiteral("largest") : QString::number(size));
                 QTest::newRow(qPrintable(name)) << flipped << size;
             }
         }
@@ -2268,9 +2271,18 @@ private slots:
         QFETCH(bool, flipped); QFETCH(int, size);
         startPositionEdit();
         if (flipped) click("actionFlipBoard");
-        board()->setSquareSize(size - 1);
-        click("actionEnlargeBoard");
-        QCOMPARE(board()->squareSize(), size);
+        if (size == kLargestSquare) {
+            // 拡大は盤がウィンドウに収まる大きさで止まる。そこまで大きくする
+            for (int before = 0; before != board()->squareSize();) {
+                before = board()->squareSize();
+                click("actionEnlargeBoard");
+            }
+            QVERIFY(board()->squareSize() > 50);
+        } else {
+            board()->setSquareSize(size - 1);
+            click("actionEnlargeBoard");
+            QCOMPARE(board()->squareSize(), size);
+        }
         click("actionReturnAllPiecesToStand");
         const QRect box = board()->pieceBoxRect();
         QVERIFY(!box.isEmpty());
@@ -3503,7 +3515,9 @@ private slots:
         const QList<QPointF>& scores = chartView->seriesPoints(0);
         for (int ply = 0; ply <= lastPly; ++ply) {
             QCOMPARE(scores.at(ply).x(), double(ply));
-            QCOMPARE(scores.at(ply).y(), results->model()->index(ply, 3).data().toDouble());
+            // グラフの縦軸は、はじめは先手の勝率（%）
+            const int score = results->model()->index(ply, 3).data().toInt();
+            QCOMPARE(scores.at(ply).y(), UsiScore::cp(score).winRatePercent());
         }
         for (const int ply : {0, lastPly, 1, 0}) {
             results->setCurrentIndex(results->model()->index(ply, 0));
@@ -3729,7 +3743,6 @@ private slots:
             item.ply = row;
             item.move = QStringLiteral("▲７六歩(77)");
             item.evaluation = UsiScore::cp(row * 25);
-            item.evaluationDifference = 25;
             // 開始局面の無い読み筋は、エンジンが送った語のまま表示する
             item.pv = PvText::play(QString(), QStringList{pv});
             // 読み筋の列には、その手を指す前の局面（直前の行）の読み筋が出る
@@ -4571,6 +4584,8 @@ int main(int argc, char** argv)
     if (!settingsDir.isValid()) return 1;
     qputenv("XDG_CONFIG_HOME", (settingsDir.path() + "/config").toUtf8());
     qputenv("XDG_DATA_HOME", (settingsDir.path() + "/data").toUtf8());
+    // 自動保存の棋譜（書類のフォルダ）も隔離する
+    qputenv("SHOGIBOARDQ_DATA_HOME", (settingsDir.path() + "/data").toUtf8());
     qputenv("XDG_CACHE_HOME", (settingsDir.path() + "/cache").toUtf8());
     // アプリと同じく、塗りを別のスレッドに分けさせない
     ApplicationRendering::paintOnGuiThreadOnly();

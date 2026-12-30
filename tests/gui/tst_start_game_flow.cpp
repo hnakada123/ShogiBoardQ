@@ -768,32 +768,21 @@ private slots:
         qInfo() << "consecutive maxMoves: game=" << window->composer().match().consecutiveGames()->currentGameNumber();
         QCOMPARE(window->composer().match().consecutiveGames()->currentGameNumber(),2);
     }
-    /// 連続対局の途中の局の「対局終了」は閉じるのを待たずに次の局へ進み（通信対局と同じ）、前の局の知らせは閉じる
+    /// 連続対局は、局の結果を閉じる操作を待たずに最後まで進む。結果は棋譜欄の上の帯に最後の局だけを出し、ダイアログにはしない
     void consecutiveGameNoticesDoNotWait() {
         configureEngineGames(1);
         SettingsCommon::openSettings().setValue("GameSettings/consecutiveGames", 3);
         SettingsCommon::openSettings().sync();
         startWindowGame();
-        const auto gameOverNotices = []() {
-            QList<QMessageBox*> notices;
-            for (auto* widget : QApplication::topLevelWidgets()) {
-                auto* box = qobject_cast<QMessageBox*>(widget);
-                if (box && box->isVisible() && box->windowTitle() == QStringLiteral("対局終了")) notices.append(box);
-            }
-            return notices;
-        };
-        // 知らせを閉じる人がいなくても3局目まで進む
         auto* series = window->composer().match().consecutiveGames();
+        auto* panel = window->findChild<QWidget*>(QStringLiteral("gameResultPanel"));
+        QVERIFY(panel);
         QTRY_COMPARE_WITH_TIMEOUT(series->currentGameNumber(), 3, 10000);
-        const QList<QMessageBox*> notices = gameOverNotices();
-        QCOMPARE(notices.size(), 1);   // 1局目の知らせは2局目の知らせで閉じた
-        QVERIFY(!notices.first()->isModal());
-        // 最後の局の知らせは閉じるまで待つ（閉じると前の局の知らせも残らない）
-        dialogTimer.start(10);
         QTRY_VERIFY_WITH_TIMEOUT(window->composer().match().coordinator()->isGameOver(), 10000);
-        QTRY_VERIFY(gameOverNotices().isEmpty());
-        dialogTimer.stop();
+        QTRY_VERIFY(!panel->isHidden());
         QCOMPARE(series->currentGameNumber(), 3);
+        for (const auto* widget : QApplication::topLevelWidgets())
+            QVERIFY(!qobject_cast<const QMessageBox*>(widget) || !widget->isVisible());
     }
     void consecutiveAutoSaveKeepsMoves() {
         // 1局1秒以上にして、秒単位の保存ファイル名が衝突しないようにする。
@@ -829,6 +818,8 @@ private slots:
         settings.setValue("GameSettings/isGroupBoxSecondPlayerTimeSettingsChecked", true);
         settings.setValue("GameSettings/basicTimeMinutes1", 5);
         settings.setValue("GameSettings/basicTimeMinutes2", 3);
+        settings.setValue("GameSettings/byoyomiSec1", 0);
+        settings.setValue("GameSettings/byoyomiSec2", 0);
         settings.sync();
         startWindowGame();
         const auto first = window->composer().board().clock()->timeControl();
@@ -908,6 +899,8 @@ int main(int argc,char** argv) {
     QTemporaryDir config;
     if (!config.isValid()) return 1;
     qputenv("XDG_CONFIG_HOME", config.path().toUtf8());
+    // 自動保存の棋譜（書類のフォルダ）も隔離する
+    qputenv("SHOGIBOARDQ_DATA_HOME", config.path().toUtf8());
     qputenv("AUDIT_USI_LOG", (config.path() + QStringLiteral("/usi.log")).toUtf8());
     if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) qputenv("QT_QPA_PLATFORM", "offscreen");
     QApplication app(argc,argv);

@@ -2,6 +2,7 @@
 /// @brief 分岐ツリーの図の実装（ツリーの変更・描画・強調・操作）
 
 #include "branchtreeview.h"
+#include "themecolors.h"
 
 #include "analysissettings.h"
 #include "automationmeta.h"
@@ -76,8 +77,8 @@ BranchNodeItem::Content moveContent(const KifuBranchNode* node)
     return content;
 }
 
-QPen edgePen() { return QPen(QColor(90, 90, 90), 1.0); }
-QPen pathEdgePen() { return QPen(QColor(40, 110, 210), 2.6); }
+QPen edgePen() { return QPen(AppTheme::shade(QColor(90, 90, 90)), 1.0); }
+QPen pathEdgePen() { return QPen(AppTheme::shade(QColor(40, 110, 210)), 2.6); }
 } // namespace
 
 // ============================================================

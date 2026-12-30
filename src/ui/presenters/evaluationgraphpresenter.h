@@ -7,11 +7,11 @@
 #include <QObject>
 #include <QString>
 
+#include "evaluationseries.h"
 #include "shogitypes.h"
 #include "usiscore.h"
 
 class EvaluationChartWidget;
-class EvaluationSeries;
 class KifuNavigationState;
 class LiveGameSession;
 
@@ -47,6 +47,8 @@ public:
     void beginAnalysis(const QString& engineName, int lineEndNodeId);
     /// 棋譜解析の ply 手目の評価値（先手から見た値）を足す
     void plotAnalysisScore(int ply, const UsiScore& blackScore);
+    /// 棋譜解析で疑問手・悪手と判定した ply 手目に印を付ける
+    void markAnalysisMove(int ply, const EvaluationSeries::MoveMark& mark);
 
     /// グラフを空にする
     void clear();

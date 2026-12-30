@@ -140,6 +140,19 @@ QString GameStartOptionsBuilder::canonicalizeSfen(const QString& sfen)
 // 開始の設定
 // ============================================================
 
+namespace {
+
+/// 段級位を選んだエンジンは答えが早いので、人間が相手なら1〜3秒の間を置いて指す
+EngineMoveDelay moveDelayFor(const PlayerChoice& engine, const PlayerChoice& opponent)
+{
+    constexpr EngineMoveDelay kLimitedStrength{1000, 3000};
+    const EngineStrengthPreset::Capability cap = EngineStrengthPreset::inspectEngine(engine.engine.name);
+    return opponent.isHuman() && EngineStrengthPreset::parseDanKyuValue(engine.strengthPreset, cap)
+        ? kLimitedStrength : EngineMoveDelay{};
+}
+
+} // namespace
+
 MatchStartOptions GameStartOptionsBuilder::buildStartOptions(const StartGameDialogData& dlg)
 {
     MatchStartOptions opt;
@@ -152,11 +165,13 @@ MatchStartOptions GameStartOptionsBuilder::buildStartOptions(const StartGameDial
             opt.engines[i] = {choice.engine.path,
                               choice.joseki.normalized(),
                               choice.engine.name,
-                              EngineStrengthPreset::sessionOptionsForEngine(choice.strengthPreset, choice.engine.name)};
+                              EngineStrengthPreset::sessionOptionsForEngine(choice.strengthPreset, choice.engine.name),
+                              moveDelayFor(choice, dlg.players[1 - i])};
         }
     }
     opt.maxMoves = dlg.maxMoves;
     opt.jishogiRule = dlg.jishogiRule;
+    opt.hideThinking = dlg.hideThinking && opt.players.hasHuman() && opt.players.hasEngine();
     opt.autoSave.enabled = dlg.autoSaveKifu;
     opt.autoSave.dir = dlg.kifuSaveDir;
     // 形式は既定（MatchAutoSave::extension。ローカル対局では選ばない）

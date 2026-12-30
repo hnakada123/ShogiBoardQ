@@ -42,6 +42,11 @@ public:
     void setMainWindowHandoffs(std::function<void(Turn)> openShidareMatchFromCurrent,
                                std::function<void()> showConsiderationDock);
 
+    /// 実戦の悪手のやり直しドリルを開く（待機中のみ許可。解いた記録は progress があるときだけ付ける）。
+    /// 解いていた局面をメイン画面（対局・検討）へ渡して閉じたら true（呼んだ側の画面も閉じて、メイン画面をふさがない）
+    bool openPracticalDrill(const QList<JosekiReview::Item>& items, const QString& title,
+                            JosekiStudyProgressRepository* progress = nullptr);
+
 public slots:
     /// 定跡学習コース一覧ダイアログを開く（待機中のみ許可）
     void openCourseDialog();
@@ -49,8 +54,6 @@ public slots:
     void openCourseDialogForCourse(const QString& storageId);
     /// 開いている定跡ファイルから指定局面（空なら現在局面／平手）起点の暗記練習を直接開く
     void openBookDrillFromPosition(const QString& startSfen = {});
-    /// 棋譜解析結果から構築した実戦やり直しドリルを開く（待機中のみ許可）
-    void openPracticalDrill(const QList<JosekiReview::Item>& items, const QString& title);
 
 signals:
     /// コースの一覧が変わった（取り込み・削除）

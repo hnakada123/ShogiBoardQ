@@ -2,6 +2,7 @@
 /// @brief 手順の手を並べ、表示中の局面の手を示す帯の実装
 
 #include "pvmovestrip.h"
+#include "themecolors.h"
 
 #include "flowlayout.h"
 
@@ -38,8 +39,8 @@ constexpr QRgb kHeadingText = 0x9A5B13;
 /// 部品の名前を変えても効くよう、クラス名で指定する
 QString boxStyle(const QString& className, bool border)
 {
-    return QStringLiteral("%1 { background-color: #f5f5f5; %2 }")
-        .arg(className, border ? QStringLiteral("border: 1px solid #ccc;") : QString());
+    return AppTheme::themed(QStringLiteral("%1 { background-color: #f5f5f5; %2 }"))
+        .arg(className, border ? AppTheme::themed(QStringLiteral("border: 1px solid #ccc;")) : QString());
 }
 
 /// 語1つの高さ（上下の余白を含む。1行の高さ）
@@ -81,7 +82,9 @@ protected:
     {
         QPainter painter(this);
         if (isChecked()) painter.fillRect(rect(), QColor(kCurrentFill));
-        painter.setPen(QColor(isChecked() ? kCurrentText : m_played ? kPlayedText : kUpcomingText));
+        // 今の局面の語は、盤の移動先と同じ色の地に濃い文字なので、どちらの配色でも同じ色にする
+        painter.setPen(isChecked() ? QColor(kCurrentText)
+                                   : AppTheme::shade(QColor(m_played ? kPlayedText : kUpcomingText)));
         painter.drawText(rect(), Qt::AlignCenter | Qt::TextSingleLine, text());
     }
 
@@ -149,7 +152,7 @@ void PvMoveStrip::addNote(const QString& name, const QString& text, QRgb color)
     note->setTextFormat(Qt::PlainText);   // エンジンの出力を HTML として読まない
     note->setText(text);
     note->setContentsMargins(kWordPaddingX, kWordPaddingY, kWordPaddingX, kWordPaddingY);
-    note->setStyleSheet(QStringLiteral("QLabel { color: %1; }").arg(QColor(color).name()));
+    note->setStyleSheet(QStringLiteral("QLabel { color: %1; }").arg(AppTheme::shade(QColor(color)).name()));
     m_flow->addWidget(note);
 }
 

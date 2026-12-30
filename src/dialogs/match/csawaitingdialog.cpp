@@ -2,6 +2,7 @@
 /// @brief CSA接続待機ダイアログクラスの実装
 
 #include "csawaitingdialog.h"
+#include "themecolors.h"
 #include "dialogfontscale.h"
 #include "csalogpanel.h"
 #include "apptheme.h"
@@ -38,14 +39,14 @@ protected:
         painter.setRenderHint(QPainter::Antialiasing);
         const QRectF track = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
         const qreal radius = track.height() / 2.0;
-        painter.setPen(QColor(QLatin1String(AppTheme::Colors::kToolBorder)));
-        painter.setBrush(QColor(QLatin1String(AppTheme::Colors::kToolCheckedBg)));
+        painter.setPen(AppTheme::shade(QColor(QLatin1String(AppTheme::Colors::kToolBorder))));
+        painter.setBrush(AppTheme::shade(QColor(QLatin1String(AppTheme::Colors::kToolCheckedBg))));
         painter.drawRoundedRect(track, radius, radius);
         const qreal pillWidth = qMax(24.0, track.width() * 0.32);
         const QRectF pill(track.center().x() - pillWidth / 2.0, track.top() + 1.0,
                           pillWidth, qMax(2.0, track.height() - 2.0));
         painter.setPen(Qt::NoPen);
-        painter.setBrush(QColor(QLatin1String(AppTheme::Colors::kPrimaryBg)));
+        painter.setBrush(AppTheme::shade(QColor(QLatin1String(AppTheme::Colors::kPrimaryBg))));
         painter.drawRoundedRect(pill, pill.height() / 2.0, pill.height() / 2.0);
     }
 };

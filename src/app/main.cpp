@@ -11,6 +11,8 @@
 #include "applicationstyle.h"
 #include "applicationtranslations.h"
 #include "apptheme.h"
+#include "themecolors.h"
+#include "builtinenginedefaults.h"
 #include "settingsresetcontroller.h"
 
 #include <QApplication>
@@ -38,6 +40,8 @@ static void configureApplicationAppearance(QApplication& app, const QString& lan
     app.setStyle(ApplicationStyle::create());
     // 後ろに回ったウィンドウも前面のときと同じ色で描く（前面・後ろの切り替えのたびに全体を描き直さない）
     ApplicationRendering::useActiveColorsWhenInactive();
+    // 画面の配色（明るい・暗い）。スタイルシートと部品の色はこの後に作る
+    AppTheme::setScheme(AppTheme::resolveScheme(AppSettings::colorScheme()));
     ApplicationFonts::initialize(AppSettings::uiFontFamily(), language);
 
     // 全ダイアログ・パネル共通テーマ（意味論的 sbqRole セレクタ + QDialogButtonBox 既定）
@@ -60,6 +64,7 @@ int main(int argc, char *argv[])
     a.setApplicationVersion(QStringLiteral(APP_VERSION));
     // 以前の版の設定形式（コア・ネットワーク・詰将棋・外観・UI列幅）を起動時にスキーマ版で管理しつつ移行する
     AppSettingsMigration::migrateIfNeeded();
+    BuiltinEngineDefaults::applyOnFirstRun();
     // 2倍表示の大きな盤でも駒画像がキャッシュに収まるようにする。
     ApplicationRendering::reservePixmapCacheForPieces();
 

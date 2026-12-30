@@ -27,7 +27,7 @@ struct EvaluationChartSettings {
     static constexpr int kMaxFontSize = 18;
 
     bool automatic = true;    ///< 表示範囲を点に合わせる（false なら yLimit・xLimit で固定）
-    bool winRateMode = false; ///< 縦軸を先手勝率（0〜100%）で表示する（false なら評価値）
+    bool winRateMode = true;  ///< 縦軸を先手勝率（0〜100%）で表示する（false なら評価値）
     int yLimit = 2000;        ///< 固定の評価値の範囲（±）
     int xLimit = 500;         ///< 固定の手数の上限
     int yInterval = 0;        ///< 評価値の目盛り間隔の希望（0 は自動）
@@ -174,6 +174,15 @@ inline constexpr SettingKey<QSize> kifuAnalysisDialogSize{"SizeRelated/kifuAnaly
 inline constexpr SettingKey<QSize> kifuAnalysisHelpDialogSize{"SizeRelated/kifuAnalysisHelpDialogSize", QSize(560, 680)};
 /// 「判定の基準と用語」ダイアログのフォントサイズ（0 は未保存。ダイアログの元の大きさから始める）
 inline constexpr SettingKey<int> kifuAnalysisHelpDialogFontSize{"KifuAnalysis/helpDialogFontSize", 0};
+
+// --- 過去の悪手の復習帳 ---
+
+/// 棋譜解析のたびに、自分の悪手・疑問手を復習帳に入れるか（デフォルト: 入れる）
+inline constexpr SettingKey<bool> mistakeReviewAutoAdd{"MistakeReview/autoAdd", true};
+/// 復習帳のウィンドウサイズ（デフォルト: 720x520）
+inline constexpr SettingKey<QSize> mistakeReviewDialogSize{"SizeRelated/mistakeReviewDialogSize", QSize(720, 520)};
+/// 復習帳の文字の大きさ（0 はダイアログの元の大きさ）
+inline constexpr SettingKey<int> mistakeReviewDialogFontSize{"MistakeReview/dialogFontSize", 0};
 
 // --- 検討モード ---
 

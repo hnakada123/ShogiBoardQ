@@ -2,6 +2,7 @@
 /// @brief 棋譜解析の結果の表の判定・損失・形勢の列の描き方の実装
 
 #include "kifuanalysisdelegates.h"
+#include "themecolors.h"
 
 #include <QApplication>
 #include <QHash>
@@ -64,7 +65,7 @@ const QPixmap& cachedBadgePixmap(const QFont& font, KifuAnalysisRow::Verdict ver
 /// 評価値の文字の色
 QColor valueColor(const QStyleOptionViewItem& cell)
 {
-    return (cell.state & QStyle::State_Selected) ? TableStyles::selectionText() : QColor(0x1F, 0x23, 0x28);
+    return (cell.state & QStyle::State_Selected) ? TableStyles::selectionText() : AppTheme::shade(QColor(0x1F, 0x23, 0x28));
 }
 
 KifuAnalysisRow::Verdict verdictOf(const QModelIndex& index)
@@ -152,7 +153,7 @@ void KifuAnalysisLossDelegate::paint(QPainter* painter, const QStyleOptionViewIt
     font.setBold(flagged);
     const QFontMetrics fm(font);
     const QRect area = cell.rect.adjusted(kPadding, 0, -kPadding, 0);
-    const int numberWidth = qMax(fm.horizontalAdvance(text), fm.horizontalAdvance(QStringLiteral("0000")));
+    const int numberWidth = qMax(fm.horizontalAdvance(text), fm.horizontalAdvance(QStringLiteral("00.0%")));
 
     painter->save();
     painter->setClipRect(cell.rect);
@@ -164,8 +165,8 @@ void KifuAnalysisLossDelegate::paint(QPainter* painter, const QStyleOptionViewIt
             painter->setPen(Qt::NoPen);
             painter->setBrush(KifuAnalysisStyle::balanceTrack());
             painter->drawRoundedRect(QRectF(track), 2.5, 2.5);
-            const int loss = qBound(0, lossValue.toInt(), kFullScale);
-            const int filled = track.width() * loss / kFullScale;
+            const double loss = qBound(0.0, lossValue.toDouble(), kFullScale);
+            const int filled = qRound(track.width() * loss / kFullScale);
             if (filled > 0) {
                 painter->setBrush(KifuAnalysisStyle::lossBarColor(verdict));
                 painter->drawRoundedRect(QRectF(track.left(), track.top(), filled, track.height()), 2.5, 2.5);
@@ -173,7 +174,7 @@ void KifuAnalysisLossDelegate::paint(QPainter* painter, const QStyleOptionViewIt
         }
     }
     painter->setFont(font);
-    painter->setPen(KifuAnalysisStyle::lossTextColor(verdict, lossValue.isValid() ? lossValue.toInt() : -1));
+    painter->setPen(KifuAnalysisStyle::lossTextColor(verdict, lossValue.isValid() && lossValue.toDouble() > 0.0));
     painter->drawText(area, Qt::AlignRight | Qt::AlignVCenter, text);
     painter->restore();
 }
@@ -184,7 +185,7 @@ QSize KifuAnalysisLossDelegate::sizeHint(const QStyleOptionViewItem& option, con
     font.setBold(true);
     const QFontMetrics fm(font);
     const QString text = index.data(Qt::DisplayRole).toString();
-    const int numberWidth = qMax(fm.horizontalAdvance(text), fm.horizontalAdvance(QStringLiteral("0000")));
+    const int numberWidth = qMax(fm.horizontalAdvance(text), fm.horizontalAdvance(QStringLiteral("00.0%")));
     // 棒は文字の高さの3倍ほどあれば読める
     return QSize(2 * kPadding + fm.height() * 3 + kGap + numberWidth, fm.height());
 }

@@ -292,6 +292,10 @@ private slots:
             auto* toggle = widget<QCheckBox>(dialog, "checkBoxAutoSaveKifu");
             auto* directory = widget<QLineEdit>(dialog, "lineEditKifuSaveDir");
             auto* browse = widget<QPushButton>(dialog, "pushButtonSelectKifuDir");
+            // 初めから自動保存する。保存先はドキュメントフォルダの中の ShogiBoardQ
+            QVERIFY(toggle->isChecked());
+            QVERIFY(directory->text().endsWith(QStringLiteral("/ShogiBoardQ")));
+            toggle->setChecked(false);
             QVERIFY(!directory->isEnabled());
             QVERIFY(!browse->isEnabled());
             toggle->setChecked(true);
@@ -300,16 +304,15 @@ private slots:
             directory->setText(path);
             toggle->setChecked(false);
             QCOMPARE(directory->text(), path);
-            toggle->setChecked(true);
             accept(dialog);
-            QVERIFY(dialog.data().autoSaveKifu);
+            QVERIFY(!dialog.data().autoSaveKifu);
             QCOMPARE(dialog.data().kifuSaveDir, path);
         }
         StartGameDialog reopened;
-        QVERIFY(widget<QPushButton>(reopened, "pushButtonSelectKifuDir")->isEnabled());
+        QVERIFY(!widget<QPushButton>(reopened, "pushButtonSelectKifuDir")->isEnabled());
         QCOMPARE(widget<QLineEdit>(reopened, "lineEditKifuSaveDir")->text(), path);
         widget<QPushButton>(reopened, "pushButtonResetToDefault")->click();
-        QVERIFY(!widget<QPushButton>(reopened, "pushButtonSelectKifuDir")->isEnabled());
+        QVERIFY(widget<QPushButton>(reopened, "pushButtonSelectKifuDir")->isEnabled());
     }
 
     void turnSwitchRequiresMultipleEngineGames()
@@ -405,7 +408,7 @@ private slots:
         widget<QSpinBox>(dialog, ("addEachMoveSec" + n).toLatin1().constData())->setValue(increment);
     }
 
-    /// 初回に開いたときと「既定に戻す」で同じ対局条件になる（時間は全項目0秒）
+    /// 初回に開いたときと「既定に戻す」で同じ対局条件になり、そのまま対局を始められる
     void firstLoadMatchesResetDefaults()
     {
         setEngines({QStringLiteral("engine")});
@@ -427,11 +430,11 @@ private slots:
         widget<QPushButton>(fresh, "pushButtonResetToDefault")->click();
         QCOMPARE(snapshot(fresh), firstLoad);
         QCOMPARE(widget<QComboBox>(fresh, "comboBoxPlayer2")->currentIndex(), 1);
-        // 既定の時間は全項目0秒（仕様書「対局開始時の時間設定の確認」）。後手がエンジンのまま
-        // 開始しようとすると、エンジンが参加する時間無制限として警告する
-        const QString warning = acceptExpectingWarning(fresh);
-        QVERIFY2(warning.contains(QStringLiteral("エンジン")), qPrintable(warning));
-        QVERIFY(fresh.result() != QDialog::Accepted);
+        // 既定の時間は10分＋秒読み30秒（仕様書「対局開始時の時間設定の確認」）。後手がエンジンでも始められる
+        QCOMPARE(fresh.data().players[1].time.mainMs, 10 * 60 * 1000);
+        QCOMPARE(fresh.data().players[1].time.byoyomiMs, 30 * 1000);
+        QVERIFY(acceptExpectingWarning(fresh).isEmpty());
+        QCOMPARE(fresh.result(), int(QDialog::Accepted));
     }
 
     void unlimitedEngineGameIsNotStarted()
@@ -439,14 +442,27 @@ private slots:
         setEngines({QStringLiteral("engine")});
         StartGameDialog dialog;
         widget<QComboBox>(dialog, "comboBoxPlayer2")->setCurrentIndex(1);
+        auto* start = widget<QDialogButtonBox>(dialog, "buttonBox")->button(QDialogButtonBox::Ok);
+        auto* summary = widget<QLabel>(dialog, "labelStartSummary");
+        auto* fix = widget<QPushButton>(dialog, "pushButtonFixTime");
+        QVERIFY(start->isEnabled());
+        QVERIFY(!fix->isVisibleTo(&dialog));
+
+        // 始められない条件は、押す前に帯で理由と直すボタンを出し、「対局開始」を押せなくする
         setTime(dialog, 1, 0, 0, 0);
-        const QString warning = acceptExpectingWarning(dialog);
-        QVERIFY2(warning.contains(QStringLiteral("エンジン")), qPrintable(warning));
+        QVERIFY(!start->isEnabled());
+        QVERIFY(fix->isVisibleTo(&dialog));
+        QVERIFY2(summary->text().contains(QStringLiteral("時間無制限にできません")), qPrintable(summary->text()));
+        QVERIFY(acceptExpectingWarning(dialog).isEmpty());
         QVERIFY(dialog.result() != QDialog::Accepted);
         // 開始しなかった設定は保存しない。
         QVERIFY(!SettingsCommon::openSettings().contains(QStringLiteral("GameSettings/isHuman2")));
 
-        widget<QSpinBox>(dialog, "byoyomiSec1")->setValue(30);
+        fix->click();
+        QVERIFY(start->isEnabled());
+        QVERIFY(!fix->isVisibleTo(&dialog));
+        QVERIFY(summary->text().contains(QStringLiteral("この条件で始めます")));
+        QCOMPARE(dialog.data().players[1].time.mainMs, 10 * 60 * 1000);
         QVERIFY(acceptExpectingWarning(dialog).isEmpty());
         QCOMPARE(dialog.result(), int(QDialog::Accepted));
         QVERIFY(dialog.data().players[1].isEngine());
@@ -467,7 +483,8 @@ private slots:
     {
         StartGameDialog dialog;
         widget<QCheckBox>(dialog, "checkBoxSeparateSecondPlayerTime")->setChecked(true);
-        QVERIFY(widget<QPushButton>(dialog, "timeMethodNone")->isChecked());
+        QVERIFY(widget<QPushButton>(dialog, "timeMethodByoyomi")->isChecked());
+        widget<QPushButton>(dialog, "timeMethodNone")->click();
         QVERIFY(!widget<QSpinBox>(dialog, "byoyomiSec1")->isVisibleTo(&dialog));
         QVERIFY(!widget<QSpinBox>(dialog, "addEachMoveSec1")->isVisibleTo(&dialog));
 
@@ -616,8 +633,9 @@ private slots:
         widget<QCheckBox>(dialog, "checkBoxSeparateSecondPlayerTime")->setChecked(true);
         setTime(dialog, 1, 0, 5, 0);
         setTime(dialog, 2, 0, 0, 0);
-        const QString warning = acceptExpectingWarning(dialog);
-        QVERIFY2(warning.contains(QStringLiteral("後手／上手")), qPrintable(warning));
+        const QString reason = widget<QLabel>(dialog, "labelStartSummary")->text();
+        QVERIFY2(reason.contains(QStringLiteral("後手／上手")), qPrintable(reason));
+        accept(dialog);
         QVERIFY(dialog.result() != QDialog::Accepted);
 
         widget<QSpinBox>(dialog, "byoyomiSec2")->setValue(10);

@@ -2,6 +2,7 @@
 /// @brief 分岐ツリー・定跡ツリー共通のノード描画・枝パス構築の実装
 
 #include "treenodedrawing.h"
+#include "themecolors.h"
 
 #include "movefont.h"
 #include "texttruncate.h"
@@ -16,22 +17,23 @@ namespace TreeNodeDrawing {
 
 QColor selectedFillColor()
 {
-    return QColor(255, 235, 80);
+    // 手番の色の塗りに混ざらないよう、暗い配色では明るめの黄にする
+    return AppTheme::isDark() ? QColor(0x75, 0x66, 0x08) : QColor(255, 235, 80);
 }
 
 QColor rootFillColor()
 {
-    return QColor(235, 235, 235);
+    return AppTheme::shade(QColor(235, 235, 235));
 }
 
 QColor moverFillColor(Turn mover)
 {
-    return mover == Turn::Black ? QColor(196, 230, 255) : QColor(255, 223, 196);
+    return mover == Turn::Black ? AppTheme::shade(QColor(196, 230, 255)) : AppTheme::shade(QColor(255, 223, 196));
 }
 
 QColor commentMarkerColor()
 {
-    return QColor(60, 130, 220);
+    return AppTheme::shade(QColor(60, 130, 220));
 }
 
 QFont baseFont(int pointSize)
@@ -61,7 +63,7 @@ QGraphicsEllipseItem *createCommentMarker(const QRectF &frame, QGraphicsItem *pa
 {
     auto *marker = new QGraphicsEllipseItem(frame.right() - size - 3.0, frame.top() + 3.0, size, size, parent);
     marker->setBrush(commentMarkerColor());
-    marker->setPen(QPen(Qt::white, 1.0));
+    marker->setPen(QPen(AppTheme::shade(Qt::white), 1.0));
     return marker;
 }
 

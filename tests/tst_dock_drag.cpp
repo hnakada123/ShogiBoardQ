@@ -7,6 +7,7 @@
 #include <QMainWindow>
 
 #include "appnotice.h"
+#include "appsettings.h"
 #include "dialogutils.h"
 #include "dockregistry.h"
 #include "mainwindowappearancecontroller.h"
@@ -172,6 +173,62 @@ private slots:
 
         s.appearance->onActionShrinkBoardTriggered();
         QCOMPARE(s.window.centralWidget()->minimumSize(), s.view->sizeHint());
+    }
+
+    /// ウィンドウを小さくすると、盤はドックを残したまま収まる大きさへ縮み、広げると利用者が決めた大きさへ戻る。
+    /// 縮んだ大きさは保存しない
+    void boardShrinksToWindowAndComesBack()
+    {
+        AppSettings::squareSize.set(50);
+        Setup s;
+        s.window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&s.window));
+        s.window.resize(s.window.minimumSizeHint() + QSize(40, 40));
+        QTRY_COMPARE(s.view->squareSize(), 50);
+        const QSize full = s.window.size();
+
+        s.window.resize(full - QSize(0, 200));
+        QTRY_VERIFY(s.view->squareSize() < 50);
+        QCOMPARE(s.window.height(), full.height() - 200);
+        QCOMPARE(s.window.centralWidget()->minimumSize(), s.view->sizeHint());
+        QVERIFY(s.window.centralWidget()->height() >= s.view->sizeHint().height());
+        QVERIFY(s.thinking->height() >= s.thinking->minimumSizeHint().height());
+        QVERIFY(s.record->width() >= s.record->minimumSizeHint().width());
+        QCOMPARE(AppSettings::squareSize(), 50);
+        // 1段大きい盤は入らない（空いた場所を使い切っている）
+        const int shrunk = s.view->squareSize();
+        QVERIFY(s.appearance->minimumWindowSizeFor(shrunk + 1).height() > s.window.height()
+                || s.appearance->minimumWindowSizeFor(shrunk + 1).width() > s.window.width());
+
+        s.window.resize(full);
+        QTRY_COMPARE(s.view->squareSize(), 50);
+
+        // いちばん小さいウィンドウでも、盤とドックは欠けない
+        s.window.resize(1, 1);
+        QTRY_COMPARE(s.window.size(), s.window.minimumSize());
+        QVERIFY(s.view->squareSize() < 50);
+        QVERIFY(s.window.centralWidget()->width() >= s.view->sizeHint().width());
+        QVERIFY(s.window.centralWidget()->height() >= s.view->sizeHint().height());
+    }
+
+    /// 縮んでいる盤の横のドックを切り離しても盤を広げない（同じ場所へ戻せるように）
+    void floatingDockKeepsShrunkBoard()
+    {
+        AppSettings::squareSize.set(50);
+        Setup s;
+        s.window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&s.window));
+        s.window.resize(s.window.minimumSizeHint().width() - 150, 900);
+        QTRY_VERIFY(s.view->squareSize() < 50);
+        const int shrunk = s.view->squareSize();
+        const QSize window = s.window.size();
+        s.record->setFloating(true);
+        QTest::qWait(50);
+        QCOMPARE(s.view->squareSize(), shrunk);
+        s.record->setFloating(false);
+        QTest::qWait(50);
+        QCOMPARE(s.window.size(), window);
+        QCOMPARE(s.view->squareSize(), shrunk);
     }
 
     /// DialogUtils と NotificationPresenter が共通の AppNotice::ScopedCapture を通る

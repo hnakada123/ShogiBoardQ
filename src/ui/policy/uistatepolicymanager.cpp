@@ -63,6 +63,7 @@ constexpr Projection kProjections[] = {
     {E::GameTsumePlay,           &Cap::canOpenTsumePlay,          Off::Disable},
     {E::GameTsumeshogiGenerator, &Cap::canOpenTsumeshogiGenerator, Off::Disable},
     {E::GameJosekiStudy,         &Cap::canOpenJosekiStudy,        Off::Disable},
+    {E::GameMistakeReview,       &Cap::canOpenJosekiStudy,        Off::Disable},
     {E::GameJishogiScore,        &Cap::canShowJishogiScore,       Off::Disable},
     {E::GameNyugyokuDeclaration, &Cap::canDeclareNyugyoku,        Off::Disable},
     // --- 設定メニュー ---
@@ -135,6 +136,7 @@ constexpr ActionBinding kActions[] = {
     {E::GameTsumePlay,           &Ui::MainWindow::actionTsumePlay},
     {E::GameTsumeshogiGenerator, &Ui::MainWindow::actionTsumeshogiGenerator},
     {E::GameJosekiStudy,         &Ui::MainWindow::actionJosekiStudy},
+    {E::GameMistakeReview,       &Ui::MainWindow::actionMistakeReview},
     {E::GameJishogiScore,        &Ui::MainWindow::actionJishogiScore},
     {E::GameNyugyokuDeclaration, &Ui::MainWindow::actionNyugyokuDeclaration},
     {E::SettingsEngine,          &Ui::MainWindow::actionEngineSettings},

@@ -2,6 +2,7 @@
 /// @brief エンジン登録ダイアログクラスの実装
 
 #include "engineregistrationdialog.h"
+#include "themeicons.h"
 #include "automationmeta.h"
 #include "builtinengines.h"
 #include "dialogutils.h"
@@ -40,7 +41,7 @@ constexpr int kEngineNameRole = Qt::UserRole + 4;
 QIcon missingIcon(const QWidget* widget)
 {
     const QString path = QStringLiteral(":/images/actions/engineMissing.svg");
-    if (QFile::exists(path)) return QIcon(path);
+    if (QFile::exists(path)) return AppTheme::icon(path);
     return (widget ? widget->style() : QApplication::style())->standardIcon(QStyle::SP_MessageBoxWarning);
 }
 
@@ -226,9 +227,10 @@ void EngineRegistrationDialog::applyAppearance()
     }
 
     // アイコンはアプリのリソースにある（リソースを含めないテストでは文字にする）
-    const auto setIcon = [](QPushButton* button, const QString& path, const QString& fallback) {
+    const auto setIcon = [this](QPushButton* button, const QString& path, const QString& fallback) {
         if (QFile::exists(path)) {
-            button->setIcon(QIcon(path));
+            // 「追加...」は青い地に白い線の絵なので、どちらの配色でもそのまま使う
+            button->setIcon(button == ui->addEngineButton ? QIcon(path) : AppTheme::icon(path));
             button->setIconSize(QSize(16, 16));
         } else if (!fallback.isEmpty()) {
             button->setText(fallback);

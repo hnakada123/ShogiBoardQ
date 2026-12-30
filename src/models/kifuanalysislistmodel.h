@@ -42,7 +42,7 @@ public:
     /// 描き分けに使う値（Qt::UserRole から）
     enum Role {
         VerdictRole = Qt::UserRole + 1,  ///< 判定・損失の列: KifuAnalysisRow::Verdict（int）
-        LossRole,                        ///< 損失の列: 損失の点数（int。比べられなければ無効）
+        LossRole,                        ///< 損失の列: 勝率の下がり幅（double。%。比べられなければ無効）
         BalanceRole,                     ///< 形勢の列: 先手から見た形勢の棒の長さ（-1〜1。評価値がなければ無効）
         JudgementRole,                   ///< 形勢の列: 形勢の言葉（互角・先手：有利 など）
     };
@@ -54,20 +54,20 @@ public:
     /// 形勢の段階の数（互角・やや有利・有利・優勢・勝勢）
     static constexpr int kAdvantageLevels = 5;
 
-    /// 手番ごとの集計（一致率・平均評価値損失・悪手数）
+    /// 手番ごとの集計（一致率・平均の損失・悪手数）
     struct SideSummary {
         int matchCount = 0;       ///< 候補手と一致した手数
         int matchTotal = 0;       ///< 候補手と比較できた手数
-        qint64 lossSum = 0;       ///< 評価値損失の合計（KifuAnalysisRow::effectiveLoss）
-        int lossCount = 0;        ///< 評価値損失を計算できた手数
+        double lossSum = 0;       ///< 損失（勝率の下がり幅。KifuAnalysisRow::winRateLoss）の合計
+        int lossCount = 0;        ///< 損失を計算できた手数
         int blunderCount = 0;     ///< 悪手の数
         int mistakeCount = 0;     ///< 疑問手の数
         int inaccuracyCount = 0;  ///< 緩手の数
 
         bool hasMatchRate() const { return matchTotal > 0; }
         double matchRatePercent() const { return matchTotal > 0 ? 100.0 * matchCount / matchTotal : 0.0; }
-        bool hasAcpl() const { return lossCount > 0; }
-        double averageCentipawnLoss() const { return lossCount > 0 ? static_cast<double>(lossSum) / lossCount : 0.0; }
+        bool hasLoss() const { return lossCount > 0; }
+        double averageLoss() const { return lossCount > 0 ? lossSum / lossCount : 0.0; }
         /// quality の判定の数
         int count(KifuAnalysisRow::MoveQuality quality) const
         {
@@ -81,7 +81,7 @@ public:
         }
         bool hasAny() const
         {
-            return hasMatchRate() || hasAcpl() || blunderCount > 0 || mistakeCount > 0 || inaccuracyCount > 0;
+            return hasMatchRate() || hasLoss() || blunderCount > 0 || mistakeCount > 0 || inaccuracyCount > 0;
         }
     };
 
@@ -111,16 +111,18 @@ public:
     static QString verdictName(KifuAnalysisRow::Verdict verdict);
     /// 指し手の質の名前（緩手・疑問手・悪手。通常の手は空）
     static QString qualityName(KifuAnalysisRow::MoveQuality quality);
-    /// 判定の基準（「損失 150〜299 点」など。基準のない判定は空）
+    /// 判定の基準（「勝率が 10〜20% 下がった」など。基準のない判定は空）
     static QString verdictCriterion(KifuAnalysisRow::Verdict verdict);
-    /// 詰みが絡む悪手の理由（「詰み逃し」など。無ければ空）
+    /// 詰みが絡む手の理由（「詰み逃し」など。無ければ空）
     static QString mateSwingName(KifuAnalysisRow::MateSwing swing);
-    /// 損失の列の文字（点数・詰みの理由・比べられなければ「-」。開始局面と定跡は空）
+    /// 勝率・損失の表示（「35.3%」。小数1桁）
+    static QString percentText(double percent);
+    /// 損失の列の文字（勝率の下がり幅・詰みの理由・比べられなければ「-」。開始局面と定跡は空）
     static QString lossText(const KifuAnalysisRow& row);
 
-    /// 現在の行から先手・後手別の統計（一致率・平均評価値損失・悪手数）を集計する
+    /// 現在の行から先手・後手別の統計（一致率・平均の損失・悪手数）を集計する
     Summary summary() const;
-    /// 損失の大きい手の行（悪手・疑問手・緩手の順に、同じ判定なら損失の大きい順。判定のない手は除く）
+    /// 損失（勝率の下がり幅）の大きい順の、判定の付いた手の行
     QList<int> largestLosses(int count) const;
 
     /// 指定行の解析結果（範囲外なら nullptr。行を足す・消すまで有効）

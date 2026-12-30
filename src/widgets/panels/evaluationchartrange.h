@@ -7,7 +7,6 @@
 #include <QSizeF>
 
 #include "analysissettings.h"
-#include "usiscore.h"
 
 /// 評価値グラフの軸の範囲と目盛り
 struct EvaluationChartAxes {
@@ -24,9 +23,6 @@ struct EvaluationChartAxes {
 };
 
 namespace EvaluationChartRange {
-
-/// 先手視点の評価値から先手勝率（0.0〜100.0%）を算出する（シグモイド変換、スケール 600）
-double winRatePercent(const UsiScore& score);
 
 /**
  * @brief 表示の設定・点の範囲・描く場所の大きさから軸を決める

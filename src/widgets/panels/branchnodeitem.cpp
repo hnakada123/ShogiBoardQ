@@ -2,6 +2,7 @@
 /// @brief 分岐ツリーの図の1手の図形の実装
 
 #include "branchnodeitem.h"
+#include "themecolors.h"
 
 #include "branchtreeitemroles.h"
 #include "plaintooltip.h"
@@ -18,7 +19,7 @@ BranchNodeItem::BranchNodeItem(int nodeId, int row, int ply, const Content& cont
     , m_row(row)
     , m_ply(ply)
     , m_fill(content.fill)
-    , m_pen(Qt::black, content.start ? 1.4 : 1.2)
+    , m_pen(AppTheme::shade(Qt::black), content.start ? 1.4 : 1.2)
     , m_moveTip(content.tooltip)
 {
     const QFontMetrics metrics(content.font);
@@ -32,6 +33,7 @@ BranchNodeItem::BranchNodeItem(int nodeId, int row, int ply, const Content& cont
 
     auto* text = new QGraphicsSimpleTextItem(content.label, this);
     text->setFont(content.font);
+    text->setBrush(AppTheme::shade(Qt::black));
     const QRectF textRect = text->boundingRect();
     text->setPos(m_frame.center().x() - textRect.width() / 2.0, m_frame.center().y() - textRect.height() / 2.0);
 

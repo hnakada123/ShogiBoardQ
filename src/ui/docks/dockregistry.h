@@ -33,6 +33,12 @@ public:
     };
     static constexpr std::size_t kDockCount = static_cast<std::size_t>(DockId::Count);
 
+    /// 規定の配置の形
+    enum class Arrangement {
+        Standard, ///< 盤の右に棋譜、盤の下に思考・検討など
+        Compact,  ///< 画面の低いPC: 下の欄を棋譜の下（右の列）へ移し、盤がウィンドウの高さを全部使う
+    };
+
     struct DockSpec {
         DockId id;
         const char* objectName;     ///< ドックの objectName（保存したレイアウト・自動化 API が使う）
@@ -43,6 +49,7 @@ public:
         int minimumHeight;          ///< ドックの最小の高さ（0 は指定しない）
         int defaultWidth;           ///< 規定の配置での幅（0 は指定しない）
         const char* settingsGroup;  ///< 状態を保存する設定のグループ
+        bool withRecord;            ///< Compact で棋譜と同じ組（右の列の上）に重ねるか（false は右の列の下）
     };
 
     /// ドックごとの中身（DockId の順。nullptr のドックは作らない）
@@ -67,6 +74,13 @@ public:
     /// 指定ドックの設定グループ名（未登録なら空文字列）
     QString settingsGroup(const QDockWidget* dock) const;
 
+    /// 規定の配置の形を決めて置き直す（浮動中のドックと、表示・非表示は変えない）
+    void setArrangement(Arrangement arrangement);
+    Arrangement arrangement() const { return m_arrangement; }
+
+    /// 右の列の規定の幅と、Compact の上下の分け方にする（ウィンドウの大きさを決めた後で呼ぶ）
+    void applyDefaultSizes();
+
     /// 起動時と同じ規定の配置に戻す
     void resetToDefault();
     /// すべてのドックの浮動・表示・位置を保存する（固定状態は DockLayoutManager が管理する）
@@ -75,12 +89,14 @@ public:
 signals:
     /// 浮動ドックのタイトルバーの「ドックを固定」チェックボックスが切り替えられた
     void dockLockRequested(QDockWidget* dock, bool locked);
-    /// resetToDefault() でドックを規定配置へ戻し終えた（固定状態の再適用に使う）
+    /// resetToDefault()・setArrangement() でドックを規定配置へ置き終えた（固定状態の再適用に使う）
     void layoutReset();
 
 private:
     /// FloatingDockWidget::lockToggleRequested を受け、対象ドックとともに通知する
     void onDockLockToggleRequested(bool locked);
+    /// Compact で解析の結果を前に出したとき、表に高さを取る（低ければ、右の列の下の欄を縮める）
+    void giveResultsHeight();
     /// 表の順に、規定の場所へ置く（同じ場所の2つ目からは前のドックのタブに重ねる）
     void placeAll();
     /// 規定の配置で前面に出すドックを前に出す
@@ -88,6 +104,7 @@ private:
 
     QMainWindow* m_window = nullptr;
     QMenu* m_displayMenu = nullptr;
+    Arrangement m_arrangement = Arrangement::Standard;
     std::array<QDockWidget*, kDockCount> m_docks{};
 };
 

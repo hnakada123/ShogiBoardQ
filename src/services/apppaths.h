@@ -7,7 +7,7 @@
 /// 既定は Qt の標準の場所（QStandardPaths）。次の環境変数を指定すると、その下の
 /// アプリ名のフォルダを使う（XDG の *_HOME と同じ意味。どの OS でも効く）。
 ///   SHOGIBOARDQ_CONFIG_HOME … 設定（ShogiBoardQ.ini・自動化のエンドポイント情報）
-///   SHOGIBOARDQ_DATA_HOME   … データ（詰将棋の進捗など）
+///   SHOGIBOARDQ_DATA_HOME   … データ（詰将棋の進捗など）と、棋譜を自動保存する既定の場所
 ///   SHOGIBOARDQ_CACHE_HOME  … キャッシュ（駒音・詰将棋のキャッシュ）
 /// macOS・Windows の Qt は XDG_CONFIG_HOME などを見ないため、テストや撮影で普段の設定を
 /// 書き換えないよう、これらで隔離する。
@@ -15,6 +15,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QStandardPaths>
 #include <QString>
 
@@ -46,6 +47,17 @@ inline QString configDirectory()
 inline QString dataDirectory()
 {
     return detail::location("SHOGIBOARDQ_DATA_HOME", QStandardPaths::AppDataLocation);
+}
+
+/// 利用者の文書を置くフォルダ（棋譜の自動保存先の既定）。データの場所を切り替えたときは、その下にする
+inline QString documentsDirectory()
+{
+    const QString isolated = qEnvironmentVariable("SHOGIBOARDQ_DATA_HOME");
+    if (!isolated.isEmpty()) return QDir(isolated).filePath(QStringLiteral("Documents"));
+    // リンクなら実体の場所にする（PrivateFileIO::ensureSafeDirectory は、リンクの中にフォルダを作らない）
+    const QString documents = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+    const QString canonical = QFileInfo(documents).canonicalFilePath();
+    return canonical.isEmpty() ? documents : canonical;
 }
 
 /// キャッシュのフォルダ

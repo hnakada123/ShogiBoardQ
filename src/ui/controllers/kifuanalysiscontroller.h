@@ -11,6 +11,7 @@
 #include <optional>
 #include <utility>
 
+#include "evaluationseries.h"
 #include "kifuanalysissession.h"
 
 class AnalysisResultsPanel;
@@ -44,7 +45,6 @@ public:
         KifuAnalysisSession* session = nullptr;             ///< 解析の実行（必須）
         KifuAnalysisListModel* analysisModel = nullptr;     ///< 解析結果の表（必須）
         AnalysisResultsPanel* resultsPanel = nullptr;   ///< 解析結果の表（必須。モデルは作るときに結ぶ）
-        QDockWidget* resultsDock = nullptr;             ///< 解析を始めたときに出す、結果の表のドック
         // --- 解析する手順と、結果の反映先（無くてもよい） ---
         const KifuNavigationState* navState = nullptr;      ///< 解析する手順（表示中の手順）
         PvBoardController* pvBoards = nullptr;              ///< 結果の行のダブルクリックで読み筋盤を開く
@@ -66,7 +66,7 @@ public:
     ~KifuAnalysisController() override;
 
     /// 解析結果パネルを収めるドックを後から結び付ける（ドック生成後に 1 回呼ぶ）
-    void attachDock(QDockWidget* resultsDock);
+    void attachDocks(QDockWidget* resultsDock, QDockWidget* graphDock);
 
     /// 解析を始める（前の解析は止める）。始められなければ知らせて false
     bool start(KifuAnalysisRequest request, const LineInfo& lineInfo);
@@ -105,8 +105,12 @@ private slots:
     void onEngineError(const QString& message);
     void onResultRowSelected(int row);
     void onResultRowDoubleClicked(int row);
+    /// 表示中の手が変わった。解析中に利用者が移ったのなら、解析を追うのをやめる
+    void onDisplayedMoveChanged();
     /// 棋譜欄・グラフなどから移った局面に結果の選択を合わせる
     void syncResultSelection();
+    /// 「解析を追う」を利用者が替えた（オンなら解析している局面へ戻る）
+    void onFollowingChosen(bool on);
 
 private:
     /// 解析する手順（表示中の手順。分岐を選んでいればその分岐。終局の行は含まない）
@@ -119,24 +123,32 @@ private:
     /// line の結果を表の行にする部品を作る
     void createRows(const RecordLine& line, const LineInfo& lineInfo);
     void showError(const QString& message) const;
+    /// 最後の行の手が疑問手・悪手なら、グラフに出す印
+    std::optional<EvaluationSeries::MoveMark> lastMoveMark() const;
     /// 直前の局面の確定した評価値をグラフに足す
     void publishCommittedEvaluation();
+    /// 解析している局面を棋譜欄・盤に出す
+    void showAnalyzedMove();
     /// 解析を終えた（completed なら最後まで解析した）ことを結果の表に知らせる
     void finishRun(bool completed);
 
     Deps m_deps;
     QPointer<AnalysisResultsPanel> m_resultsPanel;
-    QPointer<QDockWidget> m_resultsDock;
+    QPointer<QDockWidget> m_resultsDock;   ///< 結果の表のドック（解析を始めたときに出す）
+    QPointer<QDockWidget> m_graphDock;     ///< 評価値グラフのドック（出してあれば、解析を始めたときに前に出す）
     QPointer<KifuAnalysisHelpDialog> m_help;   ///< 判定の基準と用語（開いている間だけ）
     std::unique_ptr<KifuAnalysisRowPresenter> m_rows;   ///< 解析1回分の結果を表の行にする
     /// 解析を終えた局面の評価値（先手から見た値）。次の局面に移るときにグラフに足す
     struct PendingPlot {
         int ply = 0;
         UsiScore score;
+        std::optional<EvaluationSeries::MoveMark> mark;   ///< 疑問手・悪手の印（それ以外の手は無し）
     };
     std::optional<PendingPlot> m_pendingPlot;
     int m_lineEndNodeId = -1;   ///< 解析した手順の末尾の手（手順の番号は分岐を足すと変わるので手で覚える）
     int m_startPly = 0;
+    int m_analyzingPly = -1;    ///< 解析している局面の手数
+    bool m_movingToAnalyzed = false;   ///< 解析している局面へ棋譜を移している（利用者の移動と見分ける）
     QString m_engineName;       ///< 解析したエンジンの表示名
     bool m_displaying = false;  ///< 解析の進み具合を結果の表に出している（start から finishRun まで）
 };

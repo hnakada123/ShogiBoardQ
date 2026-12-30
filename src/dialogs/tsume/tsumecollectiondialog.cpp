@@ -1,32 +1,46 @@
 #include "tsumecollectiondialog.h"
 
+#include "apppaths.h"
 #include "boardappearance.h"
 #include "dialogutils.h"
-#include "engineselector.h"
 #include "flowlayout.h"
 #include "paginationbar.h"
 #include "plaintooltip.h"
 #include "positioncollectionfile.h"
 #include "tsumeanalysisservice.h"
+#include "tsumebundledcollections.h"
+#include "tsumecollectionhomebar.h"
 #include "tsumecollectionloader.h"
+#include "tsumecollectionsettingspanel.h"
 #include "tsumeplaydialog.h"
 #include "tsumeproblemcard.h"
+#include "tsumeprogressfilterbar.h"
 #include "tsumeshogisettings.h"
 
-#include <QComboBox>
 #include <QFileDialog>
+#include <QDateTime>
 #include <QFileInfo>
 #include <QLabel>
+#include <QLocale>
 #include <QPushButton>
+#include <QRandomGenerator>
 #include <QScrollArea>
 #include <QScrollBar>
-#include <QSpinBox>
 #include <QStackedWidget>
 #include <QTimer>
 
 #include <algorithm>
 #include <memory>
 #include <utility>
+
+namespace {
+/// 履歴の時刻（UTC の ISO 8601）を、この PC の時刻と表示の形にする（無ければ「—」）
+QString localTime(const QString& iso)
+{
+    const QDateTime time = QDateTime::fromString(iso, Qt::ISODateWithMs);
+    return time.isValid() ? QLocale().toString(time.toLocalTime(), QLocale::ShortFormat) : QStringLiteral("—");
+}
+} // namespace
 
 TsumeCollectionDialog::TsumeCollectionDialog(QWidget* parent)
     : AppDialog(parent)
@@ -52,22 +66,26 @@ TsumeCollectionDialog::TsumeCollectionDialog(QWidget* parent)
     buildUi();
 
     const auto preferences = TsumeshogiSettings::collectionPreferences();
-    EngineSelector::Options engineOptions;
-    engineOptions.keys = EngineSelectionSettings::tsumeCollectionSelection();
-    engineOptions.builtinLabel = tr("内蔵の判定");
-    engineOptions.filter = &TsumeCollectionSession::isMateEngine;
-    m_engineSelector = new EngineSelector({m_engine, nullptr, nullptr}, engineOptions, this);
-    const int pageSizeIndex = m_pageSize->findData(preferences.pageSize);
-    m_pageSize->setCurrentIndex(std::max(0, pageSizeIndex));
+    m_settings->setPageSize(preferences.pageSize);
     m_filter->setCurrentIndex(std::clamp(preferences.filter, 0, m_filter->count() - 1));
-    m_timeout->setValue(preferences.timeoutSec);
-    m_session->setTimeoutMs(m_timeout->value() * 1000);
+    m_settings->setTimeoutSec(preferences.timeoutSec);
+    m_session->setTimeoutMs(m_settings->timeoutSec() * 1000);
 
-    connect(m_timeout, &QSpinBox::valueChanged, this, &TsumeCollectionDialog::timeoutChanged);
-    connect(m_engineSelector, &EngineSelector::selectionChanged, this, &TsumeCollectionDialog::engineChanged);
-    connect(m_pageSize, &QComboBox::currentIndexChanged, this, &TsumeCollectionDialog::filterChanged);
-    connect(m_filter, &QComboBox::currentIndexChanged, this, &TsumeCollectionDialog::filterChanged);
+    using Settings = TsumeCollectionSettingsPanel;
+    connect(m_settings, &Settings::timeoutChanged, this, &TsumeCollectionDialog::timeoutChanged);
+    connect(m_settings, &Settings::engineChanged, this, &TsumeCollectionDialog::engineChanged);
+    connect(m_settings, &Settings::pageSizeChanged, this, &TsumeCollectionDialog::filterChanged);
+    connect(m_settings, &Settings::reanalyzeRequested, this, &TsumeCollectionDialog::reanalyzePage);
+    connect(m_settings, &Settings::resetCollectionRequested, this, &TsumeCollectionDialog::resetCollectionProgress);
+    connect(m_settings, &Settings::resetAllRequested, this, &TsumeCollectionDialog::resetAllProgress);
+    connect(m_filter, &TsumeProgressFilterBar::currentIndexChanged, this, &TsumeCollectionDialog::filterChanged);
     connect(m_pagination, &PaginationBar::pageChanged, this, &TsumeCollectionDialog::pageChanged);
+    QList<TsumeCollectionHomeBar::Collection> collections;
+    const QList<TsumeBundledCollections::Entry> bundled = TsumeBundledCollections::list();
+    collections.reserve(bundled.size());
+    for (const TsumeBundledCollections::Entry& entry : bundled) collections.append({entry.plies, entry.count});
+    m_home->setCollections(collections);
+    m_home->setFocus();
     engineChanged();
     QTimer::singleShot(0, this, &TsumeCollectionDialog::restoreLastFile);
 }
@@ -92,14 +110,14 @@ void TsumeCollectionDialog::savePreferences()
     // 未読込のまま閉じた場合は既存の lastFile を空で上書きしない
     TsumeshogiSettings::CollectionPreferences preferences = TsumeshogiSettings::collectionPreferences();
     if (!m_session->filePath().isEmpty()) {
-        preferences.lastFile = m_session->filePath();
+        preferences.lastFile = TsumeBundledCollections::storedName(m_session->filePath());
     }
-    preferences.pageSize = m_pageSize->currentData().toInt();
+    preferences.pageSize = m_settings->pageSize();
     preferences.page = m_pagination->currentPage();
     preferences.filter = m_filter->currentIndex();
-    preferences.timeoutSec = m_timeout->value();
+    preferences.timeoutSec = m_settings->timeoutSec();
     TsumeshogiSettings::collectionPreferences.set(preferences);
-    m_engineSelector->saveSelection();
+    m_settings->saveEngineSelection();
 }
 
 // ============================================================
@@ -108,14 +126,8 @@ void TsumeCollectionDialog::savePreferences()
 
 void TsumeCollectionDialog::engineChanged()
 {
-    const std::optional<EngineEntry> engine = m_engineSelector->selected();
+    const std::optional<EngineEntry> engine = m_settings->selectedEngine();
     m_session->setEngine(engine ? engine->path : QString());
-    m_notice->setText(m_session->usesEngine()
-        ? tr("詰み判定と玉方の応手に、選んだエンジンを使います（玉方は、各応手の後の詰み手数をこのエンジンで調べて、"
-             "いちばん長く粘る手を選びます）。参考手順の手数と、確認済みの詰み手数を区別して表示します。")
-        : tr("詰み判定と玉方の応手は内蔵の判定です（Shidareの反復深化探索と証明数探索を同時に動かします）。"
-             "判定に時間のかかる長手数の問題は、判定時間を増やすか、エンジン登録でKomoringHeightsを登録し、"
-             "ここで選択してください。"));
     showStoreError();
     rebuildPage();
 }
@@ -127,8 +139,9 @@ void TsumeCollectionDialog::timeoutChanged(int seconds)
 
 void TsumeCollectionDialog::showStoreError()
 {
-    if (!m_session->repository()->error().isEmpty())
-        m_notice->setText(tr("履歴を保存できません: %1").arg(m_session->repository()->error()));
+    const QString error = m_session->repository()->error();
+    m_storeError->setText(error.isEmpty() ? QString() : tr("履歴を保存できません: %1").arg(error));
+    m_storeError->setVisible(!error.isEmpty());
 }
 
 QString TsumeCollectionDialog::lengthText(int index) const
@@ -159,14 +172,21 @@ void TsumeCollectionDialog::updateCard(TsumeProblemCard* card)
 {
     const int index = card->problemIndex();
     const auto progress = m_session->progress(index);
+    const auto state = progress.solves > 0 ? TsumeProblemCard::State::Solved
+        : progress.attempts > 0            ? TsumeProblemCard::State::Unsolved
+                                           : TsumeProblemCard::State::Untried;
     const QString lengthStr = lengthText(index);
     const TsumeEvaluation result = m_session->result(index).value_or(TsumeEvaluation{});
     const QString progressStr = progress.text();
     card->setStatus(
         lengthStr,
         plainToolTip(result.detail),
-        progressStr,
-        plainToolTip(tr("最終挑戦: %1\n最終正答: %2").arg(progress.lastAttempt, progress.lastSolved)),
+        state,
+        plainToolTip(progress.attempts + progress.solves == 0
+                         ? progressStr
+                         : progressStr + QLatin1Char('\n')
+                             + tr("最終挑戦: %1\n最終正解: %2")
+                                   .arg(localTime(progress.lastAttempt), localTime(progress.lastSolved))),
         tr("第%1問 / %2 / %3").arg(index + 1).arg(lengthStr, progressStr),
         result.status != TsumeEvaluation::Status::NoMate);
 }
@@ -192,15 +212,40 @@ void TsumeCollectionDialog::onBoardAppearanceChanged()
 void TsumeCollectionDialog::restoreLastFile()
 {
     if (!m_session->filePath().isEmpty()) return;
-    const QString file = TsumeshogiSettings::collectionPreferences().lastFile;
+    const auto preferences = TsumeshogiSettings::collectionPreferences();
+    const QString file = TsumeBundledCollections::resolve(preferences.lastFile);
     if (QFileInfo::exists(file)) {
-        loadFileAsync(file, TsumeshogiSettings::collectionPreferences().page);
+        loadFileAsync(file, preferences.page);
+        return;
     }
+    // 初めて開いたとき（前回の局面集が無くなったときも）は、付属の問題集のいちばん短い手数から始められるようにする
+    const QList<TsumeBundledCollections::Entry> bundled = TsumeBundledCollections::list();
+    if (!bundled.isEmpty()) loadFileAsync(bundled.constFirst().path, 0);
+}
+
+void TsumeCollectionDialog::openBundled(int plies)
+{
+    const QString path = TsumeBundledCollections::pathFor(plies);
+    if (path.isEmpty()) {
+        DialogUtils::warning(this, windowTitle(), tr("付属の問題集を開けませんでした。"));
+        return;
+    }
+    if (path == m_session->filePath()) return;
+    loadFileAsync(path, 0);
+}
+
+void TsumeCollectionDialog::showSettings(bool shown)
+{
+    m_settings->setVisible(shown);
 }
 
 void TsumeCollectionDialog::openFile()
 {
-    const auto path = QFileDialog::getOpenFileName(this, tr("詰将棋の局面集を開く"), m_session->filePath(),
+    // 自分の局面集を開いていればその場所、付属の問題集なら書類フォルダから選ぶ
+    const QString current = m_session->filePath();
+    const QString start = current.isEmpty() || TsumeBundledCollections::pliesOf(current) > 0
+        ? AppPaths::documentsDirectory() : current;
+    const auto path = QFileDialog::getOpenFileName(this, tr("詰将棋の局面集を開く"), start,
                                                    PositionCollectionFile::fileFilter());
     if (!path.isEmpty()) {
         loadFileAsync(path, 0);
@@ -243,9 +288,8 @@ bool TsumeCollectionDialog::applyLoadedFile(const QString& path, const TsumeColl
             : error);
         return false;
     }
-    m_fileLabel->setText(QFileInfo(path).fileName());
-    m_fileLabel->setToolTip(plainToolTip(path));
-    m_resetCollection->setEnabled(true);
+    m_home->showCollection(collectionName(), path, m_session->problemCount(), TsumeBundledCollections::pliesOf(path));
+    m_settings->setCollectionOpen(true);
     showStoreError();
     filterChanged();
     if (!invalidLines.isEmpty()) {
@@ -273,8 +317,8 @@ void TsumeCollectionDialog::resetProgress(bool allCollections)
 {
     if (m_playing || (!allCollections && m_session->problemCount() == 0)) return;
     const QString message = allCollections
-        ? tr("過去に開いたすべての局面集の挑戦・正答履歴を初期化し、すべての問題を未挑戦に戻します。\nこの操作は取り消せません。初期化しますか？")
-        : tr("「%1」の全問題の挑戦・正答履歴を初期化し、未挑戦に戻します。\n表示中のページや絞り込みに関係なく、この局面集の全問題が対象です。\n同じ局面が他の局面集にもある場合、その共有履歴も初期化されます。\nこの操作は取り消せません。初期化しますか？").arg(QFileInfo(m_session->filePath()).fileName());
+        ? tr("過去に開いたすべての局面集の挑戦・正解の履歴を初期化し、すべての問題を「まだ」に戻します。\nこの操作は取り消せません。初期化しますか？")
+        : tr("「%1」の全問題の挑戦・正解の履歴を初期化し、「まだ」に戻します。\n表示中のページや絞り込みに関係なく、この局面集の全問題が対象です。\n同じ局面が他の局面集にもある場合、その共有履歴も初期化されます。\nこの操作は取り消せません。初期化しますか？").arg(collectionName());
     if (!DialogUtils::confirmAction(this, tr("履歴の初期化"), message, tr("初期化する"), QMessageBox::Warning)) {
         m_loader->flushDeferred();
         return;
@@ -302,20 +346,18 @@ void TsumeCollectionDialog::rebuildPage()
 {
     m_session->cancelEvaluation();
     m_filtered = m_session->filtered(static_cast<TsumeCollectionSession::Filter>(m_filter->currentIndex()));
+    updateHome();
     const auto page = TsumeCollectionSession::page(static_cast<int>(m_filtered.size()),
-                                                   m_pageSize->currentData().toInt(),
+                                                   m_settings->pageSize(),
                                                    m_pagination->currentPage());
     const int count = page.count;
     const int pages = page.pages;
     m_pagination->updatePageState(pages, count > 0);
     const int begin = page.begin;
     const int end = page.end;
-    m_summary->setText(tr("%1問中 %2〜%3問 ／ %4/%5ページ")
-                           .arg(count)
-                           .arg(count ? begin + 1 : 0)
-                           .arg(end)
-                           .arg(m_pagination->currentPage())
-                           .arg(pages));
+    const QLocale locale;
+    m_summary->setText(tr("%1〜%2問目（%3問中）")
+                           .arg(locale.toString(count ? begin + 1 : 0), locale.toString(end), locale.toString(count)));
 
     if (count == 0) {
         while (m_flow->count() > 0) {
@@ -325,7 +367,7 @@ void TsumeCollectionDialog::rebuildPage()
         m_cards.clear();
         m_cardByProblem.clear();
         m_emptyState->setText(m_session->problemCount() == 0
-            ? tr("問題がありません。「局面集を開く…」からSFEN形式のファイルを選んでください。")
+            ? tr("問題がありません。上の手数のボタンか「自分の局面集を開く…」から選んでください。")
             : tr("この挑戦状況に一致する問題はありません。絞り込みを「すべて」にすると全問を表示できます。"));
         m_contentStack->setCurrentWidget(m_emptyState);
         return;
@@ -359,7 +401,7 @@ void TsumeCollectionDialog::rebuildPage()
         const int index = m_filtered[row];
         const TsumeProblem& problem = m_session->problem(index);
         TsumeProblemCard* card = m_cards[static_cast<qsizetype>(row - begin)];
-        card->setProblem(index, tr("第%1問（%2行目）").arg(index + 1).arg(problem.lineNumber), problem.sfen);
+        card->setProblem(index, tr("第%1問").arg(index + 1), problem.sfen);
         m_cardByProblem.insert(index, card);
         shown.append(index);
     }
@@ -371,6 +413,7 @@ void TsumeCollectionDialog::rebuildPage()
 
 void TsumeCollectionDialog::refreshPageAfterPlay()
 {
+    updateHome();
     const QList<int> filtered = m_session->filtered(static_cast<TsumeCollectionSession::Filter>(m_filter->currentIndex()));
     if (filtered != m_filtered || m_cards.isEmpty()) {
         rebuildPage();
@@ -389,7 +432,69 @@ void TsumeCollectionDialog::startProblem()
     const auto* card = qobject_cast<TsumeProblemCard*>(sender());
     if (!card || m_playing) return;
     const int position = static_cast<int>(m_filtered.indexOf(card->problemIndex()));
+    if (position >= 0) playFrom(m_filtered, position);
+}
+
+void TsumeCollectionDialog::resumeProblems()
+{
+    playFromProblem(m_session->resumeIndex());
+}
+
+void TsumeCollectionDialog::playRandomProblem()
+{
+    // まだ正解していない問題から選ぶ（すべて正解していれば、全部の問題から）
+    QList<int> candidates;
+    for (int i = 0; i < m_session->problemCount(); ++i)
+        if (m_session->progress(i).solves == 0) candidates.append(i);
+    if (candidates.isEmpty()) candidates = m_session->filtered(TsumeCollectionSession::Filter::All);
+    if (candidates.isEmpty()) return;
+    playFromProblem(candidates.at(QRandomGenerator::global()->bounded(candidates.size())));
+}
+
+void TsumeCollectionDialog::playFromProblem(int index)
+{
+    if (m_playing || index < 0 || index >= m_session->problemCount()) return;
+    if (!m_filtered.contains(index)) {
+        m_filter->setCurrentIndexSilently(static_cast<int>(TsumeCollectionSession::Filter::All));
+        filterChanged();
+    }
+    // 戻ってきたときに、解いた問題の並ぶページが出ているようにする
+    const int position = static_cast<int>(m_filtered.indexOf(index));
     if (position < 0) return;
+    m_pagination->setPage(position / m_settings->pageSize() + 1);
+    playFrom(m_filtered, position);
+}
+
+void TsumeCollectionDialog::playDailyProblems()
+{
+    const TsumeCollectionSession::Daily daily = m_session->daily(QDate::currentDate());
+    if (daily.problems.isEmpty()) return;
+    playFrom(daily.problems, daily.remaining.isEmpty()
+                                 ? 0 : static_cast<int>(daily.problems.indexOf(daily.remaining.constFirst())));
+}
+
+void TsumeCollectionDialog::updateHome()
+{
+    const int resume = m_session->resumeIndex();
+    m_home->showResume({collectionName(), resume + 1, m_session->lastAttempted() >= 0, m_session->problemCount() > 0});
+    const TsumeCollectionSession::Daily daily = m_session->daily(QDate::currentDate());
+    m_home->showDaily({static_cast<int>(daily.problems.size()),
+                       static_cast<int>(daily.problems.size() - daily.remaining.size()), daily.averageSec,
+                       daily.streakDays});
+    m_filter->setCounts(m_session->filterCounts());
+}
+
+QString TsumeCollectionDialog::collectionName() const
+{
+    const QString path = m_session->filePath();
+    const int plies = TsumeBundledCollections::pliesOf(path);
+    return plies > 0 ? tr("%1手詰").arg(plies) : QFileInfo(path).fileName();
+}
+
+void TsumeCollectionDialog::playFrom(const QList<int>& problems, int position)
+{
+    if (m_playing) return;
+    m_playList = problems;
     m_session->setPaused(true);
     m_playing = true;
     m_loader->setBlocked(true);
@@ -402,9 +507,9 @@ void TsumeCollectionDialog::startProblem()
         connect(&play, &TsumePlayDialog::previousProblemRequested, this, &TsumeCollectionDialog::playPreviousProblem);
         connect(&play, &TsumePlayDialog::nextProblemRequested, this, &TsumeCollectionDialog::playNextProblem);
         connect(&play, &TsumePlayDialog::movePlayed, this, &TsumeCollectionDialog::movePlayed);
-        playProblemAt(position, m_timeout->value());
+        playProblemAt(position, m_settings->timeoutSec());
         play.exec();
-        m_timeout->setValue(play.timeoutSec());
+        m_settings->setTimeoutSec(play.timeoutSec());
         m_play = nullptr;
     }
     m_playing = false;
@@ -422,14 +527,14 @@ void TsumeCollectionDialog::startProblem()
 
 void TsumeCollectionDialog::playProblemAt(int position, int timeoutSec)
 {
-    if (!m_play || position < 0 || position >= m_filtered.size()) return;
-    const int index = m_filtered[position];
+    if (!m_play || position < 0 || position >= m_playList.size()) return;
+    const int index = m_playList.at(position);
     m_playPosition = position;
     if (!m_played.contains(index)) m_played.append(index);
-    const std::optional<EngineEntry> engine = m_engineSelector->selected();
+    const std::optional<EngineEntry> engine = m_settings->selectedEngine();
     m_play->setProblem(m_session->problem(index), index + 1, engine ? engine->path : QString(),
                        m_session->evaluationCache(), m_session->repository(), timeoutSec);
-    m_play->setProblemNavigation(position > 0, position + 1 < m_filtered.size());
+    m_play->setProblemNavigation(position > 0, position + 1 < m_playList.size());
 }
 
 void TsumeCollectionDialog::playPreviousProblem()

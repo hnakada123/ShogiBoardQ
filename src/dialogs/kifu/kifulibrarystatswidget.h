@@ -34,6 +34,9 @@ public:
 
     void setOpeningTitles(QHash<QString, QString> titles);
     void setPlayerNamesText(const QString& text);
+    /// 欄が空のときに入れる自分の名前（対局開始ダイアログの名前）
+    void setOwnName(const QString& name);
+    /// 保存する名前（空か自分の名前のままなら空。対局開始ダイアログの名前を替えたら、それに従う）
     QString playerNamesText() const;
     QStringList parsedPlayerNames() const;
 
@@ -51,12 +54,14 @@ private slots:
 
 private:
     void buildUi();
+    void fillOwnName();
     QTableWidget* createBreakdownTable();
     void populateBreakdownTable(QTableWidget* table, const QList<KifuPlayerStats::BreakdownRow>& rows) const;
     static QString formatTallyCard(const KifuPlayerStats::Tally& tally);
 
     KifuLibraryRepository* m_repo = nullptr;
     QHash<QString, QString> m_openingTitles;
+    QString m_ownName;
 
     QLineEdit* m_playerNamesEdit = nullptr;
     QPushButton* m_suggestBtn = nullptr;

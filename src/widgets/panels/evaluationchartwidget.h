@@ -46,6 +46,9 @@ public:
     /// 棋譜欄と同じ6つの局面送りのボタン（KifuNavigationController::bindButtons で QAction に結び付ける）
     StepButtons* stepButtons() const { return m_navBar; }
 
+    /// ドックを移したときの高さの目安（最小の高さで始めると、見出しだけで線を描く場所が残らない）
+    QSize sizeHint() const override;
+
 signals:
     /// 「表示設定…」を押した（表示設定のダイアログは上の層が開き、setChartSettings で戻す）
     void settingsRequested();

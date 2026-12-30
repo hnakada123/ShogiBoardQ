@@ -475,6 +475,10 @@ cp -R "${BUILD_DIR}/pieces" "${APPDIR}/usr/share/shogiboardq/pieces"
 [[ -d "${BUILD_DIR}/courses" ]] || die "同梱の定跡学習コースフォルダが見つかりません: ${BUILD_DIR}/courses"
 cp -R "${BUILD_DIR}/courses" "${APPDIR}/usr/share/shogiboardq/courses"
 
+# 付属の詰将棋問題集（アプリが ../share/shogiboardq/tsumeshogi/ から開く。配布物の data/tsumeshogi にも置く）
+mkdir -p "${APPDIR}/usr/share/shogiboardq/tsumeshogi"
+cp "${TSUME_FILES[@]}" "${APPDIR}/usr/share/shogiboardq/tsumeshogi/"
+
 # Step 8d: システムの strip で AppDir 内のバイナリをストリップ
 info "AppDir 内のバイナリをストリップ中..."
 find "$APPDIR" -type f \( -name '*.so*' -o -executable \) -print0 | \
@@ -536,6 +540,8 @@ compgen -G "${APPDIR}/usr/lib/libsodium.so*" >/dev/null || die "libsodium が配
 [[ -f "${APPDIR}/usr/share/shogiboardq/courses/castle_mino/course.json" \
     && -f "${APPDIR}/usr/share/shogiboardq/courses/castle_mino/i18n/ja.json" ]] \
     || die "同梱の定跡学習コースが配布物にありません。"
+[[ "$(find "${APPDIR}/usr/share/shogiboardq/tsumeshogi" -name 'tsume_*ply_*.txt' | wc -l)" -eq "${#TSUME_FILES[@]}" ]] \
+    || die "付属の詰将棋問題集が AppImage にありません。"
 # Qt の文書は同梱するモジュールの分だけ入れる（WebEngine など使わないモジュールの分は入れない）。
 # qtwayland: Qt 6.9 以前は日本語入力（fcitx5）が使う Qt Wayland Client がこのモジュールにある。
 # qttranslations: 標準ダイアログの訳（qtbase_*.qm）を実行ファイルに内蔵している。

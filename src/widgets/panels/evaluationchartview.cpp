@@ -2,10 +2,12 @@
 /// @brief 純 QPainter による評価値グラフ描画ビューの実装
 
 #include "evaluationchartview.h"
+#include "themecolors.h"
 
 #include <QCoreApplication>
 #include <QEvent>
 #include <QFontMetrics>
+#include <QLineF>
 #include <QPaintEvent>
 #include <QPainter>
 #include <QPolygonF>
@@ -13,16 +15,23 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numeric>
 #include <utility>
 
 namespace {
-QColor backgroundColor() { return QColor(QStringLiteral("#FAFBFC")); }
-QColor gridColor() { return QColor(QStringLiteral("#E2E8F0")); }
-QColor zeroLineColor() { return QColor(QStringLiteral("#94A3B8")); }
-QColor cursorLineColor() { return QColor(QStringLiteral("#64748B")); }
-QColor axisLabelColor() { return QColor(QStringLiteral("#475569")); }
-QColor summaryTextColor() { return QColor(QStringLiteral("#334155")); }
-QColor sideHintColor() { return QColor(QStringLiteral("#64748B")); }
+QColor backgroundColor() { return AppTheme::shade(QColor(QStringLiteral("#FAFBFC"))); }
+QColor gridColor() { return AppTheme::shade(QColor(QStringLiteral("#E2E8F0"))); }
+QColor zeroLineColor() { return AppTheme::shade(QColor(QStringLiteral("#94A3B8"))); }
+QColor cursorLineColor() { return AppTheme::shade(QColor(QStringLiteral("#64748B"))); }
+QColor axisLabelColor() { return AppTheme::shade(QColor(QStringLiteral("#475569"))); }
+QColor summaryTextColor() { return AppTheme::shade(QColor(QStringLiteral("#334155"))); }
+QColor sideHintColor() { return AppTheme::shade(QColor(QStringLiteral("#64748B"))); }
+// 疑問手・悪手の印（結果の表の損失の色と同じ系統の赤）
+QColor mistakeColor() { return AppTheme::shade(QColor(QStringLiteral("#D9483B"))); }
+QColor blunderColor() { return AppTheme::shade(QColor(QStringLiteral("#B42318"))); }
+QColor markTextColor() { return AppTheme::shade(QColor(QStringLiteral("#9A1C12"))); }
+constexpr qreal kMarkRadius = 5.0;
+constexpr int kMaxMarkLabels = 6;   ///< 文を添える印の数（多いと折れ線が読めない）
 } // namespace
 
 EvaluationChartView::EvaluationChartView(QWidget* parent)
@@ -50,6 +59,14 @@ void EvaluationChartView::setSeriesPoints(int side, const QList<QPointF>& points
     m_baseDirty = true;
     update();
     emit seriesPointsReplaced(idx);
+}
+
+void EvaluationChartView::setMoveMarks(const QList<MoveMark>& marks)
+{
+    if (marks == m_moveMarks) return;
+    m_moveMarks = marks;
+    m_baseDirty = true;
+    update();
 }
 
 QPointF EvaluationChartView::mapToPosition(const QPointF& value) const
@@ -224,7 +241,7 @@ QRectF EvaluationChartView::markerRect(const Marker& marker) const
 
 QColor EvaluationChartView::seriesColor(int side)
 {
-    return QColor(side == 0 ? QStringLiteral("#2563EB") : QStringLiteral("#C26719"));
+    return AppTheme::shade(QColor(side == 0 ? QStringLiteral("#2563EB") : QStringLiteral("#C26719")));
 }
 
 void EvaluationChartView::rebuildBaseCache()
@@ -248,6 +265,7 @@ void EvaluationChartView::rebuildBaseCache()
     if (m_plotArea.width() > 0 && m_plotArea.height() > 0) {
         drawGridAndAxes(&painter);
         drawSeriesLines(&painter);
+        drawMoveMarks(&painter);
         drawSideHints(&painter);
     }
 }
@@ -312,6 +330,107 @@ void EvaluationChartView::drawSeriesLines(QPainter* painter) const
         for (const QPointF& pt : m_series[side]) poly.append(mapToPosition(pt));
         painter->setPen(QPen(seriesColor(side), 2, side == 0 ? Qt::SolidLine : Qt::DashLine));
         painter->drawPolyline(poly);
+    }
+    painter->restore();
+}
+
+int EvaluationChartView::coveredSegments(const QRectF& rect) const
+{
+    const QLineF edges[] = {{rect.topLeft(), rect.topRight()}, {rect.topRight(), rect.bottomRight()},
+                            {rect.bottomRight(), rect.bottomLeft()}, {rect.bottomLeft(), rect.topLeft()}};
+    int covered = 0;
+    for (const auto& points : m_series) {
+        for (qsizetype i = 1; i < points.size(); ++i) {
+            const QLineF segment(mapToPosition(points.at(i - 1)), mapToPosition(points.at(i)));
+            if (qMax(segment.x1(), segment.x2()) < rect.left() || qMin(segment.x1(), segment.x2()) > rect.right())
+                continue;
+            const bool crosses = rect.contains(segment.p1()) || rect.contains(segment.p2())
+                || std::any_of(std::begin(edges), std::end(edges), [&segment](const QLineF& edge) {
+                       return segment.intersects(edge) == QLineF::BoundedIntersection;
+                   });
+            if (crosses) ++covered;
+        }
+    }
+    return covered;
+}
+
+QRectF EvaluationChartView::moveMarkLabelRect(const MoveMark& mark, const QList<QRectF>& placed) const
+{
+    const QFontMetrics fm(font());
+    const QPointF p = mapToPosition(mark.value);
+    const QSizeF size(fm.horizontalAdvance(mark.label) + 8.0, fm.height() + 2.0);
+    constexpr qreal gap = kMarkRadius + 3.0;
+    // 印の上・下（中央・右寄り・左寄り）と、右・左
+    const qreal above = p.y() - gap - size.height();
+    const qreal below = p.y() + gap;
+    const qreal beside = p.y() - size.height() / 2.0;
+    const QPointF candidates[] = {
+        {p.x() - size.width() / 2.0, above}, {p.x() - size.width() / 2.0, below},
+        {p.x() - gap, above}, {p.x() - gap, below},
+        {p.x() + gap - size.width(), above}, {p.x() + gap - size.width(), below},
+        {p.x() + gap, beside}, {p.x() - gap - size.width(), beside},
+    };
+    QRectF best;
+    int bestCovered = 0;
+    for (const QPointF& corner : candidates) {
+        const QRectF rect(corner, size);
+        if (!m_plotArea.contains(rect)) continue;
+        const bool collides = std::any_of(placed.cbegin(), placed.cend(), [&rect](const QRectF& other) {
+            return !other.isEmpty() && rect.intersects(other);
+        }) || std::any_of(m_moveMarks.cbegin(), m_moveMarks.cend(), [this, &rect](const MoveMark& other) {
+            return rect.adjusted(-kMarkRadius, -kMarkRadius, kMarkRadius, kMarkRadius)
+                .contains(mapToPosition(other.value));
+        });
+        if (collides) continue;
+        const int covered = coveredSegments(rect);
+        if (!best.isEmpty() && covered >= bestCovered) continue;
+        best = rect;
+        bestCovered = covered;
+    }
+    return best;
+}
+
+QList<QRectF> EvaluationChartView::moveMarkLabelRects() const
+{
+    QList<QRectF> rects(m_moveMarks.size());
+    if (m_plotArea.width() <= 0 || m_plotArea.height() <= 0) return rects;
+    // 損失の大きい手から順に、ほかの文・印と重ならず、折れ線をいちばん隠さない場所に置く
+    QList<qsizetype> order(m_moveMarks.size());
+    std::iota(order.begin(), order.end(), qsizetype(0));
+    std::stable_sort(order.begin(), order.end(), [this](qsizetype a, qsizetype b) {
+        return m_moveMarks.at(a).loss > m_moveMarks.at(b).loss;
+    });
+    int placed = 0;
+    for (const qsizetype i : std::as_const(order)) {
+        if (placed >= kMaxMarkLabels) break;
+        const MoveMark& mark = m_moveMarks.at(i);
+        if (mark.label.isEmpty() || mark.value.x() > m_axes.xLimit) continue;
+        rects[i] = moveMarkLabelRect(mark, rects);
+        if (!rects.at(i).isEmpty()) ++placed;
+    }
+    return rects;
+}
+
+void EvaluationChartView::drawMoveMarks(QPainter* painter) const
+{
+    if (m_moveMarks.isEmpty()) return;
+    painter->save();
+    painter->setClipRect(m_plotArea.adjusted(-kMarkRadius - 2, -kMarkRadius - 2, kMarkRadius + 2, kMarkRadius + 2));
+    const QList<QRectF> labels = moveMarkLabelRects();
+    QColor labelBackground = backgroundColor();
+    labelBackground.setAlpha(225);
+    for (qsizetype i = 0; i < m_moveMarks.size(); ++i) {
+        const MoveMark& mark = m_moveMarks.at(i);
+        if (mark.value.x() > m_axes.xLimit) continue;
+        painter->setPen(QPen(mark.blunder ? blunderColor() : mistakeColor(), 2));
+        painter->setBrush(mark.blunder ? blunderColor() : backgroundColor());
+        painter->drawEllipse(mapToPosition(mark.value), kMarkRadius, kMarkRadius);
+        if (labels.at(i).isEmpty()) continue;
+        painter->setPen(Qt::NoPen);
+        painter->setBrush(labelBackground);
+        painter->drawRoundedRect(labels.at(i), 3, 3);
+        painter->setPen(markTextColor());
+        painter->drawText(labels.at(i), Qt::AlignCenter, mark.label);
     }
     painter->restore();
 }
@@ -383,7 +502,7 @@ void EvaluationChartView::drawMarkers(QPainter* painter) const
         if (marker.value.x() > m_overlay.xLimit) continue;
         const QPointF p = mapToPosition(marker.value);
         painter->setPen(QPen(marker.color, marker.selected ? 2 : 1));
-        painter->setBrush(marker.selected ? QColor(Qt::white) : marker.color);
+        painter->setBrush(marker.selected ? AppTheme::shade(QColor(Qt::white)) : marker.color);
         if (marker.edge) {
             const qreal direction = marker.value.y() >= m_overlay.centerY ? 1.0 : -1.0;
             const qreal size = marker.selected ? 6.0 : 4.0;

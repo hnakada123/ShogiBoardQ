@@ -26,12 +26,23 @@ class EvaluationSeries : public QObject
 public:
     static constexpr int kSeriesCount = 2;
 
+    /// 棋譜解析で疑問手・悪手と判定した手の印（点の上に描く）
+    struct MoveMark {
+        bool blunder = false;   ///< 悪手（false は疑問手）
+        double loss = 0.0;      ///< 勝率の下がり幅（%。文字が重なるときに、大きい手の文字を残す）
+        QString label;          ///< 印に添える文（「24手目 △１三角 疑問手」）
+    };
+
     explicit EvaluationSeries(QObject* parent = nullptr);
 
     /// viewpoint の側から見た score を、series（0・1）の ply 手目に置く（評価値なしは置かない）
     void setScore(int series, int ply, Turn viewpoint, const UsiScore& score);
     /// series の点（手数 → 先手から見た評価値）
     const QMap<int, UsiScore>& scores(int series) const { return m_scores.at(index(series)); }
+    /// ply 手目の点に、棋譜解析の判定の印を付ける
+    void setMoveMark(int ply, const MoveMark& mark);
+    /// 棋譜解析の判定の印（手数 → 印）
+    const QMap<int, MoveMark>& moveMarks() const { return m_moveMarks; }
     int count(int series) const { return static_cast<int>(scores(series).size()); }
     bool isEmpty() const { return m_scores[0].isEmpty() && m_scores[1].isEmpty(); }
 
@@ -51,7 +62,7 @@ public:
     void trimToPly(int maxPly);
 
 signals:
-    /// series の ply 手目に点を置いた
+    /// series の ply 手目に点を置いた（印を付けたときは series = 0）
     void scoreAdded(int series, int ply);
     /// 点を消した。maxPly はその手数より後を消した（全部消したときは -1）
     void scoresTrimmed(int maxPly);
@@ -63,6 +74,7 @@ private:
 
     std::array<QMap<int, UsiScore>, kSeriesCount> m_scores;
     std::array<QString, kSeriesCount> m_names;
+    QMap<int, MoveMark> m_moveMarks;
     int m_analysisLineEnd = -1;
     QString m_analysisLineName;
 };

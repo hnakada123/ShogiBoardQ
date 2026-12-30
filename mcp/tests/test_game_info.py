@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import FIXTURES, ini_path, mcp_session, result_data
+from conftest import FIXTURES, game_result, ini_path, mcp_session, result_data
 from test_kifu_management import KifuUi, kifu_env
 
 pytestmark = pytest.mark.anyio
@@ -248,7 +248,7 @@ async def test_game_end_preserves_active_metadata(kifu_env, tmp_path):
         await ui.call("show_dock", widget="GameInfoDock")
         await ui.edit("先手", "終局直前の入力", commit=False)
         await ui.call("trigger_action", name="actionResign")
-        await ui.call("close_dialog", target=await ui.message_box("投了"))
+        await game_result(session, "投了")
         state = await ui.wait("get_app_state", lambda d: bool(d["kifu_file"]))
         assert "終局直前の入力" in Path(state["kifu_file"]).read_text(encoding="utf-8")
         assert any(key == "終了日時" and value for key, value in await ui.rows())

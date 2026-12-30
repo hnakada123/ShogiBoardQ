@@ -2,6 +2,7 @@
 /// @brief 棋譜解析の結果のまとめの実装
 
 #include "kifuanalysissummaryview.h"
+#include "themecolors.h"
 
 #include <QAbstractButton>
 #include <QEnterEvent>
@@ -14,6 +15,7 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
+#include "elidelabel.h"
 #include "kifuanalysislistmodel.h"
 #include "kifuanalysisstyle.h"
 #include "movefont.h"
@@ -23,6 +25,8 @@
 namespace {
 /// 損失の大きかった手の数（先手・後手の行と高さをそろえ、ドックの高さを食わない）
 constexpr int kLossItems = 2;
+constexpr int kColumnSpacing = 18;
+constexpr int kChipSpacing = 6;
 constexpr KifuAnalysisRow::MoveQuality kQualities[] = {
     KifuAnalysisRow::MoveQuality::Blunder,
     KifuAnalysisRow::MoveQuality::Mistake,
@@ -55,6 +59,26 @@ QString sideName(Turn side)
 {
     return side == Turn::Black ? KifuAnalysisSummaryView::tr("▲先手") : KifuAnalysisSummaryView::tr("△後手");
 }
+
+/// まとめの列の見出し（全文の幅を望み、狭いときは末尾を省く）
+class HeadingLabel : public ElideLabel
+{
+public:
+    HeadingLabel(const QString& text, const QFont& font, QWidget* parent)
+        : ElideLabel(parent)
+    {
+        setFont(font);
+        setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+        setElideMode(Qt::ElideRight);
+        setFullText(text);
+        setToolTip(QString());   // 説明は見出しの枠のツールチップに出す
+    }
+    QSize sizeHint() const override
+    {
+        return {fontMetrics().horizontalAdvance(fullText()) + 2, fontMetrics().height()};
+    }
+    QSize minimumSizeHint() const override { return {0, fontMetrics().height()}; }
+};
 
 /// 一致率の細い棒
 class RateMeter : public QWidget
@@ -134,8 +158,8 @@ protected:
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
         const bool hot = underMouse() || hasFocus() || isDown();
-        painter.setPen(QPen(hot ? TableStyles::selectionAccent() : QColor(0xE6, 0xE9, 0xED), 1));
-        painter.setBrush(hot ? TableStyles::selectionBackground() : QColor(0xF8, 0xF9, 0xFB));
+        painter.setPen(QPen(hot ? TableStyles::selectionAccent() : AppTheme::shade(QColor(0xE6, 0xE9, 0xED)), 1));
+        painter.setBrush(hot ? TableStyles::selectionBackground() : AppTheme::shade(QColor(0xF8, 0xF9, 0xFB)));
         painter.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), 6, 6);
 
         const QRect area = rect().adjusted(8, 0, -8, 0);
@@ -149,7 +173,7 @@ protected:
         const int badgeLeft = lossLeft - 8 - badge.width();
         const int moveLeft = area.left() + plyWidth() + 8;
         painter.setFont(MoveFont::font(font()));
-        painter.setPen(QColor(0x1F, 0x23, 0x28));
+        painter.setPen(AppTheme::shade(QColor(0x1F, 0x23, 0x28)));
         painter.drawText(QRect(moveLeft, area.top(), qMax(0, badgeLeft - 8 - moveLeft), area.height()),
                          Qt::AlignLeft | Qt::AlignVCenter,
                          QFontMetrics(painter.font()).elidedText(m_move, Qt::ElideRight, qMax(0, badgeLeft - 8 - moveLeft)));
@@ -158,7 +182,7 @@ protected:
         QFont bold = font();
         bold.setBold(true);
         painter.setFont(bold);
-        painter.setPen(KifuAnalysisStyle::lossTextColor(m_verdict, 1));
+        painter.setPen(KifuAnalysisStyle::lossTextColor(m_verdict, true));
         painter.drawText(QRect(lossLeft, area.top(), lossWidth(), area.height()), Qt::AlignRight | Qt::AlignVCenter, m_loss);
     }
 
@@ -179,7 +203,7 @@ private:
     {
         QFont bold = font();
         bold.setBold(true);
-        return qMax(QFontMetrics(bold).horizontalAdvance(QStringLiteral("0000")),
+        return qMax(QFontMetrics(bold).horizontalAdvance(QStringLiteral("00.0%")),
                     QFontMetrics(bold).horizontalAdvance(m_loss));
     }
 
@@ -192,11 +216,11 @@ private:
 QString chipStyle(KifuAnalysisRow::MoveQuality quality)
 {
     const KifuAnalysisStyle::BadgeColors colors = KifuAnalysisStyle::badgeColors(verdictOf(quality));
-    return QStringLiteral(
+    return AppTheme::themed(QStringLiteral(
                "QToolButton { background: %1; color: %2; border: 1px solid %3; border-radius: 11px;"
                "  padding: 2px 10px; font-weight: bold; }"
                "QToolButton:hover { border-color: %4; }"
-               "QToolButton:disabled { background: #F6F7F9; color: #8C959F; border-color: #E1E5EA; }")
+               "QToolButton:disabled { background: #F6F7F9; color: #8C959F; border-color: #E1E5EA; }"))
         .arg(colors.background.name(), colors.text.name(), colors.border.name(),
              TableStyles::selectionAccent().name());
 }
@@ -208,12 +232,11 @@ KifuAnalysisSummaryView::KifuAnalysisSummaryView(QWidget* parent)
     , m_lossBox(new QFrame(this))
     , m_lossItems(new QVBoxLayout)
 {
-    // 狭いドックでは一覧を隠し、表は切れるに任せる（主画面の幅を広げさせない）
-    setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+    setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
 
     auto* grid = new QGridLayout(m_grid);
     grid->setContentsMargins(0, 0, 0, 0);
-    grid->setHorizontalSpacing(18);
+    grid->setHorizontalSpacing(kColumnSpacing);
     grid->setVerticalSpacing(2);
 
     // 見出し（何の数字か。「?」で判定の基準と用語を開く）
@@ -223,8 +246,7 @@ KifuAnalysisSummaryView::KifuAnalysisSummaryView(QWidget* parent)
         auto* layout = new QHBoxLayout(box);
         layout->setContentsMargins(0, 0, 0, 0);
         layout->setSpacing(4);
-        auto* label = new QLabel(text, box);
-        label->setFont(small);
+        auto* label = new HeadingLabel(text, small, box);
         QPalette palette = label->palette();
         palette.setColor(QPalette::WindowText, KifuAnalysisStyle::mutedText());
         label->setPalette(palette);
@@ -241,7 +263,7 @@ KifuAnalysisSummaryView::KifuAnalysisSummaryView(QWidget* parent)
     rateHeading->setToolTip(tr("エンジンの最善手と同じ手を指した割合。定跡の手と、比べられない手は数えません。"));
     QWidget* lossHeading = heading(tr("平均損失（1手あたり）"), lossHelp);
     lossHeading->setToolTip(tr("1手あたりの損失の平均。小さいほどエンジンに近い指し回しです。"
-                               "損失は、指した側から見て評価値が何点下がったかです。"));
+                               "損失は、指した側の勝率が何％下がったかです。"));
     QWidget* qualityHeading = heading(tr("判定（押すとその手だけを表示）"), nullptr);
     grid->addWidget(rateHeading, 0, 1);
     grid->addWidget(lossHeading, 0, 2);
@@ -280,6 +302,7 @@ KifuAnalysisSummaryView::KifuAnalysisSummaryView(QWidget* parent)
     layout->setSpacing(16);
     layout->addWidget(m_grid, 0, Qt::AlignTop);
     layout->addWidget(m_lossBox, 1);
+    reserveValueWidths();
     refresh(nullptr);
 }
 
@@ -292,10 +315,10 @@ QToolButton* KifuAnalysisSummaryView::makeHelpButton(const QString& accessibleNa
     button->setCursor(Qt::PointingHandCursor);
     const int side = fontMetrics().height();
     button->setFixedSize(side, side);
-    button->setStyleSheet(QStringLiteral(
+    button->setStyleSheet(AppTheme::themed(QStringLiteral(
         "QToolButton { border: 1px solid #B6BEC8; border-radius: %1px; background: #FFFFFF; color: #57606A;"
         "  font-weight: bold; padding: 0px; }"
-        "QToolButton:hover { border-color: %2; color: %2; }").arg(side / 2).arg(TableStyles::selectionAccent().name()));
+        "QToolButton:hover { border-color: %2; color: %2; }")).arg(side / 2).arg(TableStyles::selectionAccent().name()));
     connect(button, &QToolButton::clicked, this, &KifuAnalysisSummaryView::helpRequested);
     return button;
 }
@@ -341,7 +364,7 @@ void KifuAnalysisSummaryView::buildSide(SideRow& row, Turn side, int gridRow)
     auto* chips = new QWidget(m_grid);
     auto* chipLayout = new QHBoxLayout(chips);
     chipLayout->setContentsMargins(0, 0, 0, 0);
-    chipLayout->setSpacing(6);
+    chipLayout->setSpacing(kChipSpacing);
     for (const KifuAnalysisRow::MoveQuality quality : kQualities) {
         auto* chip = new QToolButton(chips);
         chip->setObjectName(prefix + QStringLiteral("Quality%1").arg(static_cast<int>(quality)));
@@ -367,13 +390,13 @@ void KifuAnalysisSummaryView::refresh(const KifuAnalysisListModel* model)
         return result;
     };
     const auto fill = [this, &counts](const SideRow& row, Turn turn, const KifuAnalysisListModel::SideSummary& side) {
-        updateSide(row, turn, side.matchTotal, side.matchRatePercent(), side.matchCount, side.matchTotal, side.hasAcpl(),
-                   side.averageCentipawnLoss(), counts(side));
+        updateSide(row, turn, side.matchTotal, side.matchRatePercent(), side.matchCount, side.matchTotal, side.hasLoss(),
+                   side.averageLoss(), counts(side));
     };
     fill(m_black, Turn::Black, summary.black);
     fill(m_white, Turn::White, summary.white);
     updateLosses(model);
-    updateLossesVisibility();
+    fitToWidth();
 }
 
 void KifuAnalysisSummaryView::updateSide(const SideRow& row, Turn side, int count, double rate, int matchCount,
@@ -389,9 +412,7 @@ void KifuAnalysisSummaryView::updateSide(const SideRow& row, Turn side, int coun
     static_cast<RateMeter*>(row.rateMeter)->setFraction(count > 0 ? rate / 100.0 : 0.0);
     row.rate->setToolTip(tr("%1：エンジンの最善手と同じ手 %2 / 比べた手 %3").arg(sideName(side)).arg(matchCount).arg(matchTotal));
     if (hasLoss) {
-        row.loss->setText(QStringLiteral("%1 <span style=\"font-size:small; font-weight:normal; color:%2\">%3</span>")
-                              .arg(qRound(loss))
-                              .arg(KifuAnalysisStyle::mutedText().name(), tr("点").toHtmlEscaped()));
+        row.loss->setText(KifuAnalysisListModel::percentText(loss));
     } else {
         row.loss->setText(QStringLiteral("-"));
     }
@@ -424,16 +445,65 @@ void KifuAnalysisSummaryView::updateLosses(const KifuAnalysisListModel* model)
     m_noLosses->setVisible(rows.isEmpty());
 }
 
-void KifuAnalysisSummaryView::updateLossesVisibility()
+void KifuAnalysisSummaryView::fitToWidth()
 {
-    const int needed = m_grid->sizeHint().width() + layout()->spacing() + m_lossBox->sizeHint().width();
-    m_lossBox->setVisible(!m_empty && width() >= needed);
+    const auto showDetails = [this](bool meter, bool detail) {
+        for (const SideRow* row : {&m_black, &m_white}) {
+            row->rateMeter->setVisible(meter);
+            row->rateDetail->setVisible(detail);
+        }
+        m_grid->layout()->activate();
+        return m_grid->sizeHint().width();
+    };
+    // 手の数も出せない幅なら、残りは見出しの省略で合わせる
+    int needed = showDetails(true, true);
+    if (needed > width()) needed = showDetails(false, true);
+    if (needed > width()) needed = showDetails(false, false);
+    m_lossBox->setVisible(!m_empty && width() >= needed + layout()->spacing() + m_lossBox->sizeHint().width());
+}
+
+void KifuAnalysisSummaryView::reserveValueWidths()
+{
+    for (const SideRow* row : {&m_black, &m_white}) {
+        for (QLabel* value : {row->rate, row->loss}) {
+            value->setMinimumWidth(QFontMetrics(value->font()).horizontalAdvance(QStringLiteral("88.8%")));
+        }
+        for (int i = 0; i < row->chips.size(); ++i) {
+            QToolButton* chip = row->chips.at(i);
+            const QString text = chip->text();
+            chip->setText(QStringLiteral("%1 88").arg(KifuAnalysisListModel::qualityName(kQualities[i])));
+            chip->setMinimumWidth(0);
+            chip->ensurePolished();
+            chip->setMinimumWidth(chip->sizeHint().width());
+            chip->setText(text);
+        }
+    }
+}
+
+QSize KifuAnalysisSummaryView::minimumSizeHint() const
+{
+    int chips = 0;
+    for (const QToolButton* chip : m_black.chips) chips += chip->minimumWidth();
+    chips += kChipSpacing * static_cast<int>(m_black.chips.size() - 1);
+    const int names = qMax(m_black.name->sizeHint().width(), m_white.name->sizeHint().width());
+    // 名前・一致率・平均損失・判定の4列と、余りを取る列
+    return {names + m_black.rate->minimumWidth() + m_black.loss->minimumWidth() + chips + 4 * kColumnSpacing,
+            QWidget::minimumSizeHint().height()};
+}
+
+void KifuAnalysisSummaryView::changeEvent(QEvent* event)
+{
+    QWidget::changeEvent(event);
+    if (event->type() == QEvent::FontChange || event->type() == QEvent::StyleChange) {
+        reserveValueWidths();
+        fitToWidth();
+    }
 }
 
 void KifuAnalysisSummaryView::resizeEvent(QResizeEvent* event)
 {
     QWidget::resizeEvent(event);
-    updateLossesVisibility();
+    fitToWidth();
 }
 
 void KifuAnalysisSummaryView::onChipClicked()

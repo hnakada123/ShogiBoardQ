@@ -251,7 +251,7 @@ ShogiBoardQ --automation [--automation-socket PATH] [--automation-restricted]
 | `kifu.load` | `{path?, text?, discard_unsaved?}` | `{total_plies, start_sfen, kifu_file, warnings?}` | `-32602` 相対パス・ディレクトリなど通常のファイルでない（`InputPath::check`。CLI の `input_path` と同じ）・`path` と `text` の一方だけを渡していない、`-32005` ファイルなし、`-32004` 未保存、`invalid_state` 対局・検討・解析・局面編集の間、`-32006`（`parse_error`）読込失敗（理由をメッセージに含め、エラーダイアログは出さない） |
 | `kifu.save` | `{path, overwrite?}` | `{path, format, lost}`（`lost` は形式に書けずに失ったものの語: variations・times・comments・bookmarks・terminals） | `-32002`（`invalid_state`）対局中・棋譜解析中・局面編集中（GUI の保存と同じ規則）、`-32602` 相対パス・ディレクトリを指す（`OutputPath::check`）、`-32003`（`file_exists`）既存ファイル、`-32005` ディレクトリなし、`-32003`（`file_error`）書き込みの失敗・.kif・.ki2 に Shift_JIS で表せない文字（確認ダイアログは出さず、文字を示して `.kifu`・`.ki2u` を案内） |
 | `kifu.get` | `{format?, line?: "current"\|"main", from_ply?, max_moves?}`（`max_chars` は MCP のツールだけの引数で、アプリに渡すと断られる） | `{format, total_plies, line, moves:[{ply,text,usi,time,comment,bookmark}], opening_comment?, opening_bookmark?, text?, truncated}`（`moves` は表示中の手順の1手目から（`from_ply` は1以上）。`line="main"` で本譜。開始局面のコメント・しおりは行にせず `opening_comment`・`opening_bookmark` に書く（空なら省く。CLI の convert-kifu と同じ `RecordJson::addOpening`）） | - |
-| `kifu.goto` | `{ply}` | `{ply, sfen}` | `-32602` 範囲外、`invalid_state` 対局・通信対局・棋譜解析・局面編集の間（GUI の棋譜欄と同じ規則 `OperationPolicy::canBrowseRecord`） |
+| `kifu.goto` | `{ply}` | `{ply, sfen}` | `-32602` 範囲外、`invalid_state` 対局・通信対局・局面編集の間（GUI の棋譜欄と同じ規則 `OperationPolicy::canBrowseRecord`。棋譜解析の間は使えて、移ると盤は解析している局面を追わなくなる） |
 | `action.list` | - | `{actions:[{name,text,enabled,checked,checkable}]}` | - |
 | `action.trigger` | `{name}` | `{name, triggered:true, queued:true, interaction}`（応答後に実行） | `-32001` 許可リスト外、`-32002` 無効状態、`-32005` 存在しない |
 | `board.click` | `{target?, file, rank, button?: "left"\|"right"}`（`file` は盤1〜9・先手の駒台10・後手の駒台11・駒箱12。駒台・駒箱の段は `BoardCoordinates::standPieceAt` の並びだけを受け付け、引数の説明もこの表から作る） | `{target, file, rank, queued:true, interaction}`（応答後に実行） | `-32602` 不正座標（表示していない駒箱も）、`-32002` 操作不可、`-32005` 盤なし |
@@ -276,7 +276,7 @@ ShogiBoardQ --automation [--automation-socket PATH] [--automation-restricted]
 
 引数はメソッドごとの表 `AutomationMethodSpecs`（`src/headless/automationmethodspecs.{h,cpp}`）に宣言する。`AutomationDispatcher::handleRequest()` はメソッドを呼ぶ前に `ParamSpecs::validate()` で表と照らし、知らない引数・必須の欠け・型違い・範囲外・選択肢外を `-32602`（`error.data.hint` は `shogiboardq-cli describe` の案内）で返し、既定値を補った引数をメソッドに渡す。各メソッドは補われた値を読むだけで、`AutomationParams`（`requireString`・`optionalInt`・`requireInt`）は範囲が画面の状態で決まる引数（表の行・列、コンボやスピンの値など）や操作によって必須になる引数（`dock.configure` の `area`・`relative_to`）にだけ使う。表は `shogiboardq-cli describe` の `methods` に JSON Schema として出る。
 
-`action.trigger` の許可リストは `src/automation/automationactionpolicy.cpp` で管理する。終了（`actionQuit`）、上書き保存（`actionSave`）、Web サイトを開く動作は除外する。言語切替（システム・日本語・英語・簡体字・繁体字の `actionLanguage*`）とドックレイアウト保存・初期化は許可する。言語はアプリ再起動後に反映する。
+`action.trigger` の許可リストは `src/automation/automationactionpolicy.cpp` で管理する。終了（`actionQuit`）、上書き保存（`actionSave`）、Web サイトを開く動作は除外する。言語切替（システム・日本語・英語・簡体字・繁体字の `actionLanguage*`）・画面の配色（システム・明るい・暗いの `actionColorScheme*`）とドックレイアウト保存・初期化は許可する。言語と配色はアプリ再起動後に反映する。
 
 #### 応答の後に行う UI 操作
 

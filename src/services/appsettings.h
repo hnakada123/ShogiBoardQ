@@ -45,6 +45,11 @@ inline constexpr SettingKey<QString> language{"General/language", "system"};
 inline constexpr SettingKey<QString> moveNotation{"General/moveNotation", "auto"};
 inline constexpr SettingKey<bool> notationOrigin{"General/notationOrigin", false};
 
+// --- 画面の配色 ---
+
+/// 画面の配色（"system" は OS に合わせる、"light"、"dark"。起動時に反映する）
+inline constexpr SettingKey<QString> colorScheme{"General/colorScheme", "system"};
+
 // --- GUI共通フォント ---
 
 /// 空文字列は標準の書体を使用する。
@@ -52,6 +57,10 @@ inline constexpr SettingKey<QString> uiFontFamily{"General/uiFontFamily"};
 
 /// フォント設定ダイアログのウィンドウサイズ（デフォルト: 520x300）
 inline constexpr SettingKey<QSize> fontSettingsDialogSize{"SizeRelated/fontSettingsDialogSize", QSize(520, 300)};
+/// キーボードショートカット一覧のウィンドウサイズ（デフォルト: 460x560）
+inline constexpr SettingKey<QSize> shortcutListDialogSize{"SizeRelated/shortcutListDialogSize", QSize(460, 560)};
+/// キーボードショートカット一覧の文字の大きさ（0 はダイアログの元の大きさ）
+inline constexpr SettingKey<int> shortcutListDialogFontSize{"DialogAppearance/shortcutList/fontSize", 0};
 
 // --- UI状態 ---
 

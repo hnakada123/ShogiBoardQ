@@ -173,6 +173,9 @@ public:
     /// （人間の宣言の知らせは呼び出し側。エンジンの宣言は handleEngineWin が gameOverMessage で知らせる）
     NyugyokuJudgement::Result declareNyugyoku(Turn declarer);
 
+    /// 終局の結果の1文（「後手の投了。先手の勝ちです。」。駒落ちは下手・上手と呼ぶ）
+    QString resultMessage(const GameEndInfo& info) const;
+
     /// Strategy から呼ぶ操作（テストから一手を確定するときにも使う）
     MatchStrategyHost& strategyHost() { return *this; }
 
@@ -188,9 +191,9 @@ signals:
     // --- 終局 ---
     /// 終局した（終局の行を書いた棋譜を確定し、動作状態を待機にした後）
     void gameEnded(const MatchCoordinator::GameEndInfo& info);
-    /// 終局の知らせ（ダイアログ）を出す
+    /// ダイアログで知らせる（エンジンの異常による中断と、エンジンの入玉宣言の判定の説明。ふつうの終局は gameEndProcessed）
     void gameOverMessage(const QString& title, const QString& message);
-    /// 終局の後処理（知らせ）を終えた（連続対局の次局はここから）
+    /// 結果の出た終局（中断を除く）の処理を終えた（結果の表示と、連続対局の次局はここから）
     void gameEndProcessed(const MatchCoordinator::GameEndInfo& info);
     /// 中断した（再開できる）
     void gameInterrupted();
@@ -224,9 +227,8 @@ private:
     void handleMaxMoves();
     /// 終局の後の知らせ方
     enum class Notice {
-        Announce,     ///< 結果のダイアログを出して gameEndProcessed
-        Declaration,  ///< 入玉宣言（結果は宣言の判定で知らせる）。gameEndProcessed
-        Interrupt,    ///< 中断（再開できる）。gameInterrupted
+        Result,     ///< 結果が出た。gameEndProcessed
+        Interrupt,  ///< 中断（再開できる）。gameInterrupted
     };
     /**
      * @brief 終局する（時計を止め、エンジンに gameover を送り、終局の行を書いて待機に戻す）
@@ -234,7 +236,6 @@ private:
      * 終局語とエンジンへの gameover は原因から決める（MatchEnding。通信対局と同じ対応）
      */
     void endGame(const GameEndInfo& info, Notice notice);
-    QString resultMessage(const GameEndInfo& info) const;
 
     // --- 待った・中断 ---
     void captureInterruptedGame();

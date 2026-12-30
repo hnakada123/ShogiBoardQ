@@ -56,7 +56,7 @@ public:
     ~AnalysisModule() override;
 
     /// ドック生成後に棋譜解析結果ドックを結び付ける
-    void attachResultsDock(QDockWidget* resultsDock);
+    void attachDocks(QDockWidget* resultsDock, QDockWidget* graphDock);
 
     /// モジュール内部のシグナル接続
     void wireInternal();
@@ -77,6 +77,7 @@ public:
     EvaluationChartWidget* evalChart() const;
     AnalysisResultsPanel* analysisResults() const;
     AnalysisSession* analysisSession() const { return m_analysisSession.get(); }
+    KifuAnalysisSession* kifuAnalysisSession() const { return m_kifuAnalysisSession.get(); }
     EngineDisplayPresenter* engineDisplay() const { return m_engineDisplay.get(); }
     EvaluationGraphPresenter* evalGraph() const { return m_evalGraph.get(); }
     KifuAnalysisController* kifuAnalysis() const { return m_kifuAnalysis.get(); }

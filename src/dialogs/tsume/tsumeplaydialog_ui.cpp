@@ -16,9 +16,9 @@
 #include "tsumehintcontrol.h"
 #include "tsumeplaycoordinator.h"
 #include "tsumeshogisettings.h"
+#include "tsumestatusbar.h"
 
 #include <QAction>
-#include <QFontMetrics>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
@@ -27,7 +27,6 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
-#include <algorithm>
 #include <functional>
 
 namespace {
@@ -49,11 +48,9 @@ void TsumePlayDialog::buildUi()
     buildInfoPanel(layout);
     buildBoardControls(layout);
 
-    m_infoUi.status = new QLabel(this);
-    m_infoUi.status->setObjectName(QStringLiteral("tsumeStatus"));
-    m_infoUi.status->setTextFormat(Qt::PlainText);
-    m_infoUi.status->setWordWrap(true);
-    m_infoUi.status->setMinimumHeight(45);
+    m_infoUi.status = new TsumeStatusBar(this);
+    connect(m_infoUi.status, &TsumeStatusBar::undoRequested, m_coordinator->session(), &TsumeGameSession::undo);
+    connect(m_infoUi.status, &TsumeStatusBar::nextRequested, this, &TsumePlayDialog::nextProblemRequested);
     layout->addWidget(m_infoUi.status);
 
     buildActionControls(layout);
@@ -334,8 +331,7 @@ void TsumePlayDialog::addReviewButton(QPushButton* button, QHBoxLayout* row)
 
 void TsumePlayDialog::fitInfoToFont()
 {
-    const QFontMetrics metrics(font());
     m_infoUi.stack->setFixedHeight(m_infoUi.lineStatus->sizeHint().height() + kLineSpacing
                                    + m_infoUi.line->heightForRows(kLineRows));
-    m_infoUi.status->setMinimumHeight(std::max(45, metrics.lineSpacing() * 3));
+    m_infoUi.status->reserveRows(3);
 }

@@ -5,6 +5,7 @@
 /// @brief UI外観/ウィンドウ表示制御コントローラの定義
 
 #include <QObject>
+#include <QSize>
 
 #include "shogitypes.h"
 
@@ -20,6 +21,8 @@ class QMainWindow;
  *
  * 責務:
  * - セントラルウィジェットに盤を配置し、盤の最小サイズと縦方向の余白抑制を保つ（メインウィンドウは通常リサイズ可能で、縦に広げた余剰は下段ドックへ配分する）
+ * - 盤の自動縮小: 利用者が決めたマスの大きさ（保存する値）は上限で、ウィンドウに収まらない間は、ドックを
+ *   最小の大きさにしたときに収まる大きさまで盤を小さくして出す。ウィンドウを広げれば元の大きさに戻る
  * - ツールバーの設定と表示の切り替え、ツールバーのボタンのツールチップ
  * - 盤の反転（駒の向きと時計の見た目を合わせる）と、メニューからの拡大・縮小
  *   （Ctrl+ホイールは ShogiView が自分で受ける）
@@ -43,6 +46,17 @@ public:
     /// ツールバーのボタンにアプリのツールチップを付ける（全部品ができてから1回呼ぶ）
     void installAppToolTips();
 
+    // --- 画面の大きさ ---
+
+    /// ウィンドウを squareSize の盤と最小の大きさのドックで開くのに要る大きさ
+    QSize minimumWindowSizeFor(int squareSize) const;
+    /// ウィンドウの中身に使える、今の画面の大きさ（タスクバーとウィンドウの枠を除く）
+    QSize availableWindowSize() const;
+    /// 利用者が決めたマスの大きさ（盤は、収まらない間はこれより小さく出ている）
+    int preferredSquareSize() const { return m_squareSize; }
+    /// 盤をウィンドウに収まる大きさにする（ウィンドウ・ドックの大きさが変わるたびに自動で行う。表示の前に1回呼ぶ）
+    void fitBoardToWindow();
+
     // --- アクセサ ---
 
     QWidget* central() const { return m_central; }
@@ -64,12 +78,31 @@ public slots:
     /// ツールバー表示/非表示切替（設定に保存する）
     void onToolBarVisibilityToggled(bool visible);
 
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
 private slots:
-    /// 盤の大きさが変わったらセントラルウィジェットの最小サイズを更新し、マスの大きさを保存する
+    /// 利用者が盤を拡大・縮小した。入る画面ならウィンドウも広げ、マスの大きさを保存する
     void onBoardZoomed();
 
 private:
+    /// 盤の大きさを決めたときの条件（同じ条件では計算し直さない）
+    struct FitInput {
+        QSize window;         ///< ウィンドウの大きさ
+        QSize layoutMinimum;  ///< 今の盤とドックの最小の大きさ
+        int squareSize = 0;   ///< 利用者が決めたマスの大きさ
+        bool operator==(const FitInput& other) const
+        {
+            return window == other.window && layoutMinimum == other.layoutMinimum && squareSize == other.squareSize;
+        }
+        bool operator!=(const FitInput& other) const { return !(*this == other); }
+    };
+
     void fitCentralToBoard();
+    FitInput fitInput() const;
+    bool hasFloatingDock() const;
+    /// 盤が利用者の決めた大きさで入るように、画面に収まる範囲でウィンドウを広げる
+    void growWindowForBoard();
     void setupCentralWidgetContainer(QWidget* centralWidget);
     void configureToolBar(QToolBar* toolBar);
     void setupBoardInCenter();
@@ -78,6 +111,8 @@ private:
     QMainWindow* const m_mainWindow;
     QWidget* m_central = nullptr;
     QVBoxLayout* m_centralLayout = nullptr;
+    int m_squareSize = 0;
+    FitInput m_fitted;
 };
 
 #endif // MAINWINDOWAPPEARANCECONTROLLER_H

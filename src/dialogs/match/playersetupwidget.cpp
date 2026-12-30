@@ -17,6 +17,7 @@
 #include "engineselector.h"
 #include "enginestrengthpreset.h"
 #include "josekisettings.h"
+#include "strengthadvisor.h"
 
 namespace {
 /// ページ（名前の欄・エンジン設定ボタン）の番号
@@ -117,23 +118,7 @@ PlayerSetupWidget::PlayerSetupWidget(int side, const GameSettings::StartGame::Pl
     grid->addWidget(m_labelPages, 1, 0);
     grid->addWidget(m_inputPages, 1, 1);
 
-    // 段級位プリセット（USI_LimitStrength + 段級位 USI_Strength に対応したエンジン選択時のみ表示）
-    m_strengthLabel = new QLabel(tr("強さ"), this);
-    m_strengthLabel->setObjectName(QStringLiteral("labelStrength") + n);
-    m_strengthLabel->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
-    m_strengthCombo->setObjectName(QStringLiteral("comboBoxStrength") + n);
-    m_strengthCombo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    m_strengthCombo->setToolTip(tr("この対局でのエンジンの強さ（段級位）を選びます。エンジンの保存設定は書き換えません。"));
-    m_strengthLabel->setBuddy(m_strengthCombo);
-    grid->addWidget(m_strengthLabel, 2, 0);
-    grid->addWidget(m_strengthCombo, 2, 1);
-    m_strengthLabel->hide();
-    m_strengthCombo->hide();
-    // 先に作ったコンボを、Tab キーでは見た目の順（定跡の条件の後）に移るようにする
-    setTabOrder(m_josekiConditions, m_strengthCombo);
-    connect(m_strengthCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),
-            this, &PlayerSetupWidget::onStrengthComboChanged);
-
+    addStrengthRow(grid);
     setJosekiBookName(QString());
 
     // コンボの先頭（内蔵の項目）を「人間」にする。エンジンは名前で保存し、以前の版の番号・パスも読む
@@ -147,6 +132,38 @@ PlayerSetupWidget::PlayerSetupWidget(int side, const GameSettings::StartGame::Pl
     connect(m_humanName, &QLineEdit::textChanged, this, &PlayerSetupWidget::choiceChanged);
     connect(m_selector, &EngineSelector::settingsRequested, this, &PlayerSetupWidget::engineSettingsRequested);
     load();
+}
+
+void PlayerSetupWidget::addStrengthRow(QGridLayout* grid)
+{
+    const QString n = QString::number(m_side);
+    // 段級位プリセット（USI_LimitStrength + 段級位 USI_Strength に対応したエンジン選択時のみ表示）
+    m_strengthLabel = new QLabel(tr("強さ"), this);
+    m_strengthLabel->setObjectName(QStringLiteral("labelStrength") + n);
+    m_strengthLabel->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
+    m_strengthCombo->setObjectName(QStringLiteral("comboBoxStrength") + n);
+    m_strengthCombo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    m_strengthCombo->setToolTip(tr("この対局でのエンジンの強さ（段級位）を選びます。エンジンの保存設定は書き換えません。"));
+    m_strengthLabel->setBuddy(m_strengthCombo);
+    m_strengthAdvice = new QPushButton(this);
+    m_strengthAdvice->setObjectName(QStringLiteral("pushButtonStrengthAdvice") + n);
+    m_strengthAdvice->setAutoDefault(false);
+    AppTheme::setRole(m_strengthAdvice, AppTheme::Role::LinkAction);
+    connect(m_strengthAdvice, &QPushButton::clicked, this, &PlayerSetupWidget::applyStrengthAdvice);
+    auto* strengthRow = new QHBoxLayout;
+    strengthRow->setSpacing(6);
+    strengthRow->addWidget(m_strengthCombo, 1);
+    strengthRow->addWidget(m_strengthAdvice);
+    grid->addWidget(m_strengthLabel, 2, 0);
+    grid->addLayout(strengthRow, 2, 1);
+    m_strengthLabel->hide();
+    m_strengthCombo->hide();
+    m_strengthAdvice->hide();
+    // 先に作ったコンボを、Tab キーでは見た目の順（定跡の条件の後）に移るようにする
+    setTabOrder(m_josekiConditions, m_strengthCombo);
+    setTabOrder(m_strengthCombo, m_strengthAdvice);
+    connect(m_strengthCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),
+            this, &PlayerSetupWidget::onStrengthComboChanged);
 }
 
 bool PlayerSetupWidget::isEngine() const
@@ -209,11 +226,23 @@ void PlayerSetupWidget::setChoice(const PlayerChoice& choice)
     emit choiceChanged();
 }
 
-void PlayerSetupWidget::load()
+QString PlayerSetupWidget::savedHumanName(const GameSettings::StartGame::Player& saved)
 {
     const QString defaultName = tr("You");
-    const QString name = m_saved.humanName.valueOr(defaultName);
-    m_humanName->setText(isDefaultHumanName(name, defaultName) ? defaultName : name);
+    const QString name = saved.humanName.valueOr(defaultName);
+    return isDefaultHumanName(name, defaultName) ? defaultName : name;
+}
+
+QString PlayerSetupWidget::ownName()
+{
+    // 後手だけが人間なら後手の名前。両方とも人間なら手前に座る先手の名前にする
+    namespace Saved = GameSettings::StartGame;
+    return savedHumanName(!Saved::player1.isHuman() && Saved::player2.isHuman() ? Saved::player2 : Saved::player1);
+}
+
+void PlayerSetupWidget::load()
+{
+    m_humanName->setText(savedHumanName(m_saved));
     m_strengthPreset = m_saved.strengthPreset();
     const RegisteredEngines& engines = m_selector->engines();
     // 保存したエンジンが削除されていれば人間に戻す
@@ -254,6 +283,7 @@ void PlayerSetupWidget::refreshStrengthOptions()
 {
     const QSignalBlocker blocker(m_strengthCombo);
     m_strengthCombo->clear();
+    m_strengthAdvice->hide();
     if (!isEngine()) {
         m_strengthLabel->hide();
         m_strengthCombo->hide();
@@ -278,12 +308,50 @@ void PlayerSetupWidget::refreshStrengthOptions()
     m_strengthPreset = m_strengthCombo->currentData().toString();
     m_strengthLabel->show();
     m_strengthCombo->show();
+    updateStrengthAdvice();
+}
+
+void PlayerSetupWidget::updateStrengthAdvice()
+{
+    const std::optional<EngineEntry> engine = m_selector->selected();
+    const std::optional<StrengthAdvisor::Advice> advice =
+        engine ? StrengthAdvisor::advice(EngineStrengthPreset::inspectEngine(engine->name)) : std::nullopt;
+    // 初めての強さは、まだ強さを選んでいないときだけ勧める
+    const bool wanted = advice && advice->preset != m_strengthPreset
+        && (advice->reason != StrengthAdvisor::Advice::Reason::FirstGame || m_strengthPreset.isEmpty());
+    m_strengthAdvice->setVisible(wanted);
+    if (!wanted) return;
+
+    const auto label = [&engine](const QString& preset) {
+        return EngineStrengthPreset::shortLabelForEngine(preset, engine->name);
+    };
+    m_strengthAdvice->setText(tr("おすすめ: %1").arg(label(advice->preset)));
+    m_strengthAdvice->setProperty("preset", advice->preset);
+    switch (advice->reason) {
+    case StrengthAdvisor::Advice::Reason::FirstGame:
+        m_strengthAdvice->setToolTip(tr("はじめての対局に勧める強さです。押すと選びます。"));
+        break;
+    case StrengthAdvisor::Advice::Reason::Winning:
+        m_strengthAdvice->setToolTip(
+            tr("%1に%2局続けて勝っています。押すと選びます。").arg(label(advice->playedPreset)).arg(advice->streak));
+        break;
+    case StrengthAdvisor::Advice::Reason::Losing:
+        m_strengthAdvice->setToolTip(
+            tr("%1に%2局続けて負けています。押すと選びます。").arg(label(advice->playedPreset)).arg(advice->streak));
+        break;
+    }
+}
+
+void PlayerSetupWidget::applyStrengthAdvice()
+{
+    m_strengthCombo->setCurrentIndex(m_strengthCombo->findData(m_strengthAdvice->property("preset")));
 }
 
 void PlayerSetupWidget::onStrengthComboChanged()
 {
     if (!m_strengthCombo->isHidden()) {
         m_strengthPreset = m_strengthCombo->currentData().toString();
+        updateStrengthAdvice();
     }
     emit choiceChanged();
 }

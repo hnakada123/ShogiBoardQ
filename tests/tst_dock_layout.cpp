@@ -122,6 +122,7 @@ private slots:
     void resetToDefault_restoresInitialState();
     void resetToDefault_resetsAnalysisResults();
     void resetToDefault_matchesStartupArrangement();
+    void compactArrangement_movesBottomDocksToRightColumn();
     void setDocksLocked_persistsState();
     void saveDockStates_persistsState();
 };
@@ -835,7 +836,7 @@ void TestDockLayout::resetToDefault_resetsAnalysisResults()
     setup.registry->resetToDefault();
     QVERIFY(!results->isFloating());
     QVERIFY(results->isHidden());
-    QCOMPARE(setup.window.dockWidgetArea(results), Qt::BottomDockWidgetArea);
+    QCOMPARE(setup.window.dockWidgetArea(results), Qt::RightDockWidgetArea);
 }
 
 /// リセット後の配置は起動時と同じになる
@@ -862,8 +863,12 @@ void TestDockLayout::resetToDefault_matchesStartupArrangement()
     QCOMPARE(setup.window.dockWidgetArea(record), Qt::RightDockWidgetArea);
     QCOMPARE(setup.window.dockWidgetArea(menu), Qt::RightDockWidgetArea);
     QVERIFY(menu->isHidden());
-    // 下: 定跡・定跡ツリー・棋譜解析も同じタブにまとめて非表示
-    for (Id id : {Id::Joseki, Id::JosekiTree, Id::AnalysisResults}) {
+    // 右: 棋譜解析の結果は、表に高さのある棋譜のタブに重ねて非表示
+    QDockWidget* results = setup.registry->dock(Id::AnalysisResults);
+    QCOMPARE(setup.window.dockWidgetArea(results), Qt::RightDockWidgetArea);
+    QVERIFY(results->isHidden());
+    // 下: 定跡・定跡ツリーも同じタブにまとめて非表示
+    for (Id id : {Id::Joseki, Id::JosekiTree}) {
         QCOMPARE(setup.window.dockWidgetArea(setup.registry->dock(id)), Qt::BottomDockWidgetArea);
         QVERIFY(setup.registry->dock(id)->isHidden());
     }
@@ -876,6 +881,44 @@ void TestDockLayout::resetToDefault_matchesStartupArrangement()
     QCoreApplication::processEvents();
     QVERIFY(setup.window.tabifiedDockWidgets(record).contains(menu));
     QCOMPARE(setup.bottomTabs(), bottomTitles(true));
+}
+
+/// 画面の低いPC向けの配置: 下のドックを右の列の下へ移し、盤の下を空ける。表示・非表示・固定は変えない。
+/// 「ドックレイアウトをリセット」でも同じ配置に戻る
+void TestDockLayout::compactArrangement_movesBottomDocksToRightColumn()
+{
+    FullSetup setup;
+    DockLayoutManager manager(&setup.window, setup.registry, nullptr);
+    manager.setDocksLocked(true);
+    setup.window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&setup.window));
+
+    const auto check = [&setup] {
+        QCoreApplication::processEvents();
+        QDockWidget* record = setup.registry->dock(Id::Record);
+        QDockWidget* thinking = setup.registry->dock(Id::Thinking);
+        for (const auto& spec : DockRegistry::specs()) {
+            QDockWidget* dock = setup.registry->dock(spec.id);
+            QCOMPARE(setup.window.dockWidgetArea(dock), Qt::RightDockWidgetArea);
+            QCOMPARE(dock->isHidden(), !spec.defaultVisible);
+        }
+        QCOMPARE(thinking->x(), record->x());
+        QVERIFY(thinking->y() > record->geometry().bottom());
+        QStringList lower;
+        for (const auto& spec : DockRegistry::specs())
+            if (!spec.withRecord && spec.defaultVisible) lower << DockRegistry::title(spec.id);
+        QStringList tabs = setup.bottomTabs();
+        tabs.sort();
+        lower.sort();
+        QCOMPARE(tabs, lower);
+        QVERIFY(setup.window.tabifiedDockWidgets(record).contains(setup.registry->dock(Id::GameInfo)));
+    };
+    setup.registry->setArrangement(DockRegistry::Arrangement::Compact);
+    check();
+    QCOMPARE(setup.registry->dock(Id::Record)->features(), QDockWidget::DockWidgetClosable);
+    manager.setDocksLocked(false);
+    setup.registry->resetToDefault();
+    check();
 }
 
 void TestDockLayout::setDocksLocked_persistsState()

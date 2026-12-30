@@ -120,8 +120,8 @@ Strategy は手番ごとに誰が指すかだけを決め、一手の確定と�
 | `movesUndone(ply)` | `EvaluationGraphPresenter::trimToPly()` |
 | `engineMovePlayed(side, ply, score)` | `EvaluationGraphPresenter::plotEngineScore()` |
 | `gameEnded(info)` | `LocalGameUiController::onGameEnded()` |
-| `gameOverMessage(title, message)` | `LocalGameUiController::showGameOverMessage()`（連続対局の途中の局は待たない） |
-| `gameEndProcessed(info)` | `LocalGameUiController::onGameEndProcessed()` |
+| `gameOverMessage(title, message)` | `LocalGameUiController::showGameOverMessage()`（エンジンの異常による中断と、エンジンの入玉宣言の判定の説明。連続対局の途中の局は待たない） |
+| `gameEndProcessed(info)` | `LocalGameUiController::onGameEndProcessed()`（棋譜欄の上の結果の帯と、連続対局の次局） |
 | `gameInterrupted()` | `LocalGameUiController::onGameInterrupted()` |
 | `resumeAvailabilityChanged()` | `UiStatePolicyManager::refreshResumeAvailability()` |
 

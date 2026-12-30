@@ -2,6 +2,7 @@
 /// @brief 定跡ツリーの1ノード図形と見た目生成ヘルパの実装
 
 #include "josekitreenodeitem.h"
+#include "themecolors.h"
 
 #include "plaintooltip.h"
 #include "treenodedrawing.h"
@@ -17,9 +18,9 @@
 namespace {
 constexpr qreal kMarkerSize = 7.5;
 constexpr qreal kAccentWidth = 4.0;
-const QColor kSearchFill(210, 245, 210);
-const QColor kTranspositionPenColor(125, 70, 200);
-const QColor kSearchPenColor(35, 145, 70);
+QColor searchFill() { return AppTheme::shade(QColor(210, 245, 210)); }
+QColor transpositionPenColor() { return AppTheme::shade(QColor(125, 70, 200)); }
+QColor searchPenColor() { return AppTheme::shade(QColor(35, 145, 70)); }
 
 /// 合流（⇄）・循環（↻）の印の書体。枠の右下に置く
 QFont cornerMarkFont(const QFont &subFont)
@@ -50,7 +51,7 @@ JosekiTreeNodeItem::JosekiTreeNodeItem(int nodeId, int parentNodeId, int row, in
     , m_ply(ply)
     , m_isOmittedChip(content.isOmittedChip)
     , m_fill(content.fill)
-    , m_basePen(content.isOmittedChip ? QColor(110, 120, 130) : QColor(Qt::black),
+    , m_basePen(content.isOmittedChip ? AppTheme::shade(QColor(110, 120, 130)) : AppTheme::shade(QColor(Qt::black)),
                 content.isRoot ? 1.5 : 1.1)
 {
     if (content.isOmittedChip || content.isTransposition || content.isCycle) {
@@ -67,7 +68,7 @@ JosekiTreeNodeItem::JosekiTreeNodeItem(int nodeId, int parentNodeId, int row, in
 
     auto *labelItem = new QGraphicsSimpleTextItem(content.label, this);
     labelItem->setFont(content.labelFont);
-    if (content.isOmittedChip) labelItem->setBrush(QColor(70, 85, 100));
+    labelItem->setBrush(AppTheme::shade(content.isOmittedChip ? QColor(70, 85, 100) : QColor(Qt::black)));
     const QRectF lr = labelItem->boundingRect();
 
     QGraphicsSimpleTextItem *subItem = nullptr;
@@ -75,7 +76,7 @@ JosekiTreeNodeItem::JosekiTreeNodeItem(int nodeId, int parentNodeId, int row, in
     if (hasSub) {
         subItem = new QGraphicsSimpleTextItem(content.subLabel, this);
         subItem->setFont(content.subFont);
-        subItem->setBrush(QColor(65, 75, 85));
+        subItem->setBrush(AppTheme::shade(QColor(65, 75, 85)));
         sr = subItem->boundingRect();
     }
 
@@ -123,7 +124,7 @@ void JosekiTreeNodeItem::buildDecorations(const Content &content)
         const QString symbol = content.isCycle ? QStringLiteral("↻") : QStringLiteral("⇄");
         auto *mark = new QGraphicsSimpleTextItem(symbol, this);
         mark->setFont(cornerMarkFont(content.subFont));
-        mark->setBrush(content.isCycle ? QColor(175, 85, 35) : kTranspositionPenColor);
+        mark->setBrush(content.isCycle ? AppTheme::shade(QColor(175, 85, 35)) : transpositionPenColor());
         const QRectF mr = mark->boundingRect();
         mark->setPos(m_frame.right() - mr.width() - 3.0, m_frame.bottom() - mr.height() - 1.0);
     }
@@ -162,13 +163,13 @@ void JosekiTreeNodeItem::applyStyle()
     qreal z = 10.0;
 
     if (m_searchMatched) {
-        fill = kSearchFill;
-        pen.setColor(kSearchPenColor);
+        fill = searchFill();
+        pen.setColor(searchPenColor());
         pen.setWidthF(1.7);
         z = 15.0;
     }
     if (m_transpositionHighlighted) {
-        pen.setColor(kTranspositionPenColor);
+        pen.setColor(transpositionPenColor());
         pen.setStyle(Qt::SolidLine);
         pen.setWidthF(2.2);
         z = 18.0;
@@ -242,9 +243,9 @@ std::optional<QColor> JosekiTreeNodeItem::evalAccentColor(const JosekiTree::Node
     if (node.bookMove.value == 0 && node.bookMove.depth == 0) return std::nullopt;
     const qint64 rawScore = node.bookMove.value;
     const qint64 senteScore = (node.mover == Turn::Black) ? rawScore : -rawScore;
-    if (senteScore >= 150) return QColor(43, 125, 233);
-    if (senteScore <= -150) return QColor(217, 83, 79);
-    return QColor(76, 175, 80);
+    if (senteScore >= 150) return AppTheme::shade(QColor(43, 125, 233));
+    if (senteScore <= -150) return AppTheme::shade(QColor(217, 83, 79));
+    return AppTheme::shade(QColor(76, 175, 80));
 }
 
 QString JosekiTreeNodeItem::buildTooltip(const JosekiTree::Snapshot &snapshot, const JosekiTree::Node &node)
@@ -298,15 +299,15 @@ QString JosekiTreeNodeItem::buildTooltip(const JosekiTree::Snapshot &snapshot, c
 
 QPen JosekiTreeNodeItem::edgePenFor(const JosekiTree::Node *toNode, bool omitted, bool weightEnabled)
 {
-    if (omitted) return QPen(QColor(145, 155, 165), 1.0, Qt::DashLine);
-    if (toNode && toNode->onCurrentKifuPath) return QPen(QColor(40, 110, 210), 2.6);
+    if (omitted) return QPen(AppTheme::shade(QColor(145, 155, 165)), 1.0, Qt::DashLine);
+    if (toNode && toNode->onCurrentKifuPath) return QPen(AppTheme::shade(QColor(40, 110, 210)), 2.6);
     if (weightEnabled && toNode && toNode->ratioPercent) {
         const qreal ratio = qBound<qreal>(0.0, static_cast<qreal>(*toNode->ratioPercent) / 100.0, 1.0);
         const qreal width = 1.0 + ratio * 2.0;
         const int gray = static_cast<int>(155.0 - ratio * 105.0);
-        return QPen(QColor(gray, gray, gray), width);
+        return QPen(AppTheme::shade(QColor(gray, gray, gray)), width);
     }
-    return QPen(QColor(95, 95, 95), 1.1);
+    return QPen(AppTheme::shade(QColor(95, 95, 95)), 1.1);
 }
 
 qreal JosekiTreeNodeItem::estimatedWidth(const QString &label, const QString &subLabel, bool isRoot, bool hasEvalAccent)

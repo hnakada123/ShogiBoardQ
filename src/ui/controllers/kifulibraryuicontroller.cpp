@@ -14,6 +14,7 @@
 #include "kifulibraryrepository.h"
 #include "kifunavigationstate.h"
 #include "operationpolicy.h"
+#include "playersetupwidget.h"
 
 #include <QFileInfo>
 
@@ -21,7 +22,7 @@ namespace {
 
 bool isPathInConfiguredFolders(const QString& filePath)
 {
-    const QStringList folders = GameSettings::kifuLibraryFolders();
+    const QStringList folders = GameSettings::kifuLibraryFolderList();
     if (folders.isEmpty()) return false;
     const QString canonical = QFileInfo(filePath).canonicalFilePath();
     if (canonical.isEmpty()) return false;
@@ -69,6 +70,7 @@ void KifuLibraryUiController::openLibraryDialog()
     m_dialog->setAttribute(Qt::WA_DeleteOnClose);
     m_dialog->setCurrentBoardSfen(m_deps.navState ? m_deps.navState->currentSfen() : QString());
     m_dialog->setOpenRecordAllowed(canReplaceMainRecord());
+    m_dialog->setOwnPlayerName(PlayerSetupWidget::ownName());
     if (m_deps.kifuFileController) {
         connect(m_dialog, &KifuLibraryDialog::kifuOpenRequested,
                 m_deps.kifuFileController, &KifuFileController::openKifuFromPath);

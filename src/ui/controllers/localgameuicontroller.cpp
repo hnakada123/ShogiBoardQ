@@ -8,6 +8,10 @@
 #include <QMessageBox>
 
 #include "consecutivegameseries.h"
+#include "enginestrengthpreset.h"
+#include "gameresultpanel.h"
+#include "gameresultpresenter.h"
+#include "gamesettings.h"
 #include "handicaps.h"
 #include "josekibooksession.h"
 #include "kifubranchnode.h"
@@ -16,13 +20,16 @@
 #include "kifufilecontroller.h"
 #include "kifunavigationstate.h"
 #include "livegamesession.h"
+#include "localgameresulttext.h"
 #include "logcategories.h"
+#include "matchending.h"
 #include "mainwindowappearancecontroller.h"
 #include "matchrecordsession.h"
 #include "notificationpresenter.h"
 #include "sessionresetcoordinator.h"
 #include "shogiview.h"
 #include "startgamedialog.h"
+#include "strengthadvisor.h"
 #include "timedisplaypresenter.h"
 
 namespace {
@@ -40,7 +47,8 @@ LocalGameUiController::LocalGameUiController(const Deps& deps, QObject* parent)
 {
     Q_ASSERT(m_deps.match && m_deps.recordSession && m_deps.consecutive && m_deps.reset
              && m_deps.navState && m_deps.liveSession && m_deps.document
-             && m_deps.timePresenter && m_deps.kifuFileController && m_deps.shogiView && m_deps.appearance);
+             && m_deps.timePresenter && m_deps.kifuFileController && m_deps.shogiView && m_deps.appearance
+             && m_deps.result);
 
     // 棋譜を変えたら、中断した対局は再開できない
     KifuBranchTree* tree = m_deps.navState->tree();
@@ -86,10 +94,15 @@ void LocalGameUiController::openStartGameDialog(std::optional<Turn> presetShidar
 
     GameStartRequest request;
     request.dialogData = dlg.data();
-    if (!request.dialogData.startsFromCurrentPosition() && !m_deps.kifuFileController->confirmDiscardUnsaved()) return;
-
     request.recordLine = m_deps.navState->currentRecordLine();
     request.startNodeId = m_deps.navState->currentNode() ? m_deps.navState->currentNode()->nodeId() : -1;
+    (void)startRequested(std::move(request));
+}
+
+bool LocalGameUiController::startRequested(GameStartRequest request)
+{
+    if (!request.dialogData.startsFromCurrentPosition() && !m_deps.kifuFileController->confirmDiscardUnsaved())
+        return false;
     request.bottomSide = m_deps.shogiView->flipMode() ? Turn::White : Turn::Black;
 
     QString error;
@@ -99,12 +112,40 @@ void LocalGameUiController::openStartGameDialog(std::optional<Turn> presetShidar
             NotificationPresenter::warning(m_deps.shogiView ? m_deps.shogiView->window() : nullptr,
                                            QCoreApplication::translate("GameSession", "対局開始"), error);
         }
-        return;
+        return false;
     }
     if (m_deps.josekiBook && plan->options.usesJoseki()) {
         plan->options.josekiBook = m_deps.josekiBook->snapshot();
     }
-    startGame(*plan, /*beginSeries=*/true);
+    if (!startGame(*plan, /*beginSeries=*/true)) return false;
+    m_lastRequest = std::move(request);
+    return true;
+}
+
+void LocalGameUiController::rematch()
+{
+    if (!m_lastRequest || !m_deps.match->isGameOver()) return;
+    (void)startRequested(*m_lastRequest);
+}
+
+void LocalGameUiController::playSuggestedStrength()
+{
+    const int engine = soleEngineIndex();
+    if (engine < 0 || m_suggestedStrength.isEmpty() || !m_deps.match->isGameOver()) return;
+    GameStartRequest request = *m_lastRequest;
+    request.dialogData.players.at(static_cast<size_t>(engine)).strengthPreset = m_suggestedStrength;
+    if (!startRequested(std::move(request))) return;
+    // 次の対局開始画面も、この強さから始める
+    (engine == 0 ? GameSettings::StartGame::player1 : GameSettings::StartGame::player2)
+        .strengthPreset.set(m_lastRequest->dialogData.players.at(static_cast<size_t>(engine)).strengthPreset);
+}
+
+int LocalGameUiController::soleEngineIndex() const
+{
+    if (!m_lastRequest) return -1;
+    const auto& players = m_lastRequest->dialogData.players;
+    if (players[0].isEngine() == players[1].isEngine()) return -1;
+    return players[0].isEngine() ? 0 : 1;
 }
 
 QString LocalGameUiController::josekiBookName() const
@@ -121,6 +162,7 @@ bool LocalGameUiController::startGame(const GameStartPlan& plan, bool beginSerie
         qCWarning(lcApp) << "startGame: the start node no longer exists";
         return false;
     }
+    m_deps.result->clear();
     if (plan.flipBoard) m_deps.appearance->flipBoard();
     if (beginSeries) m_deps.consecutive->beginSeries(plan);
 
@@ -167,6 +209,43 @@ bool LocalGameUiController::seriesContinues() const
     return m_deps.match->players().engineVsEngine() && m_deps.consecutive->shouldStartNextGame();
 }
 
+void LocalGameUiController::updateStrengthSuggestion(const MatchCoordinator::GameEndInfo& info)
+{
+    m_suggestedStrength.clear();
+    const int engine = soleEngineIndex();
+    if (engine < 0 || MatchEnding::isDraw(info.cause)) return;
+    const StartGameDialogData& data = m_lastRequest->dialogData;
+    const PlayerChoice& choice = data.players.at(static_cast<size_t>(engine));
+    const EngineStrengthPreset::Capability cap = EngineStrengthPreset::inspectEngine(choice.engine.name);
+    if (!EngineStrengthPreset::parseDanKyuValue(choice.strengthPreset, cap)) return;
+
+    const bool humanWon = (info.loser == Turn::Black) == (engine == 0);
+    if (data.startingHandicap == &Handicaps::kAll[0]
+        && m_deps.navState->currentRecordLine().moveCount() >= StrengthAdvisor::kMinimumPlies) {
+        StrengthAdvisor::addResult(choice.strengthPreset, humanWon);
+    }
+    // 勝てば1つ上を、負けが続いたときだけ1つ下を勧める
+    if (humanWon) {
+        m_suggestedStrength = StrengthAdvisor::stronger(choice.strengthPreset, cap);
+    } else if (const auto advice = StrengthAdvisor::advice(cap);
+               advice && advice->reason == StrengthAdvisor::Advice::Reason::Losing) {
+        m_suggestedStrength = advice->preset;
+    }
+}
+
+void LocalGameUiController::presentResult(const MatchCoordinator::GameEndInfo& info)
+{
+    GameResultContent content = LocalGameResultText::content(
+        info, m_deps.match->players(), m_deps.navState->currentRecordLine(), m_deps.document->usesHandicapNames());
+    content.canRematch = m_lastRequest.has_value() && !seriesContinues();
+    if (const int engine = soleEngineIndex(); engine >= 0 && !m_suggestedStrength.isEmpty()) {
+        content.suggestion = tr("%1と指す").arg(EngineStrengthPreset::shortLabelForEngine(
+            m_suggestedStrength, m_lastRequest->dialogData.players.at(static_cast<size_t>(engine)).engine.name));
+    }
+    if (m_deps.result->present(content)) return;
+    showGameOverMessage(tr("対局終了"), m_deps.match->resultMessage(info));
+}
+
 void LocalGameUiController::showGameOverMessage(const QString& title, const QString& message)
 {
     QWidget* parent = m_deps.shogiView ? m_deps.shogiView->window() : nullptr;
@@ -178,6 +257,8 @@ void LocalGameUiController::showGameOverMessage(const QString& title, const QStr
 void LocalGameUiController::onGameEndProcessed(const MatchCoordinator::GameEndInfo& info)
 {
     if (info.cause == MatchCoordinator::Cause::BreakOff) return;
+    updateStrengthSuggestion(info);
+    presentResult(info);
     if (seriesContinues()) {
         qCDebug(lcApp) << "EvE game ended, starting next consecutive game...";
         m_deps.consecutive->startNextGame();

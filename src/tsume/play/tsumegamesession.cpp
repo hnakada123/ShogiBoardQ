@@ -77,10 +77,9 @@ void TsumeGameSession::transitionTo(Phase nextPhase)
     m_phase = std::move(nextPhase);
     const State current = state();
     // 記録は知らせる前に付ける（受け手が履歴を読み直すため）。DB 記録失敗時は確定扱いにしない。
-    if (current == State::Ready && !m_attemptRecorded) {
-        if (!m_repository || m_repository->recordAttempt(m_problemId)) m_attemptRecorded = true;
-    } else if (current == State::Solved && !m_solvedRecorded) {
-        if (!m_repository || m_repository->recordSolved(m_problemId)) m_solvedRecorded = true;
+    if (current == State::Solved && !m_solvedRecorded) {
+        m_solvedMs = m_clock.isValid() ? m_clock.elapsed() : 0;
+        if (!m_repository || m_repository->recordSolved(m_problemId, m_solvedMs)) m_solvedRecorded = true;
     }
     emit stateChanged();
 }
@@ -123,6 +122,8 @@ bool TsumeGameSession::start(const QString& sfenText)
     m_problemId = TsumeCollection::positionId(sfenText);
     m_attemptRecorded = false;
     m_solvedRecorded = false;
+    m_solvedMs = 0;
+    m_clock.start();
     m_phase = PhaseInitializing{};
     m_history.clear();
     m_knownLine.clear();
@@ -159,6 +160,8 @@ bool TsumeGameSession::play(const QString& text)
         if (TsumePositionOps::tryApplyLegalMove(probe, *move, undo) && probe.is_in_check(defender)) {
             m_history.push_back({m_position, m_remaining, m_moves.size(), m_knownLine});
             --m_remaining;
+            // 挑戦は最初の1手で数える（開いて眺めただけ・正解手順を見ただけの問題は、まだ挑戦していない）
+            if (!m_attemptRecorded && (!m_repository || m_repository->recordAttempt(m_problemId))) m_attemptRecorded = true;
             transitionTo(PhaseEvaluatingDefense{});
             apply(*move);
             search();

@@ -157,7 +157,7 @@ private slots:
         QCOMPARE(AppSettings::toolbarVisible(), true);
         QCOMPARE(AppSettings::menuWindowFavorites(), QStringList());
         QCOMPARE(GameSettings::kifuPaneFontSize(), 10);
-        QCOMPARE(GameSettings::startGameDialogSize(), QSize(1000, 640));
+        QCOMPARE(GameSettings::startGameDialogSize(), QSize(1000, 670));
         QCOMPARE(GameSettings::lastKifuDirectory(), QString());
     }
 
@@ -641,7 +641,11 @@ private slots:
         TimeControlSide expected = time;
         expected.mainMs = (2 * 3600 + 5 * 60) * 1000;
         QCOMPARE(Saved::player2.time(), expected);
-        QCOMPARE(Saved::player2.defaultTime(), TimeControlSide());
+        // 既定は10分＋秒読み30秒（初回のままエンジンと対局を始められる）
+        TimeControlSide initial;
+        initial.mainMs = 10 * 60 * 1000;
+        initial.byoyomiMs = 30 * 1000;
+        QCOMPARE(Saved::player2.defaultTime(), initial);
     }
 
     /// 開始局面は手合割の名前で保存し、以前の版の番号は以前の一覧の並びで読む（保存すると消す）

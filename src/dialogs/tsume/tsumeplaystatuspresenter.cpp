@@ -9,6 +9,7 @@
 #include "tsumeprogressrepository.h"
 #include "usimove.h"
 
+#include <algorithm>
 #include <QCoreApplication>
 
 #include <optional>
@@ -73,7 +74,8 @@ QString formatOutcomeMessage(const TsumePlayCoordinator& coordinator,
     using Outcome = TsumeGameSession::Outcome;
     switch (outcome) {
     case Outcome::Solved:
-        return QCoreApplication::translate("TsumePlayDialog", "正解です。玉方を詰ませました！");
+        return QCoreApplication::translate("TsumePlayDialog", "正解です。%1で詰ませました！")
+            .arg(durationText(static_cast<int>(std::max<qint64>(1000, coordinator.session()->solvedMs()) / 1000)));
     case Outcome::NoMate:
         return QCoreApplication::translate("TsumePlayDialog", "この応手で詰みを防がれました。王手を続けても詰みません。");
     case Outcome::TooLong:
@@ -122,6 +124,13 @@ QString gameStatusText(const TsumePlayCoordinator& coordinator)
         return {};
     }
     return {};
+}
+
+QString durationText(int seconds)
+{
+    return seconds < 60
+        ? QCoreApplication::translate("TsumePlayDialog", "%1秒").arg(seconds)
+        : QCoreApplication::translate("TsumePlayDialog", "%1分%2秒").arg(seconds / 60).arg(seconds % 60);
 }
 
 } // namespace TsumePlayStatusPresenter

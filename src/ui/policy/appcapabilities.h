@@ -141,7 +141,8 @@ struct AppCapabilities {
         c.canResetSettings = idle;
 
         // 棋譜・検討・表示ルール
-        c.canBrowseRecord = browsing;
+        // 棋譜解析は手順の写しを解析するので、解析中も棋譜を移って済んだ局面を見られる（変える・保存するのは終わってから）
+        c.canBrowseRecord = browsing || activity == Activity::DuringAnalysis;
         c.canEditRecord = browsing && !ctx.liveSessionActive && !csaConnection && !p2pConnection;
         c.canStartConsideration = !playing && !editing && !csaConnection && !p2p;
         c.allowsMoveAdvice = !playingP2p;

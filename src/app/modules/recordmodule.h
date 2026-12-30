@@ -28,6 +28,7 @@ class KifuRecordListModel;
 class LiveGameSession;
 class QMainWindow;
 class QStatusBar;
+class RecentKifuController;
 class RecordPane;
 
 QT_BEGIN_NAMESPACE
@@ -99,6 +100,7 @@ private:
     std::unique_ptr<KifuFileController> m_kifuFileController;
     std::unique_ptr<KifuLibraryUiController> m_kifuLibraryUi;
     std::unique_ptr<KifuClipboardController> m_kifuClipboard;
+    std::unique_ptr<RecentKifuController> m_recentKifu;
 };
 
 #endif // RECORDMODULE_H

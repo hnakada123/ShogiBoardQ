@@ -6,6 +6,7 @@
 #include "ui_mainwindow.h"
 
 #include <QMainWindow>
+#include <QMenu>
 #include <QStatusBar>
 #include <functional>
 
@@ -29,6 +30,7 @@
 #include "livegamesession.h"
 #include "operationpolicy.h"
 #include "pendingdocumenteditors.h"
+#include "recentkifucontroller.h"
 #include "recordpane.h"
 
 RecordModule::RecordModule(QMainWindow& window, QStatusBar* statusBar, AppCoreServices& core)
@@ -111,6 +113,7 @@ void RecordModule::wireInternal(QStatusBar* statusBar)
 {
     KifuNavigationController* nav = m_kifuNavController.get();
     nav->bindButtons(m_recordPane->stepButtons());
+    nav->addStepShortcuts(m_recordPane->window());
     connect(m_recordPane, &RecordPane::mainRowChanged, nav, &KifuNavigationController::selectRecordRow);
     connect(m_recordPane, &RecordPane::branchRowActivated, nav, &KifuNavigationController::selectBranchCandidateRow);
     connect(m_branchTreeView, &BranchTreeView::nodeActivated, nav, &KifuNavigationController::selectBranchTreeNode);
@@ -152,6 +155,9 @@ void RecordModule::wireMenuActions(Ui::MainWindow& ui)
 {
     KifuFileController* files = m_kifuFileController.get();
     connect(ui.actionOpenKifuFile, &QAction::triggered, files, &KifuFileController::chooseAndLoadKifuFile);
+    m_recentKifu = std::make_unique<RecentKifuController>(ui.menuRecentKifu, files, m_recordPane->window());
+    ui.menuRecentKifu->setEnabled(ui.actionOpenKifuFile->isEnabled());
+    connect(ui.actionOpenKifuFile, &QAction::enabledChanged, ui.menuRecentKifu, &QMenu::setEnabled);
     connect(ui.actionKifuLibrary, &QAction::triggered, m_kifuLibraryUi.get(), &KifuLibraryUiController::openLibraryDialog);
     connect(ui.actionSave, &QAction::triggered, files, &KifuFileController::overwriteKifuFile);
     connect(ui.actionSaveAs, &QAction::triggered, files, &KifuFileController::saveKifuToFile);

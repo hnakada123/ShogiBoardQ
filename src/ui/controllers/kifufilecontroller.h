@@ -98,6 +98,8 @@ signals:
     void statusMessage(const QString& message, int timeout);
     /// 棋譜ファイルが保存（手動保存・上書き保存・自動保存）された
     void kifuSaved(const QString& filePath);
+    /// 棋譜ファイルを開いた、または利用者が保存した（終局の自動保存では出さない）
+    void kifuFileUsed(const QString& filePath);
 
 private slots:
     void onAsyncLoadFinished(bool success);

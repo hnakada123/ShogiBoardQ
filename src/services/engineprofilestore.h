@@ -48,6 +48,8 @@ QList<EngineEntry> loadEngines();
 void saveEngines(const QList<EngineEntry>& engines);
 
 // --- エンジンごとの設定 ---
+/// オプションが保存されているか（内蔵エンジンは、設定を保存するまで保存が無い）
+bool hasSavedOptions(const QString& engineName);
 /// 保存したオプション（エンジンが報告した順）
 QList<EngineOption> loadOptions(const QString& engineName);
 /// オプションを置き換える（GUI の設定は残す）

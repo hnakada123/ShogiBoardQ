@@ -94,6 +94,13 @@ CandidateArrowPresenter::CandidateArrowPresenter(const Deps& deps, QObject* pare
         connect(deps.josekiDisplay, &QAction::toggled, this, &CandidateArrowPresenter::scheduleRefresh);
 }
 
+void CandidateArrowPresenter::setMatchArrowsConcealed(bool concealed)
+{
+    if (m_matchArrowsConcealed == concealed) return;
+    m_matchArrowsConcealed = concealed;
+    scheduleRefresh();
+}
+
 bool CandidateArrowPresenter::arrowsOn(QAction* (BoardArrowActions::*toggle)() const, bool fallback) const
 {
     return m_sources.arrows ? (m_sources.arrows->*toggle)()->isChecked() : fallback;
@@ -125,7 +132,8 @@ bool CandidateArrowPresenter::wantsConsiderationArrows() const
 
 bool CandidateArrowPresenter::wantsMatchArrows() const
 {
-    return m_sources.activity && AppCapabilities::compute(m_sources.activity->activity()).showsMatchArrows
+    return !m_matchArrowsConcealed && m_sources.activity
+        && AppCapabilities::compute(m_sources.activity->activity()).showsMatchArrows
         && arrowsOn(&BoardArrowActions::match, false);
 }
 
