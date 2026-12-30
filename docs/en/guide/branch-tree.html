@@ -4,20 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Branch Tree - ShogiBoardQ</title>
-    <meta name="description" content="How to use the ShogiBoardQ branch tree: read the main line and variations, move with clicks and keys, zoom, collapse variations, promote, reorder, and delete variations from the right-click menu, and record moves played on the board as variations.">
+    <meta name="description" content="How to use the ShogiBoardQ branch tree: read the main line and variations, move with clicks and keys, zoom, collapse variations, promote, reorder, and delete variations from the right-click menu, and record moves played on the board and the engine's PVs as variations.">
     <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/branch-tree.html">
     <!-- Open Graph -->
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/en/guide/branch-tree.html">
     <meta property="og:title" content="Branch Tree - ShogiBoardQ">
-    <meta property="og:description" content="See the main line and all variations at a glance. Promote, reorder, delete, and collapse variations from the right-click menu, and record moves played on the board as variations.">
+    <meta property="og:description" content="See the main line and all variations at a glance. Promote, reorder, delete, and collapse variations from the right-click menu, and record moves played on the board and the engine's PVs as variations.">
     <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/en/branch-tree/branch-tree-overview.png">
     <meta property="og:locale" content="en_US">
     <meta property="og:site_name" content="ShogiBoardQ">
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Branch Tree - ShogiBoardQ">
-    <meta name="twitter:description" content="See the main line and all variations at a glance. Promote, reorder, delete, and collapse variations from the right-click menu, and record moves played on the board as variations.">
+    <meta name="twitter:description" content="See the main line and all variations at a glance. Promote, reorder, delete, and collapse variations from the right-click menu, and record moves played on the board and the engine's PVs as variations.">
     <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/en/branch-tree/branch-tree-overview.png">
     <link rel="stylesheet" href="../../css/style.css">
     <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/branch-tree.html">
@@ -254,8 +254,8 @@
 <!-- Section 5 -->
 <section id="board-move" class="section section--alt">
     <div class="section-inner">
-        <h2 class="section-title">Add Variations by Moving Pieces</h2>
-        <p class="section-desc">Moves played on the board when no game is in progress are recorded in the game record</p>
+        <h2 class="section-title">Add Variations by Moving Pieces or from a PV</h2>
+        <p class="section-desc">Moves played on the board when no game is in progress, and the engine's PVs, can be recorded in the game record</p>
 
         <div class="screenshot-gallery">
 
@@ -277,9 +277,32 @@
                 </div>
             </div>
 
-            <div class="guide-step">
+            <div id="add-pv" class="guide-step">
                 <div class="guide-step-header">
                     <span class="guide-step-number">10</span>
+                    <span class="guide-step-title">Add the Engine's PV</span>
+                </div>
+                <p class="guide-step-text">Right-click a row in the Consideration table, the Thinking table, or the game analysis results and choose Add PV to Game Record (Moves: …) to add all the moves of that row's principal variation (PV) to the game record. The moves are added after the position the engine searched: they become a new variation, or continue the line if that position is the end of it. In the analysis results, the PV shown in the row (from the position before the move was played) is added.</p>
+                <div class="screenshot-item">
+                    <a href="../../images/en/joseki/joseki-15-thinking-menu.png"><img src="../../images/en/joseki/joseki-15-thinking-menu.png" alt="Right-click menu of a Consideration row with Add PV to Game Record and Register the First PV Move in the Book" width="1000" height="380" loading="lazy"></a>
+                    <p class="screenshot-caption">Right-click menu of the Consideration table: the number of moves to add is shown</p>
+                </div>
+                <p class="guide-step-text">Moves that are already in the record are not added again; only the moves after them are. The move shown does not change, so consideration continues even if you add a PV while it is running. The added moves have no time. To keep only the first part of a long PV, use <a href="#edit">Delete from this move…</a> in the branch tree on the first move you do not need.</p>
+                <div class="screenshot-item">
+                    <a href="../../images/en/branch-tree/branch-tree-add-pv.png"><img src="../../images/en/branch-tree/branch-tree-add-pv.png" alt="Main window after adding the PV of the position at move 24, which starts with ▲R-2h, as a new variation at move 25" width="1400" height="1000" loading="lazy"></a>
+                    <p class="screenshot-caption">After adding the PV of the position at move 24 and selecting its first move, ▲R-2h: it appears next to the main line move ▲R-2f in the Variations list and the branch tree</p>
+                </div>
+                <p class="guide-step-text">The item is grayed out in the following cases. Hover over it to see the reason.</p>
+                <ul class="guide-step-text">
+                    <li>During a game, game analysis, or position editing, and while connected for a network or P2P game</li>
+                    <li>When the position of the PV is not in the game record (a PV found while pondering, or after opening another record)</li>
+                    <li>When all moves of the PV are already in the game record</li>
+                </ul>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">11</span>
                     <span class="guide-step-title">Play from the Joseki Window and Save</span>
                 </div>
                 <p class="guide-step-text">The Play button in the <a href="joseki.html">Joseki</a> window records moves the same way. Added moves are saved like any other variation. For the formats that keep variations, see <a href="kifu-management.html">Game Record Management</a>.</p>

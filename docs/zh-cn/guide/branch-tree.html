@@ -4,20 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>变化树 - ShogiBoardQ</title>
-    <meta name="description" content="介绍 ShogiBoardQ 变化树的用法：主线与变化的查看方法、用点击和按键移动、放大缩小、折叠变化、通过右键菜单设为主线、调整顺序和删除，以及把在棋盘上走的着法记录为变化。附截图说明。">
+    <meta name="description" content="介绍 ShogiBoardQ 变化树的用法：主线与变化的查看方法、用点击和按键移动、放大缩小、折叠变化、通过右键菜单设为主线、调整顺序和删除，以及把在棋盘上走的着法和引擎的主要变化记录为变化。附截图说明。">
     <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/branch-tree.html">
     <!-- Open Graph -->
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/branch-tree.html">
     <meta property="og:title" content="变化树 - ShogiBoardQ">
-    <meta property="og:description" content="一览主线与所有变化，可通过右键菜单设为主线、调整顺序、删除和折叠变化，在棋盘上走的着法也能记录为变化。">
+    <meta property="og:description" content="一览主线与所有变化，可通过右键菜单设为主线、调整顺序、删除和折叠变化，在棋盘上走的着法和引擎的主要变化也能记录为变化。">
     <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/zh-cn/branch-tree/branch-tree-overview.png">
     <meta property="og:locale" content="zh_CN">
     <meta property="og:site_name" content="ShogiBoardQ">
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="变化树 - ShogiBoardQ">
-    <meta name="twitter:description" content="一览主线与所有变化，可通过右键菜单设为主线、调整顺序、删除和折叠变化，在棋盘上走的着法也能记录为变化。">
+    <meta name="twitter:description" content="一览主线与所有变化，可通过右键菜单设为主线、调整顺序、删除和折叠变化，在棋盘上走的着法和引擎的主要变化也能记录为变化。">
     <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/zh-cn/branch-tree/branch-tree-overview.png">
     <link rel="stylesheet" href="../../css/style.css">
     <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/branch-tree.html">
@@ -254,8 +254,8 @@
 <!-- Section 5 -->
 <section id="board-move" class="section section--alt">
     <div class="section-inner">
-        <h2 class="section-title">在棋盘上走子添加变化</h2>
-        <p class="section-desc">不在对局时在棋盘上走的着法会记录到棋谱中</p>
+        <h2 class="section-title">通过走子或主要变化添加变化</h2>
+        <p class="section-desc">可将不在对局时在棋盘上走的着法，以及引擎的主要变化记录到棋谱中</p>
 
         <div class="screenshot-gallery">
 
@@ -277,9 +277,32 @@
                 </div>
             </div>
 
-            <div class="guide-step">
+            <div id="add-pv" class="guide-step">
                 <div class="guide-step-header">
                     <span class="guide-step-number">10</span>
+                    <span class="guide-step-title">添加引擎的主要变化</span>
+                </div>
+                <p class="guide-step-text">在研究表格、思考表格或棋谱分析结果的表格中右键单击某一行，选择“将主要变化添加到棋谱（…手）”，即可把该行主要变化的着法一次加入棋谱。着法会加在引擎所搜索局面的那一手之后：与已有着法不同时成为新的变化，若该局面是手顺的末尾则成为后续着法。在棋谱分析结果的表格中，加入的是该行显示的主要变化（从走这一手之前的局面开始）。</p>
+                <div class="screenshot-item">
+                    <a href="../../images/zh-cn/joseki/joseki-15-thinking-menu.png"><img src="../../images/zh-cn/joseki/joseki-15-thinking-menu.png" alt="右键单击研究表格某一行的菜单。有“将主要变化添加到棋谱”和“将主要变化的第一手注册到定跡”" width="1000" height="380" loading="lazy"></a>
+                    <p class="screenshot-caption">研究表格的右键菜单：显示要加入的手数</p>
+                </div>
+                <p class="guide-step-text">棋谱中已有的着法不会重复加入，只加入其后的着法。当前显示的着法不会改变，因此研究过程中添加时，研究也会继续。加入的着法没有用时。如果只想保留较长变化的前一部分，请在变化树中右键单击不需要的着法，选择“<a href="#edit">删除此着及之后的着法…</a>”。</p>
+                <div class="screenshot-item">
+                    <a href="../../images/zh-cn/branch-tree/branch-tree-add-pv.png"><img src="../../images/zh-cn/branch-tree/branch-tree-add-pv.png" alt="将第 24 手局面的主要变化（从▲６八银开始）作为第 25 手的新变化加入变化树的主画面" width="1329" height="980" loading="lazy"></a>
+                    <p class="screenshot-caption">加入第 24 手局面的主要变化，并选择变化的第一手▲６八银：与主线的▲２六飞并列，显示在候选变化和变化树中</p>
+                </div>
+                <p class="guide-step-text">在以下情况下，该项目显示为灰色，无法选择。将鼠标移到该项目上会显示原因。</p>
+                <ul class="guide-step-text">
+                    <li>对局中、棋谱分析中、局面编辑中，以及网络对局、P2P 对局连接期间</li>
+                    <li>棋谱中没有该主要变化的局面时（后台思考的主要变化，或打开其他棋谱之后等）</li>
+                    <li>主要变化的着法已全部在棋谱中时</li>
+                </ul>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">11</span>
                     <span class="guide-step-title">从定跡窗口走子与保存</span>
                 </div>
                 <p class="guide-step-text"><a href="joseki.html">定跡</a>窗口的“执行”也会以同样方式记录。添加的着法可以和其他变化一样保存。可以保存变化的格式请参阅<a href="kifu-management.html">棋谱管理</a>。</p>

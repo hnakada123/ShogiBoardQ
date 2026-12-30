@@ -4,20 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>分岐ツリー - ShogiBoardQ</title>
-    <meta name="description" content="ShogiBoardQの分岐ツリーの使い方を紹介します。本譜と変化の見かた、クリックやキーでの移動、拡大・縮小、変化の折りたたみ、右クリックでの本譜の入れ替え・並べ替え・削除、盤上で指した手を変化として記録する方法をスクリーンショット付きで解説。">
+    <meta name="description" content="ShogiBoardQの分岐ツリーの使い方を紹介します。本譜と変化の見かた、クリックやキーでの移動、拡大・縮小、変化の折りたたみ、右クリックでの本譜の入れ替え・並べ替え・削除、盤上で指した手やエンジンの読み筋を変化として記録する方法をスクリーンショット付きで解説。">
     <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/guide/branch-tree.html">
     <!-- Open Graph -->
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/guide/branch-tree.html">
     <meta property="og:title" content="分岐ツリー - ShogiBoardQ">
-    <meta property="og:description" content="本譜と変化の手順を一覧し、右クリックで本譜の入れ替え・並べ替え・削除や折りたたみができます。盤上で指した手も変化として記録できます。">
+    <meta property="og:description" content="本譜と変化の手順を一覧し、右クリックで本譜の入れ替え・並べ替え・削除や折りたたみができます。盤上で指した手やエンジンの読み筋も変化として記録できます。">
     <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/branch-tree/branch-tree-overview.png">
     <meta property="og:locale" content="ja_JP">
     <meta property="og:site_name" content="ShogiBoardQ">
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="分岐ツリー - ShogiBoardQ">
-    <meta name="twitter:description" content="本譜と変化の手順を一覧し、右クリックで本譜の入れ替え・並べ替え・削除や折りたたみができます。盤上で指した手も変化として記録できます。">
+    <meta name="twitter:description" content="本譜と変化の手順を一覧し、右クリックで本譜の入れ替え・並べ替え・削除や折りたたみができます。盤上で指した手やエンジンの読み筋も変化として記録できます。">
     <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/branch-tree/branch-tree-overview.png">
     <link rel="stylesheet" href="../css/style.css">
     <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/branch-tree.html">
@@ -253,8 +253,8 @@
 <!-- Section 5 -->
 <section id="board-move" class="section section--alt">
     <div class="section-inner">
-        <h2 class="section-title">盤上で指して変化を加える</h2>
-        <p class="section-desc">対局していないときに盤上で指した手を、棋譜に記録します</p>
+        <h2 class="section-title">盤上で指して・読み筋から変化を加える</h2>
+        <p class="section-desc">対局していないときに盤上で指した手や、エンジンの読み筋を、棋譜に記録します</p>
 
         <div class="screenshot-gallery">
 
@@ -276,9 +276,32 @@
                 </div>
             </div>
 
-            <div class="guide-step">
+            <div id="add-pv" class="guide-step">
                 <div class="guide-step-header">
                     <span class="guide-step-number">10</span>
+                    <span class="guide-step-title">エンジンの読み筋を加える</span>
+                </div>
+                <p class="guide-step-text">検討の表・思考の表・棋譜解析の結果の表で行を右クリックして「読み筋を棋譜に追加（…手）」を選ぶと、その行の読み筋の手をまとめて棋譜に加えられます。足す場所は、エンジンが読んだ局面の手の後です。違う手なら新しい変化に、手順の最後の局面なら手順の続きになります。棋譜解析の結果の表では、行に出ている読み筋（その手を指す前の局面からの読み筋）を加えます。</p>
+                <div class="screenshot-item">
+                    <a href="../images/joseki/joseki-15-thinking-menu.png"><img src="../images/joseki/joseki-15-thinking-menu.png" alt="検討の表の行を右クリックしたメニュー。「読み筋を棋譜に追加」と「読み筋の最初の手を定跡に登録」" width="1000" height="380" loading="lazy"></a>
+                    <p class="screenshot-caption">検討の表の右クリック：足す手の数が表示される</p>
+                </div>
+                <p class="guide-step-text">棋譜にすでにある手は足さず、その先の手だけを足します。表示中の手は変わらないので、検討中に加えても検討は続きます。加えた手には消費時間が付きません。長い読み筋の途中までを残したいときは、要らない手を分岐ツリーで右クリックして「<a href="#edit">この手以降を削除する…</a>」を選びます。</p>
+                <div class="screenshot-item">
+                    <a href="../images/branch-tree/branch-tree-add-pv.png"><img src="../images/branch-tree/branch-tree-add-pv.png" alt="24手目の局面の検討の読み筋▲６八銀から先が、25手目の新しい変化として分岐ツリーに加わったメイン画面" width="1341" height="980" loading="lazy"></a>
+                    <p class="screenshot-caption">24手目の局面の読み筋を加えて、変化の先頭の▲６八銀を選んだところ：本譜の▲２六飛と並んで、分岐候補と分岐ツリーに表示される</p>
+                </div>
+                <p class="guide-step-text">次のときは、項目が灰色になって選べません。理由は、項目にマウスを重ねると表示されます。</p>
+                <ul class="guide-step-text">
+                    <li>対局中・棋譜解析中・局面編集中と、通信対局・P2P対局で接続している間</li>
+                    <li>読み筋の局面が棋譜にないとき（先読みの読み筋や、別の棋譜を開いた後など）</li>
+                    <li>読み筋の手が、すべて棋譜にあるとき</li>
+                </ul>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">11</span>
                     <span class="guide-step-title">定跡ウィンドウから指す・保存する</span>
                 </div>
                 <p class="guide-step-text"><a href="joseki.html">定跡</a>ウィンドウの「着手」も、同じように記録されます。加えた手は、ほかの変化と同じように保存できます。分岐を保存できる形式は<a href="kifu-management.html">棋譜管理</a>を参照してください。</p>

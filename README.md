@@ -64,7 +64,7 @@ ShogiBoardQ は、USI エンジンとの対局・検討・棋譜解析、34,000�
 ### 棋譜・局面の操作
 
 - **[棋譜表示](https://hnakada123.github.io/ShogiBoardQ/guide/kifu-display.html)** - 指し手・消費時間・しおり・コメント・分岐を表示します。分岐ツリーやナビゲーションボタンで棋譜を自在に閲覧できます。
-- **[分岐ツリー](https://hnakada123.github.io/ShogiBoardQ/guide/branch-tree.html)** - 本譜と変化の手順を一覧します。右クリックで本譜の入れ替え・並べ替え・削除ができ、盤上で指した手も変化として記録できます。
+- **[分岐ツリー](https://hnakada123.github.io/ShogiBoardQ/guide/branch-tree.html)** - 本譜と変化の手順を一覧します。右クリックで本譜の入れ替え・並べ替え・削除ができ、盤上で指した手やエンジンの読み筋も変化として記録できます。
 - **[棋譜管理](https://hnakada123.github.io/ShogiBoardQ/guide/kifu-management.html)** - KIF・KI2・CSA・JKF・USI・SFEN・USEN の読み込み、SFEN を除く各形式での保存、クリップボード経由のコピー・貼り付けに対応しています。分岐棋譜も扱えます。
 - **[盤面編集](https://hnakada123.github.io/ShogiBoardQ/guide/board-edit.html)** - 駒箱を使って自由に駒を配置し、作った局面から対局や検討を始められます。
 - **[画像エクスポート](https://hnakada123.github.io/ShogiBoardQ/guide/image-export.html)** - 盤面や評価値グラフを画像として保存・コピーできます。
