@@ -38,15 +38,20 @@ public:
     void finish(bool completed, int analyzed);
     /// 解析中でなく、結果が無くなったら初めの案内に戻す
     void setAnalyzedCount(int analyzed);
+    /// 復習ドリルボタンの有効・無効を更新する
+    void setDrillEnabled(bool enabled);
+    QPushButton* drillButton() const { return m_drillButton; }
 
 signals:
     void stopRequested();
+    void drillRequested();
     void helpRequested();
 
 private:
     void showProgress(int analyzed);
 
     QPushButton* m_stopButton = nullptr;
+    QPushButton* m_drillButton = nullptr;
     ElideLabel* m_engineLabel = nullptr;
     QLabel* m_statusLabel = nullptr;
     QProgressBar* m_progressBar = nullptr;

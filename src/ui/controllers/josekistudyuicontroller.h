@@ -49,6 +49,8 @@ public slots:
     void openCourseDialogForCourse(const QString& storageId);
     /// 開いている定跡ファイルから指定局面（空なら現在局面／平手）起点の暗記練習を直接開く
     void openBookDrillFromPosition(const QString& startSfen = {});
+    /// 棋譜解析結果から構築した実戦やり直しドリルを開く（待機中のみ許可）
+    void openPracticalDrill(const QList<JosekiReview::Item>& items, const QString& title);
 
 signals:
     /// コースの一覧が変わった（取り込み・削除）

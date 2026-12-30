@@ -6,6 +6,7 @@
 #include <QCoreApplication>
 
 #include "builtinengines.h"
+#include "enginestrengthpreset.h"
 #include "logcategories.h"
 #include "positionvalidator.h"
 #include "sfenutils.h"
@@ -112,7 +113,14 @@ MatchPlayers GameStartOptionsBuilder::playersFromDialog(const StartGameDialogDat
         MatchPlayers::Seat& seat = players.seats[i];
         seat.engine = choice.isEngine();
         seat.humanName = choice.humanName;
-        if (choice.isEngine()) seat.engineName = BuiltinEngines::displayName(choice.engine);
+        if (choice.isEngine()) {
+            QString display = BuiltinEngines::displayName(choice.engine);
+            const QString strength = EngineStrengthPreset::shortLabelForEngine(choice.strengthPreset, choice.engine.name);
+            if (!strength.isEmpty()) {
+                display = QCoreApplication::translate("GameStartOptionsBuilder", "%1（%2）").arg(display, strength);
+            }
+            seat.engineName = display;
+        }
     }
     return players;
 }
@@ -140,7 +148,12 @@ MatchStartOptions GameStartOptionsBuilder::buildStartOptions(const StartGameDial
     // 定跡を使えるのはエンジンの対局者だけ（定跡そのものは対局を始める側が写して渡す）
     for (std::size_t i = 0; i < dlg.players.size(); ++i) {
         const PlayerChoice& choice = dlg.players[i];
-        if (choice.isEngine()) opt.engines[i] = {choice.engine.path, choice.joseki.normalized(), choice.engine.name};
+        if (choice.isEngine()) {
+            opt.engines[i] = {choice.engine.path,
+                              choice.joseki.normalized(),
+                              choice.engine.name,
+                              EngineStrengthPreset::sessionOptionsForEngine(choice.strengthPreset, choice.engine.name)};
+        }
     }
     opt.maxMoves = dlg.maxMoves;
     opt.jishogiRule = dlg.jishogiRule;

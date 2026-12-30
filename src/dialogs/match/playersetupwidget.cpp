@@ -10,10 +10,12 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QSignalBlocker>
 #include <QStackedWidget>
 
 #include "apptheme.h"
 #include "engineselector.h"
+#include "enginestrengthpreset.h"
 #include "josekisettings.h"
 
 namespace {
@@ -113,6 +115,23 @@ PlayerSetupWidget::PlayerSetupWidget(int side, const GameSettings::StartGame::Pl
     grid->addWidget(m_kindCombo, 0, 1);
     grid->addWidget(m_labelPages, 1, 0);
     grid->addWidget(m_inputPages, 1, 1);
+
+    // 段級位プリセット（USI_LimitStrength + 段級位 USI_Strength に対応したエンジン選択時のみ表示）
+    m_strengthLabel = new QLabel(tr("強さ"), this);
+    m_strengthLabel->setObjectName(QStringLiteral("labelStrength") + n);
+    m_strengthLabel->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
+    m_strengthCombo = new QComboBox(this);
+    m_strengthCombo->setObjectName(QStringLiteral("comboBoxStrength") + n);
+    m_strengthCombo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    m_strengthCombo->setToolTip(tr("この対局でのエンジンの強さ（段級位）を選びます。エンジンの保存設定は書き換えません。"));
+    m_strengthLabel->setBuddy(m_strengthCombo);
+    grid->addWidget(m_strengthLabel, 2, 0);
+    grid->addWidget(m_strengthCombo, 2, 1);
+    m_strengthLabel->hide();
+    m_strengthCombo->hide();
+    connect(m_strengthCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),
+            this, &PlayerSetupWidget::onStrengthComboChanged);
+
     setJosekiBookName(QString());
 
     // コンボの先頭（内蔵の項目）を「人間」にする。エンジンは名前で保存し、以前の版の番号・パスも読む
@@ -143,6 +162,9 @@ PlayerChoice PlayerSetupWidget::choice() const
         choice.joseki = josekiOptions();
         // 定跡ウィンドウで定跡を開いていなければ使わない（チェックの保存は残す）
         choice.joseki.enabled = choice.joseki.enabled && m_useJoseki->isEnabled();
+        if (!m_strengthCombo->isHidden()) {
+            choice.strengthPreset = m_strengthCombo->currentData().toString();
+        }
     }
     return choice;
 }
@@ -178,8 +200,11 @@ void PlayerSetupWidget::onJosekiConditionsClicked()
 void PlayerSetupWidget::setChoice(const PlayerChoice& choice)
 {
     m_humanName->setText(choice.humanName);
+    m_strengthPreset = choice.strengthPreset;
     if (choice.isEngine()) m_selector->select(choice.engine.name);
     else m_selector->selectBuiltin();
+    refreshStrengthOptions();
+    emit choiceChanged();
 }
 
 void PlayerSetupWidget::load()
@@ -187,6 +212,7 @@ void PlayerSetupWidget::load()
     const QString defaultName = tr("You");
     const QString name = m_saved.humanName.valueOr(defaultName);
     m_humanName->setText(isDefaultHumanName(name, defaultName) ? defaultName : name);
+    m_strengthPreset = m_saved.strengthPreset();
     const RegisteredEngines& engines = m_selector->engines();
     // 保存したエンジンが削除されていれば人間に戻す
     const int index = m_saved.isHuman() ? -1
@@ -207,15 +233,57 @@ void PlayerSetupWidget::save() const
     if (isDefaultHumanName(m_humanName->text(), tr("You"))) m_saved.humanName.remove();
     else m_saved.humanName.set(m_humanName->text());
     if (!human) m_selector->saveSelection();
+    if (m_strengthPreset.isEmpty()) m_saved.strengthPreset.remove();
+    else m_saved.strengthPreset.set(m_strengthPreset);
     JosekiSettings::playOptions(m_side).set(josekiOptions());
 }
 
 void PlayerSetupWidget::reset(bool engine)
 {
     m_humanName->setText(tr("You"));
+    m_strengthPreset.clear();
     if (engine && m_selector->hasEngines()) m_selector->select(m_selector->engines().entries().first().name);
     else m_selector->selectBuiltin();
     setJosekiOptions(JosekiPlayOptions{});
+    refreshStrengthOptions();
+}
+
+void PlayerSetupWidget::refreshStrengthOptions()
+{
+    const QSignalBlocker blocker(m_strengthCombo);
+    m_strengthCombo->clear();
+    if (!isEngine()) {
+        m_strengthLabel->hide();
+        m_strengthCombo->hide();
+        return;
+    }
+
+    const std::optional<EngineEntry> engine = m_selector->selected();
+    const EngineStrengthPreset::Capability cap =
+        engine ? EngineStrengthPreset::inspectEngine(engine->name) : EngineStrengthPreset::Capability{};
+    if (!cap.supported) {
+        m_strengthLabel->hide();
+        m_strengthCombo->hide();
+        return;
+    }
+
+    const QList<EngineStrengthPreset::Item> items = EngineStrengthPreset::items(cap);
+    for (const EngineStrengthPreset::Item& item : items) {
+        m_strengthCombo->addItem(item.label, item.id);
+    }
+    const int idx = m_strengthCombo->findData(m_strengthPreset);
+    m_strengthCombo->setCurrentIndex(idx >= 0 ? idx : 0);
+    m_strengthPreset = m_strengthCombo->currentData().toString();
+    m_strengthLabel->show();
+    m_strengthCombo->show();
+}
+
+void PlayerSetupWidget::onStrengthComboChanged()
+{
+    if (!m_strengthCombo->isHidden()) {
+        m_strengthPreset = m_strengthCombo->currentData().toString();
+    }
+    emit choiceChanged();
 }
 
 void PlayerSetupWidget::updatePages()
@@ -223,4 +291,5 @@ void PlayerSetupWidget::updatePages()
     const int page = isEngine() ? kEnginePage : kHumanPage;
     m_labelPages->setCurrentIndex(page);
     m_inputPages->setCurrentIndex(page);
+    refreshStrengthOptions();
 }

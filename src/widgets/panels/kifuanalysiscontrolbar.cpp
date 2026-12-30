@@ -31,6 +31,13 @@ KifuAnalysisControlBar::KifuAnalysisControlBar(FontSizeHelper* fontSize, QWidget
     m_stopButton->setEnabled(false);
     connect(m_stopButton, &QPushButton::clicked, this, &KifuAnalysisControlBar::stopRequested);
 
+    m_drillButton = new QPushButton(tr("復習ドリル…"), this);
+    m_drillButton->setObjectName(QStringLiteral("analysisDrillButton"));
+    m_drillButton->setToolTip(tr("解析で見つかった悪手・疑問手などの局面を、盤上で1問ずつ解き直します"));
+    PanelButton::setup(m_drillButton);
+    m_drillButton->setEnabled(false);
+    connect(m_drillButton, &QPushButton::clicked, this, &KifuAnalysisControlBar::drillRequested);
+
     auto* helpButton = new QPushButton(tr("判定の基準"), this);
     helpButton->setObjectName(QStringLiteral("analysisHelpButton"));
     helpButton->setToolTip(tr("評価値・形勢・損失・判定（緩手・疑問手・悪手）の基準と、一致率・平均損失の意味を表示します"));
@@ -59,6 +66,8 @@ KifuAnalysisControlBar::KifuAnalysisControlBar(FontSizeHelper* fontSize, QWidget
     layout->addSpacing(8);
     layout->addWidget(m_progressBar);
     layout->addSpacing(12);
+    layout->addWidget(m_drillButton);
+    layout->addSpacing(4);
     layout->addWidget(helpButton);
     layout->addSpacing(4);
     layout->addWidget(fontDecrease);
@@ -90,6 +99,11 @@ void KifuAnalysisControlBar::setAnalyzedCount(int analyzed)
 {
     if (!isRunning() && analyzed == 0) m_runState = RunState::Idle;
     showProgress(analyzed);
+}
+
+void KifuAnalysisControlBar::setDrillEnabled(bool enabled)
+{
+    if (m_drillButton) m_drillButton->setEnabled(enabled);
 }
 
 void KifuAnalysisControlBar::showProgress(int analyzed)

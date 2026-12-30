@@ -23,6 +23,7 @@ struct PlayerChoice {
     EngineEntry engine;  ///< エンジン（kind が Engine のとき。名前・実行ファイル・作者）
     TimeControlSide time;                    ///< 持ち時間・秒読み・加算
     JosekiPlayOptions joseki;                ///< 定跡を使う条件（kind が Engine のとき。定跡ウィンドウで開いている定跡を使う）
+    QString strengthPreset;                  ///< 段級位プリセット ID（空=エンジン設定に従う）
 
     bool isHuman() const { return kind == Kind::Human; }
     bool isEngine() const { return kind == Kind::Engine; }

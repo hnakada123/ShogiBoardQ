@@ -54,6 +54,8 @@ public:
 public slots:
     /// 棋譜ファイルを選択して開く
     void chooseAndLoadKifuFile();
+    /// 指定されたパスの棋譜ファイルを未保存確認のうえで非同期に開く（棋譜ライブラリ連携用）
+    void openKifuFromPath(const QString& filePath);
     /// 名前を付けて保存
     void saveKifuToFile();
     /// 上書き保存
@@ -94,6 +96,8 @@ public:
 signals:
     /// ステータスバーに出す知らせ
     void statusMessage(const QString& message, int timeout);
+    /// 棋譜ファイルが保存（手動保存・上書き保存・自動保存）された
+    void kifuSaved(const QString& filePath);
 
 private slots:
     void onAsyncLoadFinished(bool success);

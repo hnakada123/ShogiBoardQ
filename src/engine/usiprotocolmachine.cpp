@@ -154,9 +154,14 @@ void UsiProtocolMachine::clearReportedInfo()
 
 void UsiProtocolMachine::appendConfiguredOptions(UsiEffects& effects) const
 {
+    const auto overriddenBySession = [this](const QString& name) {
+        return std::any_of(m_sessionOptions.cbegin(), m_sessionOptions.cend(),
+                           [&name](const QPair<QString, QString>& item) { return item.first == name; });
+    };
+
     for (const EngineProfileStore::LaunchOptions::Option& option : std::as_const(m_launchOptions.options)) {
-        if (!m_reportedOptions.contains(option.name)) {
-            qCDebug(lcEngine) << "Skipping unsupported option:" << option.name;
+        if (!m_reportedOptions.contains(option.name) || overriddenBySession(option.name)) {
+            qCDebug(lcEngine) << "Skipping unsupported or session-overridden option:" << option.name;
             continue;
         }
         if (option.button) {

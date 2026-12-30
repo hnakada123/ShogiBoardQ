@@ -32,12 +32,14 @@ void EngineVsEngineStrategy::start()
     black.engineName = m_engines.blackName;
     black.profileName = m_engines.blackProfileName;
     black.timeSource = m_host.timeSource();
+    black.sessionOptions = m_engines.blackSessionOptions;
     MatchEngineSeat::Params white = black;
     white.slot = 2;
     white.side = Turn::White;
     white.enginePath = m_engines.whitePath;
     white.engineName = m_engines.whiteName;
     white.profileName = m_engines.whiteProfileName;
+    white.sessionOptions = m_engines.whiteSessionOptions;
     m_black->start(black);
     m_white->start(white);
     kickNextTurn();

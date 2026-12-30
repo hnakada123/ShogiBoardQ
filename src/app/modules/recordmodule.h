@@ -20,6 +20,7 @@ class KifuClipboardController;
 class KifuDisplayPresenter;
 class KifuDocument;
 class KifuFileController;
+class KifuLibraryUiController;
 class KifuLoader;
 class KifuNavigationController;
 class KifuNavigationState;
@@ -76,6 +77,7 @@ public:
     CommentController* commentController() const { return m_commentController.get(); }
     KifuLoader* kifuLoader() const { return m_kifuLoader.get(); }
     KifuFileController* kifuFileController() const { return m_kifuFileController.get(); }
+    KifuLibraryUiController* kifuLibraryUi() const { return m_kifuLibraryUi.get(); }
 
 private:
     AppCoreServices& m_core;
@@ -95,6 +97,7 @@ private:
     std::unique_ptr<KifuNavigationController> m_kifuNavController;
     std::unique_ptr<BranchTreeEditController> m_branchEdit;
     std::unique_ptr<KifuFileController> m_kifuFileController;
+    std::unique_ptr<KifuLibraryUiController> m_kifuLibraryUi;
     std::unique_ptr<KifuClipboardController> m_kifuClipboard;
 };
 

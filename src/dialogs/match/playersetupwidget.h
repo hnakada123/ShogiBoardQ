@@ -12,6 +12,7 @@
 class EngineSelector;
 class QCheckBox;
 class QComboBox;
+class QLabel;
 class QLineEdit;
 class QPushButton;
 class QStackedWidget;
@@ -42,6 +43,8 @@ public:
     void setJosekiOptions(const JosekiPlayOptions& options);
     /// 定跡ウィンドウで開いている定跡の名前（空なら開いていないので「定跡を使う」を押せない）
     void setJosekiBookName(const QString& name);
+    /// 選択中エンジンのオプション再読込に合わせて強さプリセット欄を更新する
+    void refreshStrengthOptions();
     bool isEngine() const;
 
     /// 保存した選択を読む（保存したエンジンが一覧に無ければ人間にする）
@@ -64,11 +67,13 @@ signals:
 private slots:
     void updatePages();
     void onJosekiConditionsClicked();
+    void onStrengthComboChanged();
 
 private:
     const GameSettings::StartGame::Player& m_saved;
     int m_side = 1;
     JosekiPlayOptions m_joseki;   ///< 定跡を使う条件（enabled はチェックが持つ）
+    QString m_strengthPreset;     ///< 選択中の強さプリセット ID（非対応エンジン一時切替中も保持）
     EngineSelector* m_selector = nullptr;
     QComboBox* m_kindCombo = nullptr;   ///< 対局者（「人間」と登録エンジン）
     QLineEdit* m_humanName = nullptr;
@@ -77,6 +82,8 @@ private:
     QPushButton* m_engineSettings = nullptr;
     QCheckBox* m_useJoseki = nullptr;
     QPushButton* m_josekiConditions = nullptr;
+    QLabel* m_strengthLabel = nullptr;
+    QComboBox* m_strengthCombo = nullptr;
 };
 
 #endif // PLAYERSETUPWIDGET_H

@@ -50,6 +50,9 @@ public:
     /// 復習を始める。1 局面 1 問で出題し、間違えた問題は最後にもう一度出す
     void setReview(const QList<JosekiReview::Item>& items, JosekiStudyProgressRepository* progressRepo);
 
+    /// 棋譜解析結果からの実戦やり直しドリルを始める（1 局面 1 問で出題し、間違えた問題は最後にもう一度出す）
+    void setPracticalDrill(const QList<JosekiReview::Item>& items, const QString& title);
+
     /// メイン画面連携（「この局面から対局…」「メイン画面で検討」）のハンドラ
     struct MainWindowHandoff {
         /// 現在局面をメイン画面へ移して対局開始へ進む（成立したら true を返し、学習画面を閉じる）

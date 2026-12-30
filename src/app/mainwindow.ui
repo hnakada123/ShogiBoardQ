@@ -29,6 +29,7 @@
     </property>
     <addaction name="actionNewGame"/>
     <addaction name="actionOpenKifuFile"/>
+    <addaction name="actionKifuLibrary"/>
     <addaction name="actionSave"/>
     <addaction name="actionSaveAs"/>
     <addaction name="separator"/>
@@ -784,6 +785,18 @@
    </property>
    <property name="text">
     <string>局面集ビューア</string>
+   </property>
+  </action>
+  <action name="actionKifuLibrary">
+   <property name="icon">
+    <iconset>
+     <normaloff>:/images/actions/actionOpenKifuFile.svg</normaloff>:/images/actions/actionOpenKifuFile.svg</iconset>
+   </property>
+   <property name="text">
+    <string>棋譜ライブラリ・戦績…</string>
+   </property>
+   <property name="toolTip">
+    <string>棋譜フォルダの検索・戦型判定・同一局面検索・個人戦績を表示します</string>
    </property>
   </action>
   <action name="actionResetDockLayout">

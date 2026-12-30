@@ -2,6 +2,7 @@
 /// @brief 対局で指すエンジン1台の実装
 
 #include "matchengineseat.h"
+#include "usienginesession.h"
 #include "usimessages.h"
 
 #include "usi.h"
@@ -26,6 +27,9 @@ void MatchEngineSeat::start(const Params& params)
     engine->setLogIdentity(params.slot == 2 ? QStringLiteral("E2") : QStringLiteral("E1"), role,
                            params.engineName.isEmpty() ? QStringLiteral("Engine") : params.engineName);
     engine->setMatchTimeSource(params.timeSource);
+    if (!params.sessionOptions.isEmpty()) {
+        engine->session()->setSessionOptions(params.sessionOptions);
+    }
     connect(engine, &Usi::engineInitialized, this, &MatchEngineSeat::initialized);
     connect(engine, &Usi::matchMoveReady, this, &MatchEngineSeat::moveReady);
     connect(engine, &Usi::resigned, this, &MatchEngineSeat::resigned);

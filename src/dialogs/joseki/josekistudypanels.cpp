@@ -168,6 +168,13 @@ void JosekiStudyDrillPanel::showProgress(const JosekiStudyCoordinator& study)
     m_restart->setVisible(!reviewing);
     m_restart->setEnabled(states.restart);
     const bool canUseAnalyzer = study.isAnalyzerAvailable();
+    const bool practical = study.origin() == JosekiStudyCoordinator::Origin::PracticalDrill;
+    m_analyze->setToolTip(practical
+                              ? tr("指した別手の評価値差と相手からの反撃読み筋を内蔵 Shidare で調べます。")
+                              : tr("定跡外の手の評価値差と相手からの反撃読み筋を内蔵 Shidare で調べます。"));
+    m_autoAnalyze->setToolTip(practical
+                                  ? tr("最善手と異なる手を指したときに自動で Shidare 解析を行います。")
+                                  : tr("定跡外の手を指したときに自動で Shidare 解析を行います。"));
     m_analyze->setVisible(canUseAnalyzer);
     m_analyze->setEnabled(states.analyze);
     m_autoAnalyze->setVisible(canUseAnalyzer);

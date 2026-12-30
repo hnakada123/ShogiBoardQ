@@ -42,7 +42,7 @@ public:
 
 private:
     static Banner guidedBanner(const JosekiStudySession& session);
-    static Banner answerBanner(const JosekiStudySession& session);
+    static Banner answerBanner(const JosekiStudySession& session, bool practicalDrill = false);
     static QString playedNote(const QString& message, const QString& fromSfen, const QString& usualMoveUsi);
 };
 

@@ -38,6 +38,7 @@ AnalysisResultsPanel::AnalysisResultsPanel(QWidget* parent)
     connect(m_table, &PvTableView::boardRequested, this, &AnalysisResultsPanel::onViewBoardRequested);
     connect(m_table, &PvTableView::rowContextMenuAboutToShow, this, &AnalysisResultsPanel::onViewRowContextMenu);
     connect(m_controlBar, &KifuAnalysisControlBar::stopRequested, this, &AnalysisResultsPanel::stopRequested);
+    connect(m_controlBar, &KifuAnalysisControlBar::drillRequested, this, &AnalysisResultsPanel::drillRequested);
     connect(m_controlBar, &KifuAnalysisControlBar::helpRequested, this, &AnalysisResultsPanel::helpRequested);
     connect(m_summary, &KifuAnalysisSummaryView::qualityRequested, this, &AnalysisResultsPanel::onQualityRequested);
     connect(m_summary, &KifuAnalysisSummaryView::rowRequested, this, &AnalysisResultsPanel::onLargestLossRequested);
@@ -114,11 +115,13 @@ void AnalysisResultsPanel::onRowsInserted()
 void AnalysisResultsPanel::beginAnalysis(int totalPositions, const QString& engineName)
 {
     m_controlBar->begin(totalPositions, engineName, analyzedCount());
+    updateDrillButtonState();
 }
 
 void AnalysisResultsPanel::finishAnalysis(bool completed)
 {
     m_controlBar->finish(completed, analyzedCount());
+    updateDrillButtonState();
 }
 
 void AnalysisResultsPanel::updateSummary()
@@ -126,6 +129,30 @@ void AnalysisResultsPanel::updateSummary()
     m_summary->refresh(m_table->analysisModel());
     m_summary->setVisible(!m_summary->isEmpty());
     updateFilterBar();
+    updateDrillButtonState();
+}
+
+void AnalysisResultsPanel::setDrillAllowed(bool allowed)
+{
+    if (m_drillAllowed == allowed) return;
+    m_drillAllowed = allowed;
+    updateDrillButtonState();
+}
+
+bool AnalysisResultsPanel::hasDrillableRows() const
+{
+    const KifuAnalysisListModel* model = m_table->analysisModel();
+    if (!model) return false;
+    for (int i = 0; i < model->rowCount(); ++i) {
+        const KifuAnalysisRow* item = model->row(i);
+        if (item && item->hasComparableCandidate() && !item->matchesCandidate()) return true;
+    }
+    return false;
+}
+
+void AnalysisResultsPanel::updateDrillButtonState()
+{
+    m_controlBar->setDrillEnabled(m_drillAllowed && !m_controlBar->isRunning() && hasDrillableRows());
 }
 
 // ============================================================

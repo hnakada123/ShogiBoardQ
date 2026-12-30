@@ -729,6 +729,30 @@ private slots:
 
         GameSettings::jishogiScoreFontSize.set(14);
         QCOMPARE(GameSettings::jishogiScoreFontSize(), 14);
+
+        QSize libSize(1080, 740);
+        GameSettings::kifuLibraryDialogSize.set(libSize);
+        QCOMPARE(GameSettings::kifuLibraryDialogSize(), libSize);
+
+        GameSettings::kifuLibraryDialogFontSize.set(12);
+        QCOMPARE(GameSettings::kifuLibraryDialogFontSize(), 12);
+
+        const QStringList libFolders{QStringLiteral("/tmp/kifuA"), QStringLiteral("/tmp/kifuB")};
+        GameSettings::kifuLibraryFolders.set(libFolders);
+        QCOMPARE(GameSettings::kifuLibraryFolders(), libFolders);
+
+        GameSettings::kifuLibraryPlayerNames.set(QStringLiteral("あなた, You"));
+        QCOMPARE(GameSettings::kifuLibraryPlayerNames(), QStringLiteral("あなた, You"));
+
+        GameSettings::kifuLibraryColumnWidths().set({90, 120, 120, 150});
+        QCOMPARE(GameSettings::kifuLibraryColumnWidths()(), (QList<int>{90, 120, 120, 150}));
+
+        GameSettings::StartGame::player1.strengthPreset.set(QStringLiteral("3d"));
+        GameSettings::StartGame::player2.strengthPreset.set(QStringLiteral("5k"));
+        QCOMPARE(GameSettings::StartGame::player1.strengthPreset(), QStringLiteral("3d"));
+        QCOMPARE(GameSettings::StartGame::player2.strengthPreset(), QStringLiteral("5k"));
+        GameSettings::StartGame::player1.strengthPreset.remove();
+        GameSettings::StartGame::player2.strengthPreset.remove();
     }
 
     void gameSettings_sfenCollection()

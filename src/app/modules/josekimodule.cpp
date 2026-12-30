@@ -10,6 +10,7 @@
 
 #include <QMainWindow>
 
+#include "analysisresultspanel.h"
 #include "boardarrowactions.h"
 #include "josekibooksession.h"
 #include "josekiopeningpresenter.h"
@@ -18,11 +19,13 @@
 #include "josekitreewindowcontroller.h"
 #include "josekiwindow.h"
 #include "josekiwindowcontroller.h"
+#include "kifumistakedrillcontroller.h"
 
 JosekiModule::JosekiModule(QMainWindow& window, QStatusBar* statusBar, AppCoreServices& core,
                            RecordModule& record, BoardModule& board, AnalysisModule& analysis)
     : QObject(nullptr)
     , m_core(core)
+    , m_analysis(analysis)
 {
     JosekiBookSession* bookSession = m_core.josekiBook();
 
@@ -68,6 +71,15 @@ JosekiModule::JosekiModule(QMainWindow& window, QStatusBar* statusBar, AppCoreSe
     sd.kifuFileController = record.kifuFileController();
     m_studyController = std::make_unique<JosekiStudyUiController>(sd);
 
+    KifuMistakeDrillController::Deps mdd;
+    mdd.parentWidget = &window;
+    mdd.analysisModel = analysis.model();
+    mdd.resultsPanel = analysis.analysisResults();
+    mdd.studyUi = m_studyController.get();
+    mdd.operationPolicy = m_core.operationPolicy();
+    mdd.activity = &m_core.activity();
+    m_mistakeDrill = std::make_unique<KifuMistakeDrillController>(mdd);
+
     JosekiOpeningPresenter::Deps od;
     od.statusBar = statusBar;
     od.navState = m_core.navState();
@@ -96,6 +108,12 @@ void JosekiModule::wireInternal()
             m_studyController.get(), &JosekiStudyUiController::openCourseDialogForCourse);
     connect(m_studyController.get(), &JosekiStudyUiController::courseCatalogChanged,
             m_openingPresenter.get(), &JosekiOpeningPresenter::reloadCourses);
+    if (AnalysisResultsPanel* results = m_analysis.analysisResults()) {
+        connect(results, &AnalysisResultsPanel::drillRequested,
+                m_mistakeDrill.get(), &KifuMistakeDrillController::openDrillMenu);
+        connect(results, &AnalysisResultsPanel::rowContextMenuAboutToShow,
+                m_mistakeDrill.get(), &KifuMistakeDrillController::onAnalysisRowContextMenu);
+    }
 }
 
 void JosekiModule::wireMenuActions(Ui::MainWindow& ui)

@@ -28,6 +28,7 @@ constexpr Projection kProjections[] = {
     // --- ファイルメニュー ---
     {E::FileNew,                 &Cap::canStartNewGame,           Off::Disable},
     {E::FileOpen,                &Cap::canReplaceRecord,          Off::Disable},
+    {E::FileKifuLibrary,         &Cap::canBrowseRecord,           Off::Disable},
     {E::FileSave,                &Cap::canSaveRecord,             Off::Disable},
     {E::FileSaveAs,              &Cap::canSaveRecord,             Off::Disable},
     {E::FileSaveBoardImage,      &Cap::canExportImage,            Off::Disable},
@@ -94,6 +95,7 @@ struct ActionBinding {
 constexpr ActionBinding kActions[] = {
     {E::FileNew,                 &Ui::MainWindow::actionNewGame},
     {E::FileOpen,                &Ui::MainWindow::actionOpenKifuFile},
+    {E::FileKifuLibrary,         &Ui::MainWindow::actionKifuLibrary},
     {E::FileSave,                &Ui::MainWindow::actionSave},
     {E::FileSaveAs,              &Ui::MainWindow::actionSaveAs},
     {E::FileSaveBoardImage,      &Ui::MainWindow::actionSaveBoardImage},

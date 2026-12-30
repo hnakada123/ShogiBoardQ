@@ -13,6 +13,7 @@ namespace {
 constexpr QAction* Ui::MainWindow::* kAllowedActions[] = {
     // ファイル・棋譜
     &Ui::MainWindow::actionOpenKifuFile,
+    &Ui::MainWindow::actionKifuLibrary,
     &Ui::MainWindow::actionSaveAs,
     &Ui::MainWindow::actionPasteKifu,
     &Ui::MainWindow::actionSfenCollectionViewer,

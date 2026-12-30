@@ -4,7 +4,9 @@
 /// @file enginevsenginestrategy.h
 /// @brief エンジン vs エンジンモードの Strategy
 
+#include <QList>
 #include <QObject>
+#include <QPair>
 #include <QString>
 
 #include "gamemodestrategy.h"
@@ -26,6 +28,8 @@ public:
         QString whiteName;
         QString blackProfileName;
         QString whiteProfileName;
+        QList<QPair<QString, QString>> blackSessionOptions;
+        QList<QPair<QString, QString>> whiteSessionOptions;
     };
 
     EngineVsEngineStrategy(MatchStrategyHost& host, Engines engines, QObject* parent = nullptr);

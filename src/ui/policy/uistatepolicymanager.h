@@ -39,6 +39,7 @@ public:
         // --- ファイルメニュー ---
         FileNew,
         FileOpen,
+        FileKifuLibrary,
         FileSave,
         FileSaveAs,
         FileSaveBoardImage,

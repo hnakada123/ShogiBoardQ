@@ -383,6 +383,8 @@ set(SRC_SERVICES
     src/services/engineprofilestore.h
     src/services/engineselectionsettings.cpp
     src/services/engineselectionsettings.h
+    src/services/enginestrengthpreset.cpp
+    src/services/enginestrengthpreset.h
     src/services/gamesettings.cpp
     src/services/gamesettings.h
     src/services/notationstyle.cpp
@@ -431,6 +433,14 @@ set(SRC_JOSEKI_STUDY
     src/kifu/joseki/study/josekistudysession.cpp
     src/kifu/joseki/study/josekistudysession.h
     src/kifu/joseki/study/josekistudysource.h
+)
+
+set(SRC_KIFU_LIBRARY
+    src/kifu/library/kifulibraryrepository.cpp
+    src/kifu/library/kifulibraryrepository.h
+    src/kifu/library/kifulibraryscanner.cpp
+    src/kifu/library/kifulibraryscanner.h
+    src/kifu/library/kifulibrarytypes.h
 )
 
 set(SRC_KIFU
@@ -1249,6 +1259,12 @@ set(SRC_DIALOGS
     src/dialogs/kifu/kifuanalysisdialog.h
     src/dialogs/kifu/kifuanalysishelpdialog.cpp
     src/dialogs/kifu/kifuanalysishelpdialog.h
+    src/dialogs/kifu/kifulibrarydialog.cpp
+    src/dialogs/kifu/kifulibrarydialog.h
+    src/dialogs/kifu/kifulibrarystatswidget.cpp
+    src/dialogs/kifu/kifulibrarystatswidget.h
+    src/dialogs/kifu/kifulibrarytablemodel.cpp
+    src/dialogs/kifu/kifulibrarytablemodel.h
     src/dialogs/kifu/kifupastedialog.cpp
     src/dialogs/kifu/kifupastedialog.h
     src/dialogs/kifu/kifusavedialogs.cpp
@@ -1393,6 +1409,10 @@ set(SRC_UI
     src/ui/controllers/kifuclipboardcontroller.h
     src/ui/controllers/kifufilecontroller.cpp
     src/ui/controllers/kifufilecontroller.h
+    src/ui/controllers/kifulibraryuicontroller.cpp
+    src/ui/controllers/kifulibraryuicontroller.h
+    src/ui/controllers/kifumistakedrillcontroller.cpp
+    src/ui/controllers/kifumistakedrillcontroller.h
     src/ui/controllers/kifunavigationcontroller.cpp
     src/ui/controllers/kifunavigationcontroller.h
     src/ui/controllers/languagecontroller.cpp
@@ -1889,6 +1909,11 @@ qt_add_library(sbq_joseki_study STATIC ${SRC_JOSEKI_STUDY})
 target_include_directories(sbq_joseki_study PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/kifu/joseki/study)
 target_link_libraries(sbq_joseki_study PUBLIC sbq_core sbq_sqlite)
 
+# 3d. 棋譜ライブラリ（SQLite 索引・自動戦型判定・同一局面検索・個人戦績集計）
+qt_add_library(sbq_kifu_library STATIC ${SRC_KIFU_LIBRARY})
+target_include_directories(sbq_kifu_library PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/kifu/library)
+target_link_libraries(sbq_kifu_library PUBLIC sbq_core sbq_sqlite sbq_joseki_study Qt6::Sql)
+
 # 4. 詰将棋対局・問題集・進捗（SQLite + 問題集リソース。gen 非依存）
 qt_add_library(sbq_tsume_play STATIC ${SRC_TSUME_PLAY})
 target_include_directories(sbq_tsume_play PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/tsume/play)
@@ -2011,6 +2036,7 @@ target_link_libraries(sbq_gui PUBLIC
     sbq_core
     sbq_analysis
     sbq_joseki_study
+    sbq_kifu_library
     sbq_tsume_solver
     sbq_tsume_play
     sbq_tsume_gen

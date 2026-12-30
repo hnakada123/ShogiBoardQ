@@ -76,6 +76,7 @@ struct Player {
     Setting<int> basicTimeMinutes;
     Setting<int> byoyomiSec;
     Setting<int> addEachMoveSec;
+    Setting<QString> strengthPreset; ///< 段級位プリセットID（空=エンジン設定に従う、"max"=全力、"6d".."15k"）
 
     /// 持ち時間・秒読み・加算（時間・分・秒の項目に保存した値をミリ秒にする）
     TimeControlSide time() const;
@@ -93,7 +94,8 @@ inline Player playerSettings(char number, bool human)
             {key("humanName"), QString()}, {key("engineNumber"), 0},
             {key("engineName"), QString()}, {key("enginePath"), QString()},
             {key("basicTimeHour"), 0}, {key("basicTimeMinutes"), 0},
-            {key("byoyomiSec"), 0}, {key("addEachMoveSec"), 0}};
+            {key("byoyomiSec"), 0}, {key("addEachMoveSec"), 0},
+            {key("strengthPreset"), QString()}};
 }
 
 inline const Player player1 = playerSettings('1', true);
@@ -170,6 +172,26 @@ inline constexpr QSize kJishogiScoreDialogMinimumSize{480, 360};
 
 /// 持将棋の点数ダイアログのウィンドウサイズ（デフォルト: 660x640。最小サイズ未満の旧保存は起動時の SettingsMigrator が除去する）
 inline constexpr SettingKey<QSize> jishogiScoreDialogSize{"JishogiScore/dialogSize", QSize(660, 640)};
+
+// --- 棋譜ライブラリ・個人戦績 ---
+
+/// 棋譜ライブラリダイアログのウィンドウサイズ（デフォルト: 1040x680）
+inline constexpr SettingKey<QSize> kifuLibraryDialogSize{"KifuLibrary/dialogSize", QSize(1040, 680)};
+
+/// 棋譜ライブラリダイアログのフォントサイズ（デフォルト: 0 = ダイアログ既定pt基準）
+inline constexpr SettingKey<int> kifuLibraryDialogFontSize{"FontSize/kifuLibraryDialog", 0};
+
+/// 棋譜ライブラリに登録したスキャン対象フォルダ一覧
+inline constexpr SettingKey<QStringList> kifuLibraryFolders{"KifuLibrary/folders"};
+
+/// 個人戦績集計の対象対局者名（カンマ区切り）
+inline constexpr SettingKey<QString> kifuLibraryPlayerNames{"KifuLibrary/playerNames"};
+
+/// 棋譜ライブラリ一覧表の列幅
+inline ListSetting<int> kifuLibraryColumnWidths()
+{
+    return ListSetting<int>(QStringLiteral("KifuLibrary/columnWidths"), "width");
+}
 
 } // namespace GameSettings
 

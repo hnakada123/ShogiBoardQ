@@ -4,7 +4,9 @@
 /// @file matchengineseat.h
 /// @brief 対局で指すエンジン1台（枠のリース・持ち時間の出どころ・知らせ・終局の手順）
 
+#include <QList>
 #include <QObject>
+#include <QPair>
 #include <QString>
 #include <optional>
 
@@ -40,6 +42,7 @@ public:
         QString profileName;                    ///< 設定（EngineProfileStore）を引く識別名（空なら engineName を使う）
         QString role;                           ///< 通信ログの見出しの役割（空なら手番 "black"・"white"）
         MatchTimeSource* timeSource = nullptr;  ///< 持ち時間の出どころ（非所有。ローカル対局は対局時計）
+        QList<QPair<QString, QString>> sessionOptions; ///< 1対局単位の USI オプション上書き
     };
 
     explicit MatchEngineSeat(EngineSlots* engines, QObject* parent = nullptr);

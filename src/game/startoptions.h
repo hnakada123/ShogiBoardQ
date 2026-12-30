@@ -7,6 +7,8 @@
 /// MatchCoordinator に依存せずに対局開始設定を参照できる軽量ヘッダ。
 /// MatchCoordinator::StartOptions は本型の using エイリアス。
 
+#include <QList>
+#include <QPair>
 #include <QString>
 #include <array>
 #include <optional>
@@ -58,9 +60,10 @@ struct MatchStartOptions {
 
     /// 先手（下手）か後手（上手）のエンジンの設定（人間の側は使わない）
     struct EngineSeat {
-        QString path;                ///< エンジンの実行パス
-        JosekiPlayOptions joseki;    ///< 定跡を使う条件
-        QString profileName;         ///< 設定（EngineProfileStore）を引く識別名（空なら players.engineName を使う）
+        QString path;                                   ///< エンジンの実行パス
+        JosekiPlayOptions joseki;                       ///< 定跡を使う条件
+        QString profileName;                            ///< 設定（EngineProfileStore）を引く識別名（空なら players.engineName を使う）
+        QList<QPair<QString, QString>> sessionOptions;  ///< この対局だけの USI オプション上書き（強さプリセット等）
     };
     std::array<EngineSeat, 2> engines;     ///< [0] が先手（下手）。engine(Turn) で引く
 

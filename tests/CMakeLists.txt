@@ -1000,3 +1000,18 @@ if(TARGET shidare_eval)
     add_dependencies(tst_joseki_deviation_analyzer shidare_eval)
 endif()
 set_tests_properties(tst_joseki_deviation_analyzer PROPERTIES TIMEOUT 30)
+
+# ============================================================
+# Unit: 段級位プリセット / 実戦やり直しドリル / SQLite 棋譜ライブラリ・個人戦績
+# ============================================================
+add_shogi_test(tst_engine_strength_preset tst_engine_strength_preset.cpp)
+target_link_libraries(tst_engine_strength_preset PRIVATE sbq_gui)
+
+add_shogi_test(tst_kifu_mistake_drill tst_kifu_mistake_drill.cpp ${CMAKE_SOURCE_DIR}/resources/shogiboardq.qrc)
+set_target_properties(tst_kifu_mistake_drill PROPERTIES AUTORCC ON)
+target_link_libraries(tst_kifu_mistake_drill PRIVATE sbq_gui)
+
+add_shogi_test(tst_kifu_library tst_kifu_library.cpp)
+target_link_libraries(tst_kifu_library PRIVATE sbq_kifu_library sbq_gui)
+target_compile_definitions(tst_kifu_library PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+add_dependencies(tst_kifu_library bundled_courses)

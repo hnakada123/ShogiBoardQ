@@ -55,9 +55,16 @@ public:
     KifuAnalysisFilter filter() const;
     void setFilter(const KifuAnalysisFilter& filter);
 
+    /// アプリの動作状態に基づき、復習ドリルの起動可否（待機中のみ true）を反映する
+    void setDrillAllowed(bool allowed);
+    QPushButton* drillButton() const { return m_controlBar->drillButton(); }
+
 signals:
     /// 中止ボタン押下時に発行（→ KifuAnalysisController::stop）
     void stopRequested();
+
+    /// 「復習ドリル…」ボタン押下時に発行（→ KifuMistakeDrillController）
+    void drillRequested();
 
     /// 「盤面」列・選んだ手の説明の「盤面で見る」で発行（開く読み筋を持つ行のソース行番号。「盤面」列は
     /// 読み筋の列と同じく直前の行 → KifuAnalysisController がその行の局面からの読み筋の盤を出す）
@@ -95,6 +102,8 @@ private slots:
 private:
     /// 結果の行の数（解析の済んだ局面の数）
     int analyzedCount() const;
+    bool hasDrillableRows() const;
+    void updateDrillButtonState();
     void updateFilterBar();
 
     FontSizeHelper m_fontSize;                 ///< 表の文字の大きさ（変更のたびに保存する）
@@ -105,6 +114,7 @@ private:
     KifuAnalysisDetailView* m_detail = nullptr;
     KifuAnalysisSplitter* m_splitter = nullptr;
     bool m_suppressSelectionSignal = false;    ///< 同期選択中は rowSelected を再通知しない
+    bool m_drillAllowed = true;                ///< 動作状態がドリル起動を許可しているか
 };
 
 #endif // ANALYSISRESULTSPANEL_H

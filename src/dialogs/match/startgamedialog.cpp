@@ -6,6 +6,7 @@
 #include "builtinengines.h"
 #include "dialogutils.h"
 #include "dialogfontscale.h"
+#include "enginestrengthpreset.h"
 #include "ui_startgamedialog.h"
 #include "changeenginesettingsdialog.h"
 #include "gamesettings.h"
@@ -235,6 +236,10 @@ void StartGameDialog::swapSides()
 void StartGameDialog::showEngineSettingsDialog(const EngineEntry& engine)
 {
     ChangeEngineSettingsDialog::showFor(engine, this);
+    for (PlayerSetupWidget* player : m_players) {
+        player->refreshStrengthOptions();
+    }
+    updateSummary();
 }
 
 void StartGameDialog::showJosekiConditionsDialog(int side)
@@ -372,7 +377,14 @@ void StartGameDialog::updateSummary()
     for (std::size_t i = 0; i < 2; ++i) {
         const PlayerChoice choice = m_players[i]->choice();
         const QString name = choice.isEngine() ? BuiltinEngines::displayName(choice.engine) : choice.humanName.trimmed();
-        const QString kind = choice.isEngine() ? tr("エンジン") : tr("人間");
+        QString kind = choice.isEngine() ? tr("エンジン") : tr("人間");
+        if (choice.isEngine()) {
+            const QString strength =
+                EngineStrengthPreset::shortLabelForEngine(choice.strengthPreset, choice.engine.name);
+            if (!strength.isEmpty()) {
+                kind = tr("エンジン・%1").arg(strength);
+            }
+        }
         players[i] = name.isEmpty()
             ? tr("%1（%2）").arg(sides[i], kind)
             : tr("%1 <b>%2</b>（%3）").arg(sides[i], name.toHtmlEscaped(), kind);

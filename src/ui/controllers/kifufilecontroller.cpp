@@ -86,6 +86,13 @@ void KifuFileController::chooseAndLoadKifuFile()
     startAsyncLoad(filePath, Source::File);
 }
 
+void KifuFileController::openKifuFromPath(const QString& filePath)
+{
+    if (filePath.isEmpty() || refuseReplacingRecord() || !confirmDiscardUnsaved()) return;
+    GameSettings::lastKifuDirectory.set(QFileInfo(filePath).absolutePath());
+    startAsyncLoad(filePath, Source::File);
+}
+
 void KifuFileController::pasteKifuFromClipboard()
 {
     // 既にダイアログが開いている場合はアクティブにする
@@ -214,6 +221,7 @@ void KifuFileController::markSaved(const QString& filePath, const QString& messa
     if (m_deps.pendingEditors) m_deps.pendingEditors->commitAll();
     m_deps.document->markSaved(filePath);
     emit statusMessage(message, 5000);
+    if (!filePath.isEmpty()) emit kifuSaved(filePath);
 }
 
 QString KifuFileController::defaultFileName(const QString& extension) const

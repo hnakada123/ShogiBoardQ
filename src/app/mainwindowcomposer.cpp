@@ -28,6 +28,7 @@
 #include "josekiwindow.h"
 #include "josekiwindowcontroller.h"
 #include "kifudocument.h"
+#include "kifulibraryuicontroller.h"
 #include "kifuloader.h"
 #include "kifunavigationcontroller.h"
 #include "livegamesession.h"
@@ -200,6 +201,8 @@ void MainWindowComposer::wireCrossModule()
             reg, &JosekiRegistrationController::onThinkingRowContextMenu);
     connect(m_analysis->analysisResults(), &AnalysisResultsPanel::rowContextMenuAboutToShow,
             reg, &JosekiRegistrationController::onAnalysisRowContextMenu);
+    connect(m_joseki->studyController(), &JosekiStudyUiController::courseCatalogChanged,
+            m_record->kifuLibraryUi(), &KifuLibraryUiController::reloadOpeningCatalog);
 
     // JosekiStudy -> Match / Analysis (この局面から Shidare と対局 / メイン画面で検討)
     LocalGameUiController* localGameUi = m_match->localGameUi();

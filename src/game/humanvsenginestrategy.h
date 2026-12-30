@@ -4,7 +4,9 @@
 /// @file humanvsenginestrategy.h
 /// @brief 人間 vs エンジンモードの Strategy
 
+#include <QList>
 #include <QObject>
+#include <QPair>
 #include <QString>
 
 #include "gamemodestrategy.h"
@@ -22,7 +24,9 @@ class HumanVsEngineStrategy : public QObject, public GameModeStrategy {
 
 public:
     HumanVsEngineStrategy(MatchStrategyHost& host, Turn engineSide, QString enginePath, QString engineName,
-                          QString profileName = QString(), QObject* parent = nullptr);
+                          QString profileName = QString(),
+                          QList<QPair<QString, QString>> sessionOptions = {},
+                          QObject* parent = nullptr);
 
     void start() override;
     void onHumanMove(const RecordEntry& played) override;
@@ -43,6 +47,7 @@ private:
     QString m_enginePath;
     QString m_engineName;
     QString m_profileName;
+    QList<QPair<QString, QString>> m_sessionOptions;
     MatchEngineSeat* m_seat = nullptr;  ///< 枠 E1 のエンジン（次の対局の司令塔が戦略を作り直すときに手放す）
     bool m_waitingForMove = false;
     bool m_moveWanted = false;     ///< 初期化を待って思考を頼む

@@ -31,9 +31,10 @@ class JosekiStudyCoordinator : public QObject
 public:
     /// 教材の出どころ
     enum class Origin {
-        Course,    ///< 定跡コースのレッスン
-        Book,      ///< 手持ちの定跡ファイル
-        DueReview, ///< 今日の復習（コースをまたいで出題する）
+        Course,         ///< 定跡コースのレッスン
+        Book,           ///< 手持ちの定跡ファイル
+        DueReview,      ///< 今日の復習（コースをまたいで出題する）
+        PracticalDrill, ///< 棋譜解析からの実戦やり直しドリル（進捗 DB は汚さない）
     };
 
     /// 画面の操作のうち、今できるもの
@@ -69,6 +70,8 @@ public:
                    JosekiStudySession::Mode mode);
     /// 今日の復習を始める。1 局面 1 問で出題し、間違えた問題は最後にもう一度出す
     void startDueReview(const QList<JosekiReview::Item>& items, JosekiStudyProgressRepository* progressRepo);
+    /// 棋譜解析結果からの実戦やり直しドリルを始める（進捗 DB には記録せず 1 局面 1 問で出題する）
+    void startPracticalDrill(const QList<JosekiReview::Item>& items);
     /// 相手の応手の待ちと解析をやめる（画面を閉じるとき）
     void stopBackgroundWork();
 

@@ -28,13 +28,22 @@ QString JosekiStudyStatusPresenter::moveLabel(const QString& beforeSfen, const Q
 
 QString JosekiStudyStatusPresenter::goal(const JosekiStudyCoordinator& study)
 {
+    const JosekiStudySource* source = study.session()->source();
+    const bool practical = study.origin() == JosekiStudyCoordinator::Origin::PracticalDrill;
     if (const JosekiReview::Queue* review = study.review()) {
+        if (practical) {
+            if (review->isFinished()) return tr("ドリル完了: すべての局面を解き直しました。");
+            if (review->isAnswered()) return tr("残り %1 問。").arg(review->remaining());
+            const QString context = source ? source->goalText() : QString();
+            return context.isEmpty()
+                ? tr("残り %1 問。この局面の最善手を盤上で指してください。").arg(review->remaining())
+                : tr("残り %1 問 ／ %2").arg(review->remaining()).arg(context);
+        }
         if (review->isFinished()) return tr("復習: すべての問題を終えました。");
         if (review->isAnswered()) return tr("復習: 残り %1 問。").arg(review->remaining());
         // レッスンの目標には答えの手が書かれているので出さない
         return tr("復習: 残り %1 問。この局面の定跡手を盤上で指してください。").arg(review->remaining());
     }
-    const JosekiStudySource* source = study.session()->source();
     return source ? tr("目標: %1").arg(source->goalText()) : QString();
 }
 
@@ -42,17 +51,20 @@ JosekiStudyStatusPresenter::Banner JosekiStudyStatusPresenter::banner(const Jose
 {
     using Role = AppTheme::Role;
     const JosekiStudySession& session = *study.session();
+    const bool practical = study.origin() == JosekiStudyCoordinator::Origin::PracticalDrill;
     if (session.mode() == JosekiStudySession::Mode::Guided) return guidedBanner(session);
-    if (!session.isCompleted()) return answerBanner(session);
+    if (!session.isCompleted()) return answerBanner(session, practical);
 
     const JosekiReview::Queue* review = study.review();
     if (!review) {
         return {Role::SuccessBanner, tr("レッスン完了！ 正答率: %1%").arg(session.drillAccuracyPercent())};
     }
     if (review->isFinished()) {
-        return {Role::SuccessBanner, tr("復習完了！ %1 問中 %2 問を一度で正解しました。")
-                                         .arg(review->total())
-                                         .arg(review->firstTryCorrect())};
+        return {Role::SuccessBanner,
+                (practical ? tr("ドリル完了！ %1 問中 %2 問を一度で正解しました。")
+                           : tr("復習完了！ %1 問中 %2 問を一度で正解しました。"))
+                    .arg(review->total())
+                    .arg(review->firstTryCorrect())};
     }
     return {Role::SuccessBanner, session.missedPositions().isEmpty()
                                      ? tr("正解！")
@@ -73,7 +85,8 @@ JosekiStudyStatusPresenter::Banner JosekiStudyStatusPresenter::guidedBanner(cons
     return {Role::InfoBanner, tr("解説モード: %1 / %2 手").arg(session.currentPly()).arg(session.mainLineLength())};
 }
 
-JosekiStudyStatusPresenter::Banner JosekiStudyStatusPresenter::answerBanner(const JosekiStudySession& session)
+JosekiStudyStatusPresenter::Banner JosekiStudyStatusPresenter::answerBanner(const JosekiStudySession& session,
+                                                                            bool practicalDrill)
 {
     using Outcome = JosekiStudySession::MoveOutcome;
     using Role = AppTheme::Role;
@@ -87,23 +100,32 @@ JosekiStudyStatusPresenter::Banner JosekiStudyStatusPresenter::answerBanner(cons
 
     switch (feedback.outcome) {
     case Outcome::Correct:
-        return {Role::SuccessBanner, tr("正解！ 本筋の定跡手です。")};
+        return {Role::SuccessBanner,
+                practicalDrill ? tr("正解！ エンジンの最善手です。") : tr("正解！ 本筋の定跡手です。")};
     case Outcome::CorrectAlternative:
         return {Role::SuccessBanner, tr("正解（別解）！ 有力な手順です。")};
     case Outcome::Transposition:
         return {Role::SuccessBanner, tr("正解（手順前後）！ 同じ形に合流できます。")};
     case Outcome::CommonMistake:
-        return {Role::ErrorBanner, tr("%1 は悪手です。\n手は戻してあります。指し直してください。")
-                                       .arg(moveLabel(feedback.playedFromSfen, feedback.playedMoveUsi))};
+        return {Role::ErrorBanner,
+                (practicalDrill ? tr("%1 は実戦で指した手です。\n手は戻してあります。より良い手を探してください。")
+                                : tr("%1 は悪手です。\n手は戻してあります。指し直してください。"))
+                    .arg(moveLabel(feedback.playedFromSfen, feedback.playedMoveUsi))};
     case Outcome::OffBook:
-        return {Role::WarningBanner, tr("%1 は定跡にない手です。\n手は戻してあります。別の手を指してください。")
-                                         .arg(moveLabel(feedback.playedFromSfen, feedback.playedMoveUsi))};
+        return {Role::WarningBanner,
+                (practicalDrill ? tr("%1 は最善手と異なる手です。\n手は戻してあります。別の手を指すか、Shidare で調べられます。")
+                                : tr("%1 は定跡にない手です。\n手は戻してあります。別の手を指してください。"))
+                    .arg(moveLabel(feedback.playedFromSfen, feedback.playedMoveUsi))};
     case Outcome::NotAcceptingInput:
     case Outcome::Illegal:
         break;
     }
-    return {Role::InfoBanner, session.acceptsLearnerMove() ? tr("あなたの番です。定跡手を盤上で指してください。")
-                                                           : tr("相手の応手を待っています…")};
+    if (!session.acceptsLearnerMove()) {
+        return {Role::InfoBanner, tr("相手の応手を待っています…")};
+    }
+    return {Role::InfoBanner,
+            practicalDrill ? tr("あなたの番です。この局面の最善手を盤上で指してください。")
+                           : tr("あなたの番です。定跡手を盤上で指してください。")};
 }
 
 QString JosekiStudyStatusPresenter::playedNote(const QString& message, const QString& fromSfen,

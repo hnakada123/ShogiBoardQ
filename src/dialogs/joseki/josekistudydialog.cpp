@@ -178,6 +178,14 @@ void JosekiStudyDialog::setReview(const QList<JosekiReview::Item>& items, Joseki
     m_study->startDueReview(items, progressRepo);
 }
 
+void JosekiStudyDialog::setPracticalDrill(const QList<JosekiReview::Item>& items, const QString& title)
+{
+    if (items.isEmpty()) return;
+    setWindowTitle(tr("実戦やり直しドリル - %1").arg(title));
+    m_topBar->setCourseTitle(title);
+    m_study->startPracticalDrill(items);
+}
+
 void JosekiStudyDialog::showCourseTitle(const QString& title)
 {
     setWindowTitle(tr("定跡学習 - %1").arg(title));
@@ -231,8 +239,9 @@ void JosekiStudyDialog::onSourceChanged()
 {
     if (m_study->origin() == JosekiStudyCoordinator::Origin::Course) {
         m_topBar->setCurrentLesson(m_study->lessonIndex());
-    } else if (m_study->origin() == JosekiStudyCoordinator::Origin::DueReview) {
-        // コースをまたいで出題するので、どの教材の局面かを一覧の欄に出す
+    } else if (m_study->origin() == JosekiStudyCoordinator::Origin::DueReview
+               || m_study->origin() == JosekiStudyCoordinator::Origin::PracticalDrill) {
+        // コース・手数をまたいで出題するので、どの局面かを一覧の欄に出す
         const JosekiStudySource& lesson = *m_study->review()->current().lesson;
         m_topBar->setReviewLesson(lesson.courseTitle(), lesson.lessonTitle());
     }

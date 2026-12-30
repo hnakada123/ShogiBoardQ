@@ -135,3 +135,16 @@ void JosekiStudyUiController::openBookDrillFromPosition(const QString& startSfen
                                 JosekiStudySession::Mode::Drill, drill->replyMode);
     studyDialog.exec();
 }
+
+void JosekiStudyUiController::openPracticalDrill(const QList<JosekiReview::Item>& items, const QString& title)
+{
+    if (!canOpenStudy() || items.isEmpty()) return;
+
+    JosekiStudyDialog studyDialog(m_deps.parentWidget);
+    studyDialog.setMainWindowHandoff(buildHandoff());
+    if (auto* player = m_deps.pieceSoundPlayer) {
+        connect(&studyDialog, &JosekiStudyDialog::movePlayed, player, &PieceSoundPlayer::playMoveSound);
+    }
+    studyDialog.setPracticalDrill(items, title);
+    studyDialog.exec();
+}

@@ -1,0 +1,410 @@
+/// @file tst_kifu_library.cpp
+/// @brief SQLite＋戦型自動判定による棋譜ライブラリ・同一局面検索・個人戦績集計の単体テスト
+
+#include <QtTest>
+
+#include "applicationfonts.h"
+#include "gamesettings.h"
+#include "josekicoursecatalog.h"
+#include "josekiopeningdetector.h"
+#include "kifulibrarydialog.h"
+#include "kifulibraryrepository.h"
+#include "kifulibraryscanner.h"
+#include "kifulibrarystatswidget.h"
+#include "kifulibrarytablemodel.h"
+#include "settingscommon.h"
+#include "shogiposition.h"
+#include "usimove.h"
+
+#include <QCheckBox>
+#include <QComboBox>
+#include <QFile>
+#include <QLineEdit>
+#include <QPushButton>
+#include <QSignalSpy>
+#include <QTabWidget>
+#include <QTableView>
+#include <QTableWidget>
+#include <QTemporaryDir>
+
+namespace {
+
+bool writeUtf8File(const QString& path, const QString& content)
+{
+    QFile f(path);
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Text)) return false;
+    f.write(content.toUtf8());
+    f.close();
+    return true;
+}
+
+Position replayUsiMoves(const QStringList& moves)
+{
+    Position pos = Position::hirate();
+    for (const QString& u : moves) {
+        const auto mv = UsiMove::parse(u);
+        Q_ASSERT(mv.has_value());
+        const bool ok = pos.apply(*mv);
+        Q_ASSERT(ok);
+    }
+    return pos;
+}
+
+/// 第1局（CSA）: 先手「あなた」四間飛車（furibisha_shiken）で勝利
+QString makeGame1ShikenWinCsa()
+{
+    return QStringLiteral(
+        "V2.2\n"
+        "N+あなた\n"
+        "N-OpponentA\n"
+        "$EVENT:王座戦予選\n"
+        "$START_TIME:2026/12/20 10:00:00\n"
+        "PI\n"
+        "+\n"
+        "+7776FU\n"
+        "-3334FU\n"
+        "+6766FU\n"
+        "-8384FU\n"
+        "+2868HI\n"
+        "-7162GI\n"
+        "+5948OU\n"
+        "-8485FU\n"
+        "+8877KA\n"
+        "-5142OU\n"
+        "+4838OU\n"
+        "-4232OU\n"
+        "+7978GI\n"
+        "%TORYO\n");
+}
+
+/// 第2局（CSA）: 先手「あなた」本美濃囲い（castle_mino）を組むが敗北
+QString makeGame2MinoLossCsa()
+{
+    return QStringLiteral(
+        "V2.2\n"
+        "N+あなた\n"
+        "N-OpponentA\n"
+        "$EVENT:竜王戦ランキング\n"
+        "$START_TIME:2026/12/21 14:00:00\n"
+        "PI\n"
+        "+\n"
+        "+7776FU\n"
+        "-3334FU\n"
+        "+6766FU\n"
+        "-8384FU\n"
+        "+2868HI\n"
+        "-7162GI\n"
+        "+5948OU\n"
+        "-5142OU\n"
+        "+4838OU\n"
+        "-4232OU\n"
+        "+3828OU\n"
+        "-6152KI\n"
+        "+3938GI\n"
+        "-5354FU\n"
+        "+6958KI\n"
+        "-8485FU\n"
+        "%TORYO\n");
+}
+
+/// 第3局（CSA）: 後手「You」（別名義）が先手「OpponentB」の原始棒銀（ibisha_bogin）を受け止めて勝利
+QString makeGame3VsBoginWinCsa()
+{
+    return QStringLiteral(
+        "V2.2\n"
+        "N+OpponentB\n"
+        "N-You\n"
+        "$EVENT:名人戦順位戦\n"
+        "$START_TIME:2026/12/22 09:00:00\n"
+        "PI\n"
+        "+\n"
+        "+2726FU\n"
+        "-8384FU\n"
+        "+2625FU\n"
+        "-8485FU\n"
+        "+6978KI\n"
+        "-4132KI\n"
+        "+3938GI\n"
+        "-7172GI\n"
+        "+3827GI\n"
+        "-3334FU\n"
+        "+2726GI\n"
+        "-5142OU\n"
+        "+2615GI\n"
+        "-6152KI\n"
+        "+2524FU\n"
+        "-2324FU\n"
+        "+1524GI\n"
+        "-8586FU\n"
+        "%TORYO\n");
+}
+
+/// 第4局（KIF）: 先手「あなた」対「OpponentC」千日手引き分け
+QString makeGame4DrawKif()
+{
+    return QStringLiteral(
+        "開始日時：2026/12/23 19:00:00\n"
+        "棋戦：練習対局\n"
+        "手合割：平手\n"
+        "先手：あなた\n"
+        "後手：OpponentC\n"
+        "手数----指手---------消費時間--\n"
+        "   1 ７六歩(77)\n"
+        "   2 ３四歩(33)\n"
+        "   3 千日手\n");
+}
+
+/// 第5局（KIF）: 自分同士の検討棋譜（「あなた」対「You」→ 個人戦績では除外される）
+QString makeGame5SelfStudyKif()
+{
+    return QStringLiteral(
+        "開始日時：2026/12/24 20:00:00\n"
+        "棋戦：自戦研究\n"
+        "手合割：平手\n"
+        "先手：あなた\n"
+        "後手：You\n"
+        "手数----指手---------消費時間--\n"
+        "   1 ２六歩(27)\n"
+        "   2 ８四歩(83)\n"
+        "   3 投了\n");
+}
+
+} // namespace
+
+class TestKifuLibrary : public QObject
+{
+    Q_OBJECT
+
+private:
+    QTemporaryDir m_customCoursesDir;
+
+private slots:
+    void initTestCase()
+    {
+        QVERIFY(m_customCoursesDir.isValid());
+        JosekiCourseCatalog::setBundledCoursesDirectoryOverride(QStringLiteral(SOURCE_DIR "/data/courses"));
+        JosekiCourseCatalog::setCustomCoursesDirectoryOverride(m_customCoursesDir.path());
+    }
+
+    void cleanupTestCase()
+    {
+        JosekiCourseCatalog::setBundledCoursesDirectoryOverride({});
+        JosekiCourseCatalog::setCustomCoursesDirectoryOverride({});
+    }
+
+    void init()
+    {
+        QVERIFY(SettingsCommon::resetAllSettings());
+        ApplicationFonts::initialize();
+    }
+
+    void scannerRepositorySearchSamePositionAndPlayerStats()
+    {
+        QTemporaryDir kifuDir;
+        QTemporaryDir dbDir;
+        QVERIFY(kifuDir.isValid());
+        QVERIFY(dbDir.isValid());
+
+        const QString g1 = kifuDir.filePath(QStringLiteral("game1_shiken.csa"));
+        const QString g2 = kifuDir.filePath(QStringLiteral("game2_mino.csa"));
+        const QString g3 = kifuDir.filePath(QStringLiteral("game3_bogin.csa"));
+        const QString g4 = kifuDir.filePath(QStringLiteral("game4_draw.kif"));
+        const QString g5 = kifuDir.filePath(QStringLiteral("game5_self.kif"));
+        const QString invalidKif = kifuDir.filePath(QStringLiteral("empty_diagram.kif"));
+
+        QVERIFY(writeUtf8File(g1, makeGame1ShikenWinCsa()));
+        QVERIFY(writeUtf8File(g2, makeGame2MinoLossCsa()));
+        QVERIFY(writeUtf8File(g3, makeGame3VsBoginWinCsa()));
+        QVERIFY(writeUtf8File(g4, makeGame4DrawKif()));
+        QVERIFY(writeUtf8File(g5, makeGame5SelfStudyKif()));
+        QVERIFY(writeUtf8File(invalidKif, QString()));
+
+        JosekiCourseCatalog catalog;
+        catalog.reload();
+        JosekiOpeningDetector detector;
+        detector.buildFromCatalog(catalog);
+        QVERIFY(detector.indexedCourseCount() > 0);
+
+        KifuLibraryRepository repo(dbDir.path());
+        QVERIFY(repo.open());
+
+        // 初回スキャン: 5 局が解析され、局面のみの .sfen 1 件は skippedCount に入る
+        const KifuLibraryScanner::BatchResult scan1 =
+            KifuLibraryScanner::scanDirectories({kifuDir.path()}, repo.knownFileStamps(), detector);
+        QCOMPARE(scan1.updated.size(), 5);
+        QCOMPARE(scan1.unchangedCount, 0);
+        QCOMPARE(scan1.skippedCount, 1);
+        QVERIFY2(repo.upsertGames(scan1.updated), qPrintable(repo.lastError()));
+        QCOMPARE(repo.totalRecordCount(), 5);
+
+        // 差分再スキャン: 変更がないため全 5 局が unchangedCount に入り再パースされない
+        const KifuLibraryScanner::BatchResult scan2 =
+            KifuLibraryScanner::scanDirectories({kifuDir.path()}, repo.knownFileStamps(), detector);
+        QCOMPARE(scan2.updated.size(), 0);
+        QCOMPARE(scan2.unchangedCount, 5);
+        QCOMPARE(scan2.skippedCount, 1);
+
+        // 戦型・囲いの自動判定確認（第1局・第2局とも四間飛車＋美濃囲い、対局日の新しい順）
+        KifuLibraryQuery shikenQuery;
+        shikenQuery.openingOrCastleId = QStringLiteral("furibisha_shiken");
+        const QList<KifuLibraryRecord> shikenGames = repo.search(shikenQuery);
+        QCOMPARE(shikenGames.size(), 2);
+        QCOMPARE(shikenGames.at(0).event, QStringLiteral("竜王戦ランキング"));
+        QCOMPARE(shikenGames.at(0).winnerCode, KifuLibraryWinner::kWhite);
+        QCOMPARE(shikenGames.at(1).event, QStringLiteral("王座戦予選"));
+        QCOMPARE(shikenGames.at(1).winnerCode, KifuLibraryWinner::kBlack);
+
+        KifuLibraryQuery minoQuery;
+        minoQuery.openingOrCastleId = QStringLiteral("castle_mino");
+        const QList<KifuLibraryRecord> minoGames = repo.search(minoQuery);
+        QCOMPARE(minoGames.size(), 2);
+        QCOMPARE(minoGames.at(0).event, QStringLiteral("竜王戦ランキング"));
+        QCOMPARE(minoGames.at(1).event, QStringLiteral("王座戦予選"));
+
+        // 同一局面検索（PackedSfen 32 バイト BLOB 索引）: 四間飛車に振った5手目局面を含む第1局・第2局だけがヒット
+        const Position shikenRookSwingPos = replayUsiMoves({
+            QStringLiteral("7g7f"),
+            QStringLiteral("3c3d"),
+            QStringLiteral("6g6f"),
+            QStringLiteral("8c8d"),
+            QStringLiteral("2h6h"),
+        });
+        KifuLibraryQuery samePosQuery;
+        samePosQuery.positionBlob = KifuLibraryScanner::packPositionBlob(shikenRookSwingPos.toSfen());
+        QCOMPARE(samePosQuery.positionBlob.size(), 32);
+        const QList<KifuLibraryRecord> samePosGames = repo.search(samePosQuery);
+        QCOMPARE(samePosGames.size(), 2);
+
+        // 個人戦績集計（「あなた」と「You」を同一プレイヤーとして合算、自戦研究の第5局は自動除外）
+        const KifuPlayerStats stats = repo.computePlayerStats({QStringLiteral("あなた"), QStringLiteral("you")});
+        QCOMPARE(stats.total.games, 4);
+        QCOMPARE(stats.total.wins, 2);
+        QCOMPARE(stats.total.losses, 1);
+        QCOMPARE(stats.total.draws, 1);
+        QCOMPARE(stats.asBlack.games, 3);
+        QCOMPARE(stats.asBlack.wins, 1);
+        QCOMPARE(stats.asBlack.losses, 1);
+        QCOMPARE(stats.asBlack.draws, 1);
+        QCOMPARE(stats.asWhite.games, 1);
+        QCOMPARE(stats.asWhite.wins, 1);
+        QCOMPARE(stats.asWhite.losses, 0);
+
+        bool foundMyShiken = false;
+        for (const auto& row : stats.byMyOpening) {
+            if (row.id == QStringLiteral("furibisha_shiken")) {
+                foundMyShiken = true;
+                QCOMPARE(row.tally.games, 2);
+                QCOMPARE(row.tally.wins, 1);
+                QCOMPARE(row.tally.losses, 1);
+            }
+        }
+        QVERIFY(foundMyShiken);
+
+        bool foundMyMino = false;
+        for (const auto& row : stats.byMyCastle) {
+            if (row.id == QStringLiteral("castle_mino")) {
+                foundMyMino = true;
+                QCOMPARE(row.tally.games, 2);
+                QCOMPARE(row.tally.wins, 1);
+                QCOMPARE(row.tally.losses, 1);
+            }
+        }
+        QVERIFY(foundMyMino);
+
+        bool foundOppBogin = false;
+        for (const auto& row : stats.byOpponentOpening) {
+            if (row.id == QStringLiteral("ibisha_bogin")) {
+                foundOppBogin = true;
+                QCOMPARE(row.tally.wins, 1);
+            }
+        }
+        QVERIFY(foundOppBogin);
+
+        // ファイル削除後の pruneMissingUnderFolders で孤立レコードが自動除去される
+        QVERIFY(QFile::remove(g5));
+        const KifuLibraryScanner::BatchResult scan3 =
+            KifuLibraryScanner::scanDirectories({kifuDir.path()}, repo.knownFileStamps(), detector);
+        const QSet<QString> present(scan3.presentPaths.cbegin(), scan3.presentPaths.cend());
+        QCOMPARE(repo.pruneMissingUnderFolders({kifuDir.path()}, present), 1);
+        QCOMPARE(repo.totalRecordCount(), 4);
+    }
+
+    void dialogAsyncScanFilteringStatsJumpAndOpenSignal()
+    {
+        QTemporaryDir kifuDir;
+        QTemporaryDir dbDir;
+        QVERIFY(kifuDir.isValid());
+        QVERIFY(dbDir.isValid());
+
+        QVERIFY(writeUtf8File(kifuDir.filePath(QStringLiteral("g1.csa")), makeGame1ShikenWinCsa()));
+        QVERIFY(writeUtf8File(kifuDir.filePath(QStringLiteral("g2.csa")), makeGame2MinoLossCsa()));
+        QVERIFY(writeUtf8File(kifuDir.filePath(QStringLiteral("g3.csa")), makeGame3VsBoginWinCsa()));
+
+        KifuLibraryDialog dialog(dbDir.path());
+        dialog.addFolderAndScan(kifuDir.path());
+        QTRY_VERIFY_WITH_TIMEOUT(!dialog.isScanning(), 10000);
+
+        auto* table = dialog.findChild<QTableView*>(QStringLiteral("kifuLibraryTableView"));
+        auto* tabs = dialog.findChild<QTabWidget*>(QStringLiteral("kifuLibraryTabs"));
+        auto* samePosCheck = dialog.findChild<QCheckBox*>(QStringLiteral("kifuLibrarySamePosCheck"));
+        auto* openBtn = dialog.findChild<QPushButton*>(QStringLiteral("kifuLibraryOpenBtn"));
+        auto* statsNamesEdit = dialog.findChild<QLineEdit*>(QStringLiteral("kifuStatsPlayerNamesEdit"));
+        auto* statsRefreshBtn = dialog.findChild<QPushButton*>(QStringLiteral("kifuStatsRefreshBtn"));
+        auto* myCastleTable = dialog.findChild<QTableWidget*>(QStringLiteral("kifuStatsMyCastleTable"));
+        QVERIFY(table && tabs && samePosCheck && openBtn && statsNamesEdit && statsRefreshBtn && myCastleTable);
+
+        QCOMPARE(table->model()->rowCount(), 3);
+
+        // メイン画面の現在局面を渡して「現在の盤面と同一局面を含む」を ON にすると該当局だけに絞られる
+        const Position boginStartPos = replayUsiMoves({
+            QStringLiteral("2g2f"),
+            QStringLiteral("8c8d"),
+            QStringLiteral("2f2e"),
+            QStringLiteral("8d8e"),
+            QStringLiteral("6i7h"),
+            QStringLiteral("4a3b"),
+        });
+        dialog.setCurrentBoardSfen(boginStartPos.toSfen());
+        QVERIFY(samePosCheck->isEnabled());
+        samePosCheck->setChecked(true);
+        QCOMPARE(table->model()->rowCount(), 1);
+        samePosCheck->setChecked(false);
+        QCOMPARE(table->model()->rowCount(), 3);
+
+        // 個人戦績タブで集計し、囲い行をダブルクリックすると一覧タブへ切り替わって該当囲いで絞り込まれる
+        tabs->setCurrentIndex(1);
+        statsNamesEdit->setText(QStringLiteral("あなた, You"));
+        statsRefreshBtn->click();
+        QVERIFY(myCastleTable->rowCount() >= 1);
+
+        int minoRow = -1;
+        for (int r = 0; r < myCastleTable->rowCount(); ++r) {
+            if (myCastleTable->item(r, 0)->data(Qt::UserRole).toString() == QStringLiteral("castle_mino")) {
+                minoRow = r;
+                break;
+            }
+        }
+        QVERIFY(minoRow >= 0);
+        QMetaObject::invokeMethod(myCastleTable, "cellDoubleClicked",
+                                  Q_ARG(int, minoRow), Q_ARG(int, 0));
+        QCOMPARE(tabs->currentIndex(), 0);
+        QCOMPARE(table->model()->rowCount(), 2);
+
+        // 行を選択して「メイン画面で開く」を押すと kifuOpenRequested が発行される
+        QSignalSpy openSpy(&dialog, &KifuLibraryDialog::kifuOpenRequested);
+        table->selectRow(0);
+        QVERIFY(openBtn->isEnabled());
+
+        dialog.setOpenRecordAllowed(false);
+        QVERIFY(!openBtn->isEnabled());
+        dialog.setOpenRecordAllowed(true);
+        QVERIFY(openBtn->isEnabled());
+
+        openBtn->click();
+        QCOMPARE(openSpy.count(), 1);
+        QVERIFY(openSpy.first().first().toString().endsWith(QStringLiteral("g2.csa")));
+    }
+};
+
+QTEST_MAIN(TestKifuLibrary)
+#include "tst_kifu_library.moc"

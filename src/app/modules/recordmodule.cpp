@@ -21,6 +21,7 @@
 #include "kifudisplaypresenter.h"
 #include "kifudocument.h"
 #include "kifufilecontroller.h"
+#include "kifulibraryuicontroller.h"
 #include "kifuloader.h"
 #include "kifunavigationcontroller.h"
 #include "kifunavigationstate.h"
@@ -89,6 +90,14 @@ RecordModule::RecordModule(QMainWindow& window, QStatusBar* statusBar, AppCoreSe
     fd.pendingEditors = &m_core.pendingEditors();
     m_kifuFileController = std::make_unique<KifuFileController>(fd);
 
+    KifuLibraryUiController::Deps ld;
+    ld.parentWidget = &window;
+    ld.kifuFileController = m_kifuFileController.get();
+    ld.navState = navState;
+    ld.operationPolicy = policy;
+    ld.activity = &m_core.activity();
+    m_kifuLibraryUi = std::make_unique<KifuLibraryUiController>(ld);
+
     m_kifuClipboard = std::make_unique<KifuClipboardController>(
         KifuClipboardController::Deps{document, m_core.gameBoard()->board(), navState, &m_core.pendingEditors()});
 }
@@ -143,6 +152,7 @@ void RecordModule::wireMenuActions(Ui::MainWindow& ui)
 {
     KifuFileController* files = m_kifuFileController.get();
     connect(ui.actionOpenKifuFile, &QAction::triggered, files, &KifuFileController::chooseAndLoadKifuFile);
+    connect(ui.actionKifuLibrary, &QAction::triggered, m_kifuLibraryUi.get(), &KifuLibraryUiController::openLibraryDialog);
     connect(ui.actionSave, &QAction::triggered, files, &KifuFileController::overwriteKifuFile);
     connect(ui.actionSaveAs, &QAction::triggered, files, &KifuFileController::saveKifuToFile);
     connect(ui.actionPasteKifu, &QAction::triggered, files, &KifuFileController::pasteKifuFromClipboard);
