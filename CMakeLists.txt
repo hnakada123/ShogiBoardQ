@@ -571,6 +571,8 @@ set(SRC_KIFU
     src/kifu/text/shiftjiscodec.h
     src/kifu/text/timecontroltext.cpp
     src/kifu/text/timecontroltext.h
+    src/kifu/analysiscomment.cpp
+    src/kifu/analysiscomment.h
     src/kifu/kifubranchtreebuilder.cpp
     src/kifu/kifubranchtreebuilder.h
     src/kifu/kifudocument.cpp
@@ -1403,6 +1405,8 @@ set(SRC_UI
     src/ui/controllers/josekitreewindowcontroller.h
     src/ui/controllers/josekiwindowcontroller.cpp
     src/ui/controllers/josekiwindowcontroller.h
+    src/ui/controllers/kifuanalysiscommentcontroller.cpp
+    src/ui/controllers/kifuanalysiscommentcontroller.h
     src/ui/controllers/kifuanalysiscontroller.cpp
     src/ui/controllers/kifuanalysiscontroller.h
     src/ui/controllers/kifuclipboardcontroller.cpp

@@ -46,6 +46,8 @@ public:
     void beginAnalysis(int totalPositions, const QString& engineName);
     /// 解析を終えた（completed なら最後まで解析した、そうでなければ途中で止めた）
     void finishAnalysis(bool completed);
+    /// 棋譜のコメントに書き込まれていた結果を表に入れた（engineName は書いてあったエンジン名）
+    void showStoredResults(const QString& engineName);
     RunState runState() const { return m_controlBar->runState(); }
 
     /// 表示中の局面に合わせて行を選ぶ（ソース行番号。通知しない。範囲外や絞り込み除外時は選択解除、解析中は変更しない）
@@ -59,12 +61,21 @@ public:
     void setDrillAllowed(bool allowed);
     QPushButton* drillButton() const { return m_controlBar->drillButton(); }
 
+    QPushButton* recordButton() const { return m_controlBar->recordButton(); }
+
+public slots:
+    /// 棋譜を変えてよいか（「棋譜に残す…」を押せるか。UiStatePolicyManager::recordEditEnabledChanged）
+    void setRecordAllowed(bool allowed);
+
 signals:
     /// 中止ボタン押下時に発行（→ KifuAnalysisController::stop）
     void stopRequested();
 
     /// 「復習ドリル…」ボタン押下時に発行（→ KifuMistakeDrillController）
     void drillRequested();
+
+    /// 「棋譜に残す…」ボタン押下時に発行（→ KifuAnalysisCommentController）
+    void recordRequested();
 
     /// 「盤面」列・選んだ手の説明の「盤面で見る」で発行（開く読み筋を持つ行のソース行番号。「盤面」列は
     /// 読み筋の列と同じく直前の行 → KifuAnalysisController がその行の局面からの読み筋の盤を出す）
@@ -103,7 +114,8 @@ private:
     /// 結果の行の数（解析の済んだ局面の数）
     int analyzedCount() const;
     bool hasDrillableRows() const;
-    void updateDrillButtonState();
+    /// 結果の行と動作状態に合わせて「棋譜に残す…」「復習ドリル…」を押せるようにする
+    void updateActionButtons();
     void updateFilterBar();
 
     FontSizeHelper m_fontSize;                 ///< 表の文字の大きさ（変更のたびに保存する）
@@ -115,6 +127,7 @@ private:
     KifuAnalysisSplitter* m_splitter = nullptr;
     bool m_suppressSelectionSignal = false;    ///< 同期選択中は rowSelected を再通知しない
     bool m_drillAllowed = true;                ///< 動作状態がドリル起動を許可しているか
+    bool m_recordAllowed = true;               ///< 棋譜を変えてよいか
 };
 
 #endif // ANALYSISRESULTSPANEL_H

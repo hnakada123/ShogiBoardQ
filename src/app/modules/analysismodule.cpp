@@ -18,6 +18,7 @@
 #include "enginestatusmodel.h"
 #include "evaluationchartwidget.h"
 #include "evaluationgraphpresenter.h"
+#include "kifuanalysiscommentcontroller.h"
 #include "kifuanalysiscontroller.h"
 #include "kifuanalysislistmodel.h"
 #include "kifuanalysissession.h"
@@ -131,6 +132,17 @@ void AnalysisModule::createControllers(QMainWindow& window, QStatusBar* statusBa
     kd.evalGraph = m_evalGraph.get();
     m_kifuAnalysis = std::make_unique<KifuAnalysisController>(kd);
 
+    KifuAnalysisCommentController::Deps cd;
+    cd.parentWidget = &window;
+    cd.document = document;
+    cd.analysisModel = m_model.get();
+    cd.analysis = m_kifuAnalysis.get();
+    cd.resultsPanel = m_analysisResults;
+    cd.policy = core.operationPolicy();
+    cd.pendingEditors = &core.pendingEditors();
+    cd.statusBar = statusBar;
+    m_kifuAnalysisComments = std::make_unique<KifuAnalysisCommentController>(cd);
+
     m_usiCommand = std::make_unique<UsiCommandController>(UsiCommandController::Deps{engines, m_usiLog});
     m_tsumeSearch = std::make_unique<TsumeSearchUiController>(
         TsumeSearchUiController::Deps{&window, navState, m_analysisSession.get()});
@@ -156,6 +168,9 @@ void AnalysisModule::wireInternal()
             variation, &PvVariationController::onThinkingRowContextMenu);
     connect(m_analysisResults, &AnalysisResultsPanel::rowContextMenuAboutToShow,
             variation, &PvVariationController::onAnalysisRowContextMenu);
+
+    connect(m_analysisResults, &AnalysisResultsPanel::recordRequested,
+            m_kifuAnalysisComments.get(), &KifuAnalysisCommentController::openMenu);
 
     connect(m_usiLog, &UsiLogPanel::usiCommandRequested, m_usiCommand.get(), &UsiCommandController::sendCommand);
 }

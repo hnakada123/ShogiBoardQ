@@ -27,6 +27,7 @@
 #include "josekitreewindowcontroller.h"
 #include "josekiwindow.h"
 #include "josekiwindowcontroller.h"
+#include "kifuanalysiscommentcontroller.h"
 #include "kifudocument.h"
 #include "kifulibraryuicontroller.h"
 #include "kifuloader.h"
@@ -138,6 +139,8 @@ void MainWindowComposer::wireUiPolicyProjections()
             considerationTab, &ConsiderationPanel::setStartConsiderationEnabled);
     connect(uiPolicy, &UiStatePolicyManager::recordEditEnabledChanged,
             josekiWindow, &JosekiWindow::setExpandEnabled);
+    connect(uiPolicy, &UiStatePolicyManager::recordEditEnabledChanged,
+            m_analysis->analysisResults(), &AnalysisResultsPanel::setRecordAllowed);
 
     uiPolicy->syncWidgetPolicies();
 }
@@ -153,6 +156,9 @@ void MainWindowComposer::wireCrossModule()
     connect(chart, &EvaluationChartWidget::analysisPlyClicked, nav, &KifuNavigationController::selectPlyOnLine);
     connect(m_core->document(), &KifuDocument::replaced, m_analysis->evalGraph(), &EvaluationGraphPresenter::clear);
     connect(m_core->document(), &KifuDocument::replaced, m_analysis->engineDisplay(), &EngineDisplayPresenter::clearAll);
+    // 開いた棋譜のコメントに残してある解析結果を出す（前の棋譜の結果・エンジン名を消し終えた後の知らせで）
+    connect(m_core->document(), &KifuDocument::recordOpened,
+            m_analysis->kifuAnalysisComments(), &KifuAnalysisCommentController::showRecordedResults);
     connect(m_record->kifuLoader(), &KifuLoader::errorOccurred, notifications, &NotificationPresenter::displayErrorMessage);
     connect(m_record->kifuLoader(), &KifuLoader::warningOccurred, notifications, &NotificationPresenter::displayWarningMessage);
 

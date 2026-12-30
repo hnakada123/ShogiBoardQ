@@ -123,6 +123,7 @@ bool KifuDocument::replaceWithRecord(const KifParseResult& record, const QList<K
 {
     if (!KifuBranchTreeBuilder::buildFromKifParseResult(m_tree, record)) return false;
     finishReplacement(header, false);
+    emit recordOpened();
     return true;
 }
 

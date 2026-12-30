@@ -243,6 +243,7 @@
 | 2026-12-26 | メニューウィンドウのボタン `MenuButtonWidget` から、見た目と大きさ `MenuButtonFace`・お気に入りのドラッグ `MenuFavoriteDrag` を分けたのに合わせて第11章・第18章を更新（画面は変えていない） |
 | 2026-12-26 | 定跡学習の画面 `JosekiStudyDialog` から、上段の帯 `JosekiStudyTopBar`・盤 `JosekiStudyBoard`・右側 `JosekiStudySidePanel` を分けたのに合わせて第18章と [joseki-study.md](joseki-study.md) を更新（画面は変えていない） |
 | 2026-12-30 | エンジンの読み筋を棋譜の変化として足せるようにしたのに合わせて第1章・第10章・§14.2・§14.5.3・第18章・付録を更新（`PvVariationController`。思考・検討の表と棋譜解析の結果の表の右クリックの「読み筋を棋譜に追加」。`AnalysisModule` が `RecordModule` の `BranchTreeEditController` を受け取って作る。表示中の手が同じまま棋譜に手を足したときに書きかけのコメントが消えていたのも直した: `CommentController::onNavigationChanged()`） |
+| 2026-12-30 | 棋譜解析の結果を棋譜のコメントに残し、開いたときに結果の表と評価値グラフに戻すようにしたのに合わせて第1章・§9.6・§9.8・第10章・§14.2・第18章・付録と [kifu-analysis-judgment.md](kifu-analysis-judgment.md) を更新（コメントの行と値の対応 `AnalysisComment`、書き込む・消す・戻す `KifuAnalysisCommentController`、棋譜を読み込み終えた知らせ `KifuDocument::recordOpened()`） |
 
 <!-- chapter-0-end -->
 
@@ -503,6 +504,7 @@ src/
 ├── kifu/                           # 棋譜管理（GUI に依存しない）。model ← text ← formats ← kifu の直下、model ← text ← joseki の向きにだけ依存する（formats と joseki は互いに使わない）
 │   ├── kifudocument.cpp/.h         #   開いている棋譜の文書（分岐ツリー・対局情報・対局の記録・上書き保存先）
 │   ├── kifubranchtreebuilder.cpp/.h #  分岐ツリー構築
+│   ├── analysiscomment.cpp/.h      #   棋譜のコメントに書く、1局面の解析結果（「#評価値=…」の行と値の対応）
 │   ├── livegamesession.cpp/.h      #   対局中の記録セッション
 │   ├── kifunavigationstate.cpp/.h  #   表示中のノード（changed() を出す）
 │   ├── kifuformat.cpp/.h           #   棋譜の形式（読み込み・保存・変換で共通の KifuFormat）と判定、拡張子の表（形式・文字コード・保存の見出し）
@@ -745,6 +747,7 @@ src/
 │   │   ├── mainwindowappearancecontroller.cpp/.h # 盤の拡大・縮小・反転とウィンドウの外観
 │   │   ├── considerationuicontroller.cpp/.h # 検討タブの操作を検討のセッションへ伝える
 │   │   ├── kifuanalysiscontroller.cpp/.h   # 棋譜解析の開始・中止と進行の表示
+│   │   ├── kifuanalysiscommentcontroller.cpp/.h # 棋譜解析の結果を棋譜のコメントに書き込む・消す・結果の表に戻す
 │   │   ├── tsumesearchuicontroller.cpp/.h  # 詰み探索の開始・中止・画面進行
 │   │   ├── branchtreeeditcontroller.cpp/.h # 分岐ツリーの編集と盤上の変化の記録
 │   │   ├── commentcontroller.cpp/.h        # 表示中の手のコメント・しおりの表示と編集（別の手へ移る前の未更新のコメントの確認）
@@ -5509,6 +5512,19 @@ showDialogAndStart()
               正常完了なら完了表示、表示中の手の結果の行を選ぶ
 ```
 
+#### KifuAnalysisCommentController — 結果を棋譜に残す
+
+**ソース**: `src/ui/controllers/kifuanalysiscommentcontroller.h/.cpp`、`src/kifu/analysiscomment.h/.cpp`（コメントの行と値）
+
+結果のパネルの「棋譜に残す…」（`analysisRecordButton`）のメニューから、結果の表の行を各手のコメントに書き込む・消す。棋譜を開いたときは、書き込まれていた結果を表と評価値グラフに戻す。
+
+- **行の形**: 1局面の結果の値 `AnalysisComment` が決める。1項目1行の「#項目=値」（判定・最善手・評価値または詰み・読み筋・深さ・エンジン）で、解析の行かどうかも「#項目=」だけで見分ける。評価値・詰み・読み筋・深さ・エンジンは ShogiHome が書く形と同じで、互いに読める。読み筋の最初の手は「同」と書かずにマスを書く（ShogiHome は直前の手なしで読む）。棋譜ファイルの中身なので、表示言語によらず日本語で書く
+- **書き込む** `writeToRecord()`: 書きかけのコメントを確定してから（`PendingDocumentEditors::commitAll()`）、解析した手順の手（`KifuAnalysisController::lineEndNodeId()` と手数で引く）のコメントの、前に書き込んだ結果だけを替える（`AnalysisComment::appendedTo()`）。利用者が書いた文は変えない。棋譜は未保存になる
+- **消す** `removeFromRecord()`: 変化を含む棋譜全体から、解析の行だけを除く（確認あり）
+- **戻す** `showRecordedResults()`: `KifuDocument::recordOpened()` を受けて、本譜のコメントから `PlyAnalysis` の列を作り、`KifuAnalysisController::showStoredResults()` に渡す。解析したときと同じ `KifuAnalysisRowPresenter` を通すので、判定・損失・候補手はコメントの文からではなく、並んだ局面の評価値と読み筋から決め直す。途中に結果の無い局面があれば評価値の無い行を入れ、行の番号と手数の対応を保つ。棋譜は変えず、ドックも前に出さない（ステータスバーで知らせる）
+- **知らせの順番**: 前の棋譜の結果・グラフの線の名前は `replaced()` と `playersChanged()` で消えるので、それより後に出る `recordOpened()` で戻す
+- **読む値の制限**: ほかの人の棋譜のコメントを読むので、読み筋は合法手だけを 512 手まで指し、書かれた駒・手番が局面と違う手の手前で止める（棋譜の指し手の読み込みと同じ規則）
+
 #### append() — 1局面の結果を表に足す
 
 `KifuAnalysisRowPresenter::append(const PlyAnalysis&)` は `plyAnalyzed` のたびに呼ばれ、1局面の結果を `KifuAnalysisRow`（`src/models/kifuanalysisrow.h`）の値にして `KifuAnalysisListModel::appendRow()` で足し、先手から見た評価値を返す（定跡・評価値なしは None）。返した評価値は `KifuAnalysisController` が覚えておき、次の局面の解析を始めたときに評価値グラフへ足す。
@@ -5629,7 +5645,7 @@ QDockWidget
 | 解析中（`RunState::Running`） | 知らせない | 最後に確定した行を選んで見せる | 確定した読み筋は開ける | 有効 |
 | 解析を終えた（`Stopped`・`Completed`）・解析前（`Idle`） | `rowSelected` で知らせる | なし | 開ける | 無効 |
 
-表の選択モードは常に `SingleSelection` である。解析中は、行が足されるたびに `onRowsInserted()` が最後に確定した行を選んでスクロールする。解析中は選択の変更（`onCurrentRowChanged()`）を `rowSelected` で知らせない（選んだ手の説明は更新する）。棋譜は解析の進み具合に合わせて `KifuAnalysisController` が移す。解析の進みは `RunState{Idle, Running, Stopped, Completed}` 1つで操作列（`KifuAnalysisControlBar`）が持ち、パネルの `beginAnalysis()` で解析中、`finishAnalysis(completed)` で中止か完了にする（進み具合の文・中止ボタンもこの値で決まる）。
+表の選択モードは常に `SingleSelection` である。解析中は、行が足されるたびに `onRowsInserted()` が最後に確定した行を選んでスクロールする。解析中は選択の変更（`onCurrentRowChanged()`）を `rowSelected` で知らせない（選んだ手の説明は更新する）。棋譜は解析の進み具合に合わせて `KifuAnalysisController` が移す。解析の進みは `RunState{Idle, Running, Stopped, Completed, Stored}` 1つで操作列（`KifuAnalysisControlBar`）が持ち、パネルの `beginAnalysis()` で解析中、`finishAnalysis(completed)` で中止か完了、`showStoredResults()` で棋譜に残した結果の表示にする（進み具合の文・中止ボタンもこの値で決まる）。
 
 #### 列幅の自動調整
 
@@ -5960,6 +5976,7 @@ Controllers は「View → Model」方向のイベント処理を担当する。
 | `BoardSyncController` | `boardsynccontroller.h` | 盤面表示の同期。表示中の手の局面を盤に合わせ、その手をハイライトする | `KifuNavigationState`, `ShogiBoard`, `BoardInteractionController` |
 | `ConsiderationUiController` | `considerationuicontroller.h` | 検討タブの操作（開始・中止・エンジン設定・条件の変更）を検討のセッションへ伝える。表示には触れない | `ConsiderationPanel`, `AnalysisSession` |
 | `KifuAnalysisController` | `kifuanalysiscontroller.h` | 棋譜解析の条件ダイアログ、解析の進み具合の表示、結果の行の選択（第9章） | `KifuAnalysisSession`, `AnalysisResultsPanel`, `EvaluationGraphPresenter` |
+| `KifuAnalysisCommentController` | `kifuanalysiscommentcontroller.h` | 棋譜解析の結果を棋譜のコメントに書き込む・消す、開いた棋譜のコメントから結果の表に戻す（§9.6） | `KifuAnalysisController`, `KifuDocument`, `OperationPolicy` |
 | `TsumeSearchUiController` | `tsumesearchuicontroller.h` | 詰み探索の条件ダイアログと探索の開始（第9章） | `AnalysisSession` |
 | `LanguageController` | `languagecontroller.h` | 表示言語・棋譜表記の切り替えと再起動の案内 | `QAction`（言語・表記メニュー） |
 | `PvBoardController` | `pvboardcontroller.h` | 読み筋行クリック時のPV盤面ダイアログ表示（棋譜解析の結果の行も `showPvBoard()` で開く） | `ShogiEngineThinkingModel`, `PvBoardDialog` |
@@ -6115,7 +6132,7 @@ ShogiBoardQ では多数のシグナル/スロット接続が必要であり、�
 |------|------------|
 | `RecordModule::wireInternal()` | 棋譜欄・分岐ツリー → `KifuNavigationController`・`BranchTreeEditController`、コメント・しおり、対局情報欄と文書、未確定の入力の登録（`PendingDocumentEditors::add()`） |
 | `BoardModule::wireInternal()` | 盤のクリック → `BoardInteractionController`、`GameBoard::piecePlaced` → 駒音、`KifuNavigationState::changed` → `BoardSyncController` |
-| `AnalysisModule::wireInternal()` | 読み筋のクリック → `PvBoardController`、思考・検討の表と棋譜解析の結果の表の右クリック（`rowContextMenuAboutToShow`）→ `PvVariationController`、USI コマンド → `UsiCommandController` |
+| `AnalysisModule::wireInternal()` | 読み筋のクリック → `PvBoardController`、思考・検討の表と棋譜解析の結果の表の右クリック（`rowContextMenuAboutToShow`）→ `PvVariationController`、「棋譜に残す…」（`recordRequested`）→ `KifuAnalysisCommentController`、USI コマンド → `UsiCommandController` |
 | `MatchModule::wireInternal()` | `MatchCoordinator` の終局・中断と連続対局の次局 → `LocalGameUiController`、通信対局のエラー → `CsaGameUiController`、P2P対局のウィンドウの投了・中断 → `MatchCommandController` |
 | `ShellModule::wireInternal()` | `ErrorBus` → `NotificationPresenter` など、ウィンドウ全体の知らせ |
 | 各モジュールの `wireMenuActions()` | メニュー/ツールバーの `QAction` → 担当クラスのスロット |
@@ -7937,7 +7954,7 @@ MainWindow のメンバは `ui`・`m_composer`・`m_skipCloseConfirmation`（自
 | `AppCoreServices`（複数のモジュールが使う、画面に依存しない部品） | `AppActivityState`・`PendingDocumentEditors`・`EngineSlots`・`KifuDocument`・`KifuNavigationState`・`LiveGameSession`・`GameBoard`・`ShogiClock`・`JosekiBookSession`・`MatchCoordinator`・`ConsecutiveGameSeries`・`CsaGameCoordinator`・`P2pGameCoordinator`（P2P 有効ビルド）・`GameChannels`・`OperationPolicy` |
 | `RecordModule`（棋譜の表示と操作・ファイル） | `KifuRecordListModel`・`KifuBranchListModel`・`RecordPane`・`CommentEditorPanel`・`BranchTreeView`・`GameInfoPane`・`KifuDisplayPresenter`・`CommentController`・`KifuLoader`・`KifuNavigationController`・`BranchTreeEditController`・`KifuFileController`・`KifuClipboardController` |
 | `BoardModule`（盤・時計の表示・盤の操作・矢印の切り替え・音） | `ShogiView`・`TimeDisplayPresenter`・`MainWindowAppearanceController`・`BoardInteractionController`・`BoardArrowActions`・`PieceSoundPlayer`・`ByoyomiSoundPlayer`・`PositionEditSession`・`BoardMoveController`・`PlayerInfoPresenter`・`BoardSyncController` |
-| `AnalysisModule`（検討・棋譜解析・詰み探索・思考・評価値グラフ・通信ログ） | `ThinkingPanel`・`ConsiderationPanel`・`UsiLogPanel`・`CsaLogPanel`・`EvaluationChartWidget`・`AnalysisResultsPanel` とそのモデル・`AnalysisSession`・`KifuAnalysisSession`・`EvaluationGraphPresenter`・`EngineDisplayPresenter`・`PvBoardController`・`PvVariationController`・`ConsiderationUiController`・`KifuAnalysisController`・`UsiCommandController`・`TsumeSearchUiController` |
+| `AnalysisModule`（検討・棋譜解析・詰み探索・思考・評価値グラフ・通信ログ） | `ThinkingPanel`・`ConsiderationPanel`・`UsiLogPanel`・`CsaLogPanel`・`EvaluationChartWidget`・`AnalysisResultsPanel` とそのモデル・`AnalysisSession`・`KifuAnalysisSession`・`EvaluationGraphPresenter`・`EngineDisplayPresenter`・`PvBoardController`・`PvVariationController`・`ConsiderationUiController`・`KifuAnalysisController`・`KifuAnalysisCommentController`・`UsiCommandController`・`TsumeSearchUiController` |
 | `MatchModule`（対局の画面の操作と棋譜の受け手） | `SessionResetCoordinator`・`MatchRecordSession`・`MatchCommandController`・`LocalGameUiController`・`CsaGameUiController`・`P2pGameUiController`（P2P 有効ビルド） |
 | `JosekiModule`（定跡・定跡学習） | `JosekiWindowController`・`JosekiTreeWindowController`・`JosekiRegistrationController`・`JosekiStudyUiController`・`JosekiOpeningPresenter` |
 | `ShellModule`（ドック・メニュー・規則・知らせ・自動化） | `NotificationPresenter`・`MenuWindowController`・`DockRegistry`（13 個のドック）・`DockLayoutManager`・`UiStatePolicyManager`・`LanguageController`・`DialogLauncher`・`ImageExportController`・`SettingsResetController`・`CandidateArrowPresenter`・`MainWindowActions`・`AutomationServer`（`--automation` 指定時のみ） |
@@ -9626,6 +9643,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 
 | 名前 | 種別 | ディレクトリ | 説明 | 解説章 |
 |------|------|-------------|------|--------|
+| AnalysisComment | S | kifu | 棋譜のコメントに書く、1局面の解析結果（「#項目=値」の行と値の対応） | 第9章 |
 | AnalysisOptions | S | analysis | 検討・詰み探索の開始オプション | 第9章 |
 | AnalysisResultsPanel | C | widgets | 棋譜解析の結果ドックの中身（操作列 `KifuAnalysisControlBar`・絞り込みの帯 `KifuAnalysisFilterBar`・結果の表 `KifuAnalysisTableView`・境目 `KifuAnalysisSplitter` などを並べる） | 第9章, 第11章 |
 | AnalysisSession | C | analysis | 検討・詰み探索（1つのエンジンで局面を調べる）のセッション | 第9章 |
@@ -9777,6 +9795,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | KifParseResult | S | kifu/model | 棋譜の変換器が返す、本譜と変化の解析結果 | 第8章 |
 | KifuTextDecoder | NS | kifu/model | KIF形式ファイルの読み込み | 第8章 |
 | KifTextParser | NS | kifu/formats | KIF・KI2 のテキストを読む（`parseKif`・`parseKi2`。行の分類・変化の区切り・開始局面を両形式で共有） | 第8章 |
+| KifuAnalysisCommentController | C | ui/controllers | 棋譜解析の結果を棋譜のコメントに書き込む・消す・結果の表に戻す | 第9章 |
 | KifuAnalysisController | C | ui/controllers | 棋譜解析の画面（メニューの「棋譜解析」「解析中止」・条件ダイアログと、解析の進み具合の表示。実行は `KifuAnalysisSession`） | 第9章 |
 | KifuAnalysisSession | C | analysis | 棋譜解析の実行（枠 E1 のエンジンと動作状態「棋譜解析中」のリース、局面の列の解析） | 第9章 |
 | KifuAnalysisDialog | C | dialogs | 棋譜解析設定ダイアログ | 第11章 |
@@ -10031,6 +10050,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | kifubranchtree | 第8章 | 分岐ツリー |
 | kifubranchnode | 第8章 | 分岐ノード |
 | kifubranchtreebuilder | 第8章 | ツリー構築 |
+| analysiscomment | 第9章 | 棋譜のコメントに書く、1局面の解析結果 |
 | kifusavefile | 第8章 | 保存形式と文字コード（拡張子の表から）、ファイルへの書き出し、既定のファイル名 |
 | kifunavigationstate | 第8章, 第13章 | 表示中のノード |
 | recordline | 第8章 | 手順の値（RecordLine） |
@@ -10201,6 +10221,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | usicommandcontroller | 第10章 | USIコマンド送信 |
 | boardmovecontroller | 第10章, 第15章 | 盤で指した手を、動作状態に合わせて処理する（局面編集・棋譜の変化の記録・通信対局・対局） |
 | branchtreeeditcontroller | 第10章 | 分岐ツリーの右クリックメニューからの分岐の編集と、盤上の変化の記録 |
+| kifuanalysiscommentcontroller | 第9章 | 棋譜解析の結果を棋譜のコメントに残す・消す・結果の表に戻す |
 | kifuanalysiscontroller | 第9章 | 棋譜解析（メニューの「棋譜解析」「解析中止」と、解析の進み具合の表示） |
 | mainwindowappearancecontroller | 第10章 | 盤の反転・拡大縮小、ツールバーなど外観の操作 |
 | settingsresetcontroller | 第10章 | 全設定の初期化と、それに伴う終了確認 |

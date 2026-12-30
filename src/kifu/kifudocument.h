@@ -113,6 +113,9 @@ signals:
     /// 文書の中身を置き換えた（新規・読み込み・局面の反映・新しい棋譜での対局の開始）。
     /// ツリーから作られない表示（評価値グラフ・エンジンの表示）は、これを受けて自分で消す
     void replaced();
+    /// 棋譜を読み込んで置き換えた（replaced・headerReset・playersChanged をすべて出した後。新規・局面だけの読み込みでは
+    /// 出さない）。棋譜に書いてある内容から作る表示（コメントに残した解析結果）は、前の表示が消えた後にこれを受けて出す
+    void recordOpened();
     /// 対局情報を置き換えた（beforeMatchStart: 対局を始める前の案内を出す）
     void headerReset(const QList<KifGameInfoItem>& items, bool beforeMatchStart);
     /// 対局情報欄で対局情報を書き換えた（盤の対局者名を合わせる）

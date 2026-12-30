@@ -19,6 +19,7 @@ class EngineDisplayPresenter;
 class EngineStatusModel;
 class EvaluationChartWidget;
 class EvaluationGraphPresenter;
+class KifuAnalysisCommentController;
 class KifuAnalysisController;
 class KifuAnalysisListModel;
 class KifuAnalysisSession;
@@ -79,6 +80,7 @@ public:
     EngineDisplayPresenter* engineDisplay() const { return m_engineDisplay.get(); }
     EvaluationGraphPresenter* evalGraph() const { return m_evalGraph.get(); }
     KifuAnalysisController* kifuAnalysis() const { return m_kifuAnalysis.get(); }
+    KifuAnalysisCommentController* kifuAnalysisComments() const { return m_kifuAnalysisComments.get(); }
     PvBoardController* pvBoardController() const { return m_pvBoardController.get(); }
     PvVariationController* pvVariation() const { return m_pvVariation.get(); }
     UsiCommandController* usiCommand() const { return m_usiCommand.get(); }
@@ -112,6 +114,7 @@ private:
     std::unique_ptr<PvVariationController> m_pvVariation;
     std::unique_ptr<ConsiderationUiController> m_considerationUi;
     std::unique_ptr<KifuAnalysisController> m_kifuAnalysis;
+    std::unique_ptr<KifuAnalysisCommentController> m_kifuAnalysisComments;
     std::unique_ptr<UsiCommandController> m_usiCommand;
     std::unique_ptr<TsumeSearchUiController> m_tsumeSearch;
 };

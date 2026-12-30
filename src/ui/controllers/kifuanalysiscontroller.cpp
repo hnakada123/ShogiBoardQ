@@ -99,13 +99,7 @@ std::optional<KifuAnalysisRequest> KifuAnalysisController::requestFromDialog(con
 
 KifuAnalysisController::LineInfo KifuAnalysisController::displayedLineInfo() const
 {
-    LineInfo info;
-    if (m_deps.navState) {
-        const QList<KifuBranchNode*> path = m_deps.navState->selectedPath();
-        if (!path.isEmpty()) info.lineEndNodeId = path.constLast()->nodeId();
-    }
-    info.branchPlies = displayedBranchPlies();
-    return info;
+    return m_deps.navState ? LineInfo::of(m_deps.navState->selectedPath()) : LineInfo{};
 }
 
 RecordLine KifuAnalysisController::displayedLine() const
@@ -113,14 +107,34 @@ RecordLine KifuAnalysisController::displayedLine() const
     return m_deps.navState ? m_deps.navState->currentRecordLine() : RecordLine{};
 }
 
-QSet<int> KifuAnalysisController::displayedBranchPlies() const
+KifuAnalysisController::LineInfo KifuAnalysisController::LineInfo::of(const QList<KifuBranchNode*>& path)
 {
-    QSet<int> plies;
-    if (!m_deps.navState) return plies;
-    const QList<KifuBranchNode*> path = m_deps.navState->selectedPath();
+    LineInfo info;
+    if (!path.isEmpty()) info.lineEndNodeId = path.constLast()->nodeId();
     for (const KifuBranchNode* node : path)
-        if (node->parent() && node->parent()->hasBranch()) plies.insert(node->ply());
-    return plies;
+        if (node->parent() && node->parent()->hasBranch()) info.branchPlies.insert(node->ply());
+    return info;
+}
+
+void KifuAnalysisController::beginResults(const LineInfo& lineInfo, int startPly, const QString& engineName)
+{
+    m_rows.reset();
+    m_pendingPlot.reset();
+    m_lineEndNodeId = lineInfo.lineEndNodeId;
+    m_startPly = startPly;
+    m_engineName = engineName;
+    m_deps.analysisModel->clear();
+    // 評価値グラフは解析の結果だけにする（条件ダイアログをやめたときは消さない）
+    if (EvaluationGraphPresenter* graph = m_deps.evalGraph) graph->beginAnalysis(engineName, lineInfo.lineEndNodeId);
+}
+
+void KifuAnalysisController::createRows(const RecordLine& line, const LineInfo& lineInfo)
+{
+    KifuAnalysisRowPresenter::Refs refs;
+    refs.analysisModel = m_deps.analysisModel;
+    refs.line = line;
+    refs.branchPlies = lineInfo.branchPlies;
+    m_rows = std::make_unique<KifuAnalysisRowPresenter>(std::move(refs));
 }
 
 bool KifuAnalysisController::start(KifuAnalysisRequest request, const LineInfo& lineInfo)
@@ -132,21 +146,14 @@ bool KifuAnalysisController::start(KifuAnalysisRequest request, const LineInfo& 
     request.options = request.options.boundedTo(request.line.moveCount());
     // 前の解析を止めてから表示を作り直す（前の解析の終わりは前の表示に知らせる）
     stop();
-    m_rows.reset();
-    m_pendingPlot.reset();
-    m_lineEndNodeId = lineInfo.lineEndNodeId;
-    m_startPly = request.options.startPly;
-    m_deps.analysisModel->clear();
+    const QString displayName = BuiltinEngines::displayName(request.engineName);
+    beginResults(lineInfo, request.options.startPly, displayName);
 
     if (QDockWidget* dock = m_resultsDock) {
         dock->setVisible(true);
         dock->raise();
     }
-    const QString displayName = BuiltinEngines::displayName(request.engineName);
     m_resultsPanel->beginAnalysis(request.options.endPly - request.options.startPly + 1, displayName);
-
-    // 評価値グラフは解析の結果だけにする（条件ダイアログをやめたときは消さない）
-    if (EvaluationGraphPresenter* graph = m_deps.evalGraph) graph->beginAnalysis(displayName, lineInfo.lineEndNodeId);
 
     m_displaying = true;
     // エンジンの起動の失敗は、戻った後に onEngineError で届く（ここで二重に出さない）
@@ -156,12 +163,23 @@ bool KifuAnalysisController::start(KifuAnalysisRequest request, const LineInfo& 
         return false;
     }
     // 開始確定後の手順を CoW 値保持して行プレゼンタを初期化する（生ポインタ参照を排除）
-    KifuAnalysisRowPresenter::Refs refs;
-    refs.analysisModel = m_deps.analysisModel;
-    refs.line = m_deps.session->request().line;
-    refs.branchPlies = lineInfo.branchPlies;
-    m_rows = std::make_unique<KifuAnalysisRowPresenter>(std::move(refs));
+    createRows(m_deps.session->request().line, lineInfo);
     return true;
+}
+
+void KifuAnalysisController::showStoredResults(const RecordLine& line, const LineInfo& lineInfo,
+                                               const QList<PlyAnalysis>& results, const QString& engineName)
+{
+    if (results.isEmpty() || !m_resultsPanel) return;
+    stop();
+    beginResults(lineInfo, results.constFirst().ply, engineName);
+    createRows(line, lineInfo);
+    for (const PlyAnalysis& result : results) {
+        onPlyAnalyzed(result);
+        publishCommittedEvaluation();
+    }
+    m_resultsPanel->showStoredResults(engineName);
+    syncResultSelection();
 }
 
 void KifuAnalysisController::stop()

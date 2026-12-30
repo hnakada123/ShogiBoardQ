@@ -386,6 +386,9 @@ target_link_libraries(tst_analysis_results PRIVATE sbq_gui)
 add_shogi_test(tst_kifu_analysis_panel tst_kifu_analysis_panel.cpp)
 target_link_libraries(tst_kifu_analysis_panel PRIVATE sbq_gui)
 
+add_shogi_test(tst_analysis_comment tst_analysis_comment.cpp)
+target_link_libraries(tst_analysis_comment PRIVATE sbq_gui)
+
 add_shogi_test(tst_consideration_position tst_consideration_position.cpp)
 
 add_shogi_test(tst_tsume_search tst_tsume_search.cpp)

@@ -10623,54 +10623,114 @@ OKを選択すると保存先が指定できます。</source>
     </message>
 </context>
 <context>
+    <name>KifuAnalysisCommentController</name>
+    <message>
+        <location filename="../../src/ui/controllers/kifuanalysiscommentcontroller.cpp" line="106"/>
+        <source>解析結果を%1局面のコメントに書き込みました。棋譜を保存するとファイルに残ります</source>
+        <translation>已将分析结果写入%1个局面的注释。保存棋谱后会留在文件中</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/kifuanalysiscommentcontroller.cpp" line="133"/>
+        <source>書き込んだ解析結果を消す</source>
+        <translation>删除已写入的分析结果</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/kifuanalysiscommentcontroller.cpp" line="134"/>
+        <source>棋譜のコメントから、解析結果の行を消します（%1局面）。
+自分で書いたコメントは残ります。</source>
+        <translation>将从棋谱的注释中删除分析结果的行（%1个局面）。
+自己写的注释会保留。</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/kifuanalysiscommentcontroller.cpp" line="136"/>
+        <source>消す</source>
+        <translation>删除</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/kifuanalysiscommentcontroller.cpp" line="148"/>
+        <source>%1局面のコメントから解析結果を消しました</source>
+        <translation>已从%1个局面的注释中删除分析结果</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/kifuanalysiscommentcontroller.cpp" line="164"/>
+        <source>解析結果をコメントに書き込む（%1局面）</source>
+        <translation>将分析结果写入注释（%1个局面）</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/kifuanalysiscommentcontroller.cpp" line="170"/>
+        <source>書き込んだ解析結果を消す…（%1局面）</source>
+        <translation>删除已写入的分析结果…（%1个局面）</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/kifuanalysiscommentcontroller.cpp" line="224"/>
+        <source>棋譜に残した解析結果（%1局面）を「棋譜解析」に表示しました</source>
+        <translation>已在“棋谱分析”中显示保存在棋谱中的分析结果（%1个局面）</translation>
+    </message>
+</context>
+<context>
     <name>KifuAnalysisControlBar</name>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="28"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="51"/>
         <source>解析中止</source>
         <translation>停止分析</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="34"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="57"/>
+        <source>棋譜に残す…</source>
+        <translation>保存到棋谱…</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="59"/>
+        <source>解析結果を棋譜の各手のコメントに書き込みます。保存した棋譜を開くと、この表と評価値グラフに戻ります</source>
+        <translation>将分析结果写入棋谱各手的注释。打开保存的棋谱时，会恢复此表和评价值图表</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="64"/>
         <source>復習ドリル…</source>
         <translation>错手练习…</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="36"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="66"/>
         <source>解析で見つかった悪手・疑問手などの局面を、盤上で1問ずつ解き直します</source>
         <translation>将分析发现的恶手、疑问手等局面在棋盘上逐题重新解答</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="41"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="71"/>
         <source>判定の基準</source>
         <translation>判定标准</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="43"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="73"/>
         <source>評価値・形勢・損失・判定（緩手・疑問手・悪手）の基準と、一致率・平均損失の意味を表示します</source>
         <translation>显示评价值、形势、损失、判定（缓手・疑问手・恶手）的标准，以及一致率和平均损失的含义</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="54"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="84"/>
         <source>解析の進捗</source>
         <translation>分析进度</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="114"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="158"/>
         <source>解析中 · %1 / %2局面を解析済み</source>
         <translation>分析中 · 已分析 %1 / %2 个局面</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="117"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="161"/>
         <source>解析中止 · %1 / %2局面を解析済み</source>
         <translation>已停止 · 已分析 %1 / %2 个局面</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="121"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="165"/>
         <source>解析完了 · %1局面</source>
         <translation>分析完成 · %1 个局面</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="124"/>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="169"/>
+        <source>棋譜に残した解析結果 · %1局面</source>
+        <translation>保存在棋谱中的分析结果 · %1个局面</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/kifuanalysiscontrolbar.cpp" line="172"/>
         <source>解析条件を設定して、棋譜解析を開始してください。</source>
         <translation>请选择分析设置，开始分析棋谱。</translation>
     </message>
@@ -10679,7 +10739,7 @@ OKを選択すると保存先が指定できます。</source>
     <name>KifuAnalysisController</name>
     <message>
         <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="70"/>
-        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="129"/>
+        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="143"/>
         <source>解析対象の棋譜データが不正です。</source>
         <translation>用于分析的棋谱数据无效。</translation>
     </message>
@@ -10689,17 +10749,17 @@ OKを選択すると保存先が指定できます。</source>
         <translation>引擎选择无效。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="154"/>
+        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="161"/>
         <source>エンジン初期化に失敗しました。エンジン設定を確認してください。</source>
         <translation>引擎初始化失败。请检查引擎设置。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="226"/>
+        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="244"/>
         <source>エンジンエラー: %1</source>
         <translation>引擎错误：%1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="261"/>
+        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="279"/>
         <source>棋譜解析</source>
         <translation>棋谱分析</translation>
     </message>

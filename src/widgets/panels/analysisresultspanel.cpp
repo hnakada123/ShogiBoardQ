@@ -39,6 +39,7 @@ AnalysisResultsPanel::AnalysisResultsPanel(QWidget* parent)
     connect(m_table, &PvTableView::rowContextMenuAboutToShow, this, &AnalysisResultsPanel::onViewRowContextMenu);
     connect(m_controlBar, &KifuAnalysisControlBar::stopRequested, this, &AnalysisResultsPanel::stopRequested);
     connect(m_controlBar, &KifuAnalysisControlBar::drillRequested, this, &AnalysisResultsPanel::drillRequested);
+    connect(m_controlBar, &KifuAnalysisControlBar::recordRequested, this, &AnalysisResultsPanel::recordRequested);
     connect(m_controlBar, &KifuAnalysisControlBar::helpRequested, this, &AnalysisResultsPanel::helpRequested);
     connect(m_summary, &KifuAnalysisSummaryView::qualityRequested, this, &AnalysisResultsPanel::onQualityRequested);
     connect(m_summary, &KifuAnalysisSummaryView::rowRequested, this, &AnalysisResultsPanel::onLargestLossRequested);
@@ -115,13 +116,19 @@ void AnalysisResultsPanel::onRowsInserted()
 void AnalysisResultsPanel::beginAnalysis(int totalPositions, const QString& engineName)
 {
     m_controlBar->begin(totalPositions, engineName, analyzedCount());
-    updateDrillButtonState();
+    updateActionButtons();
 }
 
 void AnalysisResultsPanel::finishAnalysis(bool completed)
 {
     m_controlBar->finish(completed, analyzedCount());
-    updateDrillButtonState();
+    updateActionButtons();
+}
+
+void AnalysisResultsPanel::showStoredResults(const QString& engineName)
+{
+    m_controlBar->showStored(engineName, analyzedCount());
+    updateActionButtons();
 }
 
 void AnalysisResultsPanel::updateSummary()
@@ -129,14 +136,20 @@ void AnalysisResultsPanel::updateSummary()
     m_summary->refresh(m_table->analysisModel());
     m_summary->setVisible(!m_summary->isEmpty());
     updateFilterBar();
-    updateDrillButtonState();
+    updateActionButtons();
 }
 
 void AnalysisResultsPanel::setDrillAllowed(bool allowed)
 {
     if (m_drillAllowed == allowed) return;
     m_drillAllowed = allowed;
-    updateDrillButtonState();
+    updateActionButtons();
+}
+
+void AnalysisResultsPanel::setRecordAllowed(bool allowed)
+{
+    m_recordAllowed = allowed;
+    updateActionButtons();
 }
 
 bool AnalysisResultsPanel::hasDrillableRows() const
@@ -150,9 +163,11 @@ bool AnalysisResultsPanel::hasDrillableRows() const
     return false;
 }
 
-void AnalysisResultsPanel::updateDrillButtonState()
+void AnalysisResultsPanel::updateActionButtons()
 {
-    m_controlBar->setDrillEnabled(m_drillAllowed && !m_controlBar->isRunning() && hasDrillableRows());
+    const bool finished = !m_controlBar->isRunning();
+    m_controlBar->setDrillEnabled(m_drillAllowed && finished && hasDrillableRows());
+    m_controlBar->setRecordEnabled(m_recordAllowed && finished && analyzedCount() > 0);
 }
 
 // ============================================================

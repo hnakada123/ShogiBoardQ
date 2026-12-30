@@ -24,6 +24,7 @@ public:
         Running,
         Stopped,    ///< 途中で止めた
         Completed,  ///< 最後まで解析した
+        Stored,     ///< 棋譜のコメントに書き込まれていた結果を出している
     };
 
     /// fontSize は A-/A+ のボタンで変える文字の大きさ
@@ -36,15 +37,21 @@ public:
     void begin(int totalPositions, const QString& engineName, int analyzed);
     /// 解析中でなければ何もしない
     void finish(bool completed, int analyzed);
+    /// 棋譜のコメントに書き込まれていた結果を出した
+    void showStored(const QString& engineName, int analyzed);
     /// 解析中でなく、結果が無くなったら初めの案内に戻す
     void setAnalyzedCount(int analyzed);
     /// 復習ドリルボタンの有効・無効を更新する
     void setDrillEnabled(bool enabled);
     QPushButton* drillButton() const { return m_drillButton; }
+    /// 「棋譜に残す」ボタンの有効・無効を更新する
+    void setRecordEnabled(bool enabled);
+    QPushButton* recordButton() const { return m_recordButton; }
 
 signals:
     void stopRequested();
     void drillRequested();
+    void recordRequested();
     void helpRequested();
 
 private:
@@ -52,6 +59,7 @@ private:
 
     QPushButton* m_stopButton = nullptr;
     QPushButton* m_drillButton = nullptr;
+    QPushButton* m_recordButton = nullptr;
     ElideLabel* m_engineLabel = nullptr;
     QLabel* m_statusLabel = nullptr;
     QProgressBar* m_progressBar = nullptr;

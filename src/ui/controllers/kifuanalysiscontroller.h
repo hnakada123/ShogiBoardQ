@@ -20,6 +20,7 @@ class EvaluationGraphPresenter;
 class KifuAnalysisDialog;
 class KifuAnalysisHelpDialog;
 class KifuAnalysisListModel;
+class KifuBranchNode;
 class KifuNavigationController;
 class KifuNavigationState;
 class PvBoardController;
@@ -56,6 +57,9 @@ public:
         /// 手順の末尾の手（KifuBranchTree のノード ID。結果の行・グラフの点から棋譜を移すときに使う。-1 は移さない）
         int lineEndNodeId = -1;
         QSet<int> branchPlies;  ///< 分岐がある手の手数（結果の表で分岐の印を付ける）
+
+        /// 開始局面から path の最後の手までの手順
+        static LineInfo of(const QList<KifuBranchNode*>& path);
     };
 
     explicit KifuAnalysisController(const Deps& deps, QObject* parent = nullptr);
@@ -72,6 +76,19 @@ public:
     bool startFromDialog(const KifuAnalysisDialog& dialog);
 
     bool isRunning() const { return m_deps.session->isRunning(); }
+
+    /**
+     * @brief 棋譜に残してあった解析結果を、解析したときと同じ表と評価値グラフに出す
+     * @param results 手数の続いた局面の結果（空なら何もしない。結果の無い局面は評価値も読み筋も無い値）
+     *
+     * 判定・損失は、解析したときと同じく並んだ局面の評価値と読み筋から決め直す。ドックは出さない。
+     */
+    void showStoredResults(const RecordLine& line, const LineInfo& lineInfo, const QList<PlyAnalysis>& results,
+                           const QString& engineName);
+    /// 結果の表に出している解析の手順の、末尾の手（ノード ID。-1 は棋譜の手と結び付かない）
+    int lineEndNodeId() const { return m_lineEndNodeId; }
+    /// 結果の表に出している解析のエンジン名
+    QString engineName() const { return m_engineName; }
 
 public slots:
     /// メニューの「棋譜解析」: 条件ダイアログを出し、選んだ条件で表示中の手順を解析する
@@ -97,8 +114,10 @@ private:
     RecordLine displayedLine() const;
     /// 表示中の手順の LineInfo
     LineInfo displayedLineInfo() const;
-    /// 表示中の手順のうち、分岐がある手の手数（結果の表で棋譜欄と同じ印を付ける）
-    QSet<int> displayedBranchPlies() const;
+    /// 前の結果を消し、startPly の局面から始まる結果の表とグラフを用意する
+    void beginResults(const LineInfo& lineInfo, int startPly, const QString& engineName);
+    /// line の結果を表の行にする部品を作る
+    void createRows(const RecordLine& line, const LineInfo& lineInfo);
     void showError(const QString& message) const;
     /// 直前の局面の確定した評価値をグラフに足す
     void publishCommittedEvaluation();
@@ -118,6 +137,7 @@ private:
     std::optional<PendingPlot> m_pendingPlot;
     int m_lineEndNodeId = -1;   ///< 解析した手順の末尾の手（手順の番号は分岐を足すと変わるので手で覚える）
     int m_startPly = 0;
+    QString m_engineName;       ///< 解析したエンジンの表示名
     bool m_displaying = false;  ///< 解析の進み具合を結果の表に出している（start から finishRun まで）
 };
 

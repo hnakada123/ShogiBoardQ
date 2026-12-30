@@ -13,11 +13,34 @@
 #include <QProgressBar>
 #include <QPushButton>
 
+namespace {
+
+/// 進み具合の棒の幅。ドックが狭いときは、状態の文より先に縮める
+constexpr int kProgressWidth = 160;
+constexpr int kMinimumProgressWidth = 48;
+/// 状態の文に残す幅（「解析完了 · 104局面」が読める幅。それより長い文の残りは切れる）
+constexpr int kMinimumStatusWidth = 112;
+
+class ShrinkableProgressBar : public QProgressBar
+{
+public:
+    explicit ShrinkableProgressBar(QWidget* parent)
+        : QProgressBar(parent)
+    {
+        setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+        setMinimumWidth(kMinimumProgressWidth);
+        setMaximumWidth(kProgressWidth);
+    }
+    QSize sizeHint() const override { return {kProgressWidth, QProgressBar::sizeHint().height()}; }
+};
+
+} // namespace
+
 KifuAnalysisControlBar::KifuAnalysisControlBar(FontSizeHelper* fontSize, QWidget* parent)
     : QWidget(parent)
     , m_engineLabel(new ElideLabel(this))
     , m_statusLabel(new QLabel(this))
-    , m_progressBar(new QProgressBar(this))
+    , m_progressBar(new ShrinkableProgressBar(this))
 {
     auto* fontDecrease = new QPushButton(this);
     auto* fontIncrease = new QPushButton(this);
@@ -30,6 +53,13 @@ KifuAnalysisControlBar::KifuAnalysisControlBar(FontSizeHelper* fontSize, QWidget
     AppTheme::setRole(m_stopButton, AppTheme::Role::DangerAction);
     m_stopButton->setEnabled(false);
     connect(m_stopButton, &QPushButton::clicked, this, &KifuAnalysisControlBar::stopRequested);
+
+    m_recordButton = new QPushButton(tr("棋譜に残す…"), this);
+    m_recordButton->setObjectName(QStringLiteral("analysisRecordButton"));
+    m_recordButton->setToolTip(tr("解析結果を棋譜の各手のコメントに書き込みます。保存した棋譜を開くと、この表と評価値グラフに戻ります"));
+    PanelButton::setup(m_recordButton);
+    m_recordButton->setEnabled(false);
+    connect(m_recordButton, &QPushButton::clicked, this, &KifuAnalysisControlBar::recordRequested);
 
     m_drillButton = new QPushButton(tr("復習ドリル…"), this);
     m_drillButton->setObjectName(QStringLiteral("analysisDrillButton"));
@@ -48,12 +78,11 @@ KifuAnalysisControlBar::KifuAnalysisControlBar(FontSizeHelper* fontSize, QWidget
     m_engineLabel->setTextFormat(Qt::PlainText);
 
     m_statusLabel->setObjectName(QStringLiteral("analysisStatusLabel"));
-    m_statusLabel->setMinimumWidth(1);
+    m_statusLabel->setMinimumWidth(kMinimumStatusWidth);
 
     m_progressBar->setObjectName(QStringLiteral("analysisProgressBar"));
     m_progressBar->setAccessibleName(tr("解析の進捗"));
     m_progressBar->setRange(0, 1);
-    m_progressBar->setFixedWidth(160);
 
     auto* layout = new QHBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -66,6 +95,8 @@ KifuAnalysisControlBar::KifuAnalysisControlBar(FontSizeHelper* fontSize, QWidget
     layout->addSpacing(8);
     layout->addWidget(m_progressBar);
     layout->addSpacing(12);
+    layout->addWidget(m_recordButton);
+    layout->addSpacing(4);
     layout->addWidget(m_drillButton);
     layout->addSpacing(4);
     layout->addWidget(helpButton);
@@ -95,6 +126,14 @@ void KifuAnalysisControlBar::finish(bool completed, int analyzed)
     showProgress(analyzed);
 }
 
+void KifuAnalysisControlBar::showStored(const QString& engineName, int analyzed)
+{
+    if (isRunning()) return;
+    m_runState = RunState::Stored;
+    m_engineLabel->setFullText(engineName);
+    showProgress(analyzed);
+}
+
 void KifuAnalysisControlBar::setAnalyzedCount(int analyzed)
 {
     if (!isRunning() && analyzed == 0) m_runState = RunState::Idle;
@@ -104,6 +143,11 @@ void KifuAnalysisControlBar::setAnalyzedCount(int analyzed)
 void KifuAnalysisControlBar::setDrillEnabled(bool enabled)
 {
     if (m_drillButton) m_drillButton->setEnabled(enabled);
+}
+
+void KifuAnalysisControlBar::setRecordEnabled(bool enabled)
+{
+    m_recordButton->setEnabled(enabled);
 }
 
 void KifuAnalysisControlBar::showProgress(int analyzed)
@@ -119,6 +163,10 @@ void KifuAnalysisControlBar::showProgress(int analyzed)
     case RunState::Completed:
         m_progressBar->setValue(m_progressBar->maximum());
         m_statusLabel->setText(tr("解析完了 · %1局面").arg(analyzed));
+        break;
+    case RunState::Stored:
+        m_progressBar->setVisible(false);
+        m_statusLabel->setText(tr("棋譜に残した解析結果 · %1局面").arg(analyzed));
         break;
     case RunState::Idle:
         m_statusLabel->setText(tr("解析条件を設定して、棋譜解析を開始してください。"));
