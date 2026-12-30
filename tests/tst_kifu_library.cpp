@@ -10,6 +10,7 @@
 #include "josekicoursecatalog.h"
 #include "josekiopeningdetector.h"
 #include "kifulibrarydialog.h"
+#include "kifulibraryfolders.h"
 #include "kifulibraryrepository.h"
 #include "kifulibraryscanner.h"
 #include "kifulibrarystatswidget.h"
@@ -33,6 +34,7 @@
 #include <QTableView>
 #include <QTableWidget>
 #include <QTemporaryDir>
+#include <QThreadPool>
 
 namespace {
 
@@ -174,6 +176,37 @@ QString makeGame5SelfStudyKif()
         "   1 ２六歩(27)\n"
         "   2 ８四歩(83)\n"
         "   3 投了\n");
+}
+
+/// 対局者の名前だけが違う短い棋譜（どの棋譜が索引に残ったかを名前で見分ける）
+bool writeNamedGame(const QString& path, const QString& blackPlayer)
+{
+    return writeUtf8File(path, QStringLiteral(
+        "手合割：平手\n先手：%1\n後手：相手\n手数----指手---------消費時間--\n"
+        "   1 ７六歩(77)\n   2 ３四歩(33)\n   3 投了\n").arg(blackPlayer));
+}
+
+/// 索引に入っている棋譜の先手の名前（名前順）
+QStringList indexedBlackPlayers(const QString& dataDirectory)
+{
+    KifuLibraryRepository repo(dataDirectory);
+    QStringList names;
+    const QList<KifuLibraryRecord> records = repo.search({});
+    for (const KifuLibraryRecord& record : records) names.append(record.blackPlayer);
+    names.sort();
+    return names;
+}
+
+/// 「対象フォルダ」で folder を選んで「解除」を押す
+void unregisterFolder(KifuLibraryDialog& dialog, const QString& folder)
+{
+    auto* combo = dialog.findChild<QComboBox*>(QStringLiteral("kifuLibraryFolderCombo"));
+    auto* removeBtn = dialog.findChild<QPushButton*>(QStringLiteral("kifuLibraryRemoveFolderBtn"));
+    QVERIFY(combo && removeBtn);
+    const int index = combo->findData(folder);
+    QVERIFY(index >= 0);
+    combo->setCurrentIndex(index);
+    removeBtn->click();
 }
 
 } // namespace
@@ -327,12 +360,12 @@ private slots:
         }
         QVERIFY(foundOppBogin);
 
-        // ファイル削除後の pruneMissingUnderFolders で孤立レコードが自動除去される
+        // ファイル削除後の pruneAfterScan で孤立レコードが自動除去される
         QVERIFY(QFile::remove(g5));
         const KifuLibraryScanner::BatchResult scan3 =
             KifuLibraryScanner::scanDirectories({kifuDir.path()}, repo.knownFileStamps(), detector);
         const QSet<QString> present(scan3.presentPaths.cbegin(), scan3.presentPaths.cend());
-        QCOMPARE(repo.pruneMissingUnderFolders({kifuDir.path()}, present), 1);
+        QCOMPARE(repo.pruneAfterScan({kifuDir.path()}, present), 1);
         QCOMPARE(repo.totalRecordCount(), 4);
     }
 
@@ -465,6 +498,142 @@ private slots:
         openBtn->click();
         QCOMPARE(openSpy.count(), 1);
         QVERIFY(openSpy.first().first().toString().endsWith(QStringLiteral("g2.csa")));
+    }
+
+    /// 「対象フォルダの下の棋譜か」の規則
+    void foldersCoverOnlyFilesBelowThem()
+    {
+        QTemporaryDir base;
+        QVERIFY(base.isValid() && QDir(base.path()).mkpath(QStringLiteral("kifu")));
+        const QString root = QFileInfo(base.path()).canonicalFilePath();
+        QVERIFY(writeNamedGame(root + QStringLiteral("/kifu/1.kif"), QStringLiteral("a")));
+        QVERIFY(writeNamedGame(root + QStringLiteral("/2.kif"), QStringLiteral("b")));
+
+        const KifuLibraryFolders folders({root + QStringLiteral("/kifu"), root + QStringLiteral("/unplugged")});
+        QVERIFY(folders.covers(root + QStringLiteral("/kifu/sub/1.kif")));
+        QVERIFY(folders.coversOnDisk(root + QStringLiteral("/kifu/sub/1.kif")));
+        QVERIFY(folders.covers(root + QStringLiteral("/unplugged/1.kif")));
+        QVERIFY(!folders.coversOnDisk(root + QStringLiteral("/unplugged/1.kif")));
+        // 名前の始まりが同じだけのフォルダは別のフォルダ
+        QVERIFY(!folders.covers(root + QStringLiteral("/kifu2/1.kif")));
+
+        QVERIFY(folders.coversFile(root + QStringLiteral("/kifu/../kifu/1.kif")));
+        QVERIFY(!folders.coversFile(root + QStringLiteral("/kifu/../2.kif")));
+        QVERIFY(!folders.coversFile(root + QStringLiteral("/kifu/無い.kif")));
+        QVERIFY(!KifuLibraryFolders({}).coversFile(root + QStringLiteral("/2.kif")));
+    }
+
+    /// スキャンの後の整理は、今ディスクに無い対象フォルダの棋譜を残し、対象でないフォルダの棋譜を外す
+    void pruneAfterScanKeepsFoldersThatAreNotOnDisk()
+    {
+        QTemporaryDir base;
+        QTemporaryDir dbDir;
+        QVERIFY(base.isValid() && dbDir.isValid());
+        const QString root = QFileInfo(base.path()).canonicalFilePath();
+        QStringList paths;
+        for (const QString& name : {QStringLiteral("unplugged"), QStringLiteral("unregistered")}) {
+            QVERIFY(QDir(root).mkpath(name));
+            paths.append(root + QLatin1Char('/') + name + QStringLiteral("/1.kif"));
+            QVERIFY(writeNamedGame(paths.constLast(), name));
+        }
+        KifuLibraryRepository repo(dbDir.path());
+        const JosekiOpeningDetector detector;
+        for (const QString& path : std::as_const(paths)) QVERIFY(repo.upsertSingleFile(path, detector));
+        QVERIFY(QDir(root + QStringLiteral("/unplugged")).removeRecursively());
+
+        QCOMPARE(repo.pruneAfterScan({root + QStringLiteral("/unplugged")}, {}), 1);
+        QCOMPARE(indexedBlackPlayers(dbDir.path()), QStringList{QStringLiteral("unplugged")});
+    }
+
+    /// ディスクから消えたフォルダを解除しても、その棋譜は索引に残らない
+    void unregisteringFolderDeletedFromDiskRemovesItsGames()
+    {
+        QTemporaryDir base;
+        QTemporaryDir dbDir;
+        QVERIFY(base.isValid() && dbDir.isValid());
+        QVERIFY(QDir(base.path()).mkpath(QStringLiteral("gone")) && QDir(base.path()).mkpath(QStringLiteral("kept")));
+        QVERIFY(writeNamedGame(base.filePath(QStringLiteral("gone/1.kif")), QStringLiteral("gone")));
+        QVERIFY(writeNamedGame(base.filePath(QStringLiteral("kept/2.kif")), QStringLiteral("kept")));
+        const QString gone = QFileInfo(base.filePath(QStringLiteral("gone"))).canonicalFilePath();
+
+        GameSettings::kifuLibraryFolders.set({});
+        KifuLibraryDialog dialog(dbDir.path());
+        dialog.addFolderAndScan(gone);
+        QTRY_VERIFY_WITH_TIMEOUT(!dialog.isScanning(), 10000);
+        dialog.addFolderAndScan(base.filePath(QStringLiteral("kept")));
+        QTRY_VERIFY_WITH_TIMEOUT(!dialog.isScanning(), 10000);
+        QCOMPARE(indexedBlackPlayers(dbDir.path()), QStringList({QStringLiteral("gone"), QStringLiteral("kept")}));
+
+        QVERIFY(QDir(gone).removeRecursively());
+        unregisterFolder(dialog, gone);
+        QCOMPARE(indexedBlackPlayers(dbDir.path()), QStringList{QStringLiteral("kept")});
+    }
+
+    /// 親子のフォルダの片方を解除しても、もう片方の対象の棋譜は索引に残る
+    void unregisteringNestedFolderKeepsGamesOfTheOther()
+    {
+        QTemporaryDir base;
+        QTemporaryDir dbDir;
+        QVERIFY(base.isValid() && dbDir.isValid());
+        QVERIFY(QDir(base.path()).mkpath(QStringLiteral("parent/child")));
+        QVERIFY(writeNamedGame(base.filePath(QStringLiteral("parent/1.kif")), QStringLiteral("parent")));
+        QVERIFY(writeNamedGame(base.filePath(QStringLiteral("parent/child/2.kif")), QStringLiteral("child")));
+        const QString parent = QFileInfo(base.filePath(QStringLiteral("parent"))).canonicalFilePath();
+        const QString child = QFileInfo(base.filePath(QStringLiteral("parent/child"))).canonicalFilePath();
+        const QStringList both{QStringLiteral("child"), QStringLiteral("parent")};
+
+        GameSettings::kifuLibraryFolders.set({});
+        KifuLibraryDialog dialog(dbDir.path());
+        dialog.addFolderAndScan(parent);
+        QTRY_VERIFY_WITH_TIMEOUT(!dialog.isScanning(), 10000);
+        dialog.addFolderAndScan(child);
+        QTRY_VERIFY_WITH_TIMEOUT(!dialog.isScanning(), 10000);
+        QCOMPARE(indexedBlackPlayers(dbDir.path()), both);
+
+        unregisterFolder(dialog, child);
+        QCOMPARE(indexedBlackPlayers(dbDir.path()), both);
+
+        dialog.addFolderAndScan(child);
+        QTRY_VERIFY_WITH_TIMEOUT(!dialog.isScanning(), 10000);
+        unregisterFolder(dialog, parent);
+        QCOMPARE(indexedBlackPlayers(dbDir.path()), QStringList{QStringLiteral("child")});
+
+        unregisterFolder(dialog, child);
+        QCOMPARE(indexedBlackPlayers(dbDir.path()), QStringList());
+    }
+
+    /// スキャン中に保存した棋譜はその場で索引に入り、保存の前に読んだスキャンの結果で消えも戻りもしない
+    void gameSavedDuringScanIsIndexed()
+    {
+        QTemporaryDir kifuDir;
+        QTemporaryDir dbDir;
+        QVERIFY(kifuDir.isValid() && dbDir.isValid());
+        const QString overwritten = kifuDir.filePath(QStringLiteral("1.kif"));
+        const QString added = kifuDir.filePath(QStringLiteral("2.kif"));
+        QVERIFY(writeNamedGame(overwritten, QStringLiteral("before")));
+
+        GameSettings::kifuLibraryFolders.set({});
+        KifuLibraryDialog dialog(dbDir.path());
+        dialog.addFolderAndScan(kifuDir.path());
+        // 走査のスレッドは終わり、結果はまだ届いていない（イベントループを回していない）
+        QVERIFY(QThreadPool::globalInstance()->waitForDone(10000));
+        QVERIFY(dialog.isScanning());
+
+        QVERIFY(writeNamedGame(overwritten, QStringLiteral("after")));
+        dialog.notifyFileSaved(overwritten);
+        QVERIFY(writeNamedGame(added, QStringLiteral("added")));
+        dialog.notifyFileSaved(added);
+        const QStringList saved{QStringLiteral("added"), QStringLiteral("after")};
+        QCOMPARE(indexedBlackPlayers(dbDir.path()), saved);
+
+        QTRY_VERIFY_WITH_TIMEOUT(!dialog.isScanning(), 10000);
+        QCOMPARE(indexedBlackPlayers(dbDir.path()), saved);
+
+        // 次のスキャンでは、消したファイルとして普通に整理される
+        QVERIFY(QFile::remove(added));
+        dialog.addFolderAndScan(kifuDir.path());
+        QTRY_VERIFY_WITH_TIMEOUT(!dialog.isScanning(), 10000);
+        QCOMPARE(indexedBlackPlayers(dbDir.path()), QStringList{QStringLiteral("after")});
     }
 
     /// 環境変数 SHOGIBOARDQ_GUIDE_SHOTS_OUT 指定時のみ、公開ガイド用 4 言語スクリーンショットを撮影する

@@ -13,6 +13,7 @@
 #include "gamesettings.h"
 #include "josekicoursecatalog.h"
 #include "josekicoursetext.h"
+#include "kifulibraryfolders.h"
 #include "kifulibrarystatswidget.h"
 #include "kifulibrarytablemodel.h"
 #include "registeredengines.h"
@@ -438,8 +439,7 @@ void KifuLibraryDialog::onRemoveFolderClicked()
 
     m_folders.removeAll(selected);
     GameSettings::kifuLibraryFolders.set(m_folders);
-    m_repo.pruneMissingUnderFolders({selected}, {});
-    if (m_folders.isEmpty()) m_repo.clearAll();
+    m_repo.removeOutside(m_folders);
 
     refreshFolderControls();
     refreshFilterCombos();
@@ -459,6 +459,7 @@ void KifuLibraryDialog::startFolderScan()
     const QStringList folders = m_folders;
     const QHash<QString, KifuLibraryScanner::FileStamp> stamps = m_repo.knownFileStamps();
     const JosekiOpeningDetector detector = m_detector;
+    m_savedDuringScan.clear();
 
     m_folderBar.progressBar->setRange(0, 0);
     m_folderBar.progressBar->show();
@@ -494,14 +495,15 @@ void KifuLibraryDialog::onScanProgressValue(int value)
 void KifuLibraryDialog::onScanFinished()
 {
     m_folderBar.progressBar->hide();
-    if (const std::optional<KifuLibraryScanner::BatchResult> batch = m_scanRunner.takeResult()) {
-        if (!batch->canceled) {
-            if (!batch->updated.isEmpty()) {
-                m_repo.upsertGames(batch->updated);
-            }
-            const QSet<QString> present(batch->presentPaths.cbegin(), batch->presentPaths.cend());
-            m_repo.pruneMissingUnderFolders(m_folders, present);
-        }
+    if (std::optional<KifuLibraryScanner::BatchResult> batch = m_scanRunner.takeResult(); batch && !batch->canceled) {
+        // スキャン中に保存した棋譜は、走査した内容より索引のほうが新しい（ファイルの一覧にも無いことがある）
+        batch->updated.removeIf([this](const KifuLibraryScannedGame& game) {
+            return m_savedDuringScan.contains(game.record.filePath);
+        });
+        if (!batch->updated.isEmpty()) m_repo.upsertGames(batch->updated);
+        QSet<QString> present(batch->presentPaths.cbegin(), batch->presentPaths.cend());
+        present.unite(m_savedDuringScan);
+        m_repo.pruneAfterScan(m_folders, present);
     }
     refreshFolderControls();
     refreshFilterCombos();
@@ -612,25 +614,15 @@ void KifuLibraryDialog::onOpeningFilterRequestedFromStats(const QString& opening
     m_filters.openingCombo->setCurrentIndex(idx);
 }
 
-bool KifuLibraryDialog::isUnderRegisteredFolders(const QString& filePath) const
-{
-    const QString canonical = QFileInfo(filePath).canonicalFilePath();
-    if (canonical.isEmpty()) return false;
-    for (const QString& dir : m_folders) {
-        const QString prefix = dir.endsWith(QLatin1Char('/')) ? dir : (dir + QLatin1Char('/'));
-        if (canonical == dir || canonical.startsWith(prefix)) return true;
-    }
-    return false;
-}
-
 void KifuLibraryDialog::notifyFileSaved(const QString& filePath)
 {
-    if (!isUnderRegisteredFolders(filePath) || m_scanRunner.isPending()) return;
-    if (m_repo.upsertSingleFile(filePath, m_detector)) {
-        refreshFilterCombos();
-        runSearch();
-        refreshStats();
-    }
+    if (!KifuLibraryFolders(m_folders).coversFile(filePath)) return;
+    if (!m_repo.upsertSingleFile(filePath, m_detector)) return;
+    // 走査のスレッドは索引に書かないので、スキャン中でもすぐ入れられる。走査の結果のほうが古いことだけ覚えておく
+    if (m_scanRunner.isPending()) m_savedDuringScan.insert(QFileInfo(filePath).canonicalFilePath());
+    refreshFilterCombos();
+    runSearch();
+    refreshStats();
 }
 
 void KifuLibraryDialog::done(int result)

@@ -12,6 +12,8 @@
 #include <QString>
 #include <QStringList>
 
+#include <functional>
+
 #include "kifulibraryscanner.h"
 #include "kifulibrarytypes.h"
 
@@ -46,11 +48,12 @@ public:
     /// 単一ファイルをその場で解析して追加・更新する（対局保存時の自動反映用）
     bool upsertSingleFile(const QString& filePath, const JosekiOpeningDetector& detector);
 
-    /// 指定フォルダ群の配下にあったレコードのうち、presentPaths に存在しない（削除済み）ものを除去する
-    int pruneMissingUnderFolders(const QStringList& folders, const QSet<QString>& presentPaths);
+    /// 対象フォルダ folders のどれの下にもない棋譜を索引から外す（フォルダの登録を解除した後）。外した数を返す
+    int removeOutside(const QStringList& folders);
 
-    /// 全データを消去する
-    bool clearAll();
+    /// folders をスキャンした後の整理。removeOutside に加えて、ディスクにあるフォルダの下で見つからなかった
+    /// （presentPaths に無い）棋譜を外す。今ディスクに無いフォルダ（外したドライブなど）の棋譜は残す。外した数を返す
+    int pruneAfterScan(const QStringList& folders, const QSet<QString>& presentPaths);
 
     /// 条件に一致する棋譜レコードを検索する（対局日の新しい順）
     QList<KifuLibraryRecord> search(const KifuLibraryQuery& query);
@@ -74,6 +77,8 @@ signals:
 private:
     bool createTables();
     bool upsertOneInTransaction(const KifuLibraryScannedGame& game);
+    /// ファイルのパスが isStale を満たす棋譜を 1 トランザクションで外す（外した数。失敗したら何も外さず 0）
+    int removeRecordsIf(const std::function<bool(const QString& canonicalPath)>& isStale);
 
     QString m_dataDirectory;
     QSqlDatabase m_db;

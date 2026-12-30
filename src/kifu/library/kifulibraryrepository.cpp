@@ -4,14 +4,15 @@
 #include "kifulibraryrepository.h"
 
 #include "apppaths.h"
+#include "kifulibraryfolders.h"
 #include "privatesqlitedb.h"
 
 #include <QDir>
-#include <QFileInfo>
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QVariant>
 #include <algorithm>
+#include <utility>
 
 namespace {
 
@@ -21,17 +22,6 @@ constexpr int kSchemaVersion = 1;
 QString nonNullText(const QString& s)
 {
     return s.isNull() ? QString(QLatin1String("")) : s;
-}
-
-bool isPathUnderAnyFolder(const QString& filePath, const QStringList& canonicalFolders)
-{
-    for (const QString& folder : canonicalFolders) {
-        if (folder.isEmpty()) continue;
-        if (filePath == folder) return true;
-        const QString prefix = folder.endsWith(QLatin1Char('/')) ? folder : (folder + QLatin1Char('/'));
-        if (filePath.startsWith(prefix)) return true;
-    }
-    return false;
 }
 
 void addOutcomeToTally(KifuPlayerStats::Tally& tally, int myWinCode, int recordWinnerCode)
@@ -300,68 +290,59 @@ bool KifuLibraryRepository::upsertSingleFile(const QString& filePath, const Jose
     return upsertGames({*scanned});
 }
 
-int KifuLibraryRepository::pruneMissingUnderFolders(const QStringList& folders, const QSet<QString>& presentPaths)
+int KifuLibraryRepository::removeOutside(const QStringList& folders)
 {
-    if (!open() || folders.isEmpty()) return 0;
+    const KifuLibraryFolders targets(folders);
+    return removeRecordsIf([&targets](const QString& path) { return !targets.covers(path); });
+}
 
-    QStringList canonicalFolders;
-    for (const QString& dir : folders) {
-        const QString canon = QFileInfo(dir).canonicalFilePath();
-        if (!canon.isEmpty()) canonicalFolders.append(canon);
-    }
-    if (canonicalFolders.isEmpty()) return 0;
+int KifuLibraryRepository::pruneAfterScan(const QStringList& folders, const QSet<QString>& presentPaths)
+{
+    const KifuLibraryFolders targets(folders);
+    return removeRecordsIf([&targets, &presentPaths](const QString& path) {
+        return !targets.covers(path) || (targets.coversOnDisk(path) && !presentPaths.contains(path));
+    });
+}
+
+int KifuLibraryRepository::removeRecordsIf(const std::function<bool(const QString& canonicalPath)>& isStale)
+{
+    if (!open()) return 0;
 
     QList<qint64> staleIds;
     QSqlQuery q(m_db);
-    if (q.exec(QStringLiteral("SELECT id, file_path FROM kifu_records"))) {
-        while (q.next()) {
-            const qint64 id = q.value(0).toLongLong();
-            const QString path = q.value(1).toString();
-            if (isPathUnderAnyFolder(path, canonicalFolders) && !presentPaths.contains(path)) {
-                staleIds.append(id);
-            }
-        }
+    if (!q.exec(QStringLiteral("SELECT id, file_path FROM kifu_records"))) {
+        m_error = q.lastError().text();
+        return 0;
+    }
+    while (q.next()) {
+        if (isStale(q.value(1).toString())) staleIds.append(q.value(0).toLongLong());
     }
     if (staleIds.isEmpty()) return 0;
 
-    if (!m_db.transaction()) return 0;
+    if (!m_db.transaction()) {
+        m_error = m_db.lastError().text();
+        return 0;
+    }
     QSqlQuery delPos(m_db);
     delPos.prepare(QStringLiteral("DELETE FROM kifu_positions WHERE record_id = ?"));
     QSqlQuery delRec(m_db);
     delRec.prepare(QStringLiteral("DELETE FROM kifu_records WHERE id = ?"));
-    for (qint64 id : staleIds) {
+    for (const qint64 id : std::as_const(staleIds)) {
         delPos.bindValue(0, id);
         delRec.bindValue(0, id);
         if (!delPos.exec() || !delRec.exec()) {
+            m_error = (delPos.lastError().isValid() ? delPos : delRec).lastError().text();
             m_db.rollback();
             return 0;
         }
     }
     if (!m_db.commit()) {
+        m_error = m_db.lastError().text();
         m_db.rollback();
         return 0;
     }
     emit libraryChanged();
     return static_cast<int>(staleIds.size());
-}
-
-bool KifuLibraryRepository::clearAll()
-{
-    if (!open()) return false;
-    if (!m_db.transaction()) return false;
-    QSqlQuery q(m_db);
-    if (!q.exec(QStringLiteral("DELETE FROM kifu_positions"))
-        || !q.exec(QStringLiteral("DELETE FROM kifu_records"))) {
-        m_error = q.lastError().text();
-        m_db.rollback();
-        return false;
-    }
-    if (!m_db.commit()) {
-        m_db.rollback();
-        return false;
-    }
-    emit libraryChanged();
-    return true;
 }
 
 QList<KifuLibraryRecord> KifuLibraryRepository::search(const KifuLibraryQuery& query)

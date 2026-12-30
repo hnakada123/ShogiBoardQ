@@ -5,6 +5,7 @@
 /// @brief SQLite＋戦型自動判定による棋譜ライブラリ・同一局面検索・個人戦績ダイアログ
 
 #include <QHash>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 
@@ -46,7 +47,7 @@ public:
     void setOwnPlayerName(const QString& name);
     /// 定跡コースカタログを再読込して戦型名辞書と判定器を更新する
     void reloadOpeningCatalog();
-    /// 保存された単一ファイルが登録フォルダ配下なら即時反映して再表示する
+    /// 保存された単一ファイルが登録フォルダ配下なら即時反映して再表示する（スキャン中でもよい）
     void notifyFileSaved(const QString& filePath);
     /// フォルダを登録して非同期スキャンを開始する
     void addFolderAndScan(const QString& directoryPath);
@@ -106,12 +107,12 @@ private:
     void refreshStats();
     void startFolderScan();
     void updateOpenButtonState();
-    bool isUnderRegisteredFolders(const QString& filePath) const;
 
     KifuLibraryRepository m_repo;
     JosekiOpeningDetector m_detector;
     QHash<QString, QString> m_openingTitles;
     AsyncTaskRunner<KifuLibraryScanner::BatchResult> m_scanRunner;
+    QSet<QString> m_savedDuringScan; ///< スキャン中に保存されて索引に入れた棋譜（正規化済みのパス）
 
     QStringList m_folders;
     QString m_currentBoardSfen;

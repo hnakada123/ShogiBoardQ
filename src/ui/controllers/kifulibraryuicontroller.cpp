@@ -11,29 +11,11 @@
 #include "josekiopeningdetector.h"
 #include "kifufilecontroller.h"
 #include "kifulibrarydialog.h"
+#include "kifulibraryfolders.h"
 #include "kifulibraryrepository.h"
 #include "kifunavigationstate.h"
 #include "operationpolicy.h"
 #include "playersetupwidget.h"
-
-#include <QFileInfo>
-
-namespace {
-
-bool isPathInConfiguredFolders(const QString& filePath)
-{
-    const QStringList folders = GameSettings::kifuLibraryFolderList();
-    if (folders.isEmpty()) return false;
-    const QString canonical = QFileInfo(filePath).canonicalFilePath();
-    if (canonical.isEmpty()) return false;
-    for (const QString& dir : folders) {
-        const QString prefix = dir.endsWith(QLatin1Char('/')) ? dir : (dir + QLatin1Char('/'));
-        if (canonical == dir || canonical.startsWith(prefix)) return true;
-    }
-    return false;
-}
-
-} // namespace
 
 KifuLibraryUiController::KifuLibraryUiController(const Deps& deps, QObject* parent)
     : QObject(parent)
@@ -103,7 +85,7 @@ void KifuLibraryUiController::onKifuSaved(const QString& filePath)
         m_dialog->notifyFileSaved(filePath);
         return;
     }
-    if (!isPathInConfiguredFolders(filePath)) return;
+    if (!KifuLibraryFolders(GameSettings::kifuLibraryFolderList()).coversFile(filePath)) return;
 
     JosekiCourseCatalog catalog;
     catalog.reload();

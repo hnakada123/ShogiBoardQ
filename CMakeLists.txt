@@ -438,6 +438,8 @@ set(SRC_JOSEKI_STUDY
 )
 
 set(SRC_KIFU_LIBRARY
+    src/kifu/library/kifulibraryfolders.cpp
+    src/kifu/library/kifulibraryfolders.h
     src/kifu/library/kifulibraryrepository.cpp
     src/kifu/library/kifulibraryrepository.h
     src/kifu/library/kifulibraryscanner.cpp
