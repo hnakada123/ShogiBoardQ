@@ -4,8 +4,12 @@
 #include <QtTest>
 
 #include "analysisresultspanel.h"
+#include "analysissettings.h"
 #include "appactivitystate.h"
 #include "applicationfonts.h"
+#include "applicationtranslations.h"
+#include "appsettings.h"
+#include "josekisettings.h"
 #include "josekistudycoordinator.h"
 #include "josekistudydialog.h"
 #include "josekistudyprogressrepository.h"
@@ -22,6 +26,8 @@
 #include "usiscore.h"
 
 #include <QAction>
+#include <QDir>
+#include <QLocale>
 #include <QMenu>
 #include <QPushButton>
 #include <QTemporaryDir>
@@ -300,6 +306,117 @@ private slots:
         auto* bestBatch = bestMenu.findChild<QAction*>(QStringLiteral("drillBatchFromMenu"));
         QVERIFY(bestSingle != nullptr && !bestSingle->isEnabled());
         QVERIFY(bestBatch != nullptr && bestBatch->isEnabled());
+    }
+
+    /// 環境変数 SHOGIBOARDQ_GUIDE_SHOTS_OUT 指定時のみ、公開ガイド用 4 言語スクリーンショットを撮影する
+    void captureGuideScreenshotsIfRequested()
+    {
+        const QString outDir = qEnvironmentVariable("SHOGIBOARDQ_GUIDE_SHOTS_OUT");
+        if (outDir.isEmpty()) return;
+
+        const QString lang = qEnvironmentVariable("SHOGIBOARDQ_GUIDE_SHOTS_LANG", QStringLiteral("ja_JP"));
+        AppSettings::language.set(lang);
+        QLocale::setDefault(QLocale(lang));
+        ApplicationTranslations translations(QStringLiteral(TRANSLATION_DIR));
+        ApplicationFonts::initialize(AppSettings::uiFontFamily(), translations.language());
+        AnalysisSettings::kifuAnalysisResultsFontSize.set(10);
+        JosekiSettings::josekiStudyFontSize.set(10);
+        JosekiSettings::josekiStudyBoardSquareSize.set(46);
+
+        KifuAnalysisListModel model;
+        const Position p0 = Position::hirate();
+        const Position p1 = applyMoveOrFail(p0, QStringLiteral("7g7f"));
+        const Position p2 = applyMoveOrFail(p1, QStringLiteral("3c3d"));
+        const Position p3 = applyMoveOrFail(p2, QStringLiteral("2g2f"));
+        const Position p4 = applyMoveOrFail(p3, QStringLiteral("8c8d"));
+        const Position p5 = applyMoveOrFail(p4, QStringLiteral("2f2e"));
+        const Position p6 = applyMoveOrFail(p5, QStringLiteral("4a3b"));
+        const Position p7 = applyMoveOrFail(p6, QStringLiteral("9g9f"));
+        const Position p8 = applyMoveOrFail(p7, QStringLiteral("3b4b"));
+
+        auto addRow = [&](int ply, const Position& before, const Position& after, const QString& playedUsi,
+                          const QString& candUsi, int prevCp, int curCp, const QStringList& pvMoves) {
+            KifuAnalysisRow r;
+            r.ply = ply;
+            if (ply > 0) {
+                r.lastUsiMove = playedUsi;
+                r.beforeSfen = before.toSfen();
+                r.candidateUsi = candUsi;
+                r.candidateSfen = before.toSfen();
+                r.previousEvaluation = UsiScore::cp(prevCp);
+                r.evaluationDifference = curCp - prevCp;
+            }
+            r.sfen = after.toSfen();
+            r.evaluation = UsiScore::cp(curCp);
+            r.pv = PvText::play(r.sfen, pvMoves);
+            model.appendRow(r);
+        };
+
+        addRow(0, p0, p0, {}, {}, 0, 35, {QStringLiteral("7g7f"), QStringLiteral("3c3d"), QStringLiteral("2g2f")});
+        addRow(1, p0, p1, QStringLiteral("7g7f"), QStringLiteral("7g7f"), 35, 38,
+               {QStringLiteral("3c3d"), QStringLiteral("2g2f"), QStringLiteral("8c8d")});
+        addRow(2, p1, p2, QStringLiteral("3c3d"), QStringLiteral("3c3d"), 38, 34,
+               {QStringLiteral("2g2f"), QStringLiteral("8c8d"), QStringLiteral("2f2e")});
+        addRow(3, p2, p3, QStringLiteral("2g2f"), QStringLiteral("2g2f"), 34, 42,
+               {QStringLiteral("8c8d"), QStringLiteral("2f2e"), QStringLiteral("8d8e")});
+        addRow(4, p3, p4, QStringLiteral("8c8d"), QStringLiteral("8c8d"), 42, 40,
+               {QStringLiteral("2f2e"), QStringLiteral("8d8e"), QStringLiteral("6i7h")});
+        addRow(5, p4, p5, QStringLiteral("2f2e"), QStringLiteral("2f2e"), 40, 48,
+               {QStringLiteral("8d8e"), QStringLiteral("6i7h"), QStringLiteral("4a3b")});
+        // 6手目（後手・疑問手 4a3b、最善 8d8e、損失 340 点）
+        addRow(6, p5, p6, QStringLiteral("4a3b"), QStringLiteral("8d8e"), 48, 388,
+               {QStringLiteral("8h2b+"), QStringLiteral("3a2b"), QStringLiteral("6i7h")});
+        // 7手目（先手・緩手 9g9f、最善 6i7h、損失 190 点）
+        addRow(7, p6, p7, QStringLiteral("9g9f"), QStringLiteral("6i7h"), 388, 198,
+               {QStringLiteral("8d8e"), QStringLiteral("6i7h"), QStringLiteral("3b4b")});
+        // 8手目（後手・悪手 3b4b、最善 8d8e、損失 680 点、角交換からの反撃手順付き）
+        addRow(8, p7, p8, QStringLiteral("3b4b"), QStringLiteral("8d8e"), 198, 878,
+               {QStringLiteral("8h2b+"), QStringLiteral("3a2b"), QStringLiteral("2e2d"), QStringLiteral("2c2d"),
+                QStringLiteral("2h2d")});
+
+        QVERIFY(QDir().mkpath(outDir));
+        const auto grabTo = [&](QWidget* w, const QString& fileName) {
+            QApplication::processEvents();
+            QTest::qWait(80);
+            QVERIFY(w->grab().save(QDir(outDir).filePath(fileName)));
+        };
+
+        // 1. 棋譜解析結果パネル（「復習ドリル…」ボタンと悪手行選択）
+        {
+            AnalysisResultsPanel panel;
+            panel.setModel(&model);
+            panel.beginAnalysis(8, QStringLiteral("Shidare 1.0.6"));
+            panel.finishAnalysis(true);
+            panel.resize(1160, 560);
+            panel.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&panel));
+            panel.selectRow(8);
+            panel.view()->scrollToBottom();
+            grabTo(&panel, QStringLiteral("analysis-drill-panel.png"));
+            panel.hide();
+        }
+
+        // 2. 実戦やり直しドリル画面（実戦の悪手を指して損失解説と「反撃手順を盤で見る」が出た状態）
+        {
+            const QList<JosekiReview::Item> items = KifuMistakeDrillController::buildItems(model, {8, 6, 7});
+            QVERIFY(!items.isEmpty());
+            JosekiStudyDialog::MainWindowHandoff handoff;
+            handoff.playFromPosition = [](const QString&, Turn) { return false; };
+            handoff.considerPosition = [](const QString&) { return false; };
+
+            JosekiStudyDialog dialog;
+            dialog.setMainWindowHandoff(handoff);
+            dialog.setPracticalDrill(items, QCoreApplication::translate("KifuMistakeDrillController", "悪手・疑問手"));
+            dialog.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+            dialog.resize(1120, 760);
+
+            auto* coord = dialog.findChild<JosekiStudyCoordinator*>();
+            QVERIFY(coord != nullptr);
+            coord->submitMove(*UsiMove::parse(QStringLiteral("3b4b")));
+            grabTo(&dialog, QStringLiteral("drill-refutation.png"));
+            dialog.reject();
+        }
     }
 };
 

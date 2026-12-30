@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>棋谱库与个人战绩 - ShogiBoardQ</title>
+    <meta name="description" content="使用 SQLite 对棋谱文件夹进行增量索引，自动识别双方战型与围玉，支持当前盘面相同局面检索以及先后手、战型与围玉维度的个人胜率统计。">
+    <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/kifu-library.html">
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/kifu-library.html">
+    <meta property="og:title" content="棋谱库与个人战绩 - ShogiBoardQ">
+    <meta property="og:description" content="通过 SQLite 索引与战型自动识别瞬时检索棋谱与相同局面，并统计个人各战型胜率。">
+    <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/zh-cn/kifu-library/library-search.png">
+    <meta property="og:locale" content="zh_CN">
+    <meta property="og:site_name" content="ShogiBoardQ">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="棋谱库与个人战绩 - ShogiBoardQ">
+    <meta name="twitter:description" content="通过 SQLite 索引与战型自动识别瞬时检索棋谱与相同局面，并统计个人各战型胜率。">
+    <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/zh-cn/kifu-library/library-search.png">
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/kifu-library.html">
+    <link rel="alternate" hreflang="en" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/kifu-library.html">
+    <link rel="alternate" hreflang="zh-Hans" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/kifu-library.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/kifu-library.html">
+    <link rel="alternate" hreflang="x-default" href="https://hnakada123.github.io/ShogiBoardQ/guide/kifu-library.html">
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a href="../index.html" class="nav-logo">ShogiBoardQ</a>
+        <details class="lang-menu">
+            <summary aria-label="界面语言"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span>简体中文</span></summary>
+            <ul>
+                <li><a href="../../guide/kifu-library.html" lang="ja" hreflang="ja">日本語</a></li>
+                <li><a href="../../en/guide/kifu-library.html" lang="en" hreflang="en">English</a></li>
+                <li><a href="kifu-library.html" lang="zh-Hans" hreflang="zh-Hans" aria-current="page">简体中文</a></li>
+                <li><a href="../../zh-tw/guide/kifu-library.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a></li>
+            </ul>
+        </details>
+        <button class="nav-toggle" aria-label="菜单" aria-controls="guide-nav" aria-expanded="false" onclick="const menu = document.getElementById('guide-nav'); this.setAttribute('aria-expanded', menu.classList.toggle('open'));">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
+            <li><a href="../index.html">首页</a></li>
+            <li><a href="index.html">使用指南</a></li>
+            <li><a href="#indexing">文件夹索引</a></li>
+            <li><a href="#search">战型与相同局面搜索</a></li>
+            <li><a href="#stats">个人战绩与胜率</a></li>
+            <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main>
+<!-- Hero -->
+<section class="hero hero--sub">
+    <div class="hero-content">
+        <h1>棋谱库与个人战绩</h1>
+        <p class="hero-subtitle">结合 SQLite 索引与战型自动识别，一秒检索相同局面并量化分析自己的擅长战型与薄弱环节</p>
+        <div class="hero-badges">
+            <span class="badge">SQLite 增量索引</span>
+            <span class="badge">战型与围玉自动识别</span>
+            <span class="badge">相同局面检索（PackedSfen）</span>
+            <span class="badge">先后手与战型胜率统计</span>
+            <span class="badge">支持多种棋谱格式</span>
+        </div>
+        <p class="screenshot-note">截图摄于 Linux 简体中文界面。</p>
+    </div>
+</section>
+
+<!-- Section 1 -->
+<section id="indexing" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">注册棋谱文件夹与高速增量扫描</h2>
+        <p class="section-desc">添加日常保存棋谱的文件夹后，后台线程会自动解析棋谱并建立持久化 SQLite 索引</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">打开“棋谱库与个人战绩”</span>
+                </div>
+                <p class="guide-step-text">通过菜单栏“文件”→“棋谱库与战绩…”（快捷键 Ctrl+Shift+L）打开窗口。该窗口为非模态窗口，可与主窗口棋盘随时切换配合使用。</p>
+                <p class="guide-step-text">点击顶部“添加文件夹…”选择棋谱目录后，程序会在后台递归扫描 KIF、KI2、CSA、JKF、USI、USEN 棋谱，结合<a href="joseki-study.html">定式学习</a>课程库自动判定先后手的战型与围玉，并将本谱所有局面压缩为 32 字节 PackedSfen 存入用户数据目录的 kifu_library.sqlite。</p>
+                <p class="guide-step-text">之后点击“重新扫描”仅会增量解析新增或修改过的文件，并自动清理已删除棋谱的记录；向已注册文件夹<a href="kifu-management.html">保存棋谱</a>时也会即时更新索引。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 2 -->
+<section id="search" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">按战型、对局者与相同局面检索</h2>
+        <p class="section-desc">即使棋谱文件头未记录战型，也能按自动识别的战型或主窗口当前盘面瞬时筛选</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">“棋谱列表与搜索”与相同局面检索</span>
+                </div>
+                <p class="guide-step-text">可组合“对局者:”、“关键词:”、“战型／围玉:”、“让子:”和“结果:”实时筛选棋谱。列表中会直观显示自动识别出的双方战型与围玉（如四间飞车、美浓围、原始棒银等）。</p>
+                <p class="guide-step-text">勾选“包含当前盘面相同局面”后，将利用 SQLite 局面索引立即找出本谱中出现过主窗口当前局面的所有历史对局。双击任意行或点击“在主窗口中打开”即可加载该谱。</p>
+                <div class="screenshot-item">
+                    <a href="../../images/zh-cn/kifu-library/library-search.png"><img src="../../images/zh-cn/kifu-library/library-search.png" alt="棋谱库与个人战绩对话框的“棋谱列表与搜索”标签页，列出自动识别的战型、围玉与对局结果" width="1220" height="620" loading="lazy"></a>
+                    <p class="screenshot-caption">棋谱列表与搜索：按自动识别的战型／围玉筛选，或勾选“包含当前盘面相同局面”检索历史对局</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 3 -->
+<section id="stats" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">个人战绩与战型、围玉胜率统计</h2>
+        <p class="section-desc">支持合并多个对局昵称，一目了然掌握先后手胜率、常用围玉表现与对手战型克制关系</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">多昵称合并统计与双击跳转复盘</span>
+                </div>
+                <p class="guide-step-text">切换到“个人战绩与战型胜率”标签页，在“我的对局者姓名:”中输入您的姓名或网络对局昵称（可用逗号分隔多个名称，也可从“候选”菜单一键添加），点击“统计”。双方均为自己姓名的自战研究谱会自动排除在胜负统计之外。</p>
+                <p class="guide-step-text">上方卡片汇总“总体战绩”、“▲先手／下手方”和“△后手／上手方”的对局数与胜率；下方分“按我方战型”、“按我方围玉”、“按对手战型”三个标签页展示详细战绩。双击任意战型行即可自动跳转回列表页并查看对应的全部棋谱。</p>
+                <div class="screenshot-item">
+                    <a href="../../images/zh-cn/kifu-library/library-stats.png"><img src="../../images/zh-cn/kifu-library/library-stats.png" alt="棋谱库与个人战绩对话框的“个人战绩与战型胜率”标签页，展示总体与先后手胜率卡片及按我方战型统计表" width="1220" height="620" loading="lazy"></a>
+                    <p class="screenshot-caption">个人战绩与战型胜率：汇总总体与先后手胜率，并按我方战型、我方围玉、对手战型细分（双击可跳转查看棋谱）</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+</main>
+
+<!-- Back Link -->
+<div class="back-link-section">
+    <a href="index.html" class="back-link">← 返回使用指南</a>
+</div>
+
+<!-- Footer -->
+<footer class="site-footer">
+    <p>&copy; 2025 ShogiBoardQ</p>
+</footer>
+
+<script>
+document.addEventListener('click', function (event) {
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+    });
+});
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        menu.removeAttribute('open');
+        menu.querySelector('summary').focus();
+    });
+});
+</script>
+
+</body>
+</html>

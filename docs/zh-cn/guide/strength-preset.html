@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>段级位（棋力）预设 - ShogiBoardQ</title>
+    <meta name="description" content="在对局开始对话框中直接为内置引擎 Shidare 或支持段级位限制的 USI 引擎选择棋力（15级～六段或全力），无需修改已保存的引擎配置。">
+    <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/strength-preset.html">
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/strength-preset.html">
+    <meta property="og:title" content="段级位（棋力）预设 - ShogiBoardQ">
+    <meta property="og:description" content="不改动引擎保存设置，在对局开始窗口一键切换 15 级～六段或全力对局。">
+    <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/zh-cn/strength-preset/start-dialog-strength.png">
+    <meta property="og:locale" content="zh_CN">
+    <meta property="og:site_name" content="ShogiBoardQ">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="段级位（棋力）预设 - ShogiBoardQ">
+    <meta name="twitter:description" content="不改动引擎保存设置，在对局开始窗口一键切换 15 级～六段或全力对局。">
+    <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/zh-cn/strength-preset/start-dialog-strength.png">
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/strength-preset.html">
+    <link rel="alternate" hreflang="en" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/strength-preset.html">
+    <link rel="alternate" hreflang="zh-Hans" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/strength-preset.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/strength-preset.html">
+    <link rel="alternate" hreflang="x-default" href="https://hnakada123.github.io/ShogiBoardQ/guide/strength-preset.html">
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a href="../index.html" class="nav-logo">ShogiBoardQ</a>
+        <details class="lang-menu">
+            <summary aria-label="界面语言"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span>简体中文</span></summary>
+            <ul>
+                <li><a href="../../guide/strength-preset.html" lang="ja" hreflang="ja">日本語</a></li>
+                <li><a href="../../en/guide/strength-preset.html" lang="en" hreflang="en">English</a></li>
+                <li><a href="strength-preset.html" lang="zh-Hans" hreflang="zh-Hans" aria-current="page">简体中文</a></li>
+                <li><a href="../../zh-tw/guide/strength-preset.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a></li>
+            </ul>
+        </details>
+        <button class="nav-toggle" aria-label="菜单" aria-controls="guide-nav" aria-expanded="false" onclick="const menu = document.getElementById('guide-nav'); this.setAttribute('aria-expanded', menu.classList.toggle('open'));">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
+            <li><a href="../index.html">首页</a></li>
+            <li><a href="index.html">使用指南</a></li>
+            <li><a href="#overview">选择棋力</a></li>
+            <li><a href="#levels">支持范围与选项</a></li>
+            <li><a href="#behavior">设置保护机制</a></li>
+            <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main>
+<!-- Hero -->
+<section class="hero hero--sub">
+    <div class="hero-content">
+        <h1>段级位（棋力）预设</h1>
+        <p class="hero-subtitle">无需打开引擎设置，在对局开始窗口中直接选择适合自己的段级位对弈</p>
+        <div class="hero-badges">
+            <span class="badge">15级～六段与全力</span>
+            <span class="badge">支持内置 Shidare</span>
+            <span class="badge">不覆盖已保存引擎设置</span>
+            <span class="badge">联动先后手交换</span>
+        </div>
+        <p class="screenshot-note">截图摄于 Linux 简体中文界面。</p>
+    </div>
+</section>
+
+<!-- Section 1 -->
+<section id="overview" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">在对局开始对话框中选择棋力</h2>
+        <p class="section-desc">选择支持段级位调节的引擎时，对局者卡片会自动显示“棋力”下拉框</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">选择引擎并指定“棋力”</span>
+                </div>
+                <p class="guide-step-text">打开“对局”→“新对局…”（<a href="game-play.html">对局</a>），在先手或后手的“对局者”中选择内置 <a href="shidare.html">Shidare</a> 或支持段级位限制的 USI 引擎后，下方会自动出现“棋力”下拉框。</p>
+                <p class="guide-step-text">选择“5级”、“初段”或“全力（不限制棋力）”后，对话框底部的开局条件摘要会实时显示“引擎・5级”等棋力信息。</p>
+                <div class="screenshot-item">
+                    <a href="../../images/zh-cn/strength-preset/start-dialog-strength.png"><img src="../../images/zh-cn/strength-preset/start-dialog-strength.png" alt="对局开始对话框：后手选择了 Shidare 1.0.6，“棋力”设为“5级”，底部摘要显示“引擎・5级”" width="1040" height="660" loading="lazy"></a>
+                    <p class="screenshot-caption">对局开始对话框：为后手 Shidare 选择“5级”，并在底部摘要中确认对局条件</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">支持先后手交换、自动记忆与恢复默认</span>
+                </div>
+                <p class="guide-step-text">点击中间的“交换”按钮时，所选棋力预设会随引擎一起移至另一方。先后手各自选择的棋力会自动保存并在下次打开时恢复；点击“恢复默认设置”即可回到“遵循引擎设置”。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 2 -->
+<section id="levels" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">适用引擎与可选段级位</h2>
+        <p class="section-desc">适用于报告了 USI_LimitStrength 与段级位范围 USI_Strength 的引擎</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <table class="info-table">
+                    <thead>
+                        <tr><th scope="col">选项</th><th scope="col">临时发送的 USI 选项</th><th scope="col">适用场景</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>遵循引擎设置</strong></td><td>不覆盖（沿用已保存设置）</td><td>按“引擎设置”对话框中保存的常规配置下棋</td></tr>
+                        <tr><td><strong>全力（不限制棋力）</strong></td><td>USI_LimitStrength = false</td><td>即使平时开启了棋力限制，本局也希望引擎全力应战</td></tr>
+                        <tr><td><strong>六段 ～ 初段</strong></td><td>USI_LimitStrength = true / USI_Strength = 6 ～ 1</td><td>面向段位棋手的实战锻炼与定式后中终盘较量</td></tr>
+                        <tr><td><strong>1级 ～ 15级</strong></td><td>USI_LimitStrength = true / USI_Strength = -1 ～ -15</td><td>入门与级位棋手循序渐进练习，也可搭配让子对局使用</td></tr>
+                    </tbody>
+                </table>
+                <p class="guide-step-text">使用 Elo 等级分范围（如 1320～3190）的引擎不会被误判为段级位，“棋力”栏会保持隐藏，以尊重引擎原有的选项体系。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 3 -->
+<section id="behavior" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">不改动已保存引擎设置的安全设计</h2>
+        <p class="section-desc">对局结束后进入研究模式或棋谱分析时，引擎依然保持全力思考</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">仅作用于当前对局会话</span>
+                </div>
+                <p class="guide-step-text">“棋力”预设仅作为当前对局启动时的临时会话选项发送，不会改写“设置”→“引擎设置…”中保存的引擎配置文件。</p>
+                <p class="guide-step-text">因此，与 5 级引擎下完一局后直接打开<a href="consideration.html">研究模式</a>或<a href="kifu-analysis.html">棋谱分析</a>，无需担心引擎停留在限制棋力的状态。棋谱的对局者姓名中也会自动记录“Shidare 1.0.6（5级）”，便于日后查阅。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+</main>
+
+<!-- Back Link -->
+<div class="back-link-section">
+    <a href="index.html" class="back-link">← 返回使用指南</a>
+</div>
+
+<!-- Footer -->
+<footer class="site-footer">
+    <p>&copy; 2025 ShogiBoardQ</p>
+</footer>
+
+<script>
+document.addEventListener('click', function (event) {
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+    });
+});
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        menu.removeAttribute('open');
+        menu.querySelector('summary').focus();
+    });
+});
+</script>
+
+</body>
+</html>

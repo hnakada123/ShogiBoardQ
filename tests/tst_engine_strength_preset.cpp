@@ -3,6 +3,9 @@
 
 #include <QtTest>
 
+#include "applicationfonts.h"
+#include "applicationtranslations.h"
+#include "appsettings.h"
 #include "engineoption.h"
 #include "engineprofilestore.h"
 #include "enginestrengthpreset.h"
@@ -14,7 +17,10 @@
 
 #include <QComboBox>
 #include <QDialogButtonBox>
+#include <QDir>
 #include <QLabel>
+#include <QLineEdit>
+#include <QLocale>
 #include <QPushButton>
 #include <QSpinBox>
 #include <QTemporaryDir>
@@ -257,6 +263,48 @@ private slots:
             QVERIFY(!strength2Combo->isHidden());
             QCOMPARE(strength2Combo->currentData().toString(), QString());
         }
+    }
+
+    /// 環境変数 SHOGIBOARDQ_GUIDE_SHOTS_OUT 指定時のみ、公開ガイド用 4 言語スクリーンショットを撮影する
+    void captureGuideScreenshotsIfRequested()
+    {
+        const QString outDir = qEnvironmentVariable("SHOGIBOARDQ_GUIDE_SHOTS_OUT");
+        if (outDir.isEmpty()) return;
+
+        const QString lang = qEnvironmentVariable("SHOGIBOARDQ_GUIDE_SHOTS_LANG", QStringLiteral("ja_JP"));
+        AppSettings::language.set(lang);
+        QLocale::setDefault(QLocale(lang));
+        ApplicationTranslations translations(QStringLiteral(TRANSLATION_DIR));
+        ApplicationFonts::initialize(AppSettings::uiFontFamily(), translations.language());
+
+        GameSettings::startGameDialogFontSize.set(10);
+        GameSettings::StartGame::player1.basicTimeMinutes.set(10);
+        GameSettings::StartGame::player1.byoyomiSec.set(30);
+
+        const QString engineName = QStringLiteral("Shidare 1.0.6");
+        EngineProfileStore::saveEngines({{engineName, QStringLiteral("/engines/shidare"), {}}});
+        EngineProfileStore::saveOptions(engineName, makeDanKyuEngineOptions(-15, 6));
+
+        QVERIFY(QDir().mkpath(outDir));
+        StartGameDialog dialog;
+        auto* player2Combo = findWidget<QComboBox>(dialog, "comboBoxPlayer2");
+        auto* strength2Combo = findWidget<QComboBox>(dialog, "comboBoxStrength2");
+        const int engIdx = player2Combo->findText(engineName);
+        QVERIFY(engIdx >= 0);
+        player2Combo->setCurrentIndex(engIdx);
+        const int kyu5Idx = strength2Combo->findData(QStringLiteral("5k"));
+        QVERIFY(kyu5Idx >= 0);
+        strength2Combo->setCurrentIndex(kyu5Idx);
+        findWidget<QLineEdit>(dialog, "lineEditKifuSaveDir")
+            ->setText(QStringLiteral("~/Documents/Shogi"));
+
+        dialog.resize(1040, 660);
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        QApplication::processEvents();
+        QTest::qWait(80);
+        QVERIFY(dialog.grab().save(QDir(outDir).filePath(QStringLiteral("start-dialog-strength.png"))));
+        dialog.reject();
     }
 };
 

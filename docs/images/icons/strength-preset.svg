@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <title>段級位プリセット</title>
+  <g fill="none" stroke="#52606d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 19v-3m5 3v-6m5 6v-9m5 9V5"/>
+    <path d="M3 20.5h18"/>
+  </g>
+</svg>

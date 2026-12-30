@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>段級位（強さ）プリセット - ShogiBoardQ</title>
+    <meta name="description" content="対局開始ダイアログから内蔵エンジン Shidare や対応 USI エンジンの強さ（15級〜六段・全力）を1対局単位で手軽に選べる段級位プリセット機能を解説します。">
+    <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/guide/strength-preset.html">
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/guide/strength-preset.html">
+    <meta property="og:title" content="段級位（強さ）プリセット - ShogiBoardQ">
+    <meta property="og:description" content="エンジン設定を書き換えずに、対局開始画面から15級〜六段・全力をすぐ選べる段級位プリセット機能の使い方。">
+    <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/strength-preset/start-dialog-strength.png">
+    <meta property="og:locale" content="ja_JP">
+    <meta property="og:site_name" content="ShogiBoardQ">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="段級位（強さ）プリセット - ShogiBoardQ">
+    <meta name="twitter:description" content="エンジン設定を書き換えずに、対局開始画面から15級〜六段・全力をすぐ選べる段級位プリセット機能の使い方。">
+    <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/strength-preset/start-dialog-strength.png">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/strength-preset.html">
+    <link rel="alternate" hreflang="en" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/strength-preset.html">
+    <link rel="alternate" hreflang="zh-Hans" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/strength-preset.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/strength-preset.html">
+    <link rel="alternate" hreflang="x-default" href="https://hnakada123.github.io/ShogiBoardQ/guide/strength-preset.html">
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a href="../index.html" class="nav-logo">ShogiBoardQ</a>
+        <details class="lang-menu">
+            <summary aria-label="表示言語"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span>日本語</span></summary>
+            <ul>
+                <li><a href="strength-preset.html" lang="ja" hreflang="ja" aria-current="page">日本語</a></li>
+                <li><a href="../en/guide/strength-preset.html" lang="en" hreflang="en">English</a></li>
+                <li><a href="../zh-cn/guide/strength-preset.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></li>
+                <li><a href="../zh-tw/guide/strength-preset.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a></li>
+            </ul>
+        </details>
+        <button class="nav-toggle" aria-label="メニュー" aria-controls="guide-nav" aria-expanded="false" onclick="const menu = document.getElementById('guide-nav'); this.setAttribute('aria-expanded', menu.classList.toggle('open'));">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
+            <li><a href="../index.html">ホーム</a></li>
+            <li><a href="index.html">利用ガイド</a></li>
+            <li><a href="#overview">強さの選び方</a></li>
+            <li><a href="#levels">対応範囲と選択肢</a></li>
+            <li><a href="#behavior">設定の扱い</a></li>
+            <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main>
+<!-- Hero -->
+<section class="hero hero--sub">
+    <div class="hero-content">
+        <h1>段級位（強さ）プリセット</h1>
+        <p class="hero-subtitle">エンジン設定画面を開かずに、対局開始ダイアログから好みの段級位を選んで対局</p>
+        <div class="hero-badges">
+            <span class="badge">15級〜六段・全力</span>
+            <span class="badge">内蔵 Shidare 対応</span>
+            <span class="badge">保存設定を汚さない一時適用</span>
+            <span class="badge">先後入れ替え連動</span>
+        </div>
+    </div>
+</section>
+
+<!-- Section 1 -->
+<section id="overview" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">対局開始ダイアログで強さを選ぶ</h2>
+        <p class="section-desc">段級位調整に対応したエンジンを選ぶと、対局者カードに「強さ」欄が自動表示されます</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">エンジン選択と「強さ」コンボボックス</span>
+                </div>
+                <p class="guide-step-text">「対局」→「新規対局…」（<a href="game-play.html">対局機能</a>）を開き、先手または後手の「対局者」で内蔵の <a href="shidare.html">Shidare</a> や棋力制限オプションに対応した USI エンジンを選ぶと、その下に「強さ」コンボボックスが現れます。</p>
+                <p class="guide-step-text">「強さ」から「5級」「初段」「全力（棋力制限なし）」などを選ぶと、ダイアログ下部の開始条件サマリにも「エンジン・5級」のように選ばれた棋力がリアルタイムで表示されます。</p>
+                <div class="screenshot-item">
+                    <a href="../images/strength-preset/start-dialog-strength.png"><img src="../images/strength-preset/start-dialog-strength.png" alt="対局開始ダイアログ。後手に Shidare 1.0.6 を選び、「強さ」で「5級」を選択して下部サマリに「エンジン・5級」と表示されている画面" width="1040" height="660" loading="lazy"></a>
+                    <p class="screenshot-caption">対局開始ダイアログ：後手の Shidare に「5級」を選び、開始条件サマリで強さを確認</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">先後入れ替え・設定保存・リセットに対応</span>
+                </div>
+                <p class="guide-step-text">中央の「入れ替え」ボタンを押すと、選んだエンジンと一緒に「強さ」の選択も反対側の手番へ移ります。前回選んだプリセットは先手・後手それぞれに記憶され、次回ダイアログを開いたときも復元されます。「初期設定に戻す」を押すと「エンジン設定に従う」に戻ります。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 2 -->
+<section id="levels" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">対応エンジンと選べる段級位</h2>
+        <p class="section-desc">USI オプション USI_LimitStrength と段級位スケールの USI_Strength を持つエンジンが対象です</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <table class="info-table">
+                    <thead>
+                        <tr><th scope="col">選択肢</th><th scope="col">エンジンへ送る一時オプション</th><th scope="col">用途</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>エンジン設定に従う</strong></td><td>上書きなし（保存設定のまま）</td><td>「エンジン設定」ダイアログで保存した普段の設定どおりに指させたいとき</td></tr>
+                        <tr><td><strong>全力（棋力制限なし）</strong></td><td>USI_LimitStrength = false</td><td>エンジン設定で棋力制限を ON にしていても、この1局だけ全力で指させたいとき</td></tr>
+                        <tr><td><strong>六段 〜 初段</strong></td><td>USI_LimitStrength = true / USI_Strength = 6 〜 1</td><td>有段者向けの歯ごたえある対局・定跡後の力試し</td></tr>
+                        <tr><td><strong>1級 〜 15級</strong></td><td>USI_LimitStrength = true / USI_Strength = -1 〜 -15</td><td>入門〜級位者の練習対局や、駒落ちと組み合わせた段階的なステップアップ</td></tr>
+                    </tbody>
+                </table>
+                <p class="guide-step-text">Elo レート数値（例：1320〜3190）を使うエンジンでは誤った段級位換算を行わず、「強さ」欄を非表示にしてエンジンの本来のオプション設定を尊重します。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 3 -->
+<section id="behavior" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">保存済みのエンジン設定を書き換えない安全設計</h2>
+        <p class="section-desc">検討モードや棋譜解析では普段どおり全力のエンジンをそのまま使えます</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">この対局だけのセッション上書き</span>
+                </div>
+                <p class="guide-step-text">「強さ」プリセットで選んだ値は対局セッション起動時の一時オプションとして渡されるため、「設定」→「エンジン設定…」に保存されているプロファイル自体は書き換えません。</p>
+                <p class="guide-step-text">そのため、5級に設定して対局を楽しんだ直後に <a href="consideration.html">検討モード</a> や <a href="kifu-analysis.html">棋譜解析</a> を開いても、エンジンが弱い設定のまま残ってしまう心配がありません。棋譜の対局者名にも「Shidare 1.0.6（5級）」のように記録されるため、後からどの強さで指した対局か一目で分かります。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+</main>
+
+<!-- Back Link -->
+<div class="back-link-section">
+    <a href="index.html" class="back-link">← 利用ガイドに戻る</a>
+</div>
+
+<!-- Footer -->
+<footer class="site-footer">
+    <p>&copy; 2025 ShogiBoardQ</p>
+</footer>
+
+<script>
+document.addEventListener('click', function (event) {
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+    });
+});
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        menu.removeAttribute('open');
+        menu.querySelector('summary').focus();
+    });
+});
+</script>
+
+</body>
+</html>

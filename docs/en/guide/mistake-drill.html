@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Mistake Retry Drill - ShogiBoardQ</title>
+    <meta name="description" content="Turn blunders, mistakes, inaccuracies, and missed mates from Game Analysis into an interactive board drill with refutation replay and automatic re-queuing.">
+    <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/mistake-drill.html">
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/en/guide/mistake-drill.html">
+    <meta property="og:title" content="Game Mistake Retry Drill - ShogiBoardQ">
+    <meta property="og:description" content="Practice your own game mistakes one position at a time on the board and replay the opponent&#x27;s refutation line.">
+    <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/en/mistake-drill/drill-refutation.png">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:site_name" content="ShogiBoardQ">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Game Mistake Retry Drill - ShogiBoardQ">
+    <meta name="twitter:description" content="Practice your own game mistakes one position at a time on the board and replay the opponent&#x27;s refutation line.">
+    <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/en/mistake-drill/drill-refutation.png">
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/mistake-drill.html">
+    <link rel="alternate" hreflang="en" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/mistake-drill.html">
+    <link rel="alternate" hreflang="zh-Hans" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/mistake-drill.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/mistake-drill.html">
+    <link rel="alternate" hreflang="x-default" href="https://hnakada123.github.io/ShogiBoardQ/guide/mistake-drill.html">
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a href="../index.html" class="nav-logo">ShogiBoardQ</a>
+        <details class="lang-menu">
+            <summary aria-label="Language"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span>English</span></summary>
+            <ul>
+                <li><a href="../../guide/mistake-drill.html" lang="ja" hreflang="ja">日本語</a></li>
+                <li><a href="mistake-drill.html" lang="en" hreflang="en" aria-current="page">English</a></li>
+                <li><a href="../../zh-cn/guide/mistake-drill.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></li>
+                <li><a href="../../zh-tw/guide/mistake-drill.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a></li>
+            </ul>
+        </details>
+        <button class="nav-toggle" aria-label="Menu" aria-controls="guide-nav" aria-expanded="false" onclick="const menu = document.getElementById('guide-nav'); this.setAttribute('aria-expanded', menu.classList.toggle('open'));">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
+            <li><a href="../index.html">Home</a></li>
+            <li><a href="index.html">User Guide</a></li>
+            <li><a href="#start">Starting a Drill</a></li>
+            <li><a href="#solve">Solving &amp; Refutations</a></li>
+            <li><a href="#handoff">Main Window Handoff</a></li>
+            <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main>
+<!-- Hero -->
+<section class="hero hero--sub">
+    <div class="hero-content">
+        <h1>Game Mistake Retry Drill</h1>
+        <p class="hero-subtitle">Turn blunders and mistakes found by Game Analysis into interactive board puzzles</p>
+        <div class="hero-badges">
+            <span class="badge">Auto-extracts Blunders &amp; Mistakes</span>
+            <span class="badge">1-Position-1-Puzzle Drill</span>
+            <span class="badge">Refutation Line Replay</span>
+            <span class="badge">Auto-retry Missed Positions</span>
+            <span class="badge">Isolated from Joseki SRS</span>
+        </div>
+        <p class="screenshot-note">Screenshots captured on Linux with the English interface.</p>
+    </div>
+</section>
+
+<!-- Section 1 -->
+<section id="start" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">Launching a Drill from Game Analysis</h2>
+        <p class="section-desc">Start from the “Mistake Drill...” button in the control bar or right-click any analyzed move</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">Choose Which Positions to Practice</span>
+                </div>
+                <p class="guide-step-text">After running <a href="kifu-analysis.html">Game Analysis</a>, click “Mistake Drill...” at the top of the Analysis Results panel. Choose from “Drill Blunders &amp; Mistakes”, “Drill All Judged Moves (Blunders, Mistakes, Inaccuracies)”, “Drill Black's Judged Moves”, “Drill White's Judged Moves”, or “Drill All Non-Best Moves” (plus “Drill Currently Filtered Moves” whenever a table filter is active).</p>
+                <p class="guide-step-text">You can also right-click a specific row in the results table and select “Retry This Move in Drill” to practice that single turning point right away.</p>
+                <div class="screenshot-item">
+                    <a href="../../images/en/mistake-drill/analysis-drill-panel.png"><img src="../../images/en/mistake-drill/analysis-drill-panel.png" alt="Game Analysis results panel showing the Mistake Drill... button in the top bar and move 8 selected as a blunder" width="1160" height="560" loading="lazy"></a>
+                    <p class="screenshot-caption">Game Analysis panel: start a retry drill from “Mistake Drill...” or the row context menu</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 2 -->
+<section id="solve" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">Find the Best Move and Replay Refutations</h2>
+        <p class="section-desc">Solve without answer spoilers, and see why the actual game blunder fails on the board</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">Loss Feedback and Opponent Refutation Replay</span>
+                </div>
+                <p class="guide-step-text">Each question presents the position right before your move with the opponent's last move highlighted and no spoiler of the answer. Use the two-step “Hint” button whenever you want a nudge.</p>
+                <p class="guide-step-text">If you play the same mistake you made in the game, the panel shows how much the evaluation dropped and lets you click “View Refutation on Board” to step through the opponent's punishing continuation move by move.</p>
+                <div class="screenshot-item">
+                    <a href="../../images/en/mistake-drill/drill-refutation.png"><img src="../../images/en/mistake-drill/drill-refutation.png" alt="Game Mistake Drill window right after playing the game blunder, showing the 680-point loss explanation and the View Refutation on Board button" width="1120" height="760" loading="lazy"></a>
+                    <p class="screenshot-caption">Game Mistake Drill: evaluation-loss feedback for the game blunder and a 5-ply refutation replay</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">Automatic Re-queuing and Clean Progress Isolation</span>
+                </div>
+                <p class="guide-step-text">Any position where you miss on the first attempt or use a hint is automatically re-queued at the end of the drill until you solve it cleanly on the first try.</p>
+                <p class="guide-step-text">Practical drills never write to your <a href="joseki-study.html">Joseki Study</a> progress database (joseki_study.sqlite), and all positions are value-copied when launched so opening another game in the main window will not disrupt an active drill.</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 3 -->
+<section id="handoff" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">Handoff to Practice Play or Consideration</h2>
+        <p class="section-desc">Jump straight from any drill position into a sparring game or MultiPV analysis</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">“Play from Here...” and “Consider in Main Window”</span>
+                </div>
+                <p class="guide-step-text">Use the footer buttons to load the current drill position into the main window and either play it out against built-in Shidare or inspect multiple candidate lines in <a href="consideration.html">Consideration Mode</a>.</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+</main>
+
+<!-- Back Link -->
+<div class="back-link-section">
+    <a href="index.html" class="back-link">← Back to User Guide</a>
+</div>
+
+<!-- Footer -->
+<footer class="site-footer">
+    <p>&copy; 2025 ShogiBoardQ</p>
+</footer>
+
+<script>
+document.addEventListener('click', function (event) {
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+    });
+});
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        menu.removeAttribute('open');
+        menu.querySelector('summary').focus();
+    });
+});
+</script>
+
+</body>
+</html>

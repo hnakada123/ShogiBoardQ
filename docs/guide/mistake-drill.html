@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>棋譜解析からの実戦やり直しドリル - ShogiBoardQ</title>
+    <meta name="description" content="棋譜解析で見つかった悪手・疑問手・緩手・詰み逃しの局面を抽出し、盤上で最善手を1問ずつ解き直す実戦やり直しドリル機能を解説します。">
+    <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/guide/mistake-drill.html">
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/guide/mistake-drill.html">
+    <meta property="og:title" content="棋譜解析からの実戦やり直しドリル - ShogiBoardQ">
+    <meta property="og:description" content="自分の対局の悪手・疑問手局面だけをクイズ形式で解き直し、相手の反撃手順も盤上で確認できる復習ドリル。">
+    <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/mistake-drill/drill-refutation.png">
+    <meta property="og:locale" content="ja_JP">
+    <meta property="og:site_name" content="ShogiBoardQ">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="棋譜解析からの実戦やり直しドリル - ShogiBoardQ">
+    <meta name="twitter:description" content="自分の対局の悪手・疑問手局面だけをクイズ形式で解き直し、相手の反撃手順も盤上で確認できる復習ドリル。">
+    <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/mistake-drill/drill-refutation.png">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/mistake-drill.html">
+    <link rel="alternate" hreflang="en" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/mistake-drill.html">
+    <link rel="alternate" hreflang="zh-Hans" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/mistake-drill.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/mistake-drill.html">
+    <link rel="alternate" hreflang="x-default" href="https://hnakada123.github.io/ShogiBoardQ/guide/mistake-drill.html">
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a href="../index.html" class="nav-logo">ShogiBoardQ</a>
+        <details class="lang-menu">
+            <summary aria-label="表示言語"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span>日本語</span></summary>
+            <ul>
+                <li><a href="mistake-drill.html" lang="ja" hreflang="ja" aria-current="page">日本語</a></li>
+                <li><a href="../en/guide/mistake-drill.html" lang="en" hreflang="en">English</a></li>
+                <li><a href="../zh-cn/guide/mistake-drill.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></li>
+                <li><a href="../zh-tw/guide/mistake-drill.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a></li>
+            </ul>
+        </details>
+        <button class="nav-toggle" aria-label="メニュー" aria-controls="guide-nav" aria-expanded="false" onclick="const menu = document.getElementById('guide-nav'); this.setAttribute('aria-expanded', menu.classList.toggle('open'));">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
+            <li><a href="../index.html">ホーム</a></li>
+            <li><a href="index.html">利用ガイド</a></li>
+            <li><a href="#start">ドリルの始め方</a></li>
+            <li><a href="#solve">解き直しと反撃確認</a></li>
+            <li><a href="#handoff">メイン画面連携</a></li>
+            <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main>
+<!-- Hero -->
+<section class="hero hero--sub">
+    <div class="hero-content">
+        <h1>実戦やり直しドリル</h1>
+        <p class="hero-subtitle">棋譜解析で見つかった悪手・疑問手の局面を、盤上で1問ずつ解き直して弱点を克服</p>
+        <div class="hero-badges">
+            <span class="badge">悪手・疑問手を自動抽出</span>
+            <span class="badge">1局面1問ドリル</span>
+            <span class="badge">反撃手順の盤上再生</span>
+            <span class="badge">間違えた問題の再出題</span>
+            <span class="badge">定跡進捗DBと分離</span>
+        </div>
+    </div>
+</section>
+
+<!-- Section 1 -->
+<section id="start" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">棋譜解析結果からドリルを始める</h2>
+        <p class="section-desc">解析結果パネルの「復習ドリル…」ボタンまたは結果行の右クリックからすぐに出題できます</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">出題する範囲を選んで起動</span>
+                </div>
+                <p class="guide-step-text"><a href="kifu-analysis.html">棋譜解析</a>を実行すると、結果パネル上部の「復習ドリル…」ボタンが有効になります。クリックすると出題範囲メニューが開き、「悪手・疑問手を復習」「すべての判定手（悪手・疑問手・緩手）を復習」「▲先手の判定手を復習」「△後手の判定手を復習」「最善手と違うすべての手を復習」から選べます（表を絞り込み中のときは「現在の絞り込み対象を復習」も選べます）。</p>
+                <p class="guide-step-text">また、結果テーブルの気になる行を右クリックして「この手をドリルで解き直す」を選ぶと、その1局面だけをピンポイントで練習できます。</p>
+                <div class="screenshot-item">
+                    <a href="../images/mistake-drill/analysis-drill-panel.png"><img src="../images/mistake-drill/analysis-drill-panel.png" alt="棋譜解析結果パネル。上部に「復習ドリル…」ボタンがあり、8手目の悪手（損失680点）が選択されている画面" width="1160" height="560" loading="lazy"></a>
+                    <p class="screenshot-caption">棋譜解析結果パネル：上部の「復習ドリル…」または行の右クリックからやり直しドリルを起動</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 2 -->
+<section id="solve" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">盤上で解き直し、悪手の咎め方を確認する</h2>
+        <p class="section-desc">答えのネタバレを隠した状態で最善手を探し、実戦の悪手がなぜ悪いかを反撃手順で確かめられます</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">実戦の悪手を指したときの損失解説と反撃再生</span>
+                </div>
+                <p class="guide-step-text">ドリル画面では直前の相手の手がハイライトされた状態で出題され、目標欄には実戦での判定と損失点数（または「詰み逃し」）だけが示されます。迷ったときは「ヒント」ボタンで動かす駒と矢印を段階的に確認できます。</p>
+                <p class="guide-step-text">もし実戦と同じ悪手をもう一度指すと、評価値がどう悪化したかが解説欄に表示され、「反撃手順を盤で見る」ボタンからエンジン読み筋による相手の咎め手順を1手ずつ盤上で再生できます。</p>
+                <div class="screenshot-item">
+                    <a href="../images/mistake-drill/drill-refutation.png"><img src="../images/mistake-drill/drill-refutation.png" alt="実戦やり直しドリル画面。実戦で指した悪手を指した直後で、損失680点の解説と「反撃手順を盤で見る」ボタンが表示されている" width="1120" height="760" loading="lazy"></a>
+                    <p class="screenshot-caption">やり直しドリル：実戦の悪手に対する評価値損失の説明と、相手の反撃手順（5手）の盤上再生</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">間違えた問題の自動再出題と進捗の独立</span>
+                </div>
+                <p class="guide-step-text">ヒントを使ったり一度間違えたりした問題は、ドリルの最後に自動でもう一度出題され、自力で一度で正解できるまで反復練習できます。</p>
+                <p class="guide-step-text">実戦やり直しドリルは <a href="joseki-study.html">定跡学習</a> の学習進捗データベース（joseki_study.sqlite）には書き込まないため、コースの達成率や復習スケジュールに影響を与えずに何度でも気軽に取り組めます。出題データは起動時に値コピーされるため、ドリルを開いたままメイン画面で別の棋譜を開いても安全です。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 3 -->
+<section id="handoff" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">その局面から対局・検討へシームレスに移る</h2>
+        <p class="section-desc">気になった局面をさらに深く掘り下げたいときはフッターボタンからメイン画面へ引き継げます</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">「この局面から対局…」と「メイン画面で検討」</span>
+                </div>
+                <p class="guide-step-text">ドリル画面下部の「この局面から対局…」を押すとその局面をメイン画面に読み込んで内蔵 Shidare との練習対局をすぐに始められます。「メイン画面で検討」を押すと <a href="consideration.html">検討モード</a> が開き、複数候補手（MultiPV）の比較へそのまま移れます。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+</main>
+
+<!-- Back Link -->
+<div class="back-link-section">
+    <a href="index.html" class="back-link">← 利用ガイドに戻る</a>
+</div>
+
+<!-- Footer -->
+<footer class="site-footer">
+    <p>&copy; 2025 ShogiBoardQ</p>
+</footer>
+
+<script>
+document.addEventListener('click', function (event) {
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+    });
+});
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        menu.removeAttribute('open');
+        menu.querySelector('summary').focus();
+    });
+});
+</script>
+
+</body>
+</html>

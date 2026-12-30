@@ -327,6 +327,17 @@ grep -c 'type="unfinished"' resources/translations/*.ts | \
   sed 's|resources/translations/||' > resources/translations/baseline-unfinished.txt
 ```
 
+### Documentation Update Guidelines
+
+**機能を追加・変更した際は、公開ドキュメント（`docs/`）および開発者向け資料も必ず合わせて更新すること。**
+
+1. **利用者向けガイド・ホームページ（4言語）**:
+   - 新機能や画面変更を行ったときは、対応するガイドページ（`docs/{,en/,zh-cn/,zh-tw/}guide/<page>.html`）と4言語スクリーンショット（`docs/images/{,en/,zh-cn/,zh-tw/}<page>/`）を追加・更新する（手順と補助スクリプトは `scripts/docs/README.md` および `.claude/skills/guide-page/SKILL.md` を参照）。
+   - ホームの機能カードや紹介文を追加・変更するときは HTML を直接編集せず、`scripts/docs/gen_home.py` を編集して `python3 scripts/docs/gen_home.py` と `python3 scripts/docs/gen_guide_index.py` を実行し、4言語の `index.html` と `guide/index.html` を再生成する。
+   - 新規ガイドページを追加したときは `docs/sitemap.xml` に4言語分の `<url>` と `hreflang` を登録し、`python3 scripts/docs/check_links.py --all` でリンク切れがないことを確認する。
+2. **テスト一覧の同期（CI 必須）**:
+   - `tests/CMakeLists.txt` でテストを追加・削除したときは、`bash scripts/update-test-summary.sh --build-dir build` を実行して `docs/dev/test-summary.md` を更新する。
+
 ### Settings Update Guidelines
 
 **ダイアログに関するソースコードを修正した場合は、設定の宣言の表も更新すること。**

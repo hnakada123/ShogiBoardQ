@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>棋譜ライブラリ・個人戦績 - ShogiBoardQ</title>
+    <meta name="description" content="保存フォルダ内の棋譜を SQLite に高速索引化し、戦型・囲いの自動判定、現在の盤面との同一局面検索、先後別・戦型別の個人勝率集計を行う棋譜ライブラリ機能を解説します。">
+    <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/guide/kifu-library.html">
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/guide/kifu-library.html">
+    <meta property="og:title" content="棋譜ライブラリ・個人戦績 - ShogiBoardQ">
+    <meta property="og:description" content="SQLite 索引＋戦型自動判定で大量の棋譜から戦型・同一局面を瞬時に検索し、自分の戦型別・囲い別勝率を集計。">
+    <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/kifu-library/library-search.png">
+    <meta property="og:locale" content="ja_JP">
+    <meta property="og:site_name" content="ShogiBoardQ">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="棋譜ライブラリ・個人戦績 - ShogiBoardQ">
+    <meta name="twitter:description" content="SQLite 索引＋戦型自動判定で大量の棋譜から戦型・同一局面を瞬時に検索し、自分の戦型別・囲い別勝率を集計。">
+    <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/kifu-library/library-search.png">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/kifu-library.html">
+    <link rel="alternate" hreflang="en" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/kifu-library.html">
+    <link rel="alternate" hreflang="zh-Hans" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/kifu-library.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/kifu-library.html">
+    <link rel="alternate" hreflang="x-default" href="https://hnakada123.github.io/ShogiBoardQ/guide/kifu-library.html">
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a href="../index.html" class="nav-logo">ShogiBoardQ</a>
+        <details class="lang-menu">
+            <summary aria-label="表示言語"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span>日本語</span></summary>
+            <ul>
+                <li><a href="kifu-library.html" lang="ja" hreflang="ja" aria-current="page">日本語</a></li>
+                <li><a href="../en/guide/kifu-library.html" lang="en" hreflang="en">English</a></li>
+                <li><a href="../zh-cn/guide/kifu-library.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></li>
+                <li><a href="../zh-tw/guide/kifu-library.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a></li>
+            </ul>
+        </details>
+        <button class="nav-toggle" aria-label="メニュー" aria-controls="guide-nav" aria-expanded="false" onclick="const menu = document.getElementById('guide-nav'); this.setAttribute('aria-expanded', menu.classList.toggle('open'));">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
+            <li><a href="../index.html">ホーム</a></li>
+            <li><a href="index.html">利用ガイド</a></li>
+            <li><a href="#indexing">フォルダ登録と索引</a></li>
+            <li><a href="#search">戦型・同一局面検索</a></li>
+            <li><a href="#stats">個人戦績と戦型別勝率</a></li>
+            <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main>
+<!-- Hero -->
+<section class="hero hero--sub">
+    <div class="hero-content">
+        <h1>棋譜ライブラリ・個人戦績</h1>
+        <p class="hero-subtitle">棋譜フォルダを SQLite＋戦型自動判定で索引化し、同一局面検索や自分の得意戦型・弱点戦型の分析に活用</p>
+        <div class="hero-badges">
+            <span class="badge">SQLite 差分インデックス</span>
+            <span class="badge">戦型・囲い自動判定</span>
+            <span class="badge">同一局面検索（PackedSfen）</span>
+            <span class="badge">先後・戦型・囲い別勝率</span>
+            <span class="badge">7形式対応</span>
+        </div>
+    </div>
+</section>
+
+<!-- Section 1 -->
+<section id="indexing" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">棋譜フォルダの登録と高速差分スキャン</h2>
+        <p class="section-desc">普段棋譜を保存しているフォルダを登録するだけで、バックグラウンドで自動解析・索引化します</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">「棋譜ライブラリ・個人戦績」を開く</span>
+                </div>
+                <p class="guide-step-text">メニューバーの「ファイル」→「棋譜ライブラリ・戦績…」（ショートカット Ctrl+Shift+L）から開きます（モードレスウィンドウのため、メイン画面の盤面と行き来しながら使えます）。</p>
+                <p class="guide-step-text">上部の「フォルダを追加…」から棋譜保存先フォルダを選ぶと、配下の棋譜（KIF・KI2・CSA・JKF・USI・USEN）を再帰的に走査し、対局日・対局者・手合割・勝敗・<a href="joseki-study.html">定跡学習</a>カタログに基づく先後の戦型と囲い・本譜の全出現局面（32バイト圧縮 PackedSfen）をユーザーデータ内の SQLite（kifu_library.sqlite）へ登録します。</p>
+                <p class="guide-step-text">2回目以降の「再スキャン」ではファイルサイズと更新時刻が変わった棋譜だけを差分解析し、削除されたファイルの索引は自動整理されます。また、登録フォルダ配下に<a href="kifu-management.html">棋譜を保存</a>したときはその場で自動的に索引へ反映されます。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 2 -->
+<section id="search" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">戦型・対局者・同一局面での絞り込み検索</h2>
+        <p class="section-desc">数千局規模の棋譜からでも、戦型や今見ている盤面とまったく同じ局面を含む棋譜を瞬時に探し出せます</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">「棋譜一覧・検索」タブと同一局面検索</span>
+                </div>
+                <p class="guide-step-text">「対局者」「検索語（棋戦名・ファイル名など）」「戦型・囲い」「手合割」「結果（先手勝ち・後手勝ち・引分）」を組み合わせてリアルタイムに絞り込めます。ヘッダに戦型名が書かれていない棋譜でも、手順から自動判定された戦型・囲い（例：「▲四間飛車（美濃囲い） / △舟囲い」「▲原始棒銀」）で検索できます。</p>
+                <p class="guide-step-text">さらに「現在の盤面と同一局面を含む」にチェックを入れると、メイン画面で今表示している局面が本譜の途中に現れる過去の対局だけを SQLite の局面 BLOB 索引から一発で抽出できます。行をダブルクリックするか「メイン画面で開く」を押すと、その棋譜をメイン画面へ読み込みます。</p>
+                <div class="screenshot-item">
+                    <a href="../images/kifu-library/library-search.png"><img src="../images/kifu-library/library-search.png" alt="棋譜ライブラリ・個人戦績ダイアログの「棋譜一覧・検索」タブ。自動判定された四間飛車（美濃囲い）や原始棒銀などの戦型・囲いと勝敗が一覧表示されている" width="1220" height="620" loading="lazy"></a>
+                    <p class="screenshot-caption">棋譜一覧・検索タブ：自動判定された戦型・囲いや「現在の盤面と同一局面を含む」で過去の対局を瞬時に検索</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 3 -->
+<section id="stats" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">個人戦績と戦型・囲い別勝率の分析</h2>
+        <p class="section-desc">自分の対局者名を登録して、先後別の勝率や得意な戦型・苦手な相手戦型を数値で把握できます</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">複数名義の合算と戦型別ドリルダウン</span>
+                </div>
+                <p class="guide-step-text">「個人戦績・戦型別勝率」タブの「自分の対局者名:」に普段使っている名前を入力して「集計」を押します（「候補」ボタンから登録棋譜内の頻出プレイヤー名を選んで追加でき、カンマ区切りで「あなた, Suzuki」のようにネット対局のハンドル名と本名を合算できます。先後とも自分の名前になっている一人研究棋譜は勝敗集計から自動除外されます）。</p>
+                <p class="guide-step-text">上段に「総合成績」「▲先手／下手番」「△後手／上手番」の勝敗数と勝率カードが並び、下段の3つのタブ（「採用した戦型別」「採用した囲い別」「相手の戦型別」）で戦型ごとの対局数・勝・敗・分・勝率を確認できます。表の行をダブルクリックすると「棋譜一覧・検索」タブへ切り替わり、その戦型の棋譜一覧をすぐに振り返れます。</p>
+                <div class="screenshot-item">
+                    <a href="../images/kifu-library/library-stats.png"><img src="../images/kifu-library/library-stats.png" alt="棋譜ライブラリ・個人戦績ダイアログの「個人戦績・戦型別勝率」タブ。総合成績・先手番・後手番の勝率カードと、採用した戦型別の勝率表が表示されている" width="1220" height="620" loading="lazy"></a>
+                    <p class="screenshot-caption">個人戦績・戦型別勝率タブ：総合・先後別の成績カードと戦型・囲い別の勝率を集計（ダブルクリックで該当棋譜一覧へ移動）</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+</main>
+
+<!-- Back Link -->
+<div class="back-link-section">
+    <a href="index.html" class="back-link">← 利用ガイドに戻る</a>
+</div>
+
+<!-- Footer -->
+<footer class="site-footer">
+    <p>&copy; 2025 ShogiBoardQ</p>
+</footer>
+
+<script>
+document.addEventListener('click', function (event) {
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+    });
+});
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        menu.removeAttribute('open');
+        menu.querySelector('summary').focus();
+    });
+});
+</script>
+
+</body>
+</html>

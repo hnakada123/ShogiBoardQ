@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dan/Kyu Strength Presets - ShogiBoardQ</title>
+    <meta name="description" content="Choose the playing strength (15-kyu to 6-dan or Full Strength) of built-in Shidare and compatible USI engines directly from the Start Game dialog without modifying saved engine profiles.">
+    <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/strength-preset.html">
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/en/guide/strength-preset.html">
+    <meta property="og:title" content="Dan/Kyu Strength Presets - ShogiBoardQ">
+    <meta property="og:description" content="Pick 15-kyu to 6-dan or Full Strength right in the Start Game dialog while keeping saved engine settings untouched.">
+    <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/en/strength-preset/start-dialog-strength.png">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:site_name" content="ShogiBoardQ">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Dan/Kyu Strength Presets - ShogiBoardQ">
+    <meta name="twitter:description" content="Pick 15-kyu to 6-dan or Full Strength right in the Start Game dialog while keeping saved engine settings untouched.">
+    <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/en/strength-preset/start-dialog-strength.png">
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/strength-preset.html">
+    <link rel="alternate" hreflang="en" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/strength-preset.html">
+    <link rel="alternate" hreflang="zh-Hans" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/strength-preset.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/strength-preset.html">
+    <link rel="alternate" hreflang="x-default" href="https://hnakada123.github.io/ShogiBoardQ/guide/strength-preset.html">
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a href="../index.html" class="nav-logo">ShogiBoardQ</a>
+        <details class="lang-menu">
+            <summary aria-label="Language"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span>English</span></summary>
+            <ul>
+                <li><a href="../../guide/strength-preset.html" lang="ja" hreflang="ja">日本語</a></li>
+                <li><a href="strength-preset.html" lang="en" hreflang="en" aria-current="page">English</a></li>
+                <li><a href="../../zh-cn/guide/strength-preset.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></li>
+                <li><a href="../../zh-tw/guide/strength-preset.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a></li>
+            </ul>
+        </details>
+        <button class="nav-toggle" aria-label="Menu" aria-controls="guide-nav" aria-expanded="false" onclick="const menu = document.getElementById('guide-nav'); this.setAttribute('aria-expanded', menu.classList.toggle('open'));">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
+            <li><a href="../index.html">Home</a></li>
+            <li><a href="index.html">User Guide</a></li>
+            <li><a href="#overview">Choosing Strength</a></li>
+            <li><a href="#levels">Supported Levels</a></li>
+            <li><a href="#behavior">Profile Safety</a></li>
+            <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main>
+<!-- Hero -->
+<section class="hero hero--sub">
+    <div class="hero-content">
+        <h1>Dan/Kyu Strength Presets</h1>
+        <p class="hero-subtitle">Pick an engine's dan/kyu level right in the Start Game dialog without editing engine profiles</p>
+        <div class="hero-badges">
+            <span class="badge">15-kyu to 6-dan &amp; Full Strength</span>
+            <span class="badge">Built-in Shidare Ready</span>
+            <span class="badge">Non-destructive Session Override</span>
+            <span class="badge">Swap &amp; Save Support</span>
+        </div>
+        <p class="screenshot-note">Screenshots captured on Linux with the English interface.</p>
+    </div>
+</section>
+
+<!-- Section 1 -->
+<section id="overview" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">Choosing Strength in the Start Game Dialog</h2>
+        <p class="section-desc">A “Strength” selector appears automatically whenever a dan/kyu-capable engine is selected</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">Select an Engine and Pick “Strength”</span>
+                </div>
+                <p class="guide-step-text">Open Game → New Game… (<a href="game-play.html">Playing Games</a>) and choose built-in <a href="shidare.html">Shidare</a> or a USI engine that supports dan/kyu strength limiting. A “Strength” combo box appears right below the engine row.</p>
+                <p class="guide-step-text">Pick a level such as “5-kyu”, “1-dan”, or “Full Strength (No Limit)”. The summary bar at the bottom immediately reflects your choice (for example, “Engine, 5-kyu”).</p>
+                <div class="screenshot-item">
+                    <a href="../../images/en/strength-preset/start-dialog-strength.png"><img src="../../images/en/strength-preset/start-dialog-strength.png" alt="Start Game dialog with Shidare 1.0.6 selected for White, Strength set to 5-kyu, and the summary bar showing Engine, 5-kyu" width="1040" height="660" loading="lazy"></a>
+                    <p class="screenshot-caption">Start Game dialog: Shidare set to 5-kyu for White, with the strength shown in the start summary</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">Side Swapping, Persistence, and Reset</span>
+                </div>
+                <p class="guide-step-text">Clicking “Swap” moves the selected strength preset along with the engine to the opposite side. Your last preset for Black and White is remembered across sessions, and “Restore Defaults” returns it to “Follow Engine Settings”.</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 2 -->
+<section id="levels" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">Compatible Engines and Available Levels</h2>
+        <p class="section-desc">Available for engines reporting USI_LimitStrength (check) and a dan/kyu-scale USI_Strength (spin)</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <table class="info-table">
+                    <thead>
+                        <tr><th scope="col">Option</th><th scope="col">Temporary USI Session Override</th><th scope="col">Typical Use</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>Follow Engine Settings</strong></td><td>No override (uses saved profile)</td><td>Play with the exact options saved in the Engine Settings dialog</td></tr>
+                        <tr><td><strong>Full Strength (No Limit)</strong></td><td>USI_LimitStrength = false</td><td>Play one full-strength game even if strength limiting is enabled in Engine Settings</td></tr>
+                        <tr><td><strong>6-dan to 1-dan</strong></td><td>USI_LimitStrength = true / USI_Strength = 6 to 1</td><td>Challenging games for dan-level players and post-opening sparring</td></tr>
+                        <tr><td><strong>1-kyu to 15-kyu</strong></td><td>USI_LimitStrength = true / USI_Strength = -1 to -15</td><td>Stepping-stone practice for beginners and kyu players, alone or with handicaps</td></tr>
+                    </tbody>
+                </table>
+                <p class="guide-step-text">Engines that use Elo-scale ratings (such as 1320–3190) are not mislabelled as dan/kyu; the preset combo stays hidden so their native options remain intact.</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 3 -->
+<section id="behavior" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">Keeps Saved Engine Profiles Untouched</h2>
+        <p class="section-desc">Consideration Mode and Game Analysis continue to run at full strength automatically</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">Per-Game Session Override</span>
+                </div>
+                <p class="guide-step-text">Because the preset is applied only to the match session at startup, your saved profile under Settings → Engine Settings… is never overwritten.</p>
+                <p class="guide-step-text">Right after playing a 5-kyu game, you can run <a href="consideration.html">Consideration Mode</a> or <a href="kifu-analysis.html">Game Analysis</a> at full engine strength without changing any settings back. The game record also records the player name with the chosen level (such as “Shidare 1.0.6 (5-kyu)”).</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+</main>
+
+<!-- Back Link -->
+<div class="back-link-section">
+    <a href="index.html" class="back-link">← Back to User Guide</a>
+</div>
+
+<!-- Footer -->
+<footer class="site-footer">
+    <p>&copy; 2025 ShogiBoardQ</p>
+</footer>
+
+<script>
+document.addEventListener('click', function (event) {
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+    });
+});
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        menu.removeAttribute('open');
+        menu.querySelector('summary').focus();
+    });
+});
+</script>
+
+</body>
+</html>

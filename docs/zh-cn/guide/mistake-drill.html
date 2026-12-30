@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>棋谱分析实战错手复盘练习 - ShogiBoardQ</title>
+    <meta name="description" content="从棋谱分析结果中一键提取恶手、疑问手、缓手和错失诘棋的局面，在棋盘上逐题重新寻找最佳着法并回放对手的反击变化。">
+    <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/mistake-drill.html">
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/mistake-drill.html">
+    <meta property="og:title" content="棋谱分析实战错手复盘练习 - ShogiBoardQ">
+    <meta property="og:description" content="把实战中的恶手与疑问手变成互动习题，在棋盘上重解最佳着法并查看反击变化。">
+    <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/zh-cn/mistake-drill/drill-refutation.png">
+    <meta property="og:locale" content="zh_CN">
+    <meta property="og:site_name" content="ShogiBoardQ">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="棋谱分析实战错手复盘练习 - ShogiBoardQ">
+    <meta name="twitter:description" content="把实战中的恶手与疑问手变成互动习题，在棋盘上重解最佳着法并查看反击变化。">
+    <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/zh-cn/mistake-drill/drill-refutation.png">
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/mistake-drill.html">
+    <link rel="alternate" hreflang="en" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/mistake-drill.html">
+    <link rel="alternate" hreflang="zh-Hans" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/mistake-drill.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/mistake-drill.html">
+    <link rel="alternate" hreflang="x-default" href="https://hnakada123.github.io/ShogiBoardQ/guide/mistake-drill.html">
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a href="../index.html" class="nav-logo">ShogiBoardQ</a>
+        <details class="lang-menu">
+            <summary aria-label="界面语言"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span>简体中文</span></summary>
+            <ul>
+                <li><a href="../../guide/mistake-drill.html" lang="ja" hreflang="ja">日本語</a></li>
+                <li><a href="../../en/guide/mistake-drill.html" lang="en" hreflang="en">English</a></li>
+                <li><a href="mistake-drill.html" lang="zh-Hans" hreflang="zh-Hans" aria-current="page">简体中文</a></li>
+                <li><a href="../../zh-tw/guide/mistake-drill.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a></li>
+            </ul>
+        </details>
+        <button class="nav-toggle" aria-label="菜单" aria-controls="guide-nav" aria-expanded="false" onclick="const menu = document.getElementById('guide-nav'); this.setAttribute('aria-expanded', menu.classList.toggle('open'));">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
+            <li><a href="../index.html">首页</a></li>
+            <li><a href="index.html">使用指南</a></li>
+            <li><a href="#start">启动练习</a></li>
+            <li><a href="#solve">重解与反击回放</a></li>
+            <li><a href="#handoff">主窗口联动</a></li>
+            <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main>
+<!-- Hero -->
+<section class="hero hero--sub">
+    <div class="hero-content">
+        <h1>实战错手复盘练习</h1>
+        <p class="hero-subtitle">将棋谱分析找出的恶手、疑问手变成棋盘互动习题，逐题攻克实战弱点</p>
+        <div class="hero-badges">
+            <span class="badge">自动提取恶手与疑问手</span>
+            <span class="badge">一局面一题</span>
+            <span class="badge">棋盘回放反击手顺</span>
+            <span class="badge">答错题目末尾重测</span>
+            <span class="badge">不污染定式学习进度</span>
+        </div>
+        <p class="screenshot-note">截图摄于 Linux 简体中文界面。</p>
+    </div>
+</section>
+
+<!-- Section 1 -->
+<section id="start" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">从棋谱分析结果启动练习</h2>
+        <p class="section-desc">通过分析结果面板顶部的“错手练习…”按钮或右键菜单即可按范围出题</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">选择练习范围</span>
+                </div>
+                <p class="guide-step-text">完成<a href="kifu-analysis.html">棋谱分析</a>后，结果面板上方的“错手练习…”按钮会自动启用。点击后可选择“练习恶手与疑问手”、“练习全部判定着法（恶手、疑问手、缓手）”、“练习▲先手的判定着法”、“练习△后手的判定着法”或“练习全部非最佳着法”（启用筛选时还可选择“练习当前筛选结果”）。</p>
+                <p class="guide-step-text">在结果表中右键点击任意一行并选择“在练习中重解此手”，也可以单独针对该局面进行重解。</p>
+                <div class="screenshot-item">
+                    <a href="../../images/zh-cn/mistake-drill/analysis-drill-panel.png"><img src="../../images/zh-cn/mistake-drill/analysis-drill-panel.png" alt="棋谱分析结果面板：顶部显示“错手练习…”按钮，表中选中了第 8 手恶手（损失 680 点）" width="1160" height="560" loading="lazy"></a>
+                    <p class="screenshot-caption">棋谱分析结果面板：从顶部“错手练习…”按钮或右键菜单启动错手复盘练习</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 2 -->
+<section id="solve" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">在棋盘上寻找最佳着法并查看反击变化</h2>
+        <p class="section-desc">在不剧透正解的前提下独立思考，并直观查看实战恶手为何受损</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">损失说明与对手反击变化回放</span>
+                </div>
+                <p class="guide-step-text">练习界面会高亮显示对手上一手棋，并在目标栏提示实战中的判定与损失分数（或错失诘棋），不会提前剧透正解。需要启发时可点击两段式“提示”按钮。</p>
+                <p class="guide-step-text">如果再次走出实战中的那步恶手，解说栏会显示评估值的变化幅度，并提供“在棋盘上查看反击变化”按钮，让您在棋盘上逐手播放引擎给出的惩罚手顺。</p>
+                <div class="screenshot-item">
+                    <a href="../../images/zh-cn/mistake-drill/drill-refutation.png"><img src="../../images/zh-cn/mistake-drill/drill-refutation.png" alt="实战错手复盘练习窗口：走出实战恶手后显示损失 680 点的说明与“在棋盘上查看反击变化”按钮" width="1120" height="760" loading="lazy"></a>
+                    <p class="screenshot-caption">错手复盘练习：显示实战恶手的评估值损失，并可在棋盘上逐手回放 5 手反击变化</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">错题自动重测与进度隔离</span>
+                </div>
+                <p class="guide-step-text">首次答错或使用过提示的局面会自动排入队列末尾重新出题，直到一次独立答对为止。</p>
+                <p class="guide-step-text">实战错手练习不会写入<a href="joseki-study.html">定式学习</a>的进度数据库（joseki_study.sqlite），且题目数据在启动时已完成值拷贝，即使主窗口切换其他棋谱也不会受影响。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 3 -->
+<section id="handoff" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">一键衔接到实战对弈或深度研究</h2>
+        <p class="section-desc">遇到值得深究的局面时，可随时交接回主窗口继续对局或用多候选着法研究</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">从当前局面继续对局或研究</span>
+                </div>
+                <p class="guide-step-text">点击窗口底部的联动按钮，即可将当前练习局面导入主窗口，与内置 Shidare 继续下完残局，或打开<a href="consideration.html">研究模式</a>对比多条候选变化。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+</main>
+
+<!-- Back Link -->
+<div class="back-link-section">
+    <a href="index.html" class="back-link">← 返回使用指南</a>
+</div>
+
+<!-- Footer -->
+<footer class="site-footer">
+    <p>&copy; 2025 ShogiBoardQ</p>
+</footer>
+
+<script>
+document.addEventListener('click', function (event) {
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+    });
+});
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        menu.removeAttribute('open');
+        menu.querySelector('summary').focus();
+    });
+});
+</script>
+
+</body>
+</html>

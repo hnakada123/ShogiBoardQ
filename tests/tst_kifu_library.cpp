@@ -4,6 +4,8 @@
 #include <QtTest>
 
 #include "applicationfonts.h"
+#include "applicationtranslations.h"
+#include "appsettings.h"
 #include "gamesettings.h"
 #include "josekicoursecatalog.h"
 #include "josekiopeningdetector.h"
@@ -18,8 +20,10 @@
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDir>
 #include <QFile>
 #include <QLineEdit>
+#include <QLocale>
 #include <QPushButton>
 #include <QSignalSpy>
 #include <QTabWidget>
@@ -403,6 +407,110 @@ private slots:
         openBtn->click();
         QCOMPARE(openSpy.count(), 1);
         QVERIFY(openSpy.first().first().toString().endsWith(QStringLiteral("g2.csa")));
+    }
+
+    /// 環境変数 SHOGIBOARDQ_GUIDE_SHOTS_OUT 指定時のみ、公開ガイド用 4 言語スクリーンショットを撮影する
+    void captureGuideScreenshotsIfRequested()
+    {
+        const QString outDir = qEnvironmentVariable("SHOGIBOARDQ_GUIDE_SHOTS_OUT");
+        if (outDir.isEmpty()) return;
+
+        const QString lang = qEnvironmentVariable("SHOGIBOARDQ_GUIDE_SHOTS_LANG", QStringLiteral("ja_JP"));
+        AppSettings::language.set(lang);
+        QLocale::setDefault(QLocale(lang));
+        ApplicationTranslations translations(QStringLiteral(TRANSLATION_DIR));
+        ApplicationFonts::initialize(AppSettings::uiFontFamily(), translations.language());
+        GameSettings::kifuLibraryDialogFontSize.set(10);
+
+        const bool isEn = (lang == QLatin1String("en"));
+        const bool isCn = (lang == QLatin1String("zh_CN"));
+        const QString hero = isEn ? QStringLiteral("Suzuki") : (isCn ? QStringLiteral("铃木") : QStringLiteral("鈴木"));
+        const QString oppA = isEn ? QStringLiteral("Yamada") : QStringLiteral("山田");
+        const QString oppB = isEn ? QStringLiteral("Sato") : QStringLiteral("佐藤");
+        const QString oppC = isEn ? QStringLiteral("Takahashi")
+                                  : (isCn ? QStringLiteral("高桥") : QStringLiteral("高橋"));
+        const QString ev1 = isEn ? QStringLiteral("Club League R1")
+                                 : (isCn ? QStringLiteral("研究会联赛 第1局")
+                                         : (lang == QLatin1String("zh_TW") ? QStringLiteral("研究會聯賽 第1局")
+                                                                           : QStringLiteral("研究会リーグ 第1局")));
+        const QString ev2 = isEn ? QStringLiteral("Club League R2")
+                                 : (isCn ? QStringLiteral("研究会联赛 第2局")
+                                         : (lang == QLatin1String("zh_TW") ? QStringLiteral("研究會聯賽 第2局")
+                                                                           : QStringLiteral("研究会リーグ 第2局")));
+        const QString ev3 = isEn ? QStringLiteral("Weekend Match")
+                                 : (isCn ? QStringLiteral("周末练习赛")
+                                         : (lang == QLatin1String("zh_TW") ? QStringLiteral("週末練習賽")
+                                                                           : QStringLiteral("週末練習対局")));
+        const QString ev4 = isEn ? QStringLiteral("Evening Match")
+                                 : (isCn ? QStringLiteral("晚间快棋赛")
+                                         : (lang == QLatin1String("zh_TW") ? QStringLiteral("晚間快棋賽")
+                                                                           : QStringLiteral("夜間早指し戦")));
+
+        QTemporaryDir workDir;
+        QTemporaryDir dbDir;
+        QVERIFY(workDir.isValid() && dbDir.isValid());
+        const QString kifuFolder = QDir(workDir.path()).filePath(QStringLiteral("kifu"));
+        QVERIFY(QDir().mkpath(kifuFolder));
+
+        auto replaceMeta = [](QString csa, const QString& black, const QString& white, const QString& event,
+                              const QString& date) {
+            csa.replace(QStringLiteral("N+あなた"), QStringLiteral("N+") + black);
+            csa.replace(QStringLiteral("N+OpponentB"), QStringLiteral("N+") + black);
+            csa.replace(QStringLiteral("N-OpponentA"), QStringLiteral("N-") + white);
+            csa.replace(QStringLiteral("N-You"), QStringLiteral("N-") + white);
+            csa.replace(QRegularExpression(QStringLiteral("\\$EVENT:[^\n]+")), QStringLiteral("$EVENT:") + event);
+            csa.replace(QRegularExpression(QStringLiteral("\\$START_TIME:[^\n]+")),
+                        QStringLiteral("$START_TIME:") + date);
+            return csa;
+        };
+
+        QVERIFY(writeUtf8File(QDir(kifuFolder).filePath(QStringLiteral("2026-12-20_game1.csa")),
+                              replaceMeta(makeGame1ShikenWinCsa(), hero, oppA, ev1,
+                                          QStringLiteral("2026/12/20 10:00:00"))));
+        QVERIFY(writeUtf8File(QDir(kifuFolder).filePath(QStringLiteral("2026-12-21_game2.csa")),
+                              replaceMeta(makeGame2MinoLossCsa(), hero, oppB, ev2,
+                                          QStringLiteral("2026/12/21 14:00:00"))));
+        QVERIFY(writeUtf8File(QDir(kifuFolder).filePath(QStringLiteral("2026-12-22_game3.csa")),
+                              replaceMeta(makeGame3VsBoginWinCsa(), oppC, hero, ev3,
+                                          QStringLiteral("2026/12/22 19:30:00"))));
+        QVERIFY(writeUtf8File(QDir(kifuFolder).filePath(QStringLiteral("2026-12-24_game4.csa")),
+                              replaceMeta(makeGame1ShikenWinCsa(), hero, oppC, ev4,
+                                          QStringLiteral("2026/12/24 21:00:00"))));
+
+        QVERIFY(QDir().mkpath(outDir));
+        KifuLibraryDialog dialog(dbDir.path());
+        dialog.setCurrentBoardSfen(Position::hirate().toSfen());
+        dialog.resize(1220, 620);
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+
+        dialog.addFolderAndScan(kifuFolder);
+        QTRY_VERIFY_WITH_TIMEOUT(!dialog.isScanning(), 10000);
+
+        // スクリーンショットに一時フォルダの実パスが残らないよう表示テキストを見本パスに整える
+        if (auto* folderCombo = dialog.findChild<QComboBox*>(QStringLiteral("kifuLibraryFolderCombo"))) {
+            if (folderCombo->count() > 0) {
+                folderCombo->setItemText(0, QStringLiteral("~/Documents/Shogi/kifu"));
+            }
+        }
+        if (auto* table = dialog.findChild<QTableView*>(QStringLiteral("kifuLibraryTableView"))) {
+            table->selectRow(0);
+        }
+        QApplication::processEvents();
+        QTest::qWait(80);
+        QVERIFY(dialog.grab().save(QDir(outDir).filePath(QStringLiteral("library-search.png"))));
+
+        auto* tabs = dialog.findChild<QTabWidget*>(QStringLiteral("kifuLibraryTabs"));
+        auto* statsNamesEdit = dialog.findChild<QLineEdit*>(QStringLiteral("kifuStatsPlayerNamesEdit"));
+        auto* statsRefreshBtn = dialog.findChild<QPushButton*>(QStringLiteral("kifuStatsRefreshBtn"));
+        QVERIFY(tabs && statsNamesEdit && statsRefreshBtn);
+        tabs->setCurrentIndex(1);
+        statsNamesEdit->setText(hero);
+        statsRefreshBtn->click();
+        QApplication::processEvents();
+        QTest::qWait(80);
+        QVERIFY(dialog.grab().save(QDir(outDir).filePath(QStringLiteral("library-stats.png"))));
+        dialog.reject();
     }
 };
 
