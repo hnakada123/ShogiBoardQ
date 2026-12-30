@@ -49,6 +49,7 @@
             <li><a href="index.html">User Guide</a></li>
             <li><a href="#analysis-setup">Setup</a></li>
             <li><a href="#analysis-results">Results</a></li>
+            <li><a href="#save-results">Save Results</a></li>
             <li><a href="#eval-graph">Evaluation Graph</a></li>
             <li><a href="#judgment">Criteria</a></li>
             <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
@@ -67,6 +68,7 @@
             <span class="badge">Match Rate and Average Loss</span>
             <span class="badge">PV on a Board</span>
             <span class="badge">Analysis Range</span>
+            <span class="badge">Results Saved as Comments</span>
         </div>
         <p class="screenshot-note">Screenshots were captured on Linux with the English interface.</p>
     </div>
@@ -152,7 +154,7 @@
                         <tr><td><strong>PV (before the move)</strong></td><td>The continuation the engine expects from the position before the move. It starts with the move in Best move (before). It is empty in the row of the starting position and in the first row of the analyzed range. The continuation after the played move is shown as Game continuation below the table when you select the row</td></tr>
                     </tbody>
                 </table>
-                <p class="guide-step-text">Select a row to move the board, the game record, and the evaluation graph to that position; the explanation of that move appears below the table. The results stay until you start another analysis, load another record, or start a new game. Right-click a row to add the PV shown in it to the game record as a variation (<a href="branch-tree.html#add-pv">Branch Tree</a>), or to register the first PV move in the book, for one position or for all of them (<a href="joseki.html#joseki-engine">Joseki</a>).</p>
+                <p class="guide-step-text">Select a row to move the board, the game record, and the evaluation graph to that position; the explanation of that move appears below the table. The results stay until you start another analysis, load another record, or start a new game; you can also <a href="#save-results">save them in the game record</a>. Right-click a row to add the PV shown in it to the game record as a variation (<a href="branch-tree.html#add-pv">Branch Tree</a>), or to register the first PV move in the book, for one position or for all of them (<a href="joseki.html#joseki-engine">Joseki</a>).</p>
                 <div class="screenshot-item">
                     <img src="../../images/en/kifu-analysis/analysis-03-results.png" alt="Game analysis results" width="1400" height="860" loading="lazy">
                     <p class="screenshot-caption">Analysis results: the move with the biggest loss is selected (the panel is detached and enlarged)</p>
@@ -215,6 +217,44 @@
                     <img src="../../images/en/kifu-analysis/analysis-04-pv-board.png" alt="Principal Variation Display window" width="752" height="830" loading="lazy">
                     <p class="screenshot-caption">Principal Variation Display: step through the variation from the analyzed position</p>
                 </div>
+            </div>
+
+            <div class="guide-step" id="save-results">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">7</span>
+                    <span class="guide-step-title">Save the Results in the Game Record</span>
+                </div>
+                <p class="guide-step-text">Choose Write Analysis Results to Comments from the menu of the Save to Game... button to write the score, the principal variation and so on into the comment of each analyzed move. <strong>Save the game record to keep them in the file. The next time you open it, the same results appear in the Game Analysis table and the evaluation graph without analyzing again.</strong></p>
+                <div class="screenshot-item">
+                    <img src="../../images/en/kifu-analysis/analysis-08-record-menu.png" alt="Menu of the Save to Game... button" width="1240" height="190" loading="lazy">
+                    <p class="screenshot-caption">Save to Game... menu: write the results to the comments, or remove the results you wrote</p>
+                </div>
+                <p class="guide-step-text">Each item is written on its own line. The lines are written in Japanese in every display language, because they are part of the game file and are read back by ShogiBoardQ and other software.</p>
+                <table class="info-table info-table--label-wide">
+                    <thead>
+                        <tr><th scope="col">Line</th><th scope="col">Meaning</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><code lang="ja">#判定=悪手（損失 640 点）</code></td><td>Quality of the move and the loss for the side that moved (最善手: best, 緩手: inaccuracy, 疑問手: mistake, 悪手: blunder). Not written for moves without a rating. A book position is “#判定=定跡”</td></tr>
+                        <tr><td><code lang="ja">#最善手=▲２四歩(25)</code></td><td>The engine’s best move in the position before the move, when it differs from the move played</td></tr>
+                        <tr><td><code lang="ja">#評価値=-320</code></td><td>Score of the position after the move, from Black’s perspective. A mate is written like “#詰み=先手勝ち:5手” (Black mates in 5) or “#詰み=後手勝ち:5手” (White mates in 5)</td></tr>
+                        <tr><td><code lang="ja">#読み筋=△３四歩(33)▲…</code></td><td>Principal variation from the position after the move</td></tr>
+                        <tr><td><code lang="ja">#深さ=24</code></td><td>Search depth of the variation</td></tr>
+                        <tr><td><code lang="ja">#エンジン=…</code></td><td>Engine used for the analysis</td></tr>
+                    </tbody>
+                </table>
+                <div class="screenshot-item">
+                    <img src="../../images/en/kifu-analysis/analysis-09-comment.png" alt="Analysis results written in a move comment" width="1400" height="1000" loading="lazy">
+                    <p class="screenshot-caption">After writing: the comment of the selected move shows the quality, the best move, the score and the variation</p>
+                </div>
+                <ul class="guide-step-text">
+                    <li>Your own comments are kept, and the results are added after them. If you analyze again and write once more, only the results written before are replaced</li>
+                    <li>To remove the results, choose Remove Written Analysis Results... from the same menu. It removes only the result lines from the whole game record, including variations, and keeps your own comments</li>
+                    <li>Save in KIF, KI2, CSA or JKF, which can store comments. Comments are lost in USI and USEN</li>
+                    <li>The table and the graph are restored from the main line. Results written after analyzing a variation stay in the comments of its moves</li>
+                    <li>The lines for the score, mate, variation, depth and engine have the same form as the comments that the shogi software ShogiHome writes, so results in a game record analyzed with ShogiHome also appear in the table and the graph</li>
+                </ul>
+                <p class="guide-step-text">Save to Game... is not available while the game record cannot be changed, such as during an analysis or a game.</p>
             </div>
 
         </div>

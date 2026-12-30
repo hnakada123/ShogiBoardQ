@@ -49,6 +49,7 @@
             <li><a href="index.html">使用指南</a></li>
             <li><a href="#analysis-setup">分析设置</a></li>
             <li><a href="#analysis-results">分析结果</a></li>
+            <li><a href="#save-results">保存分析结果</a></li>
             <li><a href="#eval-graph">评价值图表</a></li>
             <li><a href="#judgment">判定标准</a></li>
             <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
@@ -67,6 +68,7 @@
             <span class="badge">一致率与平均损失</span>
             <span class="badge">在棋盘上查看主要变化</span>
             <span class="badge">指定分析范围</span>
+            <span class="badge">将结果保存为注释</span>
         </div>
         <p class="screenshot-note">截图在 Linux 上以简体中文界面拍摄。</p>
     </div>
@@ -152,7 +154,7 @@
                         <tr><td><strong>主要变化（着手前）</strong></td><td>引擎从着手前的局面预测的后续着法。第一手就是“最善手（着手前）”的着法。初始局面的行和分析范围的第一行留空。走完这一手之后的主要变化，在选择该行后显示在表格下方的“实战的进行”中</td></tr>
                     </tbody>
                 </table>
-                <p class="guide-step-text">选择一行后，棋盘、棋谱栏和评价值图表会移动到该局面，表格下方会显示这一手的说明。结果会保留到开始下一次分析、读取其他棋谱或开始新对局为止。右键单击某一行，可以将该行显示的主要变化作为变化加入棋谱（<a href="branch-tree.html#add-pv">变化树</a>），也可以将主要变化的第一手逐个局面或批量注册到定跡（<a href="joseki.html#joseki-engine">定跡</a>）。</p>
+                <p class="guide-step-text">选择一行后，棋盘、棋谱栏和评价值图表会移动到该局面，表格下方会显示这一手的说明。结果会保留到开始下一次分析、读取其他棋谱或开始新对局为止（也可以<a href="#save-results">保存到棋谱</a>）。右键单击某一行，可以将该行显示的主要变化作为变化加入棋谱（<a href="branch-tree.html#add-pv">变化树</a>），也可以将主要变化的第一手逐个局面或批量注册到定跡（<a href="joseki.html#joseki-engine">定跡</a>）。</p>
                 <div class="screenshot-item">
                     <img src="../../images/zh-cn/kifu-analysis/analysis-03-results.png" alt="棋谱分析的结果" width="1300" height="840" loading="lazy">
                     <p class="screenshot-caption">分析结果：选择了损失最大的着法（把面板分离并放大后的画面）</p>
@@ -215,6 +217,44 @@
                     <img src="../../images/zh-cn/kifu-analysis/analysis-04-pv-board.png" alt="“主要变化显示”窗口" width="752" height="860" loading="lazy">
                     <p class="screenshot-caption">主要变化显示：从分析的局面逐手重放主要变化</p>
                 </div>
+            </div>
+
+            <div class="guide-step" id="save-results">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">7</span>
+                    <span class="guide-step-title">将结果保存到棋谱</span>
+                </div>
+                <p class="guide-step-text">在“保存到棋谱…”按钮的菜单中选择“将分析结果写入注释”，即可把各局面的评价值、主要变化等写入所分析各手的注释。<strong>保存棋谱后，结果会留在文件中；下次打开时无需重新分析，“棋谱分析”的表格和评价值图表就会显示同样的结果。</strong></p>
+                <div class="screenshot-item">
+                    <img src="../../images/zh-cn/kifu-analysis/analysis-08-record-menu.png" alt="“保存到棋谱…”按钮的菜单" width="1160" height="190" loading="lazy">
+                    <p class="screenshot-caption">“保存到棋谱…”菜单：将分析结果写入注释，或删除已写入的分析结果</p>
+                </div>
+                <p class="guide-step-text">注释中每个项目写一行。这些行是棋谱文件的内容，ShogiBoardQ 和其他软件会读取，因此无论显示语言为何，都用日语书写。</p>
+                <table class="info-table info-table--label-wide">
+                    <thead>
+                        <tr><th scope="col">行</th><th scope="col">含义</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><code lang="ja">#判定=悪手（損失 640 点）</code></td><td>该手的判定，以及从走子一方看的损失（最善手：最善手，緩手：缓手，疑問手：疑问手，悪手：恶手）。没有判定的着法不写。定跡局面写作“#判定=定跡”</td></tr>
+                        <tr><td><code lang="ja">#最善手=▲２四歩(25)</code></td><td>着手前的局面中引擎的最善手（与实际着法不同时）</td></tr>
+                        <tr><td><code lang="ja">#評価値=-320</code></td><td>着手后局面的评价值，从先手角度计算。将死写作“#詰み=先手勝ち:5手”（先手 5 手将死）或“#詰み=後手勝ち:5手”（后手 5 手将死）</td></tr>
+                        <tr><td><code lang="ja">#読み筋=△３四歩(33)▲…</code></td><td>从着手后局面开始的主要变化</td></tr>
+                        <tr><td><code lang="ja">#深さ=24</code></td><td>主要变化的搜索深度</td></tr>
+                        <tr><td><code lang="ja">#エンジン=…</code></td><td>用于分析的引擎</td></tr>
+                    </tbody>
+                </table>
+                <div class="screenshot-item">
+                    <img src="../../images/zh-cn/kifu-analysis/analysis-09-comment.png" alt="写入着法注释的分析结果" width="1329" height="985" loading="lazy">
+                    <p class="screenshot-caption">写入之后：所选着法的“注释”中写有判定、最善手、评价值和主要变化</p>
+                </div>
+                <ul class="guide-step-text">
+                    <li>自己写的注释会保留，分析结果写在其后。重新分析后再次写入时，只替换之前写入的结果</li>
+                    <li>要删除写入的结果，请在同一菜单中选择“删除已写入的分析结果…”。它只从整个棋谱（包括变化）中删除分析结果的行，自己写的注释会保留</li>
+                    <li>请用可以保存注释的 KIF、KI2、CSA、JKF 格式保存。USI、USEN 格式会丢失注释</li>
+                    <li>打开棋谱时，表格和图表恢复的是主线的结果。分析变化后写入的结果会作为该变化各手的注释保留</li>
+                    <li>评价值、将死、主要变化、深度和引擎的行，与将棋软件 ShogiHome 把分析结果写入注释的格式相同。打开用 ShogiHome 分析过的棋谱时，结果也会显示在表格和图表中</li>
+                </ul>
+                <p class="guide-step-text">在分析中、对局中等不能更改棋谱的时候，“保存到棋谱…”不可用。</p>
             </div>
 
         </div>

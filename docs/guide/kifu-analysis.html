@@ -49,6 +49,7 @@
             <li><a href="index.html">利用ガイド</a></li>
             <li><a href="#analysis-setup">解析の設定</a></li>
             <li><a href="#analysis-results">解析結果</a></li>
+            <li><a href="#save-results">結果を棋譜に残す</a></li>
             <li><a href="#eval-graph">評価値グラフ</a></li>
             <li><a href="#judgment">判定の基準</a></li>
             <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
@@ -67,6 +68,7 @@
             <span class="badge">一致率と平均損失</span>
             <span class="badge">読み筋の盤面表示</span>
             <span class="badge">解析範囲指定</span>
+            <span class="badge">結果をコメントに保存</span>
         </div>
     </div>
 </section>
@@ -126,7 +128,7 @@
                 <p class="guide-step-text">途中で止めるときは「解析中止」をクリックします（「対局」→「棋譜解析中止」でも止められます）。それまでの結果は残ります。解析中は棋譜欄や盤面を操作できません。</p>
                 <p class="guide-step-text">下部のパネルが低いと、表は数行しか見えません。盤との境目をドラッグしてパネルを高くするか、タイトルバーのボタンでパネルを切り離すと、表を広く見られます（<a href="dock.html#arrange">ドック機能</a>）。</p>
                 <div class="screenshot-item">
-                    <img src="../images/kifu-analysis/analysis-02-in-progress.png" alt="棋譜解析中の画面" width="1341" height="980" loading="lazy">
+                    <img src="../images/kifu-analysis/analysis-02-in-progress.png" alt="棋譜解析中の画面" width="1341" height="986" loading="lazy">
                     <p class="screenshot-caption">解析中：盤面が解析中の局面へ移動し、結果が1行ずつ追加される</p>
                 </div>
             </div>
@@ -151,7 +153,7 @@
                         <tr><td><strong>読み筋（指す前）</strong></td><td>指す前の局面からエンジンが予想した手順。先頭の手が「最善手（指す前）」の手です。開始局面の行と解析範囲の先頭の行は空欄になります。その手を指した後の読み筋は、行を選ぶと表の下の「実戦の進行」に表示されます</td></tr>
                     </tbody>
                 </table>
-                <p class="guide-step-text">行を選ぶと、盤面・棋譜欄・評価値グラフがその局面へ移動し、表の下にその手の説明が表示されます。結果は次の解析を始めるか、別の棋譜を読み込むか、新しい対局を始めるまで残ります。行を右クリックすると、行に出ている読み筋を棋譜の変化として加えたり（<a href="branch-tree.html#add-pv">分岐ツリー</a>）、読み筋の最初の手を1局面ずつ、またはまとめて定跡に登録したりできます（<a href="joseki.html#joseki-engine">定跡機能</a>）。</p>
+                <p class="guide-step-text">行を選ぶと、盤面・棋譜欄・評価値グラフがその局面へ移動し、表の下にその手の説明が表示されます。結果は次の解析を始めるか、別の棋譜を読み込むか、新しい対局を始めるまで残ります（<a href="#save-results">棋譜に残す</a>こともできます）。行を右クリックすると、行に出ている読み筋を棋譜の変化として加えたり（<a href="branch-tree.html#add-pv">分岐ツリー</a>）、読み筋の最初の手を1局面ずつ、またはまとめて定跡に登録したりできます（<a href="joseki.html#joseki-engine">定跡機能</a>）。</p>
                 <div class="screenshot-item">
                     <img src="../images/kifu-analysis/analysis-03-results.png" alt="棋譜解析の結果" width="1300" height="840" loading="lazy">
                     <p class="screenshot-caption">解析結果：損失の大きかった手を選んだところ（パネルを切り離して大きくした画面）</p>
@@ -214,6 +216,44 @@
                     <img src="../images/kifu-analysis/analysis-04-pv-board.png" alt="読み筋表示ウィンドウ" width="752" height="860" loading="lazy">
                     <p class="screenshot-caption">読み筋表示：解析した局面からの読み筋を1手ずつ再生</p>
                 </div>
+            </div>
+
+            <div class="guide-step" id="save-results">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">7</span>
+                    <span class="guide-step-title">結果を棋譜に残す</span>
+                </div>
+                <p class="guide-step-text">「棋譜に残す…」ボタンのメニューから「解析結果をコメントに書き込む」を選ぶと、解析した各手のコメントに、その局面の評価値や読み筋などを書き込みます。<strong>棋譜を保存するとファイルに残り、次に開いたときは解析し直さなくても、同じ結果が「棋譜解析」の表と評価値グラフに表示されます。</strong></p>
+                <div class="screenshot-item">
+                    <img src="../images/kifu-analysis/analysis-08-record-menu.png" alt="「棋譜に残す…」ボタンのメニュー" width="1160" height="190" loading="lazy">
+                    <p class="screenshot-caption">「棋譜に残す…」のメニュー：解析結果をコメントに書き込む・書き込んだ解析結果を消す</p>
+                </div>
+                <p class="guide-step-text">コメントには、次の行を1項目ずつ書きます。</p>
+                <table class="info-table info-table--label-wide">
+                    <thead>
+                        <tr><th scope="col">行</th><th scope="col">内容</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><code>#判定=悪手（損失 640 点）</code></td><td>指した手の判定と、指した側から見た損失。判定の付かない手には書きません。定跡の局面は「#判定=定跡」</td></tr>
+                        <tr><td><code>#最善手=▲２四歩(25)</code></td><td>指す前の局面でのエンジンの最善手（指した手と違うとき）</td></tr>
+                        <tr><td><code>#評価値=-320</code></td><td>指した後の局面の評価値。先手から見た値です。詰みは「#詰み=先手勝ち:5手」のように書きます</td></tr>
+                        <tr><td><code>#読み筋=△３四歩(33)▲…</code></td><td>指した後の局面からの読み筋</td></tr>
+                        <tr><td><code>#深さ=24</code></td><td>読み筋の探索深さ</td></tr>
+                        <tr><td><code>#エンジン=…</code></td><td>解析したエンジン</td></tr>
+                    </tbody>
+                </table>
+                <div class="screenshot-item">
+                    <img src="../images/kifu-analysis/analysis-09-comment.png" alt="棋譜のコメントに書き込まれた解析結果" width="1341" height="987" loading="lazy">
+                    <p class="screenshot-caption">書き込んだ後：選んでいる手の「棋譜コメント」に、判定・最善手・評価値・読み筋が書かれている</p>
+                </div>
+                <ul class="guide-step-text">
+                    <li>自分で書いたコメントは残り、その後ろに書き足します。解析し直してもう一度書き込むと、前に書き込んだ結果だけが新しい結果に替わります</li>
+                    <li>書き込んだ結果を消すときは、同じメニューの「書き込んだ解析結果を消す…」を選びます。変化を含む棋譜全体から解析結果の行だけを消し、自分で書いたコメントは残します</li>
+                    <li>コメントを保存できる KIF・KI2・CSA・JKF 形式で保存してください。USI・USEN 形式ではコメントが失われます</li>
+                    <li>開いたときに表とグラフに戻るのは本譜の結果です。変化を解析して書き込んだ結果は、その手のコメントとして残ります</li>
+                    <li>評価値・詰み・読み筋・深さ・エンジンの行は、将棋ソフト ShogiHome が解析結果をコメントに書く形と同じです。ShogiHome で解析した棋譜を開いても、結果が表とグラフに表示されます</li>
+                </ul>
+                <p class="guide-step-text">「棋譜に残す…」は、解析中や対局中など、棋譜を変えられない間は押せません。</p>
             </div>
 
         </div>

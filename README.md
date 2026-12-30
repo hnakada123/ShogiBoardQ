@@ -56,7 +56,7 @@ ShogiBoardQ は、USI エンジンとの対局・検討・棋譜解析、34,000�
 ### 研究・解析
 
 - **[検討モード](https://hnakada123.github.io/ShogiBoardQ/guide/consideration.html)** - 任意の局面でエンジンに候補手を考えさせ、複数の読み筋を盤上の矢印で比較します。持駒を打つ手は駒台から矢印が伸びます。
-- **[棋譜解析](https://hnakada123.github.io/ShogiBoardQ/guide/kifu-analysis.html)** - 棋譜全体をエンジンで解析し、各手の損失と悪手・疑問手・緩手の判定、先後別の一致率と平均損失を表示します。評価値・勝率（%）のグラフで形勢の推移を確認できます。
+- **[棋譜解析](https://hnakada123.github.io/ShogiBoardQ/guide/kifu-analysis.html)** - 棋譜全体をエンジンで解析し、各手の損失と悪手・疑問手・緩手の判定、先後別の一致率と平均損失を表示します。評価値・勝率（%）のグラフで形勢の推移を確認できます。結果は棋譜のコメントに書き込んで保存でき、次に開いたときは解析し直さずに見返せます。
 - **[定跡機能](https://hnakada123.github.io/ShogiBoardQ/guide/joseki.html)** - やねうら王形式などの定跡ファイルを読み込み、局面に合う定跡手の表示・着手・編集・追加・削除ができます。盤の手・エンジンの読み筋・複数の棋譜から定跡を作り、対局でエンジンに使わせることもできます。
 - **[定跡ツリー](https://hnakada123.github.io/ShogiBoardQ/guide/joseki-tree.html)** - 定跡手を起点の局面から木の形に並べ、出現比率・評価値・合流を見ながら、棋譜を動かさずに読み進められます。
 - **[局面集ビューア](https://hnakada123.github.io/ShogiBoardQ/guide/kyokumenshu-viewer.html)** - SFEN 形式の局面集を盤面で閲覧し、選んだ局面をメイン画面に取り込んで検討・解析できます。
