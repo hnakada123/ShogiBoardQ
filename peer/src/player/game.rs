@@ -4,17 +4,20 @@
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use futures::io::{ReadHalf, WriteHalf};
-use futures::AsyncWriteExt;
+use futures::{AsyncRead, AsyncReadExt, AsyncWriteExt};
 use libp2p::Stream;
 use sbq_protocol::frame::{self, FrameHeader, MAX_FRAME_BYTES, TYPE_INVITE_TOKEN, TYPE_START_SIGNATURE};
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, oneshot};
 
 use super::ipc;
 use crate::limits::{PendingBytesGuard, TokenBucket};
 use crate::wire::{self, ReadError};
+
+/// 自分から閉じた対局ストリームで、相手が読み終えて閉じ返すのを待つ時間の上限
+const CLOSE_LINGER: Duration = Duration::from_secs(5);
 
 /// 接続ごとの受信キューの上限（バイト）
 pub const MAX_PENDING_BYTES: usize = 256 * 1024;
@@ -85,17 +88,44 @@ pub enum ConnEvent {
     },
 }
 
-/// 受信のタスク
+/// 受信のタスク。open の送り手（ConnIo）が手放されるまで、届いたフレームを主ループへ知らせる。
+///
+/// 手放された（自分から閉じた）後は、知らせずに相手の終端まで読む。ストリームへの書き込みと close は、送る列に積んだ
+/// ところで終わる（実際に送るのは、接続のタスク）ので、書き終えただけでは相手に届いていない。相手は、こちらの終端まで
+/// 読んでから閉じ返すので、相手の終端が来れば、送ったフレームはすべて読まれている。通信プロセスの終了は、このタスクが
+/// 終わるのを待つ（TaskPool::drain_shutdown）
 pub async fn reader_task(
     conn: u64,
     mut reader: ReadHalf<Stream>,
+    shared: Arc<ConnShared>,
+    events: mpsc::Sender<ConnEvent>,
+    open: oneshot::Receiver<()>,
+) {
+    tokio::select! {
+        biased;
+        _ = open => {}
+        () = forward_frames(conn, &mut reader, shared, events) => return,
+    }
+    let _ = tokio::time::timeout(CLOSE_LINGER, read_to_end(&mut reader)).await;
+}
+
+/// 相手が閉じるまで読んで捨てる
+async fn read_to_end<R: AsyncRead + Unpin>(reader: &mut R) {
+    let mut discarded = [0u8; 1024];
+    while reader.read(&mut discarded).await.is_ok_and(|n| n > 0) {}
+}
+
+/// 届いたフレームを主ループへ知らせ続ける（相手が閉じた・違反で閉じるときは、その理由を知らせて終わる）
+async fn forward_frames(
+    conn: u64,
+    reader: &mut ReadHalf<Stream>,
     shared: Arc<ConnShared>,
     events: mpsc::Sender<ConnEvent>,
 ) {
     // フレームの頻度の上限（1秒あたりの件数とバーストは、双方が START_SIGNATURE を送ると上がる）
     let mut limiter = TokenBucket::full(OPENING_RATE.saturating_mul(2), Instant::now());
     let reason = loop {
-        let (bytes, header) = match read_frame(&mut reader).await {
+        let (bytes, header) = match read_frame(reader).await {
             Ok(v) => v,
             Err(ReadError::Closed) => break ipc::CloseReason::Closed,
             Err(ReadError::Io) => break ipc::CloseReason::Reset,
@@ -129,7 +159,7 @@ pub async fn reader_task(
     let _ = events.send(ConnEvent::Closed { conn, reason }).await;
 }
 
-/// 送信のタスク。送る列が閉じたらストリームを閉じる
+/// 送信のタスク。送る列が閉じたら、残りを書いてからストリームを閉じる（相手に届くのを待つのは reader_task）
 pub async fn writer_task(
     conn: u64,
     mut writer: WriteHalf<Stream>,

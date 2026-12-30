@@ -17,8 +17,7 @@ use std::time::{Duration, Instant};
 use libp2p::swarm::ConnectionId;
 use libp2p::{Multiaddr, PeerId};
 use sbq_protocol::secret::wipe_slice;
-use tokio::sync::mpsc;
-use tokio::task::AbortHandle;
+use tokio::sync::{mpsc, oneshot};
 
 use super::game::ConnShared;
 use super::ipc::{CloseReason, Direction, Origin, Route};
@@ -32,23 +31,22 @@ pub const CODE_CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
 /// 協力ノードから合言葉の招待を引き取るのを待つ時間の上限
 pub const FETCH_TIMEOUT: Duration = Duration::from_secs(30);
 
-/// 開いた対局ストリームの読み書き（送る列・両方向で共有する状態・受信のタスク）
+/// 開いた対局ストリームの読み書き（送る列・両方向で共有する状態）。手放すと、送信のタスクは送る列の残りを送ってから
+/// ストリームを閉じ、受信のタスクは届いたフレームを知らせるのをやめる（game の writer_task・reader_task）
 pub struct ConnIo {
     pub writer: mpsc::Sender<Vec<u8>>,
     pub shared: Arc<ConnShared>,
-    reader: AbortHandle,
+    /// 手放すと、受信のタスクに伝わる（値は送らない）
+    _open: oneshot::Sender<()>,
 }
 
 impl ConnIo {
-    pub fn new(writer: mpsc::Sender<Vec<u8>>, shared: Arc<ConnShared>, reader: AbortHandle) -> ConnIo {
-        ConnIo { writer, shared, reader }
-    }
-}
-
-impl Drop for ConnIo {
-    fn drop(&mut self) {
-        // 送信のタスクは送る列が閉じれば終わるが、受信のタスクは止める
-        self.reader.abort();
+    pub fn new(writer: mpsc::Sender<Vec<u8>>, shared: Arc<ConnShared>, open: oneshot::Sender<()>) -> ConnIo {
+        ConnIo {
+            writer,
+            shared,
+            _open: open,
+        }
     }
 }
 
@@ -582,7 +580,7 @@ impl Conns {
         self.stages.remove(&conn).is_some()
     }
 
-    /// 終了時に全接続の送受信ハンドルを解放する（送信タスクへ終端を伝え、受信タスクを停止する）
+    /// 終了時に全接続の読み書きを手放す（ConnIo。送る列の残りを送って閉じるのは、送受信のタスクが続ける）
     pub fn clear(&mut self) {
         self.stages.clear();
     }
@@ -624,10 +622,10 @@ mod tests {
         }
     }
 
-    fn io(conn: u64) -> ConnIo {
+    fn io(_: u64) -> ConnIo {
         let (writer, _) = mpsc::channel(1);
-        let reader = tokio::spawn(async move { conn }).abort_handle();
-        ConnIo::new(writer, Arc::default(), reader)
+        let (open, _) = oneshot::channel();
+        ConnIo::new(writer, Arc::default(), open)
     }
 
     fn closed(conn: u64, reason: CloseReason) -> Closed {

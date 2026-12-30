@@ -1,7 +1,7 @@
 //! プレイヤー通信プロセスのバックグラウンドタスク管理（`TaskPool`）
 //!
 //! accept / open / meet / KDF 用の汎用 `JoinSet`、接続 ID ごとの即時中断ハンドル、
-//! 終了時ドレイン対象の送信タスク（`writer_tasks`）・待ち合わせ削除タスク（`delete_tasks`）、
+//! 終了時ドレイン対象の対局ストリームの送受信タスク（`stream_tasks`）・待ち合わせ削除タスク（`delete_tasks`）、
 //! および Argon2id 鍵導出の同時実行制限セマフォ（`kdf_limit`）を一元管理する。
 
 use std::collections::HashMap;
@@ -36,8 +36,8 @@ pub(super) struct TaskPool {
     bg: JoinSet<()>,
     /// 接続 ID ごとの進行中タスク中断ハンドル（closeConnection で即時キャンセル）
     conn_tasks: HashMap<u64, AbortHandle>,
-    /// 送信タスク（終了時にキュー済み ABORT フレーム等を流し切る）
-    writer_tasks: JoinSet<()>,
+    /// 対局ストリームの送受信タスク（終了時に、送ったフレーム（中断の知らせなど）を相手が読み終えるまで待つ）
+    stream_tasks: JoinSet<()>,
     /// 協力ノードの待ち合わせ削除タスク（終了時に短時間だけ完了を待つ）
     delete_tasks: JoinSet<()>,
 }
@@ -48,7 +48,7 @@ impl TaskPool {
             kdf_limit: Arc::new(Semaphore::new(MAX_CONCURRENT_KDF)),
             bg: JoinSet::new(),
             conn_tasks: HashMap::new(),
-            writer_tasks: JoinSet::new(),
+            stream_tasks: JoinSet::new(),
             delete_tasks: JoinSet::new(),
         }
     }
@@ -88,12 +88,12 @@ impl TaskPool {
         }
     }
 
-    /// 終了時ドレイン対象の送信タスクを起動する
-    pub(super) fn spawn_writer<F>(&mut self, task: F)
+    /// 終了時ドレイン対象の、対局ストリームの送受信タスクを起動する
+    pub(super) fn spawn_stream<F>(&mut self, task: F)
     where
         F: Future<Output = ()> + Send + 'static,
     {
-        self.writer_tasks.spawn(task);
+        self.stream_tasks.spawn(task);
     }
 
     /// 終了時ドレイン対象の待ち合わせ削除タスクを起動する
@@ -107,7 +107,7 @@ impl TaskPool {
     /// 完了済みのバックグラウンドタスクを回収してメモリ蓄積を防ぐ
     pub(super) fn reap_finished(&mut self) {
         while self.bg.try_join_next().is_some() {}
-        while self.writer_tasks.try_join_next().is_some() {}
+        while self.stream_tasks.try_join_next().is_some() {}
         while self.delete_tasks.try_join_next().is_some() {}
         self.conn_tasks.retain(|_, handle| !handle.is_finished());
     }
@@ -116,28 +116,28 @@ impl TaskPool {
     pub(super) fn abort_all(&mut self) {
         self.bg.abort_all();
         self.conn_tasks.clear();
-        self.writer_tasks.abort_all();
+        self.stream_tasks.abort_all();
         self.delete_tasks.abort_all();
     }
 
-    /// 正常終了時のグレースフルドレイン（汎用タスクを止め、送信・削除タスクを上限時間まで待つ）
+    /// 正常終了時のグレースフルドレイン（汎用タスクを止め、対局ストリームの送受信・削除タスクを上限時間まで待つ）
     pub(super) async fn drain_shutdown(&mut self, swarm: &mut Swarm<PlayerBehaviour>, timeout: Duration) {
         self.conn_tasks.clear();
         self.bg.abort_all();
         self.reap_finished();
-        if !self.writer_tasks.is_empty() || !self.delete_tasks.is_empty() {
+        if !self.stream_tasks.is_empty() || !self.delete_tasks.is_empty() {
             let now = tokio::time::Instant::now();
             let deadline = now.checked_add(timeout).unwrap_or(now);
-            while !self.writer_tasks.is_empty() || !self.delete_tasks.is_empty() {
+            while !self.stream_tasks.is_empty() || !self.delete_tasks.is_empty() {
                 tokio::select! {
                     _ = tokio::time::sleep_until(deadline) => break,
                     _ = swarm.select_next_some() => {}
-                    Some(_) = self.writer_tasks.join_next(), if !self.writer_tasks.is_empty() => {}
+                    Some(_) = self.stream_tasks.join_next(), if !self.stream_tasks.is_empty() => {}
                     Some(_) = self.delete_tasks.join_next(), if !self.delete_tasks.is_empty() => {}
                 }
             }
         }
-        self.writer_tasks.abort_all();
+        self.stream_tasks.abort_all();
         self.delete_tasks.abort_all();
     }
 }

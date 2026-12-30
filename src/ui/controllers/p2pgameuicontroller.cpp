@@ -32,7 +32,8 @@
 #include "shogiview.h"
 
 namespace {
-/// アプリの終了で、通信プロセスが中断の知らせを送って終わるのを待つ上限（通信プロセスは shutdown の 0.3 秒後に終わる）
+/// アプリの終了で、通信プロセスが中断の知らせを送って終わるのを待つ上限（通信プロセスは shutdown の後、相手が知らせを
+/// 読み終えるのを 1 秒まで待つ。protocol/ipc.md 3章）
 constexpr int kExitWaitMs = 1500;
 } // namespace
 

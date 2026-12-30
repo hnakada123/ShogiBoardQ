@@ -99,8 +99,8 @@ impl Peer {
         write_message(self.stdin.as_mut().unwrap(), &body).unwrap();
     }
 
-    /// 要求を送り、応答（result か error）を返す
-    fn call(&mut self, method: &str, params: Value) -> Value {
+    /// 要求を送る（応答を待たない）。要求の番号を返す
+    fn send(&mut self, method: &str, params: Value) -> String {
         let id = self.next_id.to_string();
         self.next_id += 1;
         let msg = json!({
@@ -111,16 +111,27 @@ impl Peer {
             "params": params,
         });
         self.send_raw(&msg);
+        id
+    }
+
+    /// 要求を送り、応答（result か error）を返す
+    fn call(&mut self, method: &str, params: Value) -> Value {
+        let id = self.send(method, params);
+        self.reply(&id)
+    }
+
+    /// 番号 id の要求の応答を待つ（その間に届いたほかのメッセージは pending に残す）
+    fn reply(&mut self, id: &str) -> Value {
         let deadline = Instant::now() + TIMEOUT;
         loop {
             let remaining = deadline.saturating_duration_since(Instant::now());
             let v = self
                 .rx
                 .recv_timeout(remaining)
-                .unwrap_or_else(|_| panic!("no response to {method}"));
+                .unwrap_or_else(|_| panic!("no response to request {id}"));
             assert_eq!(v["protocolVersion"], 6);
             assert_eq!(v["processGeneration"], self.generation.as_str());
-            if v.get("requestId").and_then(Value::as_str) == Some(id.as_str()) {
+            if v.get("requestId").and_then(Value::as_str) == Some(id) {
                 return v;
             }
             self.pending.push(v);
@@ -620,6 +631,34 @@ fn parent_pid_must_match() {
     assert!(out.starts_with("shogiboardq-peer "), "{out}");
 }
 
+/// start に続けて頼んだ招待にも、待受のアドレスがすべて入る（対局・UI側は、networkStatus ではなく start の応答で招待を
+/// 許す。以前は、アドレスが届く前に応答して、アドレスのない招待や 127.0.0.1 だけの招待を作れた）
+#[test]
+fn invite_right_after_start_has_every_listen_address() {
+    let addrs_of = |invite: &Value| {
+        let invite = Invite::decode(invite["result"]["invite"].as_str().unwrap()).unwrap();
+        invite.addrs.clone()
+    };
+    let mut a = Peer::spawn();
+    a.ok("hello", json!({ "uiVersion": "test" }));
+    let start = a.send(
+        "start",
+        json!({ "networkName": "sbq-local-1", "bootstrap": [], "relayOnly": false }),
+    );
+    let invite = a.send("createInvite", json!({}));
+    assert_eq!(a.reply(&start)["result"]["profile"], "local");
+    let first = a.reply(&invite);
+    assert!(
+        first["result"]["code"].as_str().is_some_and(|c| !c.is_empty()),
+        "{first}"
+    );
+    // TCP と QUIC の両方の待受があり、後から増えない
+    assert!(addrs_of(&first).len() >= 2, "{first}");
+    std::thread::sleep(Duration::from_millis(300));
+    let later = a.call("createInvite", json!({}));
+    assert_eq!(addrs_of(&first), addrs_of(&later));
+}
+
 /// 権限の制限の下でも、回線のつながっていないインターフェース（コンテナのいない docker0 など）を調べられ、
 /// そのアドレスを合言葉に入れない（この PC にそういうインターフェースがなければ、確かめることがない）
 #[cfg(target_os = "linux")]
@@ -747,15 +786,8 @@ fn ipc_violations_end_the_process() {
     assert_eq!(p.child.wait().unwrap().code(), Some(0));
 }
 
-/// sendFrame の直後に shutdown と標準入力クローズが連続しても、送信フレームが相手に届き、
-/// かつプロセスが終了コード 0 で正常終了する（PeerProcess::stop 時の EOF レース回帰テスト）
-#[test]
-fn shutdown_followed_by_immediate_eof_flushes_pending_frame() {
-    let mut a = Peer::spawn();
-    let mut b = Peer::spawn();
-    a.start(vec![]);
-    b.start(vec![]);
-
+/// a が招待し、b がつないで、双方の対局ストリームが開いた後の接続の番号（a の側, b の側）
+fn open_game_stream(a: &mut Peer, b: &mut Peer) -> (String, String) {
     let invite = a.ok("createInvite", json!({}));
     let text = invite["invite"].as_str().unwrap().to_owned();
     let conn_b = b.ok("connectInvite", json!({ "invite": text, "allowPrivate": false }))["connection"]
@@ -765,37 +797,107 @@ fn shutdown_followed_by_immediate_eof_flushes_pending_frame() {
     b.wait("connectionOpened", |p| p["connection"] == conn_b.as_str(), TIMEOUT)
         .expect("B opened");
     let opened_a = a.wait("connectionOpened", |_| true, TIMEOUT).expect("A opened");
-    let conn_a = opened_a["connection"].as_str().unwrap().to_owned();
+    (opened_a["connection"].as_str().unwrap().to_owned(), conn_b)
+}
 
-    // B 側が sendFrame と shutdown を続けて書き、直後に stdin を閉じる（C++ PeerProcess::stop と同一手順）
-    let f = hello_frame(99);
-    let send_id = b.next_id.to_string();
-    b.next_id += 1;
-    let shut_id = b.next_id.to_string();
-    b.next_id += 1;
-    let generation = b.generation.clone();
-    b.send_raw(&json!({
-        "protocolVersion": 6,
-        "processGeneration": generation,
-        "requestId": send_id,
-        "method": "sendFrame",
-        "params": { "connection": conn_b, "frame": f },
-    }));
-    b.send_raw(&json!({
-        "protocolVersion": 6,
-        "processGeneration": generation,
-        "requestId": shut_id,
-        "method": "shutdown",
-        "params": {},
-    }));
+/// b が frames を送り、直後に終わる（shutdown を書いて標準入力を閉じる。C++ の PeerProcess::stop と同じ手順）。
+/// a には、b の送ったフレームが順にすべて届いてから、接続が閉じる。b は終了コード 0 で終わる。
+/// a_is_busy: a がしばらく受け取れない（b は、送る列に積んだだけでは送り終えられない）
+fn frames_arrive_when_b_ends(frames: &[String], close_first: bool, a_is_busy: bool) {
+    use nix::sys::signal::{kill, Signal};
+    let mut a = Peer::spawn();
+    let mut b = Peer::spawn();
+    a.start(vec![]);
+    b.start(vec![]);
+    let (conn_a, conn_b) = open_game_stream(&mut a, &mut b);
+
+    let pid_a = nix::unistd::Pid::from_raw(i32::try_from(a.child.id()).unwrap());
+    if a_is_busy {
+        kill(pid_a, Signal::SIGSTOP).unwrap();
+    }
+    for frame in frames {
+        b.send("sendFrame", json!({ "connection": conn_b, "frame": frame }));
+    }
+    if close_first {
+        b.send("closeConnection", json!({ "connection": conn_b }));
+    }
+    b.send("shutdown", json!({}));
     b.stdin = None;
+    if a_is_busy {
+        std::thread::sleep(Duration::from_millis(200));
+        kill(pid_a, Signal::SIGCONT).unwrap();
+    }
 
-    // A 側にフレームが届き、B プロセスは終了コード 0 で終了する
-    let got = a
-        .wait("frameReceived", |p| p["connection"] == conn_a.as_str(), TIMEOUT)
-        .expect("A received frame before B exited");
-    assert_eq!(got["frame"], f.as_str());
+    for (i, frame) in frames.iter().enumerate() {
+        let got = a
+            .wait("frameReceived", |p| p["connection"] == conn_a.as_str(), TIMEOUT)
+            .unwrap_or_else(|| panic!("A did not receive frame {i} before B exited"));
+        assert_eq!(got["frame"], frame.as_str(), "frame {i}");
+    }
+    let closed = a
+        .wait("connectionClosed", |p| p["connection"] == conn_a.as_str(), TIMEOUT)
+        .expect("A saw the end of the stream");
+    assert_eq!(closed["reason"], "closed");
     assert_eq!(b.child.wait().unwrap().code(), Some(0));
+}
+
+/// 1回の送信に収まらない大きさのフレーム（接続を開いた直後の輻輳ウィンドウより大きく、相手の受け取りを待たないと送り終わらない）
+fn large_frames(count: u64) -> Vec<String> {
+    (0..count)
+        .map(|i| {
+            B64.encode(frame::build(
+                frame::TYPE_HELLO,
+                i,
+                &[0u8; 32],
+                vec![sbq_protocol::cbor::Value::bytes(&[7u8; 60_000])],
+            ))
+        })
+        .collect()
+}
+
+/// sendFrame の直後に shutdown と標準入力クローズが連続しても、送信フレームが相手に届き、
+/// かつプロセスが終了コード 0 で正常終了する（PeerProcess::stop 時の EOF レース回帰テスト）
+#[test]
+fn shutdown_followed_by_immediate_eof_flushes_pending_frame() {
+    frames_arrive_when_b_ends(&[hello_frame(99)], false, false);
+}
+
+/// 相手がすぐに受け取れなくても、送ったフレームを読み終えるのを待ってから終わる（以前は、送る列に積んだだけで終わっていた）
+#[test]
+fn shutdown_waits_until_the_peer_has_read_everything() {
+    frames_arrive_when_b_ends(&large_frames(3), false, true);
+}
+
+/// 相手が読まない・閉じ返さないときは、待つのをあきらめて終わる（対局・UI側は 2 秒で止める）
+#[test]
+fn shutdown_does_not_wait_forever_for_a_silent_peer() {
+    use nix::sys::signal::{kill, Signal};
+    let mut a = Peer::spawn();
+    let mut b = Peer::spawn();
+    a.start(vec![]);
+    b.start(vec![]);
+    let (_, conn_b) = open_game_stream(&mut a, &mut b);
+    // a は止めたまま（Drop の SIGKILL で終わる）
+    kill(
+        nix::unistd::Pid::from_raw(i32::try_from(a.child.id()).unwrap()),
+        Signal::SIGSTOP,
+    )
+    .unwrap();
+    for frame in large_frames(3) {
+        b.send("sendFrame", json!({ "connection": conn_b, "frame": frame }));
+    }
+    b.send("shutdown", json!({}));
+    b.stdin = None;
+    let begin = Instant::now();
+    assert_eq!(b.child.wait().unwrap().code(), Some(0));
+    let took = begin.elapsed();
+    assert!(took < Duration::from_secs(5), "{took:?}");
+}
+
+/// 終わる直前に閉じた接続（closeConnection）でも、その前に送ったフレームは届く
+#[test]
+fn frames_before_close_connection_arrive_when_ending() {
+    frames_arrive_when_b_ends(&large_frames(3), true, true);
 }
 
 /// 協力ノード（--service）を起動し、PeerId と待受のアドレスを返す

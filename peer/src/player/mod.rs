@@ -57,8 +57,9 @@ const REQ_CHANNEL_CAPACITY: usize = 64;
 const CONN_EVENT_CHANNEL_CAPACITY: usize = 128;
 /// バックグラウンドタスクからの内部通知キューの容量
 const INTERNAL_CHANNEL_CAPACITY: usize = 128;
-/// 終了時に未送信フレームや待ち合わせ削除を流し切る最大待ち時間
-const SHUTDOWN_DRAIN_TIMEOUT: Duration = Duration::from_millis(500);
+/// 終了時に、送ったフレームを相手が読み終えるのと、待ち合わせの削除が終わるのを待つ時間の上限（アプリの終了は、
+/// 通信プロセスが終わるのを 1.5 秒まで待つ。C++ の P2pGameUiController）
+const SHUTDOWN_DRAIN_TIMEOUT: Duration = Duration::from_secs(1);
 
 /// UNIX 秒
 pub fn unix_now() -> u64 {
@@ -240,10 +241,11 @@ async fn run_session(
                 };
                 match request.method {
                     Method::Start => match request.command {
-                        Ok(Command::Start(params)) => match PlayerRuntime::create(params, &mut out, &request.request_id)
-                        {
+                        Ok(Command::Start(params)) => match PlayerRuntime::create(params) {
                             Ok(builder) => {
-                                let (runtime, channels) = builder.finish(out);
+                                let (mut runtime, channels) = builder.finish(out);
+                                runtime.settle_listening().await;
+                                runtime.report_started(&request.request_id);
                                 phase = SessionPhase::Running {
                                     runtime: Box::new(runtime),
                                     channels,
@@ -347,7 +349,7 @@ impl BuiltRuntime {
 }
 
 impl PlayerRuntime {
-    fn create(p: StartParams, out: &mut Out, request_id: &str) -> Result<BuiltRuntime, IpcError> {
+    fn create(p: StartParams) -> Result<BuiltRuntime, IpcError> {
         if !network::is_valid_name(&p.network_name) {
             return Err(IpcError::invalid_request("invalid networkName"));
         }
@@ -397,16 +399,6 @@ impl PlayerRuntime {
         let mut core = PeerCore::new(local_peer, spec, policy);
         core.connect_nodes(&mut swarm, &p.bootstrap);
 
-        out.result(
-            request_id,
-            Response::Start {
-                peer_id: core.local_peer().to_base58(),
-                peer_id_bytes: core.local_peer().to_bytes(),
-                network_id: core.network_id(),
-                profile: core.spec().profile.name(),
-            },
-        );
-
         let channels = RuntimeChannels {
             conn_events: conn_rx,
             internal: internal_rx,
@@ -427,6 +419,39 @@ impl PlayerRuntime {
 
     fn into_out(self) -> Out {
         self.ipc.out
+    }
+
+    /// 待受のアドレスが届き終わるのを待つ（listen::Settling）。start の応答の前に待つので、応答を受けた対局・UI側が
+    /// すぐに作った招待・在席の知らせにも、待受のアドレスがすべて入る。その間に届いた要求は、待ってから処理する
+    async fn settle_listening(&mut self) {
+        // 「直接接続を使わない」ときは待ち受けていない
+        if !self.net.role.uses_direct() {
+            return;
+        }
+        let mut settling = listen::Settling::opened(Instant::now());
+        loop {
+            let known = self.core.listen_addrs().len();
+            tokio::select! {
+                // 混んでいて期限を過ぎていても、届いているアドレスを先に受け取る
+                biased;
+                event = self.swarm.select_next_some() => self.on_swarm_event(event),
+                () = tokio::time::sleep_until(tokio::time::Instant::from_std(settling.until())) => return,
+            }
+            if self.core.listen_addrs().len() > known {
+                settling.address_added(Instant::now());
+            }
+        }
+    }
+
+    /// start の応答
+    fn report_started(&mut self, request_id: &str) {
+        let response = Response::Start {
+            peer_id: self.core.local_peer().to_base58(),
+            peer_id_bytes: self.core.local_peer().to_bytes(),
+            network_id: self.core.network_id(),
+            profile: self.core.spec().profile.name(),
+        };
+        self.ipc.out.result(request_id, response);
     }
 
     /// 各サブシステムの次回期限の最小値を計算する（イベント駆動タイマー。待機中 250ms ポーリングを撤廃）

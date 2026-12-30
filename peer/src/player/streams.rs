@@ -8,7 +8,7 @@ use libp2p::swarm::DialError;
 use libp2p::{Multiaddr, PeerId, Stream, StreamProtocol};
 use sbq_protocol::frame::{self, FrameHeader, GAME_PROTOCOL};
 use sbq_protocol::secret::ct_eq_32;
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, oneshot};
 use tokio::task::JoinSet;
 
 use super::conns::{ConnIo, Opened, Outbound, Release};
@@ -99,10 +99,12 @@ fn spawn_io(
     let (reader, writer) = stream.split();
     let shared = Arc::new(ConnShared::default());
     let (frame_tx, frame_rx) = mpsc::channel(64);
-    let reader_task = tokio::spawn(game::reader_task(conn, reader, shared.clone(), events.clone()));
-    // 送信のタスクは、送る列（writer）が閉じれば残フレーム送信後に自動終了する（終了時フラッシュのため TaskPool で追跡）
-    tasks.spawn_writer(game::writer_task(conn, writer, frame_rx, events.clone()));
-    ConnIo::new(frame_tx, shared, reader_task.abort_handle())
+    let (open_tx, open_rx) = oneshot::channel();
+    // どちらも ConnIo を手放せば終わる（送信のタスクは残りのフレームを書いてから、受信のタスクは相手が閉じ返してから）。
+    // 通信プロセスの終了は、この2つを待つ
+    tasks.spawn_stream(game::reader_task(conn, reader, shared.clone(), events.clone(), open_rx));
+    tasks.spawn_stream(game::writer_task(conn, writer, frame_rx, events.clone()));
+    ConnIo::new(frame_tx, shared, open_tx)
 }
 
 fn confirmation_matches(first: &[u8], expected: &[u8; 32]) -> bool {

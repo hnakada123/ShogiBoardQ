@@ -1,8 +1,42 @@
 //! 待受（候補のアドレスと、決まったポートの持ち主を1つに決めて開く手順。protocol/ipc.md 5章）
 
+use std::time::{Duration, Instant};
+
 use libp2p::swarm::NetworkBehaviour;
 use libp2p::{Multiaddr, Swarm};
 use sbq_protocol::network::{Profile, LAN_PORT};
+
+/// 待受のアドレスが1つ届いてから、次のアドレスを待つ時間（続けて届くアドレスの間は、ふつう 1 ミリ秒ほど）
+const SETTLE_QUIET: Duration = Duration::from_millis(100);
+/// 待受を開いてから、アドレスが届き終わるのを待つ時間の上限
+const SETTLE_LIMIT: Duration = Duration::from_secs(1);
+
+/// 待受を開いた後、アドレスが届き終わるのを待つ期限。すべてのアドレス（0.0.0.0）で待ち受けると、インターフェースごとの
+/// アドレスは、開いた後で1つずつ届く（たいてい 127.0.0.1 が先）。いくつ届くかは分からないので、次のアドレスがしばらく
+/// 届かなければ、届き終わったとみなす
+#[derive(Clone, Copy, Debug)]
+pub struct Settling {
+    until: Instant,
+    limit: Instant,
+}
+
+impl Settling {
+    /// 待受を開いた（最初のアドレスは上限まで待つ）
+    pub fn opened(now: Instant) -> Settling {
+        let limit = now.checked_add(SETTLE_LIMIT).unwrap_or(now);
+        Settling { until: limit, limit }
+    }
+
+    /// アドレスが届いた（次のアドレスを待ち直す。上限は延びない）
+    pub fn address_added(&mut self, now: Instant) {
+        self.until = now.checked_add(SETTLE_QUIET).unwrap_or(now).min(self.limit);
+    }
+
+    /// この時刻まで待つ
+    pub fn until(&self) -> Instant {
+        self.until
+    }
+}
 
 /// 決まったポートの TCP の待受を、ほかのプロセスが使っていないか（ポートを決めていないアドレスと TCP 以外は true）。
 /// libp2p の TCP の待受は、同じポートを複数のプロセスで共有できる設定（SO_REUSEPORT）で開くので、使用中でも開けて
@@ -162,6 +196,23 @@ mod tests {
         let fixed_tcp: Multiaddr = "/ip4/0.0.0.0/tcp/48210".parse().unwrap();
         assert!(fixed_port_allowed(&fixed_tcp, false, Source::Specified));
         assert!(fixed_port_allowed(&fixed_tcp, true, Source::Specified));
+    }
+
+    /// 最初のアドレスは上限まで待ち、届いたら次のアドレスを短く待つ。届き続けても上限は延びない
+    #[test]
+    fn settling_waits_for_the_next_address_up_to_the_limit() {
+        let now = Instant::now();
+        let limit = now + SETTLE_LIMIT;
+        let mut settling = Settling::opened(now);
+        assert_eq!(settling.until(), limit);
+        let first = now + Duration::from_millis(3);
+        settling.address_added(first);
+        assert_eq!(settling.until(), first + SETTLE_QUIET);
+        let second = first + Duration::from_millis(1);
+        settling.address_added(second);
+        assert_eq!(settling.until(), second + SETTLE_QUIET);
+        settling.address_added(limit - Duration::from_millis(1));
+        assert_eq!(settling.until(), limit);
     }
 
     /// ほかのプロセスが待ち受けている TCP のポートは、使えないと判定する（同じポートを共有しない）
