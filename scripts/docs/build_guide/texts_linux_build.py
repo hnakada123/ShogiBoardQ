@@ -422,7 +422,7 @@ T["ja"] = {
             "ZIP の外部ファイルには `docs/`・`validation_*.json`・`licenses/` を"
             "入れない。ライセンス文書は AppImage 内にある。",
         ]),
-        ("p", "利用者は次のように起動する。詰将棋対局の「局面集を開く…」で `data/tsumeshogi/` の問題集を選ぶ。"
+        ("p", "利用者は次のように起動する。詰将棋対局では、`data/tsumeshogi/` の問題集が手数のボタンで開く。"
               "内蔵の Shidare は登録しなくても使える。外部エンジンとして登録するときは `Shidare/shidare` を選ぶ。"),
         ("code", UNZIP),
         ("h3", "test", "5.4 動作確認"),
@@ -765,8 +765,8 @@ T["en"] = {
             "The ZIP has no `docs/`, `validation_*.json`, or `licenses/` outside the "
             "AppImage; the license notices are inside the AppImage.",
         ]),
-        ("p", "Users start the application as follows. In tsume play, they choose a collection in `data/tsumeshogi/` with "
-              "“Open collection…”. The built-in Shidare can be used without registering it; to register it as an external engine, they choose `Shidare/shidare`."),
+        ("p", "Users start the application as follows. In tsume play, the mate-length buttons open the "
+              "collections in `data/tsumeshogi/`. The built-in Shidare can be used without registering it; to register it as an external engine, they choose `Shidare/shidare`."),
         ("code", UNZIP),
         ("h3", "test", "5.4 Testing"),
         ("code", test_code({
@@ -1084,7 +1084,7 @@ T["zh-cn"] = {
             "放入 `Shidare/book/`（如果有 NNUE 模型，也放入 `Shidare/eval/`）；Shidare 从可执行文件旁边的 `book/` 读取定式。ZIP 中 AppImage 之外不放 `docs/`、`validation_*.json` 和 `licenses/`，"
             "许可文档位于 AppImage 内。",
         ]),
-        ("p", "用户按以下方式启动。在诘棋练习的“打开题集…”中选择 `data/tsumeshogi/` 中的题集。"
+        ("p", "用户按以下方式启动。在诘棋练习中，用手数按钮打开 `data/tsumeshogi/` 中的题集。"
               "内置的 Shidare 无需登记即可使用；作为外部引擎登记时选择 `Shidare/shidare`。"),
         ("code", UNZIP),
         ("h3", "test", "5.4 运行确认"),
@@ -1393,7 +1393,7 @@ T["zh-tw"] = {
             "放入 `Shidare/book/`（若有 NNUE 模型，也放入 `Shidare/eval/`）；Shidare 從執行檔旁邊的 `book/` 讀取定跡。ZIP 中 AppImage 之外不放 `docs/`、`validation_*.json` 和 `licenses/`，"
             "授權文件位於 AppImage 內。",
         ]),
-        ("p", "使用者依以下方式啟動。在練習詰棋的「開啟題集…」中選擇 `data/tsumeshogi/` 中的題集。"
+        ("p", "使用者依以下方式啟動。在練習詰棋中，以手數按鈕開啟 `data/tsumeshogi/` 中的題集。"
               "內建的 Shidare 不必登錄即可使用；作為外部引擎登錄時選擇 `Shidare/shidare`。"),
         ("code", UNZIP),
         ("h3", "test", "5.4 執行確認"),

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>詰棋練習 - ShogiBoardQ</title>
-    <meta name="description" content="ShogiBoardQ 詰棋練習指南：從 SFEN 題集選擇題目，與電腦防守方在棋盤上解題。支援分頁瀏覽題目、記錄嘗試與解答歷史、回放解答，並可下載 3～69 手詰題集（各 1000 題，共 34000 題）。">
+    <meta name="description" content="ShogiBoardQ 詰棋練習指南：從 SFEN 題集選擇題目，與電腦防守方在棋盤上解題。支援分頁瀏覽題目、記錄嘗試與解答歷史、回放解答，並附帶 3～69 手詰題集（各 1000 題，共 34000 題）。">
     <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/tsume-play.html">
     <!-- Open Graph -->
     <meta property="og:type" content="article">
@@ -82,18 +82,18 @@
             <div class="guide-step">
                 <div class="guide-step-header">
                     <span class="guide-step-number">1</span>
-                    <h3 class="guide-step-title">開啟題集</h3>
+                    <h3 class="guide-step-title">選擇題集</h3>
                 </div>
-                <p class="guide-step-text">選擇選單「對局」→「練習詰棋…」，會開啟「詰棋題集」。按一下「開啟題集…」，選擇每行寫有一個 SFEN 局面的文字檔案。</p>
-                <p class="guide-step-text">可以使用<a href="tsumeshogi-generator.html">詰棋局面生成器</a>儲存的題集。只含初始局面的檔案和附有參考變化的檔案都可以使用。詰棋手數採用已驗證的分析結果，不會只根據檔名或參考變化的長度來決定。</p>
+                <p class="guide-step-text">選擇選單「對局」→「練習詰棋…」，會開啟「詰棋題集」。軟體附帶 3～69 手詰的題集（各 1000 題），只需按下手數按鈕（「3 手詰」「5 手詰」…「51～69 手詰」）選擇想解的手數即可開始。首次開啟時顯示 3 手詰，之後會開啟上次使用的題集。</p>
+                <p class="guide-step-text">按一下右上方的「開啟自己的局面集…」，可以開啟每行寫有一個 SFEN 局面的文字檔案。可以使用<a href="tsumeshogi-generator.html">詰棋局面生成器</a>儲存的題集。只含初始局面的檔案和附有參考變化的檔案都可以使用。詰棋手數採用已驗證的分析結果，不會只根據檔名或參考變化的長度來決定。</p>
                 <p class="guide-step-text">所有支援的題集都可以更快地讀取和取得歷史記錄，並重複利用分析結果。公開的 3～69 手詰、各 1000 題（共 34000 題）的題集，只要內容與應用程式中記錄的已驗證內容一致，首次開啟時也會省略詰棋手數的確認搜尋。改名或移動檔案後仍然有效，編輯內容後會恢復為一般分析。按一下「重新驗證此頁」會重新搜尋。</p>
             </div>
             <div class="guide-step">
                 <div class="guide-step-header">
                     <span class="guide-step-number">2</span>
-                    <h3 class="guide-step-title">下載題集</h3>
+                    <h3 class="guide-step-title">附帶的題集</h3>
                 </div>
-                <p class="guide-step-text">我們公開了 3～69 手詰（3、5、7、9、11、13、15、17、19、21、23、25、27、29、31、33、35、37、39、41、43、45、47、49、51、53、55、57、59、61、63、65、67、69 手詰）的題集（各 1000 題，共 34000 題）。Windows、macOS、Linux 版的發行套件已在 data/tsumeshogi 資料夾中附帶全部題集（Arch Linux 和 Ubuntu 的套件中為 /usr/share/shogiboardq/tsumeshogi）。如需單獨取得題集，請以右鍵按一下下面的連結儲存檔案。</p>
+                <p class="guide-step-text">3～69 手詰（3、5、7、9、11、13、15、17、19、21、23、25、27、29、31、33、35、37、39、41、43、45、47、49、51、53、55、57、59、61、63、65、67、69 手詰）的題集（各 1000 題，共 34000 題）可以直接從軟體的清單中開啟（位於 Windows、macOS、Linux 版發行套件的 data/tsumeshogi 資料夾，Arch Linux、Ubuntu、Fedora 等套件中為 /usr/share/shogiboardq/tsumeshogi）。如需單獨取得題集，請以右鍵按一下下面的連結儲存檔案。</p>
                 <table class="info-table">
                     <thead><tr><th scope="col">手數</th><th scope="col">題數</th><th scope="col">檔案</th></tr></thead>
                     <tbody>
@@ -140,11 +140,12 @@
                     <span class="guide-step-number">3</span>
                     <h3 class="guide-step-title">查看初始局面、手數和歷史記錄</h3>
                 </div>
-                <p class="guide-step-text">每道題的卡片上顯示初始棋盤和持駒、題號、詰棋手數以及嘗試狀況。每頁題數可從 10、20、50、100 中選擇。可以用「上一頁」「下一頁」或頁碼移動，即使是 1000 題的題集也能分批挑選。</p>
-                <p class="guide-step-text">可以依「全部」「未嘗試」「已嘗試，未解答」「已解答」篩選，找到想練習的題目。按一下題目的卡片即可進入練習畫面。</p>
+                <p class="guide-step-text">每道題的卡片上顯示初始棋盤和持駒、題號、詰棋手數以及嘗試狀況。可以用「上一頁」「下一頁」或頁碼移動，即使是 1000 題的題集也能分批挑選。</p>
+                <p class="guide-step-text">按一下清單上方的「開始解答」或「繼續解答」，可以從上次之後的題目（最初為第 1 題）開始。「隨機一題」會從尚未答對的題目中選出 1 題。「全部」「未挑戰」「未答對」「已答對」按鈕上顯示題數，按一下後只顯示相應的題目。按一下題目的卡片也可以進入練習畫面。</p>
+                <p class="guide-step-text">「今日詰棋」每天從目前題集中選出 5 題。按一下「解答今日 5 題」可依序解答，並顯示答對的題數、平均用時和連續解題的天數。不會選出前幾天已經答對的題目。</p>
                 <div class="screenshot-item">
                     <img src="../../images/zh-tw/tsume-play/tsume-collection.png" alt="詰棋題集畫面。初始棋盤、詰棋手數、嘗試狀況的卡片，以及每頁題數和翻頁操作欄" width="1100" height="800" loading="lazy">
-                    <p class="screenshot-caption">題集：看著初始局面和詰棋手數選擇要挑戰的題目（5 手詰題集）</p>
+                    <p class="screenshot-caption">題集：從上方的提示列繼續解答或開始今日 5 題，以手數按鈕選擇題集（5 手詰題集）</p>
                 </div>
             </div>
             <div class="guide-step">
@@ -152,7 +153,7 @@
                     <span class="guide-step-number">4</span>
                     <h3 class="guide-step-title">選擇詰棋引擎和搜尋時間</h3>
                 </div>
-                <p class="guide-step-text">使用「內建判定」不需額外註冊引擎。內建判定同時執行 Shidare 的反覆加深將死搜尋與證明數搜尋（df-pn），以判定將死並決定防守方的應手。詰棋判定也支援長手數題目（包括 33 手以上），不限於公開的題集，都能判定並練習。若想更快地判定內建判定耗時較長的題目，請另行準備 komori-n 開發並公開的詰棋引擎<a href="https://github.com/komori-n/KomoringHeights">KomoringHeights</a>，在「設定」→「引擎設定…」中註冊，然後在題集畫面的「詰棋引擎」中選擇。註冊方法請參閱<a href="game-play.html#engine-registration">引擎註冊指南</a>。</p>
+                <p class="guide-step-text">按一下清單右上方的「判定與記錄設定」，可以變更詰棋引擎、搜尋時間和每頁題數（10、20、50、100）。通常保持不變即可使用。使用「內建判定」不需額外註冊引擎。內建判定同時執行 Shidare 的反覆加深將死搜尋與證明數搜尋（df-pn），以判定將死並決定防守方的應手。詰棋判定也支援長手數題目（包括 33 手以上），不限於公開的題集，都能判定並練習。若想更快地判定內建判定耗時較長的題目，請另行準備 komori-n 開發並公開的詰棋引擎<a href="https://github.com/komori-n/KomoringHeights">KomoringHeights</a>，在「設定」→「引擎設定…」中註冊，然後在題集畫面的「詰棋引擎」中選擇。註冊方法請參閱<a href="game-play.html#engine-registration">引擎註冊指南</a>。</p>
                 <p class="guide-step-text">選擇 KomoringHeights 時，由 KomoringHeights 判定是否能將死。防守方的應手是：對 Shidare 列出的每個合法應手，用 KomoringHeights 查看走後的將死手數，選擇堅持最久的應手。也可以使用 101 手等長手數的題目，但需要在限定時間內完成判定。判定能否將死時，應用程式會以單一執行緒執行 KomoringHeights（不使用引擎設定中的執行緒數，因為使用多個執行緒時，對同一局面的回答可能會改變）。</p>
                 <p class="guide-step-text">「搜尋時間」可設定為 1～600 秒。如果因逾時等原因顯示「未確定」，請增加時間後按一下「重新驗證此頁」。手數長且變化多的題目，使用內建判定時即使增加時間也可能無法判定（可判定的將死最多 4095 手），此時請選擇 KomoringHeights。已確認無詰的題目無法開始練習。</p>
             </div>
@@ -173,7 +174,7 @@
                 <p class="guide-step-text">由您擔任攻方。依序按一下棋子和目標位置，或拖曳棋子來走子。也可以打入持駒，並選擇升變或不升變。走出正確的王手後，防守方會下應手，然後又輪到您。</p>
                 <p class="guide-step-text">判定的依據不只是是否與參考變化一致，而是能否在顯示的剩餘手數以內將死。成立的其他解法也會被視為正確。</p>
                 <div class="screenshot-item">
-                    <img src="../../images/zh-tw/tsume-play/tsume-play.png" alt="詰棋練習畫面。5 手詰的棋盤與剩餘手數，以及移動到前後題目、棋盤操作、提示、解答、返回題集的按鈕" width="752" height="982" loading="lazy">
+                    <img src="../../images/zh-tw/tsume-play/tsume-play.png" alt="詰棋練習畫面。5 手詰的棋盤與剩餘手數，以及移動到前後題目、棋盤操作、提示、解答、返回題集的按鈕" width="752" height="994" loading="lazy">
                     <p class="screenshot-caption">練習畫面：您是攻方，電腦是防守方。一邊確認剩餘手數一邊走子</p>
                 </div>
             </div>
@@ -182,11 +183,16 @@
                     <span class="guide-step-number">6</span>
                     <h3 class="guide-step-title">看到防守方的逃脫應手後重新思考</h3>
                 </div>
-                <p class="guide-step-text">如果走出無法將死的王手，防守方會在棋盤上下出防止將死的應手。為了讓您看清應手，約 1 秒後才顯示結果。會區分「完全無法將死」和「剩餘手數以內無法將死」兩種情況。</p>
-                <p class="guide-step-text">按一下「退回一手」可回到自己上一步之前，嘗試別的著法。不是王手的著法和犯規著法不會被接受。搜尋逾時時不會判為錯誤，可以按一下「重試搜尋」重新驗證。</p>
+                <p class="guide-step-text">如果走出無法將死的王手，防守方會在棋盤上下出防止將死的應手，並在棋盤下方顯示結果。結果不會遮住棋盤，可以看著應手重新思考。會區分「完全無法將死」和「剩餘手數以內無法將死」兩種情況。</p>
+                <p class="guide-step-text">按一下結果右側的「悔一手」可回到自己上一步之前，嘗試別的著法。不是王手的著法和犯規著法不會被接受。搜尋逾時時不會判為錯誤，可以按一下「重試搜尋」重新驗證。</p>
                 <div class="screenshot-item">
-                    <img src="../../images/zh-tw/tsume-play/tsume-refutation.png" alt="顯示防守方的逃脫應手後，提示剩餘手數以內無法將死的畫面" width="752" height="982" loading="lazy">
+                    <img src="../../images/zh-tw/tsume-play/tsume-refutation.png" alt="顯示防守方的逃脫應手後，提示剩餘手數以內無法將死的畫面" width="752" height="994" loading="lazy">
                     <p class="screenshot-caption">確認逃脫應手和判定結果，退回一手後再挑戰</p>
+                </div>
+                <p class="guide-step-text">將死後會顯示「正確」，按一下「下一題」可直接進入下一題。</p>
+                <div class="screenshot-item">
+                    <img src="../../images/zh-tw/tsume-play/tsume-solved.png" alt="棋盤下方顯示「正確」的結果和「下一題」按鈕" width="752" height="994" loading="lazy">
+                    <p class="screenshot-caption">結果和「下一題」顯示在棋盤下方，可以看著將死的局面進入下一題</p>
                 </div>
             </div>
             <div class="guide-step">
@@ -197,7 +203,7 @@
                 <p class="guide-step-text">按一下棋盤上方的「提示」（「解答」的左側），從目前局面將死所需走動的棋子會發出金色的光。如果是打入持駒的著法，駒台上的該棋子會發光。棋盤下方也會顯示「提示：走動發光的棋子。」（打入時為「提示：打入發光的持駒。」）。程式不會顯示走到哪裡，目的地需要自己思考。</p>
                 <p class="guide-step-text">發光期間按鈕會變為「取消提示」，按一下即可停止發光。走子後（無論正確與否）也會停止發光，下一個輪到您時可以再按一次「提示」。在解答的手順上時，提示為解答的下一手；在其他正確解法的途中，會用詰棋引擎求出目前局面的將死手順，並提示其第一手（如果在搜尋時間內找不到，請增加搜尋時間後再按一次）。使用提示不會改變解答記錄。</p>
                 <div class="screenshot-item">
-                    <img src="../../images/zh-tw/tsume-play/tsume-hint.png" alt="按一下「提示」後的詰棋練習畫面。第一手要走動的９一馬發出金色的光，棋盤下方顯示「提示：走動發光的棋子。」" width="752" height="982" loading="lazy">
+                    <img src="../../images/zh-tw/tsume-play/tsume-hint.png" alt="按一下「提示」後的詰棋練習畫面。第一手要走動的９一馬發出金色的光，棋盤下方顯示「提示：走動發光的棋子。」" width="752" height="994" loading="lazy">
                     <p class="screenshot-caption">提示：第一手 ▲９二馬 要走動的９一馬發光（目的地需要自己思考）</p>
                 </div>
             </div>
@@ -225,7 +231,7 @@
         <p class="guide-step-text">在著法列表中，棋盤上所顯示局面的那一手以橘色標示。按一下某一手，即可跳到走完該手後的局面（按一下開頭的「初始局面」可回到初始局面）。超過三行的較長解答會自動捲動，讓目前的一手保持可見。要將解答複製為文字，請在著法列表上按右鍵並選擇「複製解答」。</p>
         <div class="screenshot-gallery">
                 <div class="screenshot-item">
-                    <img src="../../images/zh-tw/tsume-play/tsume-solution.png" alt="顯示解答的著法列表（目前的一手以橘色標示），以及初始局面、後退一手、前進一手、最終將死局面、繼續解題按鈕的練習畫面" width="752" height="982" loading="lazy">
+                    <img src="../../images/zh-tw/tsume-play/tsume-solution.png" alt="顯示解答的著法列表（目前的一手以橘色標示），以及初始局面、後退一手、前進一手、最終將死局面、繼續解題按鈕的練習畫面" width="752" height="994" loading="lazy">
                     <p class="screenshot-caption">解答：目前的一手以橘色標示，按一下某一手即可跳到該局面</p>
                 </div>
         </div>
@@ -254,7 +260,7 @@
         <p class="guide-step-text">想知道某個棋子在題目中起什麼作用時，請在回放解答期間，在棋盤上以右鍵按一下該棋子，選擇「檢查此棋子的作用」。程式會開啟另一個視窗，將題目的局面與移除該棋子後的局面（移除的棋子作為防守方的持駒）進行比較，列出移除後是否還能將死、解答中到哪個局面為止需要該棋子，以及因該棋子有無而結果不同的防守方應手（變化）。例如，因該棋子的控制而無法用玉吃掉的手，會作為「僅在沒有此棋子時才能走的應手」列出。按一下「棋盤」欄中有棋盤圖示按鈕的行，即可在棋盤上顯示該變化（僅限有該棋子時也能走的應手）。打入的棋子和防守方的玉無法檢查。圖中是在回放題目 15 的解答期間檢查８一的角的畫面：沒有這個角時，第 1 手 ▲８三銀打 之後走 △７一玉 或 △７三玉 就能逃脫將死。</p>
         <div class="screenshot-gallery">
                 <div class="screenshot-item">
-                    <img src="../../images/zh-tw/tsume-play/tsume-variation.png" alt="在解答第 3 手的局面走出防守方其他應手後的畫面。著法列表中依序顯示「變化」標題、應手和直到將死的著法，棋盤下方顯示再過幾手被將死，以及將死時剩下的持駒" width="752" height="982" loading="lazy">
+                    <img src="../../images/zh-tw/tsume-play/tsume-variation.png" alt="在解答第 3 手的局面走出防守方其他應手後的畫面。著法列表中依序顯示「變化」標題、應手和直到將死的著法，棋盤下方顯示再過幾手被將死，以及將死時剩下的持駒" width="752" height="994" loading="lazy">
                     <p class="screenshot-caption">其他應手之後的將死手順：△９五玉 會被 ▲８五馬 一手將死</p>
                 </div>
                 <div class="screenshot-item screenshot-item--compact">
@@ -308,7 +314,7 @@
         <p class="guide-step-text">練習中（未回放著法時）不顯示「複製棋譜」和「儲存棋譜…」。從「查看其他應手」開啟時，主線為已下著法，未顯示過解答時不包含解答。檢視過的變化會一直保留到切換題目為止，因此按一下「繼續解題」後再次回放著法並複製或儲存時也會包含在內。</p>
         <div class="screenshot-gallery">
                 <div class="screenshot-item">
-                    <img src="../../images/zh-tw/tsume-play/tsume-copy-kifu.png" alt="匯入了包含在「應手一覽」中檢視過的 △９二步打 變化的棋譜後的主視窗。從候選變化切換到 △９二步打，棋譜中顯示應手的註解，變化樹中顯示解答和變化的分支" width="1329" height="980" loading="lazy">
+                    <img src="../../images/zh-tw/tsume-play/tsume-copy-kifu.png" alt="匯入了包含在「應手一覽」中檢視過的 △９二步打 變化的棋譜後的主視窗。從候選變化切換到 △９二步打，棋譜中顯示應手的註解，變化樹中顯示解答和變化的分支" width="1300" height="980" loading="lazy">
                     <p class="screenshot-caption">匯入的棋譜：從候選變化切換到 △９二步打 的變化後，棋譜中顯示應手的註解，變化樹中顯示變化的分支</p>
                 </div>
         </div>
@@ -322,11 +328,11 @@
         <div class="guide-step-text">
             <ul>
                 <li>儲存嘗試次數、解答次數、上次嘗試時間和上次解答時間。關閉應用程式後歷史記錄仍會保留。</li>
-                <li>只是瀏覽題集或等待自動判定不會增加嘗試次數。進入練習畫面並可以走子時，記為一次嘗試。</li>
+                <li>只是瀏覽題集或等待自動判定不會增加嘗試次數。在練習畫面走出第一手時，記為一次嘗試。</li>
                 <li>重新挑戰以前解答過的題目時，即使失敗或中斷，過去的已解答狀態也會保留。</li>
                 <li>只要是同一局面，即使檔名或儲存位置改變，歷史記錄也會沿用。</li>
-                <li>按一下題集上方的「重設此題集的歷史記錄…」，可將目前題集的全部題目恢復為未嘗試。與頁面和篩選條件無關，全部題目都是對象。同一局面也出現在其他題集中時，共享的歷史記錄也會被重設。</li>
-                <li>按一下「重設所有題集的歷史記錄…」，可將以前開啟過的所有題集恢復為未嘗試。兩種重設都會顯示確認畫面，並刪除嘗試、解答次數和時間。重設無法復原。</li>
+                <li>按一下「判定與記錄設定」中的「重設此題集的歷史記錄…」，可將目前題集的全部題目恢復為「未挑戰」。與頁面和篩選條件無關，全部題目都是對象。同一局面也出現在其他題集中時，共享的歷史記錄也會被重設。</li>
+                <li>按一下「重設所有題集的歷史記錄…」，可將以前開啟過的所有題集恢復為「未挑戰」。兩種重設都會顯示確認畫面，並刪除嘗試、解答次數和時間（「今日詰棋」的連續天數也會重新計算）。重設無法復原。</li>
             </ul>
         </div>
         <p class="guide-step-text">歷史記錄儲存在與 ShogiBoardQ 設定檔不同的資料庫中。發布版不需另外安裝 SQLite 即可儲存歷史記錄。</p>

@@ -6,17 +6,18 @@ usage: shoot_tsume_play.py <ja_JP|en|zh_CN|zh_TW> <出力フォルダ> [ディ�
 play（既定）: 同梱の5手詰の問題集の第1問と第36問を開き、次の8枚を <出力フォルダ>/<言語>/ に書き出す:
   tsume-play.png        開始局面（攻め方の手番）
   tsume-hint.png        開始局面で「ヒント」を押し、1手目 ▲９二馬 で動かす９一の馬が光っているところ
-  tsume-refutation.png  詰まない手（▲８二馬）に玉方が応じ、知らせを閉じた後
+  tsume-refutation.png  詰まない手（▲８二馬）に玉方が応じ、盤の下に結果が出たところ
   tsume-solution.png    正解手順の3手目（▲７四馬。玉方の手番）
   tsume-variation.png   その局面で玉方の別の応手（△９五玉）を指した後の変化
   tsume-mate-line.png   「詰み手順を見る」で開いた読み筋盤（△９五玉 の後の局面から ▲８五馬 までの詰み手順）
   tsume-reply-list.png  第36問の正解手順の1手目 ▲９一飛打 の後で開いた「応手の一覧」（玉の移動2つと7通りの合駒）
   tsume-copy-kifu.png   一覧の △９二歩打 の変化を調べて「棋譜をコピー」し、本体の「棋譜貼り付け…」で取り込んだ
                         メインウィンドウ（分岐候補から △９二歩打 の変化に移り、分岐ツリーを出した）
-list: 問題一覧とホームの3枚を書き出す:
+list: 問題一覧とホームの4枚を書き出す:
   tsume-list.png        開いた直後（どの問題も未挑戦。ホームの docs/images/…/home/ に写す）
-  tsume-collection.png  第1問を解き、第2問を開いて戻った後（正答済み・挑戦済みの問題がある）
-  tsume-play-home.png   第1問を解いた後に開いた第2問（挑戦済み・未正答。ホームの …/home/tsume-play.png に写す）
+  tsume-solved.png      第1問を解いたところ（盤の下に結果と「次の問題」が出る）
+  tsume-collection.png  第1問を解き、第2問を1手指して戻った後（正解・未正解の問題がある）
+  tsume-play-home.png   第1問を解いた後に開いた第2問（ホームの …/home/tsume-play.png に写す）
 piece: 「この駒の働きを調べる」の2枚を書き出す（同梱の5手詰の第15問。正解手順の開始局面で８一の角を調べる）:
   tsume-piece-menu.png  盤の８一の角を右クリックして開いたメニュー（盤の上の4段とメニューの範囲）
   tsume-piece-role.png  調べ終えた「この駒の働き」のウィンドウ（駒の有無で結果の変わる応手 △７一玉・△７三玉）
@@ -35,7 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from rpc import rpc  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
-COLLECTION = REPO / "data/tsumeshogi/tsume_5ply_1000_20261001.txt"
+COLLECTION = "bundled:5"  # 付属の5手詰の問題集（設定に覚える名前）
 PLAY = "tsumePlayDialog"
 LIST = "tsumeCollectionDialog"
 FOLDERS = {"ja_JP": "", "en": "en", "zh_CN": "zh-cn", "zh_TW": "zh-tw"}
@@ -55,6 +56,9 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, SBQ_FRESH="1",
                SBQ_EXTRA_INI=f"[TsumeCollection]\nfile={COLLECTION}\nengineName=")
+    # launch.sh の Xvfb は認証つき（合言葉はソケットのフォルダに置かれる）
+    sockets = os.environ.get("SBQ_SOCKET_DIR", f"/tmp/sbq-{os.getuid()}")
+    screen_env = dict(os.environ, DISPLAY=":" + display, XAUTHORITY=f"{sockets}/xauth-{display}")
     # メインウィンドウはガイドのほかの画像と同じ大きさ（英語は文字が長いので広くする）
     width, height = ("1400", "1000") if language == "en" else ("1300", "980")
     subprocess.run([str(REPO / "scripts/docs/launch.sh"), name, language, display, width, height], check=True, env=env)
@@ -102,6 +106,13 @@ def main():
         call("dialog.clickButton", target=LIST, widget="tsumeProblemCard", index=index)
         wait(lambda: widget("tsumeShowSolution")["enabled"], f"problem {index + 1}")
 
+    def set_page_size(size):
+        # 表示件数は「判定と履歴の設定」を開くと出る
+        call("widget.click", target=LIST, widget="tsumeSettingsToggle")
+        wait(lambda: widget("tsumePageSize", LIST).get("visible", True), "the settings")
+        call("widget.setValue", target=LIST, widget="tsumePageSize", value=size)
+        time.sleep(0.5)
+
     def back_to_list():
         click("tsumeBackToCollection")
         wait(lambda: window(PLAY) is None, "going back to the list")
@@ -118,19 +129,21 @@ def main():
         move(8, 1, 9, 2)
         wait(lambda: window(window_class="PromoteDialog") is not None, "the promotion dialog")
         call("dialog.clickButton", target=window(window_class="PromoteDialog")["selector"], text=PROMOTE[language])
-        wait(lambda: window(window_class="QMessageBox") is not None, "the notice of the solution")
-        call("dialog.close", target=window(window_class="QMessageBox")["selector"])
-        wait(lambda: window(window_class="QMessageBox") is None, "closing the notice")
+        # 正解は盤の下に出る（知らせのダイアログは出ない）
+        wait(lambda: widget("tsumeOutcomeNext").get("visible", True), "the result below the board")
+        shoot("tsume-solved.png")
         back_to_list()
-        # 第2問は開いて戻るだけ（挑戦だけが記録される）。ホームの詰将棋の画像は、開いたところ（挑戦済み・未正答）
+        # 第2問は開いたところをホームの詰将棋の画像にする。最初の1手を指すと挑戦として記録される
         open_problem(1)
         shoot("tsume-play-home.png")
+        move(9, 1, 9, 2)
+        wait(lambda: widget("tsumeUndo")["enabled"], "the reply")
         back_to_list()
         shoot("tsume-collection.png", LIST)
 
     def x11(*args):
         result = subprocess.run([sys.executable, str(REPO / "scripts/x11ctl.py"), *map(str, args)], check=True,
-                                capture_output=True, text=True, env=dict(os.environ, DISPLAY=":" + display))
+                                capture_output=True, text=True, env=screen_env)
         return result.stdout
 
     def board_squares(image_path, view):
@@ -167,8 +180,7 @@ def main():
 
     def shoot_piece():
         # 第15問（50問ずつの一覧の15枚目）の正解手順を開始局面で表示し、８一の角を右クリックする
-        call("widget.setValue", target=LIST, widget="tsumePageSize", value="50")
-        time.sleep(0.5)
+        set_page_size("50")
         open_problem(14)
         click("tsumeShowSolution")
         wait(lambda: widget("tsumeSolutionNext")["enabled"], "the solution of problem 15")
@@ -204,7 +216,7 @@ def main():
         menu_png = out / "tsume-piece-menu.png"
         subprocess.run(["import", "-display", ":" + display, "-window", "root", "-crop",
                         f"{crop_right - crop_left}x{crop_bottom - crop_top}+{crop_left}+{crop_top}", "+repage",
-                        str(menu_png)], check=True)
+                        str(menu_png)], check=True, env=screen_env)
         subprocess.run(["magick", str(menu_png), "-alpha", "off", str(menu_png)], check=True)
         print(out / "tsume-piece-menu.png")
         x11("key", "Return")
@@ -240,14 +252,10 @@ def main():
         shoot("tsume-hint.png")
         click("tsumeHintClear")
 
-        # ▲８二馬 は残りの手数では詰まない。玉方が応じた1秒後に出る知らせを閉じる
+        # ▲８二馬 は残りの手数では詰まない。玉方が応じて、結果が盤の下に出る
         move(9, 1, 8, 2)
-
-        def notice():
-            return next((w for w in call("dialog.list")["windows"] if w["class"] == "QMessageBox"), None)
-        wait(lambda: notice() is not None, "the notice of the refutation")
-        call("dialog.close", target=notice()["selector"])
-        wait(lambda: notice() is None, "closing the notice")
+        wait(lambda: widget("tsumeUndo")["enabled"] and widget("tsumeOutcomeUndo").get("visible", True), "the refutation")
+        time.sleep(0.5)
         shoot("tsume-refutation.png")
 
         click("tsumeUndo")
@@ -270,8 +278,7 @@ def main():
         # 「応手の一覧」: 第36問の1手目 ▲９一飛打 の後の玉方の応手（正解手順の △８二玉 はあと3手、△８三玉 と
         # 7通りの合駒はあと1手）。一覧を50問ずつにして第36問を開く
         back_to_list()
-        call("widget.setValue", target=LIST, widget="tsumePageSize", value="50")
-        time.sleep(0.5)
+        set_page_size("50")
         open_problem(35)
         click("tsumeShowSolution")
         wait(lambda: widget("tsumeSolutionNext")["enabled"], "the solution of problem 36")

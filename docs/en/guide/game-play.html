@@ -118,7 +118,7 @@
 <span class="guide-step-title">Engine Options</span>
 </div>
 <p class="guide-step-text">Click Open Engine Settings… (or double-click the engine in the list) to adjust engine options such as hash size and thread count.</p>
-<p class="guide-step-text">PC Specs and Recommended Settings at the top shows this PC's CPU and memory. Choose a Profile (Default, Light, Balanced, or Performance) to see the current and recommended values for threads and hash size, then click the button below them to fill the recommended values in. Choose Default to return to the defaults the engine reports. Values are not saved until you click Apply.</p>
+<p class="guide-step-text">PC Specs and Recommended Settings at the top shows this PC's CPU and memory. Choose a Profile (Default, Light, Balanced, or Performance) to see the current and recommended values for threads and hash size, then click the button below them to fill the recommended values in. Choose Default to return to the defaults the engine reports. The built-in Shidare is set to the Light values for this PC (threads, and a hash size of up to 1 GB) at startup if you have not saved its settings yet. Values are not saved until you click Apply.</p>
 <p class="guide-step-text">Under Pondering, enable Think during the opponent's turn to let a compatible engine think ahead using its predicted reply. This also works with engines such as Gikou 2 that do not list USI_Ponder in their options. Existing USI_Ponder preferences are preserved; engines without a saved setting start with pondering disabled.</p>
 <p class="guide-step-text">Normally leave Send USI_Ponder even if the engine does not report it enabled. Disable it for engines that report an unsupported option error. The GUI can still start pondering for compatible engines when this notification is disabled. Settings are saved per engine and apply the next time the engine starts.</p>
 <div class="screenshot-item screenshot-item--compact">
@@ -173,17 +173,18 @@
 <p class="guide-step-text">Choose Game → Game… to open the game dialog. You can configure the following options.</p>
 <ul class="guide-step-text">
 <li>Players: human, a registered engine, or the built-in Shidare. A tag at the top right of the Black (▲) and White (△) cards shows whether each player is a human or an engine. “Swap” between the two cards swaps the players. An engine can also play moves from the book open in the Joseki window (see “Let the Engine Use the Book” in the <a href="joseki.html#joseki-play">Joseki</a> guide)</li>
-<li>Main time and what follows it (“After main time”: “None”, “Byoyomi”, or “Increment per move”). The “Common settings” buttons fill in frequently used times at once. Check “Separate time for White/Uwate” to give each side its own time. Setting everything to 0 removes the time limit (human vs. human games only). See <a href="time-control.html">Time Control and Clocks</a> for details.</li>
+<li>Main time and what follows it (“After main time”: “None”, “Byoyomi”, or “Increment per move”). The default is 10 minutes plus 30 seconds of byoyomi. The “Common settings” buttons fill in frequently used times at once. Check “Separate time for White/Uwate” to give each side its own time. Setting everything to 0 removes the time limit (human vs. human games only). See <a href="time-control.html">Time Control and Clocks</a> for details.</li>
 <li>Starting position: even game, handicap, or current position. The 15 handicaps are Lance, Right Lance, Bishop, Rook, Rook-Lance, Two-Piece, Three-Piece, Four-Piece, Five-Piece, Left Five-Piece, Six-Piece, Left Seven-Piece, Right Seven-Piece, Eight-Piece, and Ten-Piece. In handicap games, Uwate (the handicap giver, on the White side) moves first (see <a href="#handicap-names">Handicap Names</a>).</li>
 <li>Max Moves: the game ends as an impasse (jishogi) when this limit is reached. “Unlimited” is also available. Moves are counted from the starting position of the record, also in games started from a later position.</li>
 <li>Jishogi rule (“None”, “24-Point Rule”, or “27-Point Rule”), used to judge entering king declarations (see <a href="nyugyoku.html#nyugyoku-declaration">Entering King Declaration</a>)</li>
 <li>“Show human at bottom”: in games between a human and an engine, the board is turned so that the human’s side is at the bottom</li>
+<li>“Hide evaluation and thinking during the game”: in games between a human and an engine, hides the engine’s thinking, the evaluation graph, and the board arrows until the game ends. Use it when you want to think for yourself without seeing who is ahead</li>
 <li>Continuous Games: available for games between two engines. Otherwise the dialog shows “Available when both players are engines”. With two or more games, “Swap sides after each game” alternates Black and White. If the two sides have different times, the times switch along with the engines.</li>
-<li>Automatic game record saving (“Save automatically when the game ends”) and the save folder</li>
+<li>Automatic saving (“Save automatically when the game ends and add to the Game Library”) and the save folder. It is on by default and saves to the “ShogiBoardQ” folder in your Documents folder. Saved games appear in the <a href="kifu-library.html">Game Library &amp; Stats</a></li>
 </ul>
 <p class="guide-step-text">The “Starting with:” band at the bottom of the dialog sums up the players, time, starting position, and max moves. Check it, then click “Start Game”. “Save Settings Only” saves the conditions without starting a game. “Restore Defaults” resets the conditions on the screen to the defaults (they are saved only when you click “Start Game” or “Save Settings Only”).</p>
 <div class="screenshot-item">
-<img alt="The game dialog: Black is a human, White is an engine, 5 minutes plus 10 seconds of byoyomi, and the band at the bottom shows the conditions" src="../../images/en/game-play/game-01-setup-dialog.png"/>
+<img alt="The game dialog: Black is a human, White is an engine, 10 minutes plus 30 seconds of byoyomi, and the band at the bottom shows the conditions" src="../../images/en/game-play/game-01-setup-dialog.png"/>
 <p class="screenshot-caption">Game dialog: set the players, time, and game options, and check the conditions in the band at the bottom</p>
 </div>
 </div>
@@ -201,7 +202,7 @@
 <span class="guide-step-number">1</span>
 <span class="guide-step-title">Game Screen</span>
 </div>
-<p class="guide-step-text">Once the game starts, the Thinking tab shows the engine's thinking information in real time.</p>
+<p class="guide-step-text">Once the game starts, the Thinking tab shows the engine's thinking information in real time. If you turned on “Hide evaluation and thinking during the game” in the game dialog, it stays hidden until the game ends.</p>
 <p class="guide-step-text">Enable “Show arrows during games” in the Thinking tab to display the engine’s latest best candidate for the side to move as a solid red arrow. “Also show pondering side” adds a blue dashed arrow for the pondering engine’s reply and shows the assumed opponent move in the Thinking tab. This reply is conditional on that predicted move being played. Both display settings are saved and do not change the engine’s pondering setting. During consideration, arrows follow the settings in the Consideration tab.</p>
 <div class="screenshot-item">
 <img alt="Game screen with the Thinking tab" src="../../images/en/game-play/game-03-playing-thinking-tab.png"/>
@@ -267,7 +268,7 @@
 <span class="guide-step-title">Repetition and Move Limit</span>
 </div>
 <p class="guide-step-text">Repetition (sennichite) is detected automatically during a game. When the same position—the same board, pieces in hand, and side to move—appears for the fourth time, the game ends in a draw. If one side gave check with every move while the position was repeating, it is perpetual check, and the side giving check loses.</p>
-<p class="guide-step-text">When the game reaches the Max Moves set in the game dialog, it ends as an impasse (jishogi), which is a draw. In each case the result appears in the Game Over message and is recorded at the end of the game record. Game record formats have no term for perpetual check, so it is recorded as “Win by illegal move” or “Loss by illegal move” against the side that kept checking, and the result is kept in every save format, such as KIF and CSA. These checks apply to human vs. engine, engine vs. engine, and human vs. human games; in CSA network games, the server’s decision applies.</p>
+<p class="guide-step-text">When the game reaches the Max Moves set in the game dialog, it ends as an impasse (jishogi), which is a draw. In each case the result appears in the panel above the game record and is recorded at the end of the game record. Game record formats have no term for perpetual check, so it is recorded as “Win by illegal move” or “Loss by illegal move” against the side that kept checking, and the result is kept in every save format, such as KIF and CSA. These checks apply to human vs. engine, engine vs. engine, and human vs. human games; in CSA network games, the server’s decision applies.</p>
 </div>
 <div class="guide-step" id="legal-moves">
 <div class="guide-step-header">
@@ -286,7 +287,7 @@
 <span class="guide-step-number">8</span>
 <span class="guide-step-title">Aborting and Resuming a Game</span>
 </div>
-<p class="guide-step-text">Game → Abort (also on the toolbar) interrupts the game: “Abort” is recorded at the end of the game record and the engines stop. No Game Over message appears, and the game record is not saved automatically. If you abort during continuous games, the next game does not start.</p>
+<p class="guide-step-text">Game → Abort (also on the toolbar) interrupts the game: “Abort” is recorded at the end of the game record and the engines stop. No result panel appears, and the game record is not saved automatically. If you abort during continuous games, the next game does not start.</p>
 <p class="guide-step-text">Game → Resume continues the aborted game right away. The game dialog does not open; the position, side to move, players, time control, and both sides’ remaining time are carried over, and engines are restarted to continue. The “Abort” entry is removed, and the game continues the same line in the record. The time used on the move that spans the interruption includes the time before and after it. Even if another move is shown in the record, the game returns to the aborted position.</p>
 <p class="guide-step-text">You can resume a human vs. engine, engine vs. engine, or human vs. human game that you aborted until you quit the app. Resume is no longer available after you start a new game, open a game record or create a new one, change the record by moving a piece on the board or editing variations in the Branch Tree, or start editing a position. CSA network games cannot be resumed. To continue a saved game, select its “Abort” entry and start a game with Starting Position set to Current Position, as described in Branch Tree above; the clocks then start from the settings in the game dialog.</p>
 </div>
@@ -299,9 +300,29 @@
 <p class="guide-step-text">In handicap games, ShogiBoardQ uses these names instead of Black and White in the following places.</p>
 <ul class="guide-step-text">
 <li>The players in the Game Info tab, and different times for each side (for example, “Shitate 10:00+30 / Uwate 05:00+30”)</li>
-<li>The “Game Over” message (for example, “Uwate ran out of time. Shitate wins.”) and the entering king declaration confirmation and result messages, including the confirmation in CSA network games</li>
+<li>The result of the game (for example, “Shitate wins” and “Uwate ran out of time”) and the entering king declaration confirmation and result messages, including the confirmation in CSA network games</li>
 <li>Saved game records and position diagrams copied with Edit → Copy Position → BOD Format. See <a href="kifu-management.html#handicap-records">Save Game Record Files</a> for how they are written.</li>
 </ul>
+</div>
+
+<div class="guide-step" id="game-result">
+    <div class="guide-step-header">
+        <span class="guide-step-number">10</span>
+        <span class="guide-step-title">When the Game Ends</span>
+    </div>
+    <p class="guide-step-text">When a game ends, a result panel appears above the game record. It shows who won, how the game ended, the number of moves, and the time used, with buttons for what to do next. It does not cover the board or the record, so you can keep looking at the final position. Click “×” to close it.</p>
+    <div class="screenshot-item">
+        <a href="../../images/en/game-play/game-09-result.png"><img src="../../images/en/game-play/game-09-result.png" alt="The game record after the game has ended, with “You Won” and buttons for analysis, playing again, and the Game Library above it" width="678" height="450" loading="lazy"></a>
+        <p class="screenshot-caption">When the game ends: the result and buttons for what to do next appear above the game record</p>
+    </div>
+    <p class="guide-step-text">The buttons do the following.</p>
+    <ul class="guide-step-text">
+        <li>“Analyze This Game”: opens the <a href="kifu-analysis.html">Game Analysis</a> dialog</li>
+        <li>“Play Again (Same Settings)”: starts the next game with the same players and conditions, without opening the game dialog</li>
+        <li>A button such as “Play against 9-kyu”: starts a game one step stronger after a win, or one step weaker after you lose several games in a row at the same strength (<a href="strength-preset.html#suggested-strength">Suggested Strength</a>)</li>
+        <li>“Open Game Library”: shows the automatically saved record in the <a href="kifu-library.html">Game Library</a>. If the game was not saved automatically, the button is “Save…” instead</li>
+    </ul>
+    <p class="guide-step-text">If the Game Record dock is closed, the result is shown in a message instead.</p>
 </div>
 </div>
 </div>

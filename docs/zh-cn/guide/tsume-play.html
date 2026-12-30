@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>诘棋练习 - ShogiBoardQ</title>
-    <meta name="description" content="ShogiBoardQ 诘棋练习指南：从 SFEN 题集选择题目，与电脑防守方在棋盘上解题。支持分页浏览题目、记录尝试与解答历史、回放解答，并可下载 3～69 手诘题集（各 1000 题，共 34000 题）。">
+    <meta name="description" content="ShogiBoardQ 诘棋练习指南：从 SFEN 题集选择题目，与电脑防守方在棋盘上解题。支持分页浏览题目、记录尝试与解答历史、回放解答，并附带 3～69 手诘题集（各 1000 题，共 34000 题）。">
     <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/tsume-play.html">
     <!-- Open Graph -->
     <meta property="og:type" content="article">
@@ -82,18 +82,18 @@
             <div class="guide-step">
                 <div class="guide-step-header">
                     <span class="guide-step-number">1</span>
-                    <h3 class="guide-step-title">打开题集</h3>
+                    <h3 class="guide-step-title">选择题集</h3>
                 </div>
-                <p class="guide-step-text">选择菜单“对局”→“练习诘棋…”，会打开“诘棋题集”。点击“打开题集…”，选择每行写有一个 SFEN 局面的文本文件。</p>
-                <p class="guide-step-text">可以使用<a href="tsumeshogi-generator.html">诘棋局面生成器</a>保存的题集。只含初始局面的文件和附有参考变化的文件都可以使用。诘棋手数采用已验证的分析结果，不会只根据文件名或参考变化的长度来决定。</p>
+                <p class="guide-step-text">选择菜单“对局”→“练习诘棋…”，会打开“诘棋题集”。软件附带 3～69 手诘的题集（各 1000 题），只需点击手数按钮（“3 手诘”“5 手诘”…“51～69 手诘”）选择想解的手数即可开始。首次打开时显示 3 手诘，之后会打开上次使用的题集。</p>
+                <p class="guide-step-text">点击右上方的“打开自己的局面集…”，可以打开每行写有一个 SFEN 局面的文本文件。可以使用<a href="tsumeshogi-generator.html">诘棋局面生成器</a>保存的题集。只含初始局面的文件和附有参考变化的文件都可以使用。诘棋手数采用已验证的分析结果，不会只根据文件名或参考变化的长度来决定。</p>
                 <p class="guide-step-text">所有支持的题集都可以更快地读取和获取历史记录，并重复利用分析结果。公开的 3～69 手诘、各 1000 题（共 34000 题）的题集，只要内容与应用中记录的已验证内容一致，首次打开时也会省略诘棋手数的确认搜索。改名或移动文件后仍然有效，编辑内容后会恢复为普通分析。点击“重新验证此页”会重新搜索。</p>
             </div>
             <div class="guide-step">
                 <div class="guide-step-header">
                     <span class="guide-step-number">2</span>
-                    <h3 class="guide-step-title">下载题集</h3>
+                    <h3 class="guide-step-title">附带的题集</h3>
                 </div>
-                <p class="guide-step-text">我们公开了 3～69 手诘（3、5、7、9、11、13、15、17、19、21、23、25、27、29、31、33、35、37、39、41、43、45、47、49、51、53、55、57、59、61、63、65、67、69 手诘）的题集（各 1000 题，共 34000 题）。Windows、macOS、Linux 版的发布包已在 data/tsumeshogi 文件夹中附带全部题集（Arch Linux 和 Ubuntu 的软件包中为 /usr/share/shogiboardq/tsumeshogi）。如需单独获取题集，请右键点击下面的链接保存文件。</p>
+                <p class="guide-step-text">3～69 手诘（3、5、7、9、11、13、15、17、19、21、23、25、27、29、31、33、35、37、39、41、43、45、47、49、51、53、55、57、59、61、63、65、67、69 手诘）的题集（各 1000 题，共 34000 题）可以直接从软件的列表中打开（位于 Windows、macOS、Linux 版发布包的 data/tsumeshogi 文件夹，Arch Linux、Ubuntu、Fedora 等软件包中为 /usr/share/shogiboardq/tsumeshogi）。如需单独获取题集，请右键点击下面的链接保存文件。</p>
                 <table class="info-table">
                     <thead><tr><th scope="col">手数</th><th scope="col">题数</th><th scope="col">文件</th></tr></thead>
                     <tbody>
@@ -140,11 +140,12 @@
                     <span class="guide-step-number">3</span>
                     <h3 class="guide-step-title">查看初始局面、手数和历史记录</h3>
                 </div>
-                <p class="guide-step-text">每道题的卡片上显示初始棋盘和持驹、题号、诘棋手数以及尝试状况。每页题数可从 10、20、50、100 中选择。可以用“上一页”“下一页”或页码移动，即使是 1000 题的题集也能分批挑选。</p>
-                <p class="guide-step-text">可以按“全部”“未尝试”“已尝试，未解答”“已解答”筛选，找到想练习的题目。点击题目的卡片即可进入练习画面。</p>
+                <p class="guide-step-text">每道题的卡片上显示初始棋盘和持驹、题号、诘棋手数以及尝试状况。可以用“上一页”“下一页”或页码移动，即使是 1000 题的题集也能分批挑选。</p>
+                <p class="guide-step-text">点击列表上方的“开始解答”或“继续解答”，可以从上次之后的题目（最初为第 1 题）开始。“随机一题”会从尚未答对的题目中选出 1 题。“全部”“未挑战”“未答对”“已答对”按钮上显示题数，点击后只显示相应的题目。点击题目的卡片也可以进入练习画面。</p>
+                <p class="guide-step-text">“今日诘棋”每天从当前题集中选出 5 题。点击“解答今日 5 题”可依次解答，并显示答对的题数、平均用时和连续解题的天数。不会选出前几天已经答对的题目。</p>
                 <div class="screenshot-item">
                     <img src="../../images/zh-cn/tsume-play/tsume-collection.png" alt="诘棋题集画面。初始棋盘、诘棋手数、尝试状况的卡片，以及每页题数和翻页操作栏" width="1100" height="800" loading="lazy">
-                    <p class="screenshot-caption">题集：看着初始局面和诘棋手数选择要挑战的题目（5 手诘题集）</p>
+                    <p class="screenshot-caption">题集：从上方的提示栏继续解答或开始今日 5 题，用手数按钮选择题集（5 手诘题集）</p>
                 </div>
             </div>
             <div class="guide-step">
@@ -152,7 +153,7 @@
                     <span class="guide-step-number">4</span>
                     <h3 class="guide-step-title">选择诘棋引擎和搜索时间</h3>
                 </div>
-                <p class="guide-step-text">使用“内置判定”无需额外注册引擎。内置判定同时运行 Shidare 的迭代加深将死搜索与证明数搜索（df-pn），以判定将死并决定防守方的应手。诘棋判定也支持长手数题目（包括 33 手以上），不限于公开的题集，都能判定并练习。若想更快地判定内置判定耗时较长的题目，请另行准备 komori-n 开发并公开的诘棋引擎<a href="https://github.com/komori-n/KomoringHeights">KomoringHeights</a>，在“设置”→“引擎设置…”中注册，然后在题集画面的“诘棋引擎”中选择。注册方法请参阅<a href="game-play.html#engine-registration">引擎注册指南</a>。</p>
+                <p class="guide-step-text">点击列表右上方的“判定与记录设置”，可以更改诘棋引擎、搜索时间和每页题数（10、20、50、100）。通常保持不变即可使用。使用“内置判定”无需额外注册引擎。内置判定同时运行 Shidare 的迭代加深将死搜索与证明数搜索（df-pn），以判定将死并决定防守方的应手。诘棋判定也支持长手数题目（包括 33 手以上），不限于公开的题集，都能判定并练习。若想更快地判定内置判定耗时较长的题目，请另行准备 komori-n 开发并公开的诘棋引擎<a href="https://github.com/komori-n/KomoringHeights">KomoringHeights</a>，在“设置”→“引擎设置…”中注册，然后在题集画面的“诘棋引擎”中选择。注册方法请参阅<a href="game-play.html#engine-registration">引擎注册指南</a>。</p>
                 <p class="guide-step-text">选择 KomoringHeights 时，由 KomoringHeights 判定是否能将死。防守方的应手是：对 Shidare 列出的每个合法应手，用 KomoringHeights 查看走后的将死手数，选择坚持最久的应手。也可以使用 101 手等长手数的题目，但需要在限定时间内完成判定。判定能否将死时，应用会以单线程运行 KomoringHeights（不使用引擎设置中的线程数，因为使用多个线程时，对同一局面的回答可能会变化）。</p>
                 <p class="guide-step-text">“搜索时间”可设定为 1～600 秒。如果因超时等原因显示“未确定”，请增加时间后点击“重新验证此页”。手数长且变化多的题目，使用内置判定时即使增加时间也可能无法判定（可判定的将死最多 4095 手），此时请选择 KomoringHeights。已确认无诘的题目无法开始练习。</p>
             </div>
@@ -173,7 +174,7 @@
                 <p class="guide-step-text">由您担任攻方。依次点击棋子和目标位置，或拖动棋子来走子。也可以打入持驹，并选择升变或不升变。走出正确的王手后，防守方会下应手，然后又轮到您。</p>
                 <p class="guide-step-text">判定的依据不只是是否与参考变化一致，而是能否在显示的剩余手数以内将死。成立的其他解法也会被视为正确。</p>
                 <div class="screenshot-item">
-                    <img src="../../images/zh-cn/tsume-play/tsume-play.png" alt="诘棋练习画面。5 手诘的棋盘与剩余手数，以及移动到前后题目、棋盘操作、提示、解答、返回题集的按钮" width="752" height="982" loading="lazy">
+                    <img src="../../images/zh-cn/tsume-play/tsume-play.png" alt="诘棋练习画面。5 手诘的棋盘与剩余手数，以及移动到前后题目、棋盘操作、提示、解答、返回题集的按钮" width="752" height="994" loading="lazy">
                     <p class="screenshot-caption">练习画面：您是攻方，电脑是防守方。一边确认剩余手数一边走子</p>
                 </div>
             </div>
@@ -182,11 +183,16 @@
                     <span class="guide-step-number">6</span>
                     <h3 class="guide-step-title">看到防守方的逃脱应手后重新思考</h3>
                 </div>
-                <p class="guide-step-text">如果走出无法将死的王手，防守方会在棋盘上下出防止将死的应手。为了让您看清应手，约 1 秒后才显示结果。会区分“完全无法将死”和“剩余手数以内无法将死”两种情况。</p>
-                <p class="guide-step-text">点击“撤销上一手”可回到自己上一步之前，尝试别的着法。不是王手的着法和犯规着法不会被接受。搜索超时时不会判为错误，可以点击“重试搜索”重新验证。</p>
+                <p class="guide-step-text">如果走出无法将死的王手，防守方会在棋盘上下出防止将死的应手，并在棋盘下方显示结果。结果不会遮挡棋盘，可以看着应手重新思考。会区分“完全无法将死”和“剩余手数以内无法将死”两种情况。</p>
+                <p class="guide-step-text">点击结果右侧的“悔一手”可回到自己上一步之前，尝试别的着法。不是王手的着法和犯规着法不会被接受。搜索超时时不会判为错误，可以点击“重试搜索”重新验证。</p>
                 <div class="screenshot-item">
-                    <img src="../../images/zh-cn/tsume-play/tsume-refutation.png" alt="显示防守方的逃脱应手后，提示剩余手数以内无法将死的画面" width="752" height="982" loading="lazy">
+                    <img src="../../images/zh-cn/tsume-play/tsume-refutation.png" alt="显示防守方的逃脱应手后，提示剩余手数以内无法将死的画面" width="752" height="994" loading="lazy">
                     <p class="screenshot-caption">确认逃脱应手和判定结果，撤销一手后再挑战</p>
+                </div>
+                <p class="guide-step-text">将死后会显示“正确”，点击“下一题”可直接进入下一题。</p>
+                <div class="screenshot-item">
+                    <img src="../../images/zh-cn/tsume-play/tsume-solved.png" alt="棋盘下方显示“正确”的结果和“下一题”按钮" width="752" height="994" loading="lazy">
+                    <p class="screenshot-caption">结果和“下一题”显示在棋盘下方，可以看着将死的局面进入下一题</p>
                 </div>
             </div>
             <div class="guide-step">
@@ -197,7 +203,7 @@
                 <p class="guide-step-text">点击棋盘上方的“提示”（“解答”的左侧），从当前局面将死所需走动的棋子会发出金色的光。如果是打入持驹的着法，驹台上的该棋子会发光。棋盘下方也会显示“提示：走动发光的棋子。”（打入时为“提示：打入发光的持驹。”）。程序不会显示走到哪里，目的地需要自己思考。</p>
                 <p class="guide-step-text">发光期间按钮会变为“取消提示”，点击即可停止发光。走子后（无论正确与否）也会停止发光，下一个轮到您时可以再次点击“提示”。在解答的手顺上时，提示为解答的下一手；在其他正确解法的途中，会用诘棋引擎求出当前局面的将死手顺，并提示其第一手（如果在搜索时间内找不到，请增加搜索时间后再次点击）。使用提示不会改变解答记录。</p>
                 <div class="screenshot-item">
-                    <img src="../../images/zh-cn/tsume-play/tsume-hint.png" alt="点击“提示”后的诘棋练习画面。第一手要走动的９一马发出金色的光，棋盘下方显示“提示：走动发光的棋子。”" width="752" height="982" loading="lazy">
+                    <img src="../../images/zh-cn/tsume-play/tsume-hint.png" alt="点击“提示”后的诘棋练习画面。第一手要走动的９一马发出金色的光，棋盘下方显示“提示：走动发光的棋子。”" width="752" height="994" loading="lazy">
                     <p class="screenshot-caption">提示：第一手 ▲９二马 要走动的９一马发光（目的地需要自己思考）</p>
                 </div>
             </div>
@@ -225,7 +231,7 @@
         <p class="guide-step-text">在着法列表中，棋盘上所显示局面的那一手以橙色标出。点击某一手，即可跳到走完该手后的局面（点击开头的“初始局面”可回到初始局面）。超过三行的较长解答会自动滚动，使当前的一手保持可见。要把解答复制为文字，请右键单击着法列表并选择“复制解答”。</p>
         <div class="screenshot-gallery">
                 <div class="screenshot-item">
-                    <img src="../../images/zh-cn/tsume-play/tsume-solution.png" alt="显示解答的着法列表（当前的一手以橙色标出），以及初始局面、后退一手、前进一手、最终将死局面、继续解题按钮的练习画面" width="752" height="982" loading="lazy">
+                    <img src="../../images/zh-cn/tsume-play/tsume-solution.png" alt="显示解答的着法列表（当前的一手以橙色标出），以及初始局面、后退一手、前进一手、最终将死局面、继续解题按钮的练习画面" width="752" height="994" loading="lazy">
                     <p class="screenshot-caption">解答：当前的一手以橙色标出，点击某一手即可跳到该局面</p>
                 </div>
         </div>
@@ -254,7 +260,7 @@
         <p class="guide-step-text">想知道某个棋子在题目中起什么作用时，请在回放解答期间，在棋盘上右键单击该棋子，选择“检查此棋子的作用”。程序会打开另一个窗口，将题目的局面与移除该棋子后的局面（移除的棋子作为防守方的持驹）进行比较，列出移除后是否还能将死、解答中到哪个局面为止需要该棋子，以及因该棋子有无而结果不同的防守方应手（变化）。例如，因该棋子的控制而无法用玉吃掉的手，会作为“仅在没有此棋子时才能走的应手”列出。点击“棋盘”列中有棋盘图标按钮的行，即可在棋盘上显示该变化（仅限有该棋子时也能走的应手）。打入的棋子和防守方的玉无法检查。图中是在回放题目 15 的解答期间检查８一的角的画面：没有这个角时，第 1 手 ▲８三银打 之后走 △７一玉 或 △７三玉 就能逃脱将死。</p>
         <div class="screenshot-gallery">
                 <div class="screenshot-item">
-                    <img src="../../images/zh-cn/tsume-play/tsume-variation.png" alt="在解答第 3 手的局面走出防守方其他应手后的画面。着法列表中依次显示“变化”标题、应手和直到将死的着法，棋盘下方显示再过几手被将死，以及将死时剩下的持驹" width="752" height="982" loading="lazy">
+                    <img src="../../images/zh-cn/tsume-play/tsume-variation.png" alt="在解答第 3 手的局面走出防守方其他应手后的画面。着法列表中依次显示“变化”标题、应手和直到将死的着法，棋盘下方显示再过几手被将死，以及将死时剩下的持驹" width="752" height="994" loading="lazy">
                     <p class="screenshot-caption">其他应手之后的将死手顺：△９五玉 会被 ▲８五马 一手将死</p>
                 </div>
                 <div class="screenshot-item screenshot-item--compact">
@@ -308,7 +314,7 @@
         <p class="guide-step-text">练习中（未回放着法时）不显示“复制棋谱”和“保存棋谱…”。从“查看其他应手”打开时，主线为已下着法，未显示过解答时不包含解答。查看过的变化会一直保留到切换题目为止，因此点击“继续解题”后再次回放着法并复制或保存时也会包含在内。</p>
         <div class="screenshot-gallery">
                 <div class="screenshot-item">
-                    <img src="../../images/zh-cn/tsume-play/tsume-copy-kifu.png" alt="导入了包含在“应手一览”中查看过的 △９二步打 变化的棋谱后的主窗口。从候选变化切换到 △９二步打，棋谱中显示应手的注释，变化树中显示解答和变化的分支" width="1329" height="980" loading="lazy">
+                    <img src="../../images/zh-cn/tsume-play/tsume-copy-kifu.png" alt="导入了包含在“应手一览”中查看过的 △９二步打 变化的棋谱后的主窗口。从候选变化切换到 △９二步打，棋谱中显示应手的注释，变化树中显示解答和变化的分支" width="1300" height="980" loading="lazy">
                     <p class="screenshot-caption">导入的棋谱：从候选变化切换到 △９二步打 的变化后，棋谱中显示应手的注释，变化树中显示变化的分支</p>
                 </div>
         </div>
@@ -322,11 +328,11 @@
         <div class="guide-step-text">
             <ul>
                 <li>保存尝试次数、解答次数、上次尝试时间和上次解答时间。关闭应用后历史记录仍会保留。</li>
-                <li>只是浏览题集或等待自动判定不会增加尝试次数。进入练习画面并可以走子时，记为一次尝试。</li>
+                <li>只是浏览题集或等待自动判定不会增加尝试次数。在练习画面走出第一手时，记为一次尝试。</li>
                 <li>重新挑战以前解答过的题目时，即使失败或中断，过去的已解答状态也会保留。</li>
                 <li>只要是同一局面，即使文件名或保存位置改变，历史记录也会沿用。</li>
-                <li>点击题集上方的“重置此题集的历史记录…”，可将当前题集的全部题目恢复为未尝试。与页面和筛选条件无关，全部题目都是对象。同一局面也出现在其他题集中时，共享的历史记录也会被重置。</li>
-                <li>点击“重置所有题集的历史记录…”，可将以前打开过的所有题集恢复为未尝试。两种重置都会显示确认画面，并删除尝试、解答次数和时间。重置无法撤销。</li>
+                <li>点击“判定与记录设置”中的“重置此题集的历史记录…”，可将当前题集的全部题目恢复为“未挑战”。与页面和筛选条件无关，全部题目都是对象。同一局面也出现在其他题集中时，共享的历史记录也会被重置。</li>
+                <li>点击“重置所有题集的历史记录…”，可将以前打开过的所有题集恢复为“未挑战”。两种重置都会显示确认画面，并删除尝试、解答次数和时间（“今日诘棋”的连续天数也会重新计算）。重置无法撤销。</li>
             </ul>
         </div>
         <p class="guide-step-text">历史记录保存在与 ShogiBoardQ 设置文件不同的数据库中。发布版无需另外安装 SQLite 即可保存历史记录。</p>

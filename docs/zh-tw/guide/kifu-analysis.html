@@ -125,11 +125,11 @@
                     <span class="guide-step-number">1</span>
                     <span class="guide-step-title">分析中</span>
                 </div>
-                <p class="guide-step-text">開始分析後，下方會開啟「棋譜分析」面板，每分析完一個局面就增加一列結果。棋盤與棋譜欄會移動到正在分析的局面，評價值圖表也會依序繪製。可以透過面板最上面一列的已分析局面數與進度列了解進度，先手、後手的彙總也會隨分析的進行而更新。</p>
-                <p class="guide-step-text">要中途停止，請按一下「停止分析」（也可以選擇「對局」→「取消分析」）。已有的結果會保留。分析中無法操作棋譜欄與棋盤。</p>
-                <p class="guide-step-text">下方的面板較矮時，表格只能看到幾列。拖曳面板與棋盤之間的邊界把面板拉高，或以標題列上的按鈕把面板分離出來，就能看到更多的表格（<a href="dock.html#arrange">面板佈局</a>）。</p>
+                <p class="guide-step-text">開始分析後，「棋譜分析」面板會在右側與棋譜欄相同的位置開啟（以分頁切換），每分析完一個局面就增加一列結果。棋盤與棋譜欄會移動到正在分析的局面，評價值圖表也會依序繪製。可以透過面板最上面一列的已分析局面數與進度列了解進度，先手、後手的彙總也會隨分析的進行而更新。</p>
+                <p class="guide-step-text">要中途停止，請按一下「停止分析」（也可以選擇「對局」→「取消分析」）。已有的結果會保留。分析中也可以在棋譜欄或結果表中檢視已分析完的局面。選擇其他著法後，面板上方的「跟隨分析」會關閉，棋盤停留在該手，分析繼續進行。再次開啟「跟隨分析」即可回到正在分析的局面。分析結束前，無法編輯棋譜，也無法在棋盤上移動棋子。</p>
+                <p class="guide-step-text">面板較窄時，需要橫向捲動才能看到表格右側的欄。拖曳面板與棋盤之間的邊界把面板拉寬，或以標題列上的按鈕把面板分離出來，就能看到更多的表格（<a href="dock.html#arrange">面板佈局</a>）。</p>
                 <div class="screenshot-item">
-                    <img src="../../images/zh-tw/kifu-analysis/analysis-02-in-progress.png" alt="棋譜分析中的畫面" width="1329" height="984" loading="lazy">
+                    <img src="../../images/zh-tw/kifu-analysis/analysis-02-in-progress.png" alt="棋譜分析中的畫面" width="1300" height="980" loading="lazy">
                     <p class="screenshot-caption">分析中：棋盤移動到正在分析的局面，結果逐列增加</p>
                 </div>
             </div>
@@ -147,7 +147,7 @@
                     <tbody>
                         <tr><td><strong>著法</strong></td><td>手數與棋譜中的著法。分析走完這一手後的局面</td></tr>
                         <tr><td><strong>判定</strong></td><td>以標籤顯示這一手的評價。「緩手」「疑問手」「惡手」是依損失大小的判定（<a href="#judgment">判定標準</a>），「最善手」表示與引擎的最善手相同，「定跡」表示定跡著法</td></tr>
-                        <tr><td><strong>損失（走子方）</strong></td><td>從走這步的一方來看，評價值比著手前下降了多少點。條形越長，著法越差。評價值上升的著法與和引擎最善手相同的著法為 0，無法比較時顯示「-」。錯失必勝將死的著法顯示「錯失將死」，走成被將死局面的著法顯示「被將死」</td></tr>
+                        <tr><td><strong>損失（走子方）</strong></td><td>走這步的一方的勝率比著手前下降了百分之幾。條形越長，著法越差。勝率上升的著法與和引擎最善手相同的著法為 0，無法比較時顯示「-」。錯失必勝將死的著法顯示「錯失將死」，走成被將死局面的著法顯示「被將死」</td></tr>
                         <tr><td><strong>形勢（先手視角的評價值）</strong></td><td>形勢與先手視角的評價值（＋為先手有利，−為後手有利）。條形從中央向有利的一方延伸（先手為藍色，後手為橙色）。將死顯示為「3 手詰」等</td></tr>
                         <tr><td><strong>最善手（著手前）</strong></td><td>引擎在著手前的局面中認為最好的著法。與實際著法相同時顯示「與著法相同」</td></tr>
                         <tr><td><strong>棋盤</strong></td><td>按一下棋盤圖示的按鈕，在棋盤上檢視同一列的主要變化</td></tr>
@@ -169,7 +169,7 @@
                 <p class="guide-step-text">表格上方會顯示先手、後手各自的彙總。</p>
                 <ul class="guide-step-text">
                     <li><strong>與最善手的一致率</strong>：與引擎最善手相同的著法所佔比例。定跡著法和無法比較的著法不計入</li>
-                    <li><strong>平均損失（每手）</strong>：每手損失的平均值。越小越接近引擎的著法</li>
+                    <li><strong>平均損失（每手）</strong>：每手損失（勝率下降幅度）的平均值。越小越接近引擎的著法</li>
                     <li><strong>判定</strong>：惡手、疑問手、緩手的數量。按一下數量標籤，表格中只顯示該方的這類著法</li>
                     <li><strong>損失較大的著法</strong>：顯示損失最大的 2 手。按一下即可轉到該著法</li>
                 </ul>
@@ -188,7 +188,7 @@
                 <p class="guide-step-text">表格下方會說明所選著法為什麼得到這個判定（上圖的下部）。</p>
                 <ul class="guide-step-text">
                     <li>著手前與著手後的形勢與評價值</li>
-                    <li>走子一方的損失，以及判定與標準（例如：「後手方損失 358 點 → 疑問手（損失 300〜499 點）」）</li>
+                    <li>走子一方的勝率下降了百分之幾，以及判定與標準（例如：「後手的勝率下降了 14.2% → 疑問手（勝率下降 10～20%）」）</li>
                     <li>「實戰的進行」：實際的著法及其後的主要變化</li>
                     <li>「最佳的進行」：在著手前的局面走引擎最善手時的主要變化（與表格中「主要變化（著手前）」的著法相同）。實際著法與最善手相同時不顯示</li>
                 </ul>
@@ -202,7 +202,7 @@
                 </div>
                 <p class="guide-step-text">按一下「判定標準」按鈕或彙總中的「?」，會開啟「判定標準與用語」視窗，可以檢視評價值、形勢、損失、判定以及一致率、平均損失的含義。視窗可以一直開著，與表格對照檢視。</p>
                 <div class="screenshot-item screenshot-item--compact">
-                    <img src="../../images/zh-tw/kifu-analysis/analysis-07-criteria.png" alt="「判定標準與用語」視窗" width="560" height="961" loading="lazy">
+                    <img src="../../images/zh-tw/kifu-analysis/analysis-07-criteria.png" alt="「判定標準與用語」視窗" width="620" height="1060" loading="lazy">
                     <p class="screenshot-caption">判定標準與用語：形勢標尺、損失範例與判定標籤</p>
                 </div>
             </div>
@@ -235,7 +235,7 @@
                         <tr><th scope="col">行</th><th scope="col">含義</th></tr>
                     </thead>
                     <tbody>
-                        <tr><td><code lang="ja">#判定=悪手（損失 640 点）</code></td><td>該手的判定，以及從走子一方看的損失（最善手：最善手，緩手：緩手，疑問手：疑問手，悪手：惡手）。沒有判定的著法不寫。定跡局面寫作「#判定=定跡」</td></tr>
+                        <tr><td><code lang="ja">#判定=悪手（勝率 -21.3%）</code></td><td>該手的判定，以及走子一方勝率的下降幅度（最善手：最善手，緩手：緩手，疑問手：疑問手，悪手：惡手；詰み逃し：錯失將死，詰まされる：被將死）。沒有判定的著法不寫。定跡局面寫作「#判定=定跡」</td></tr>
                         <tr><td><code lang="ja">#最善手=▲２四歩(25)</code></td><td>著手前的局面中引擎的最善手（與實際著法不同時）</td></tr>
                         <tr><td><code lang="ja">#評価値=-320</code></td><td>著手後局面的評價值，從先手角度計算。將死寫作「#詰み=先手勝ち:5手」（先手 5 手將死）或「#詰み=後手勝ち:5手」（後手 5 手將死）</td></tr>
                         <tr><td><code lang="ja">#読み筋=△３四歩(33)▲…</code></td><td>從著手後局面開始的主要變化</td></tr>
@@ -244,7 +244,7 @@
                     </tbody>
                 </table>
                 <div class="screenshot-item">
-                    <img src="../../images/zh-tw/kifu-analysis/analysis-09-comment.png" alt="寫入著法註解的分析結果" width="1329" height="985" loading="lazy">
+                    <img src="../../images/zh-tw/kifu-analysis/analysis-09-comment.png" alt="寫入著法註解的分析結果" width="1300" height="980" loading="lazy">
                     <p class="screenshot-caption">寫入之後：所選著法的「註解」中寫有判定、最善手、評價值和主要變化</p>
                 </div>
                 <ul class="guide-step-text">
@@ -274,12 +274,12 @@
                     <span class="guide-step-number">1</span>
                     <span class="guide-step-title">評價值圖表的顯示</span>
                 </div>
-                <p class="guide-step-text">「評價值圖表」分頁以先手視角的折線顯示分析得到的評價值變化。上方為先手有利，下方為後手有利，將死的局面以標記顯示在圖表的上端或下端。按一下圖表即可移動到該手的局面。</p>
-                <p class="guide-step-text">也可以用圖表上方的 |◀ ◀◀ ◀ ▶ ▶▶ ▶| 按鈕，像棋譜欄的按鈕一樣跳到起點、後退 10 手、後退一手、前進一手、前進 10 手、跳到最後一手。與棋譜欄的按鈕一樣，分析或對局進行中無法使用。</p>
-                <p class="guide-step-text">透過圖表左上角的切換選單或「顯示設定…」，可在「評價值」與「勝率（%）」之間切換縱軸。勝率模式以 0〜100%（均勢線 50%）繪製先手勝率，並在標題與提示中同時顯示勝率與原評價值。範圍可以選擇「自動」或「固定」，並可透過「顯示設定…」變更刻度與字型大小。圖表圖片可以透過「檔案」→「儲存評價值圖表圖片…」儲存，或透過「編輯」→「複製評價值圖表圖片」複製。</p>
+                <p class="guide-step-text">「評價值圖表」分頁以先手視角的折線顯示分析得到的形勢變化。上方為先手有利，下方為後手有利。惡手以實心紅點標記，疑問手以空心圓點標記，損失較大的著法還會顯示類似「第 24 手 △１三角 疑問手」的文字。將死的局面以標記顯示在圖表的上端或下端。按一下圖表即可移動到該手的局面。</p>
+                <p class="guide-step-text">也可以用圖表上方的 |◀ ◀◀ ◀ ▶ ▶▶ ▶| 按鈕，像棋譜欄的按鈕一樣跳到起點、後退 10 手、後退一手、前進一手、前進 10 手、跳到最後一手。分析中也可以使用。與棋譜欄的按鈕一樣，對局進行中無法使用。</p>
+                <p class="guide-step-text">透過圖表左上角的切換選單或「顯示設定…」，可在「評價值」與「勝率（%）」之間切換縱軸（預設為勝率）。勝率模式以 0〜100%（均勢線 50%）繪製先手勝率，並在標題與提示中同時顯示勝率與原評價值。範圍可以選擇「自動」或「固定」，並可透過「顯示設定…」變更刻度與字型大小。圖表圖片可以透過「檔案」→「儲存評價值圖表圖片…」儲存，或透過「編輯」→「複製評價值圖表圖片」複製。</p>
                 <div class="screenshot-item">
                     <img src="../../images/zh-tw/kifu-analysis/analysis-05-eval-graph.png" alt="評價值圖表">
-                    <p class="screenshot-caption">評價值圖表：上方顯示所選著法及其評價值</p>
+                    <p class="screenshot-caption">評價值圖表：標出惡手與疑問手，上方顯示所選著法的勝率與評價值</p>
                 </div>
             </div>
 
@@ -322,20 +322,20 @@
                     <span class="guide-step-number">2</span>
                     <span class="guide-step-title">損失與判定</span>
                 </div>
-                <p class="guide-step-text">損失是指從走這步的一方來看，評價值比著手前下降了多少點。評價值上升的著法與和引擎最善手相同的著法計為 0。依損失的大小作如下判定。</p>
+                <p class="guide-step-text">損失是指走這步的一方的勝率比著手前下降了百分之幾。勝率上升的著法與和引擎最善手相同的著法計為 0。勝率由評價值換算得出（0 點為 50%，600 點約為 73%）。依損失的大小作如下判定。</p>
                 <table class="info-table">
                     <thead>
                         <tr><th scope="col">判定</th><th scope="col">標準</th></tr>
                     </thead>
                     <tbody>
-                        <tr><td><strong>緩手</strong></td><td>損失 150〜299 點。略有損失的著法</td></tr>
-                        <tr><td><strong>疑問手</strong></td><td>損失 300〜499 點。明顯損失的著法</td></tr>
-                        <tr><td><strong>惡手</strong></td><td>損失 500 點以上，或錯失必勝將死、走成被將死局面的著法</td></tr>
+                        <tr><td><strong>緩手</strong></td><td>勝率下降 5～10% 的著法，或錯失必勝將死、走成被將死局面的著法</td></tr>
+                        <tr><td><strong>疑問手</strong></td><td>勝率下降 10～20% 的著法</td></tr>
+                        <tr><td><strong>惡手</strong></td><td>勝率下降 20% 以上的著法</td></tr>
                         <tr><td><strong>最善手</strong></td><td>與引擎的最善手相同（不作判定）</td></tr>
                         <tr><td><strong>定跡</strong></td><td>定跡著法（不作判定）</td></tr>
                     </tbody>
                 </table>
-                <p class="guide-step-text">損失不足 150 點的著法不作判定。例如後手的一手使評價值從 +64（均勢）變為 +422（先手：稍有利），後手方損失 358 點，因此是疑問手。</p>
+                <p class="guide-step-text">損失不足 5% 的著法不作判定。例如後手的一手使評價值從 +64（先手勝率 52.7%）變為 +422（66.9%），後手的勝率下降了 14.2%，因此是疑問手。由於比較的是勝率而不是評價值的點數，在勝負已定的局面中，即使評價值大幅變動也很少作出判定。</p>
             </div>
 
             <div class="guide-step">
@@ -345,7 +345,7 @@
                 </div>
                 <ul class="guide-step-text">
                     <li><strong>一致率</strong>：與引擎最善手相同的著法所佔比例。定跡著法和無法比較的著法（如未分析上一局面的著法）不計入</li>
-                    <li><strong>平均損失</strong>：每手損失的平均值。越小越接近引擎的著法</li>
+                    <li><strong>平均損失</strong>：每手損失（勝率下降幅度）的平均值。越小越接近引擎的著法</li>
                 </ul>
                 <p class="guide-step-text">數值會隨所用引擎和每個局面的思考時間而變化。大致上，多一枚步約為 100 點（因引擎而異）。</p>
             </div>

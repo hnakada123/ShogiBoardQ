@@ -44,8 +44,8 @@ description: ShogiBoardQ の公開ガイド（docs/guide/*.html）やホーム�
      chromium --headless=new --user-data-dir=$W/profile --screenshot=out.png --window-size=1280,6000 file://…`）。
      スマートフォン幅（`--window-size=390,7000`）でも表や画像がはみ出さないか見る
    - コードを変えたときは `ctest` 全体と GUI 監査（`python3 tests/gui/prepare.py` の後に
-     `xvfb-run -a -s '-screen 0 1600x1200x24' python3 tests/gui/run.py`）。詰将棋の GUI テストは
-     `xvfb-run -a -s '-screen 0 1600x1200x24' env -u WAYLAND_DISPLAY QT_QPA_PLATFORM=xcb build/gui-audit/test-build/tst_tsume_*` で別に実行する
+     `xvfb-run -a -s '-screen 0 1600x1200x24 -extension RANDR' python3 tests/gui/run.py`）。詰将棋の GUI テストは
+     `xvfb-run -a -s '-screen 0 1600x1200x24 -extension RANDR' env -u WAYLAND_DISPLAY QT_QPA_PLATFORM=xcb build/gui-audit/test-build/tst_tsume_*` で別に実行する
      （画面の大きさを省くと xvfb-run の既定の 640×480 になり、縦長の詰将棋局面生成ダイアログが縮んで設定欄のスクロールの検査が失敗する）。
      テストの実行ファイルを直接起動するときは必ず `env -u WAYLAND_DISPLAY QT_QPA_PLATFORM=xcb` を付ける
      （付けないと Wayland のセッションでは Xvfb ではなく普段の画面にウィンドウが出る）

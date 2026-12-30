@@ -105,6 +105,7 @@
                     <span class="guide-step-title">棋譜ファイルを開く</span>
                 </div>
                 <p class="guide-step-text">メニューの「ファイル」→「開く…」から、ファイル選択ダイアログ（棋譜ファイルを開く）を開きます。「ファイルのタイプ」で表示する形式を絞り込めます。</p>
+                <p class="guide-step-text">一度開いたファイルや保存したファイルは、「ファイル」→「最近開いた棋譜」からすぐに開き直せます。「履歴をクリア」で一覧を空にできます。</p>
                 <div class="screenshot-item">
                     <img src="../images/kifu-management/kifu-02-file-dialog.png" alt="棋譜ファイルを開くダイアログ">
                     <p class="screenshot-caption">ファイル選択ダイアログ：KIF・KI2・CSA・JKF・USI・SFEN・USEN形式のファイルを選択可能</p>
@@ -116,7 +117,7 @@
                     <span class="guide-step-number">3</span>
                     <span class="guide-step-title">棋譜の表示</span>
                 </div>
-                <p class="guide-step-text">ファイルを読み込むと、棋譜欄に指し手・消費時間が表示され、盤面は開始局面を表示します。棋譜欄や移動ボタンで任意の局面に移動できます。対局情報（対局者名、日時、手合割など）も自動的に読み取られます。読めない手・指せない手・手番と違う符号の手があるファイルは、どの形式でもその手の手前まで読み込み、理由と読み込んだ手数を警告で知らせます。</p>
+                <p class="guide-step-text">ファイルを読み込むと、棋譜欄に指し手・消費時間が表示され、盤面は開始局面を表示します。棋譜欄や移動ボタン、キーボードの←・→・Home・Endキーで任意の局面に移動できます。対局情報（対局者名、日時、手合割など）も自動的に読み取られます。読めない手・指せない手・手番と違う符号の手があるファイルは、どの形式でもその手の手前まで読み込み、理由と読み込んだ手数を警告で知らせます。</p>
                 <div class="screenshot-item">
                     <img src="../images/kifu-management/kifu-03-loaded.png" alt="棋譜読み込み後の画面">
                     <p class="screenshot-caption">棋譜読み込み後：棋譜欄に指し手と消費時間が表示される</p>
@@ -212,7 +213,7 @@ T2</code></pre>
                     <span class="guide-step-number">1</span>
                     <span class="guide-step-title">名前を付けて保存</span>
                 </div>
-                <p class="guide-step-text">メニューの「ファイル」→「名前を付けて保存…」から、棋譜を任意の形式でファイルに保存できます。拡張子を省略すると、保存ダイアログで選んだフィルタの拡張子が付きます。拡張子を入力した場合は、その拡張子で保存形式が決まります。</p>
+                <p class="guide-step-text">メニューの「ファイル」→「名前を付けて保存…」（Ctrl+Shift+S）から、棋譜を任意の形式でファイルに保存できます。拡張子を省略すると、保存ダイアログで選んだフィルタの拡張子が付きます。拡張子を入力した場合は、その拡張子で保存形式が決まります。</p>
                 <table class="info-table">
                     <thead>
                         <tr><th>フォーマット</th><th>拡張子</th><th>文字コード</th></tr>
@@ -239,7 +240,7 @@ T2</code></pre>
                     <span class="guide-step-number">2</span>
                     <span class="guide-step-title">上書き保存</span>
                 </div>
-                <p class="guide-step-text">メニューの「ファイル」→「上書き保存」で、最後に読み込み・保存したファイルへ、その拡張子の形式で保存します。保存先が未設定の場合や、貼り付け・局面集から取り込んだ場合、.sfen・.json など保存できない拡張子のファイルを読み込んだ場合は「名前を付けて保存」が開きます。対局後の自動保存先は対局ダイアログと通信対局ダイアログで指定できます。</p>
+                <p class="guide-step-text">メニューの「ファイル」→「上書き保存」で、最後に読み込み・保存したファイルへ、その拡張子の形式で保存します。保存先が未設定の場合や、貼り付け・局面集から取り込んだ場合、.sfen・.json など保存できない拡張子のファイルを読み込んだ場合は「名前を付けて保存」が開きます。対局が終わると、棋譜は「ドキュメント」の中の「ShogiBoardQ」フォルダに自動で保存されます。自動保存のオン・オフと保存先は、対局ダイアログと通信対局ダイアログで変えられます（通信対局は最初はオフです）。</p>
                 <p class="guide-step-text">棋譜に未保存の変更がある場合、別の棋譜の読み込み、新しい棋譜での対局開始、初期画面へのリセット、アプリの終了時に保存を確認します。「キャンセル」を選ぶか、保存を中止・失敗した場合は操作を中止します。</p>
             </div>
 
@@ -311,7 +312,7 @@ T2</code></pre>
                     <span class="guide-step-number">4</span>
                     <span class="guide-step-title">棋譜の貼り付け</span>
                 </div>
-                <p class="guide-step-text">メニューの「編集」→「棋譜貼り付け…」で、棋譜貼り付けダイアログが開きます。テキストエリアに棋譜を貼り付けるか「クリップボードから貼り付け」をクリックし、「取り込む」をクリックすると、形式が自動判定されて読み込まれます。</p>
+                <p class="guide-step-text">メニューの「編集」→「棋譜貼り付け…」（Ctrl+V）で、棋譜貼り付けダイアログが開きます。テキストエリアに棋譜を貼り付けるか「クリップボードから貼り付け」をクリックし、「取り込む」をクリックすると、形式が自動判定されて読み込まれます。</p>
                 <div class="screenshot-item screenshot-item--compact">
                     <img src="../images/kifu-management/kifu-05-paste-dialog.png" alt="棋譜貼り付けダイアログ">
                     <p class="screenshot-caption">棋譜貼り付けダイアログ：KIF・KI2・CSA・USI・JKF・USEN・SFEN・BOD形式を自動判定</p>

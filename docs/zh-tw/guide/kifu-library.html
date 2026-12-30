@@ -86,7 +86,8 @@
                     <span class="guide-step-title">開啟「棋譜庫與個人戰績」</span>
                 </div>
                 <p class="guide-step-text">透過選單列「檔案」→「棋譜庫與戰績…」（捷徑鍵 Ctrl+Shift+L）開啟視窗。此視窗為非模態視窗，可與主視窗棋盤隨時切換搭配使用。</p>
-                <p class="guide-step-text">點擊頂部「新增資料夾…」選擇棋譜目錄後，程式會在背景遞迴掃描 KIF、KI2、CSA、JKF、USI、USEN 棋譜，結合<a href="joseki-study.html">定式學習</a>課程庫自動判定先後手的戰型與圍玉，並將本譜所有局面壓縮為 32 位元組 PackedSfen 存入使用者資料目錄的 kifu_library.sqlite。</p>
+                <p class="guide-step-text">自動儲存對局棋譜的資料夾（預設為「文件」中的「ShogiBoardQ」）從一開始就已註冊。對局結束後，該棋譜會立即加入清單和戰績。</p>
+                <p class="guide-step-text">存放在其他位置的棋譜，點擊頂部「新增資料夾…」選擇目錄後，程式會在背景遞迴掃描 KIF、KI2、CSA、JKF、USI、USEN 棋譜，結合<a href="joseki-study.html">定式學習</a>課程庫自動判定先後手的戰型與圍玉，並將本譜所有局面壓縮為 32 位元組 PackedSfen 存入使用者資料目錄的 kifu_library.sqlite。</p>
                 <p class="guide-step-text">之後點擊「重新掃描」僅會增量解析新增或修改過的檔案，並自動清理已刪除棋譜的記錄；向已註冊資料夾<a href="kifu-management.html">儲存棋譜</a>時也會即時更新索引。</p>
             </div>
 
@@ -132,7 +133,7 @@
                     <span class="guide-step-number">1</span>
                     <span class="guide-step-title">多暱稱合併統計與雙擊跳轉復盤</span>
                 </div>
-                <p class="guide-step-text">切換到「個人戰績與戰型勝率」分頁，在「我的對局者姓名:」中輸入您的姓名或網路對局暱稱（可用逗號分隔多個名稱，也可從「候選」選單一鍵新增），點擊「統計」。雙方均為自己姓名的自戰研究譜會自動排除在勝負統計之外。</p>
+                <p class="guide-step-text">切換到「個人戰績與戰型勝率」分頁，會直接顯示對局對話方塊中自己的對局者名稱的戰績。要檢視其他名稱時，在「我的對局者姓名:」中輸入姓名或網路對局暱稱（可用逗號分隔多個名稱，也可從「候選」選單一鍵新增），點擊「統計」。雙方均為自己姓名的自戰研究譜會自動排除在勝負統計之外。</p>
                 <p class="guide-step-text">上方卡片彙總「總體戰績」、「▲先手／下手方」與「△後手／上手方」的對局數與勝率；下方分「按我方戰型」、「按我方圍玉」、「按對手戰型」三個分頁展示詳細戰績。雙擊任意戰型行即可自動跳轉回列表頁並查看對應的全部棋譜。</p>
                 <div class="screenshot-item">
                     <a href="../../images/zh-tw/kifu-library/library-stats.png"><img src="../../images/zh-tw/kifu-library/library-stats.png" alt="棋譜庫與個人戰績對話方塊的「個人戰績與戰型勝率」分頁，展示總體與先後手勝率卡片及按我方戰型統計表" width="1220" height="620" loading="lazy"></a>

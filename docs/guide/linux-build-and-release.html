@@ -334,7 +334,7 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
 <li><code>data/tsumeshogi/</code> には各手数の問題集を1ファイルだけ置く（git で追跡しているのは 3〜13手詰が現行の20261001版、15〜31手詰が20261127版、33〜41手詰が20261203版、43〜51手詰が20261204版、53〜61手詰が20261206版、63〜69手詰が20261209版で、ZIP には34ファイルすべてを同梱する）。同じ手数のファイルが複数あると、スクリプトはエラーで止まる。</li>
 <li>Shidare は <code>strip</code> してから配置する。定跡 <code>shidare_book.db</code> はビルドで <code>build/Shidare/book/</code> にコピーされたものを <code>Shidare/book/</code> に置く（NNUE のモデルがあれば <code>Shidare/eval/</code> も）。Shidare は実行ファイルの横の <code>book/</code> から定跡を読む。ZIP の外部ファイルには <code>docs/</code>・<code>validation_*.json</code>・<code>licenses/</code> を入れない。ライセンス文書は AppImage 内にある。</li>
 </ul>
-<p>利用者は次のように起動する。詰将棋対局の「局面集を開く…」で <code>data/tsumeshogi/</code> の問題集を選ぶ。内蔵の Shidare は登録しなくても使える。外部エンジンとして登録するときは <code>Shidare/shidare</code> を選ぶ。</p>
+<p>利用者は次のように起動する。詰将棋対局では、<code>data/tsumeshogi/</code> の問題集が手数のボタンで開く。内蔵の Shidare は登録しなくても使える。外部エンジンとして登録するときは <code>Shidare/shidare</code> を選ぶ。</p>
 <pre><code>unzip ShogiBoardQ-linux.zip
 cd ShogiBoardQ-linux
 chmod +x ShogiBoardQ-linux-x86_64.AppImage Shidare/shidare

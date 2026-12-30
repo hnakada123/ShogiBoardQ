@@ -86,7 +86,8 @@
                     <span class="guide-step-title">打开“棋谱库与个人战绩”</span>
                 </div>
                 <p class="guide-step-text">通过菜单栏“文件”→“棋谱库与战绩…”（快捷键 Ctrl+Shift+L）打开窗口。该窗口为非模态窗口，可与主窗口棋盘随时切换配合使用。</p>
-                <p class="guide-step-text">点击顶部“添加文件夹…”选择棋谱目录后，程序会在后台递归扫描 KIF、KI2、CSA、JKF、USI、USEN 棋谱，结合<a href="joseki-study.html">定式学习</a>课程库自动判定先后手的战型与围玉，并将本谱所有局面压缩为 32 字节 PackedSfen 存入用户数据目录的 kifu_library.sqlite。</p>
+                <p class="guide-step-text">自动保存对局棋谱的文件夹（默认为“文档”中的“ShogiBoardQ”）从一开始就已注册。对局结束后，该棋谱会立即加入列表和战绩。</p>
+                <p class="guide-step-text">存放在其他位置的棋谱，点击顶部“添加文件夹…”选择目录后，程序会在后台递归扫描 KIF、KI2、CSA、JKF、USI、USEN 棋谱，结合<a href="joseki-study.html">定式学习</a>课程库自动判定先后手的战型与围玉，并将本谱所有局面压缩为 32 字节 PackedSfen 存入用户数据目录的 kifu_library.sqlite。</p>
                 <p class="guide-step-text">之后点击“重新扫描”仅会增量解析新增或修改过的文件，并自动清理已删除棋谱的记录；向已注册文件夹<a href="kifu-management.html">保存棋谱</a>时也会即时更新索引。</p>
             </div>
 
@@ -132,7 +133,7 @@
                     <span class="guide-step-number">1</span>
                     <span class="guide-step-title">多昵称合并统计与双击跳转复盘</span>
                 </div>
-                <p class="guide-step-text">切换到“个人战绩与战型胜率”标签页，在“我的对局者姓名:”中输入您的姓名或网络对局昵称（可用逗号分隔多个名称，也可从“候选”菜单一键添加），点击“统计”。双方均为自己姓名的自战研究谱会自动排除在胜负统计之外。</p>
+                <p class="guide-step-text">切换到“个人战绩与战型胜率”标签页，会直接显示对局对话框中自己的对局者名的战绩。要查看其他名字时，在“我的对局者姓名:”中输入姓名或网络对局昵称（可用逗号分隔多个名称，也可从“候选”菜单一键添加），点击“统计”。双方均为自己姓名的自战研究谱会自动排除在胜负统计之外。</p>
                 <p class="guide-step-text">上方卡片汇总“总体战绩”、“▲先手／下手方”和“△后手／上手方”的对局数与胜率；下方分“按我方战型”、“按我方围玉”、“按对手战型”三个标签页展示详细战绩。双击任意战型行即可自动跳转回列表页并查看对应的全部棋谱。</p>
                 <div class="screenshot-item">
                     <a href="../../images/zh-cn/kifu-library/library-stats.png"><img src="../../images/zh-cn/kifu-library/library-stats.png" alt="棋谱库与个人战绩对话框的“个人战绩与战型胜率”标签页，展示总体与先后手胜率卡片及按我方战型统计表" width="1220" height="620" loading="lazy"></a>

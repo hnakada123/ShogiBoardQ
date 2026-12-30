@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tsume Shogi Play - ShogiBoardQ</title>
-    <meta name="description" content="Use ShogiBoardQ&#x27;s Tsume Shogi Play to choose puzzles from SFEN collections and solve them against a computer defender. Includes paged problem lists, attempt and solve history, solution playback, and downloadable collections of 34,000 puzzles (mates in 3 to 69 plies).">
+    <meta name="description" content="Use ShogiBoardQ&#x27;s Tsume Shogi Play to choose puzzles from SFEN collections and solve them against a computer defender. Includes paged problem lists, attempt and solve history, solution playback, and bundled collections of 34,000 puzzles (mates in 3 to 69 plies).">
     <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/tsume-play.html">
     <!-- Open Graph -->
     <meta property="og:type" content="article">
@@ -82,18 +82,18 @@
             <div class="guide-step">
                 <div class="guide-step-header">
                     <span class="guide-step-number">1</span>
-                    <h3 class="guide-step-title">Open a collection</h3>
+                    <h3 class="guide-step-title">Choose a collection</h3>
                 </div>
-                <p class="guide-step-text">Choose Game → Play tsume shogi… to open Tsume Shogi Problems. Click Open collection… and select a text file containing one SFEN position per line.</p>
-                <p class="guide-step-text">You can use collections saved by the <a href="tsumeshogi-generator.html">Tsume Shogi Generator</a>. Files containing only starting positions and files with reference lines are both supported. The mate length comes from verified analysis results, rather than solely from the filename or the reference line's length. Each player's move counts as one ply.</p>
+                <p class="guide-step-text">Choose Game → Play tsume shogi… to open Tsume Shogi Problems. The app comes with collections of mates in 3 to 69 plies (1,000 puzzles each), so just click a mate-length button (Mate in 3, Mate in 5, … Mate in 51–69) to start. The mate-in-3 collection opens the first time; after that, the last collection you used opens.</p>
+                <p class="guide-step-text">“Open My Collection…” at the top right opens a text file containing one SFEN position per line. You can use collections saved by the <a href="tsumeshogi-generator.html">Tsume Shogi Generator</a>. Files containing only starting positions and files with reference lines are both supported. The mate length comes from verified analysis results, rather than solely from the filename or the reference line's length. Each player's move counts as one ply.</p>
                 <p class="guide-step-text">Faster loading, batched progress retrieval, and analysis cache reuse apply to all supported collections. The published collections of 1,000 puzzles each, covering mates in 3 to 69 plies (34,000 puzzles in total), also skip the initial mate-length search when their contents match the verified records bundled with the app. Renaming or moving a file preserves this benefit; editing its contents restores normal analysis. Recheck this page always runs a fresh search.</p>
             </div>
             <div class="guide-step">
                 <div class="guide-step-header">
                     <span class="guide-step-number">2</span>
-                    <h3 class="guide-step-title">Download the collections</h3>
+                    <h3 class="guide-step-title">Bundled collections</h3>
                 </div>
-                <p class="guide-step-text">Collections of mates in 3 to 69 plies (3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 39, 41, 43, 45, 47, 49, 51, 53, 55, 57, 59, 61, 63, 65, 67, and 69 plies; 1,000 puzzles each, 34,000 in total) are published. The Windows, macOS, and Linux releases include all of the collections in their data/tsumeshogi folder (/usr/share/shogiboardq/tsumeshogi in the Arch Linux and Ubuntu packages). To get a collection on its own, right-click a link below and save the file.</p>
+                <p class="guide-step-text">Collections of mates in 3 to 69 plies (3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 39, 41, 43, 45, 47, 49, 51, 53, 55, 57, 59, 61, 63, 65, 67, and 69 plies; 1,000 puzzles each, 34,000 in total) can be opened directly from the list in the app (they are in the data/tsumeshogi folder of the Windows, macOS, and Linux releases, and in /usr/share/shogiboardq/tsumeshogi in the Arch Linux, Ubuntu, and Fedora packages). To get a collection on its own, right-click a link below and save the file.</p>
                 <table class="info-table">
                     <thead><tr><th scope="col">Mate length</th><th scope="col">Puzzles</th><th scope="col">File</th></tr></thead>
                     <tbody>
@@ -140,11 +140,12 @@
                     <span class="guide-step-number">3</span>
                     <h3 class="guide-step-title">Review the position, mate length, and progress</h3>
                 </div>
-                <p class="guide-step-text">Each card shows the starting board and pieces in hand, problem number, mate length, and your progress. Choose 10, 20, 50, or 100 problems per page. Use Previous, Next, or the page number to browse even a collection of 1,000 puzzles in manageable groups.</p>
-                <p class="guide-step-text">Filter by All, Not attempted, Attempted, unsolved, or Solved to find a puzzle to practice. Click its card to enter the play window.</p>
+                <p class="guide-step-text">Each card shows the starting board and pieces in hand, problem number, mate length, and your progress. Use Previous, Next, or the page number to browse even a collection of 1,000 puzzles in manageable groups.</p>
+                <p class="guide-step-text">Click Start or Continue above the list to begin with the next problem (the first problem at first). Random Problem picks one you have not solved yet. The All, New, Not Solved, and Solved buttons show the number of problems; click one to show only those. You can also click a card to enter the play window.</p>
+                <p class="guide-step-text">Today's Tsume picks 5 problems from the open collection every day. Click Solve Today's 5 to solve them in order; the band shows how many you solved, your average time, and how many days in a row you have solved a problem. Problems you solved on earlier days are not picked.</p>
                 <div class="screenshot-item">
                     <img src="../../images/en/tsume-play/tsume-collection.png" alt="Problem cards showing starting positions, mate lengths, progress, and pagination controls" width="1100" height="800" loading="lazy">
-                    <p class="screenshot-caption">Problem list: choose a puzzle by its starting position and mate length (mate-in-5 collection)</p>
+                    <p class="screenshot-caption">Problem list: continue or start today's 5 problems from the band at the top, and choose a collection with the mate-length buttons (mate-in-5 collection)</p>
                 </div>
             </div>
             <div class="guide-step">
@@ -152,7 +153,7 @@
                     <span class="guide-step-number">4</span>
                     <h3 class="guide-step-title">Select a mate solver and search time</h3>
                 </div>
-                <p class="guide-step-text">The Built-in solver works without registering an additional engine. It runs Shidare's iterative deepening mate search and proof-number search (df-pn) at the same time to check for mate and choose the defender's replies. Its mate check also handles long puzzles, including those of 33 plies and more, so they can be evaluated and played too, whether or not they come from the published collections. To speed up a puzzle the built-in check is slow on, obtain <a href="https://github.com/komori-n/KomoringHeights">KomoringHeights</a>, a tsume shogi engine developed and published by komori-n. Register it under Settings → Engine Settings…, then choose it under Mate solver in the problem list. See <a href="game-play.html#engine-registration">Registering an Engine</a> for the setup steps.</p>
+                <p class="guide-step-text">Click Checking and History at the top right of the list to change the mate solver, the search time, and the number of problems per page (10, 20, 50, or 100). You can normally leave them as they are. The Built-in solver works without registering an additional engine. It runs Shidare's iterative deepening mate search and proof-number search (df-pn) at the same time to check for mate and choose the defender's replies. Its mate check also handles long puzzles, including those of 33 plies and more, so they can be evaluated and played too, whether or not they come from the published collections. To speed up a puzzle the built-in check is slow on, obtain <a href="https://github.com/komori-n/KomoringHeights">KomoringHeights</a>, a tsume shogi engine developed and published by komori-n. Register it under Settings → Engine Settings…, then choose it under Mate solver in the problem list. See <a href="game-play.html#engine-registration">Registering an Engine</a> for the setup steps.</p>
                 <p class="guide-step-text">When KomoringHeights is selected, it checks for mate. For the defender's reply, KomoringHeights checks how long mate takes after each legal reply listed by Shidare, and the reply that holds out longest is played. Long puzzles, including mates in 101 plies, can be used if the engine can finish its search within the time limit. For mate checks, the app runs KomoringHeights with one thread; the Threads value in its engine settings is not used, because with several threads its answers for the same position can change.</p>
                 <p class="guide-step-text">Search time can be set from 1 to 600 seconds. If a result is Undetermined, for example after a timeout, increase the time and click Recheck this page. Long puzzles with many variations may stay Undetermined with the Built-in solver even with more time (it can prove mates of up to 4,095 plies); choose KomoringHeights for them. Problems verified to have no mate cannot be opened for play.</p>
             </div>
@@ -173,7 +174,7 @@
                 <p class="guide-step-text">You play the attacker. Click a piece and its destination, or drag the piece to move it. You can also drop pieces from hand and choose whether to promote. After a correct checking move, the defender replies and it becomes your turn again.</p>
                 <p class="guide-step-text">Moves are judged by whether they lead to mate within the remaining number of plies, rather than just matching a reference line. Valid alternative solutions are accepted.</p>
                 <div class="screenshot-item">
-                    <img src="../../images/en/tsume-play/tsume-play.png" alt="Play window with a mate-in-five position, remaining plies, board controls, and Hint and Solution buttons" width="752" height="974" loading="lazy">
+                    <img src="../../images/en/tsume-play/tsume-play.png" alt="Play window with a mate-in-five position, remaining plies, board controls, and Hint and Solution buttons" width="752" height="986" loading="lazy">
                     <p class="screenshot-caption">You attack and the computer defends; watch the remaining number of plies as you play</p>
                 </div>
             </div>
@@ -182,11 +183,16 @@
                     <span class="guide-step-number">6</span>
                     <h3 class="guide-step-title">Inspect the defensive reply and try again</h3>
                 </div>
-                <p class="guide-step-text">If your checking move loses the required mate, the defender plays an escaping reply on the board. The result appears about one second later so you can see the move first. The message distinguishes between no forced mate and no mate within the remaining number of plies.</p>
-                <p class="guide-step-text">Use Undo your last move to return to the position before your move and try another. Illegal moves and moves that do not give check are rejected. A search timeout does not count as an incorrect move; use Retry search to check again.</p>
+                <p class="guide-step-text">If your checking move loses the required mate, the defender plays an escaping reply on the board and the result appears below the board. The board is not covered, so you can think again while looking at the reply. The message distinguishes between no forced mate and no mate within the remaining number of plies.</p>
+                <p class="guide-step-text">Use Take Back to the right of the result to return to the position before your move and try another. Illegal moves and moves that do not give check are rejected. A search timeout does not count as an incorrect move; use Retry search to check again.</p>
                 <div class="screenshot-item">
-                    <img src="../../images/en/tsume-play/tsume-refutation.png" alt="Defensive reply followed by a message that mate is not possible within the remaining plies" width="752" height="974" loading="lazy">
+                    <img src="../../images/en/tsume-play/tsume-refutation.png" alt="Defensive reply followed by a message that mate is not possible within the remaining plies" width="752" height="986" loading="lazy">
                     <p class="screenshot-caption">Review the defense and result, then undo your move to try again</p>
+                </div>
+                <p class="guide-step-text">When you deliver mate, the result is shown as correct, and Next Problem takes you straight to the next one.</p>
+                <div class="screenshot-item">
+                    <img src="../../images/en/tsume-play/tsume-solved.png" alt="Result shown as correct below the board, with the Next Problem button beside it" width="752" height="986" loading="lazy">
+                    <p class="screenshot-caption">The result and Next Problem appear below the board, so the final mating position stays in view</p>
                 </div>
             </div>
             <div class="guide-step">
@@ -197,7 +203,7 @@
                 <p class="guide-step-text">Click Hint above the board (to the left of Solution) to make the piece you should move to mate from the current position glow gold. If the move is a drop, the piece on your piece stand glows. Below the board, Hint: move the glowing piece. (Hint: drop the glowing piece in hand. for a drop) appears. The destination is not shown, so you still work out where the piece goes.</p>
                 <p class="guide-step-text">While the piece glows, the button changes to Hide hint; click it to stop the glow. The glow also stops as soon as you make a move, right or wrong, and you can click Hint again on your next turn. While you are on the solution, the hint is the solution's next move; after an alternative solution, the mate solver finds a mate from the current position and the hint shows its first move (if none is found within the search time, increase the search time and click Hint again). Using hints does not change how your solve is recorded.</p>
                 <div class="screenshot-item">
-                    <img src="../../images/en/tsume-play/tsume-hint.png" alt="The tsume play window after clicking Hint: the horse on 9a that moves first glows gold, and Hint: move the glowing piece. appears below the board" width="752" height="974" loading="lazy">
+                    <img src="../../images/en/tsume-play/tsume-hint.png" alt="The tsume play window after clicking Hint: the horse on 9a that moves first glows gold, and Hint: move the glowing piece. appears below the board" width="752" height="986" loading="lazy">
                     <p class="screenshot-caption">Hint: the horse on 9a, which moves first (▲+B-9b), glows; you work out where it goes</p>
                 </div>
             </div>
@@ -225,7 +231,7 @@
         <p class="guide-step-text">In the move list, the move that led to the position on the board is highlighted in orange. Click a move to jump to the position after it, or click Initial position at the head of the list to return to the start. A solution longer than three lines scrolls automatically to keep the current move in view. To copy the moves as text, right-click the move list and choose Copy solution.</p>
         <div class="screenshot-gallery">
                 <div class="screenshot-item">
-                    <img src="../../images/en/tsume-play/tsume-solution.png" alt="Solution move list with the current move highlighted in orange, and the Initial position, Previous move, Next move, Final mate, and Resume play controls" width="752" height="974" loading="lazy">
+                    <img src="../../images/en/tsume-play/tsume-solution.png" alt="Solution move list with the current move highlighted in orange, and the Initial position, Previous move, Next move, Final mate, and Resume play controls" width="752" height="986" loading="lazy">
                     <p class="screenshot-caption">The current move is highlighted in orange; click any move to jump to its position</p>
                 </div>
         </div>
@@ -254,7 +260,7 @@
         <p class="guide-step-text">To find out what a piece does in the problem, right-click it on the board while you replay the Solution and choose Examine this piece's role. A separate window compares the problem with the same position without that piece (the removed piece goes to the defender's hand): whether mate is still possible, up to which position of the solution the piece is needed, and the defender's replies (variations) whose result depends on the piece. For example, a capture by the king that the piece prevents is listed as Reply legal only without this piece. Click a row that has a board button in the Board column to show that variation on the board (only replies that are also legal with the piece). Dropped pieces and the defending king cannot be examined.The pictures show the bishop on 8a examined while replaying the Solution of problem 15: without it, the king escapes mate with △K-7a or △K-7c after the first move ▲S*8c.</p>
         <div class="screenshot-gallery">
                 <div class="screenshot-item">
-                    <img src="../../images/en/tsume-play/tsume-variation.png" alt="Play window after another defender reply at the third move of the solution: the move list shows the Variation heading, the reply, and the mating move, and the message below the board gives the mate length and the pieces left in hand at mate" width="752" height="974" loading="lazy">
+                    <img src="../../images/en/tsume-play/tsume-variation.png" alt="Play window after another defender reply at the third move of the solution: the move list shows the Variation heading, the reply, and the mating move, and the message below the board gives the mate length and the pieces left in hand at mate" width="752" height="986" loading="lazy">
                     <p class="screenshot-caption">The mate after another reply: △K-9e is mated by ▲+B-8e</p>
                 </div>
                 <div class="screenshot-item screenshot-item--compact">
@@ -308,7 +314,7 @@
         <p class="guide-step-text">Copy game record and Save game record… are hidden during play (when you are not replaying a line). When you opened the line with Try other replies, the main line is the moves you played, and the solution is not included unless you displayed it. The examined replies are kept until you switch problems, so they are included even if you resume play and replay a line again before copying or saving.</p>
         <div class="screenshot-gallery">
                 <div class="screenshot-item">
-                    <img src="../../images/en/tsume-play/tsume-copy-kifu.png" alt="Main window after importing a game record that includes the △P*9b variation examined in All replies: the Variations list switched to △P*9b, the game record shows the reply comment, and the Branch Tree shows the solution and the variation" width="1397" height="1000" loading="lazy">
+                    <img src="../../images/en/tsume-play/tsume-copy-kifu.png" alt="Main window after importing a game record that includes the △P*9b variation examined in All replies: the Variations list switched to △P*9b, the game record shows the reply comment, and the Branch Tree shows the solution and the variation" width="1400" height="1000" loading="lazy">
                     <p class="screenshot-caption">The imported record: after switching to the △P*9b variation in Variations, the reply comment appears in the game record and the branch in the Branch Tree</p>
                 </div>
         </div>
@@ -322,11 +328,11 @@
         <div class="guide-step-text">
             <ul>
                 <li>Attempt and solve counts, and the dates of your last attempt and solve, are saved across application restarts.</li>
-                <li>Browsing the list or waiting for automatic checks does not count as an attempt. An attempt is recorded when the play window is ready for you to move.</li>
+                <li>Browsing the list or waiting for automatic checks does not count as an attempt. An attempt is recorded when you play your first move in the play window.</li>
                 <li>A previously solved puzzle remains marked as solved even if you fail or abandon a later attempt.</li>
                 <li>The same position retains its history when you rename or move the collection file.</li>
-                <li>Use “Reset This Collection's History…” at the top of the list to mark every puzzle in the open collection as unattempted, regardless of the current page or filter. Identical positions in other collections share this history and are also reset.</li>
-                <li>Use “Reset All Collections' History…” to reset the history of every collection you have opened. Both actions ask for confirmation and clear attempt and solve counts and dates. Resetting cannot be undone.</li>
+                <li>Use “Reset This Collection's History…” under Checking and History to mark every puzzle in the open collection as New, regardless of the current page or filter. Identical positions in other collections share this history and are also reset.</li>
+                <li>Use “Reset All Collections' History…” to reset the history of every collection you have opened. Both actions ask for confirmation and clear attempt and solve counts and dates (the day streak in Today's Tsume starts over as well). Resetting cannot be undone.</li>
             </ul>
         </div>
         <p class="guide-step-text">Progress is stored in a database separate from ShogiBoardQ's settings file. Distributed builds do not require a separate SQLite installation to save progress.</p>

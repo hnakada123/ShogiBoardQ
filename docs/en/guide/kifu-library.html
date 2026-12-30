@@ -86,7 +86,8 @@
                     <span class="guide-step-title">Open “Game Library &amp; Personal Stats”</span>
                 </div>
                 <p class="guide-step-text">Open File → “Game Library &amp; Stats...” (shortcut Ctrl+Shift+L). Because it is a modeless window, you can move freely between the main board and the library.</p>
-                <p class="guide-step-text">Click “Add Folder...” to register one or more folders containing your games (KIF, KI2, CSA, JKF, USI, USEN). ShogiBoardQ scans them recursively on a worker thread, automatically detects each side's opening and castle using the <a href="joseki-study.html">Joseki Study</a> catalog, packs every main-line position into a 32-byte PackedSfen key, and stores the index in kifu_library.sqlite.</p>
+                <p class="guide-step-text">The folder where your games are saved automatically (“ShogiBoardQ” in your Documents folder by default) is registered from the start. When a game ends, its record is added to the list and the statistics right away.</p>
+                <p class="guide-step-text">To add games stored elsewhere, click “Add Folder...” and register one or more folders (KIF, KI2, CSA, JKF, USI, USEN). ShogiBoardQ scans them recursively on a worker thread, automatically detects each side's opening and castle using the <a href="joseki-study.html">Joseki Study</a> catalog, packs every main-line position into a 32-byte PackedSfen key, and stores the index in kifu_library.sqlite.</p>
                 <p class="guide-step-text">Subsequent clicks on “Rescan” parse only new or modified files and prune deleted ones automatically. Saving a game into a registered folder via <a href="kifu-management.html">Game Record Management</a> updates the index immediately.</p>
             </div>
 
@@ -132,7 +133,7 @@
                     <span class="guide-step-number">1</span>
                     <span class="guide-step-title">Multi-Handle Aggregation and One-Click Drill-Down</span>
                 </div>
-                <p class="guide-step-text">Switch to the “Personal Stats &amp; Opening Win Rates” tab, enter your name(s) in “My Player Name(s):” (comma-separated to combine local and online handles, or pick from “Suggestions”), and click “Calculate”. Self-study games where both sides match your names are automatically excluded from win/loss tallies.</p>
+                <p class="guide-step-text">Switch to the “Personal Stats &amp; Opening Win Rates” tab to see the results for your own name from the game dialog. To look up other names, enter them in “My Player Name(s):” (comma-separated to combine local and online handles, or pick from “Suggestions”), and click “Calculate”. Self-study games where both sides match your names are automatically excluded from win/loss tallies.</p>
                 <p class="guide-step-text">Summary cards show your “Overall Record”, “As Black / Shitate”, and “As White / Uwate” win rates, while the three breakdown tabs (“By My Opening”, “By My Castle”, and “By Opponent's Opening”) rank every opening by games played. Double-click any breakdown row to jump back to the Game List filtered to those games.</p>
                 <div class="screenshot-item">
                     <a href="../../images/en/kifu-library/library-stats.png"><img src="../../images/en/kifu-library/library-stats.png" alt="Game Library &amp; Personal Stats dialog showing the Personal Stats &amp; Opening Win Rates tab with summary cards and win-rate table" width="1220" height="620" loading="lazy"></a>

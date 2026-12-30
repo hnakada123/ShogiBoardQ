@@ -334,7 +334,7 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
 <li><code>data/tsumeshogi/</code> 中每種手數只放 1 個題集檔案（儲存庫追蹤 3～13 手詰的 20261001 版、15～31 手詰的 20261127 版、33～41 手詰的 20261203 版、43～51 手詰的 20261204 版、53～61 手詰的 20261206 版與 63～69 手詰的 20261209 版；發行 ZIP 附帶全部 34 個檔案）。同一手數有多個檔案時，指令碼會報錯並停止。</li>
 <li>Shidare 經 <code>strip</code> 後放入。定跡檔案 <code>shidare_book.db</code> 由建置複製到 <code>build/Shidare/book/</code>，放入 <code>Shidare/book/</code>（若有 NNUE 模型，也放入 <code>Shidare/eval/</code>）；Shidare 從執行檔旁邊的 <code>book/</code> 讀取定跡。ZIP 中 AppImage 之外不放 <code>docs/</code>、<code>validation_*.json</code> 和 <code>licenses/</code>，授權文件位於 AppImage 內。</li>
 </ul>
-<p>使用者依以下方式啟動。在練習詰棋的「開啟題集…」中選擇 <code>data/tsumeshogi/</code> 中的題集。內建的 Shidare 不必登錄即可使用；作為外部引擎登錄時選擇 <code>Shidare/shidare</code>。</p>
+<p>使用者依以下方式啟動。在練習詰棋中，以手數按鈕開啟 <code>data/tsumeshogi/</code> 中的題集。內建的 Shidare 不必登錄即可使用；作為外部引擎登錄時選擇 <code>Shidare/shidare</code>。</p>
 <pre><code>unzip ShogiBoardQ-linux.zip
 cd ShogiBoardQ-linux
 chmod +x ShogiBoardQ-linux-x86_64.AppImage Shidare/shidare

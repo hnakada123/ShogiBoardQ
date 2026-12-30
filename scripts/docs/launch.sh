@@ -11,6 +11,7 @@
 #   SBQ_APP         ShogiBoardQ の実行ファイル（既定 このリポジトリの build/ShogiBoardQ）
 #   SBQ_SCREEN      Xvfb の画面（既定 1920x1440x24。高解像度の盤面は 2560x1800x24）
 #   SBQ_EXTRA_INI   ini の末尾に追記する文字列（例: $'[SizeRelated]\nsquareSize=100'）
+#   SBQ_KDEGLOBALS  色とフォントの設定（既定 ~/.config/kdeglobals。強調の色を既定の青でそろえるときに別のファイルを渡す）
 #   SBQ_FRESH=1     既存の cfg-<name> を消してから作る
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
@@ -39,7 +40,7 @@ CFG=$WORK/cfg-$NAME
 mkdir -m 700 -p "$WORK" "$CFG/ShogiBoardQ" "$WORK/cache-$NAME" "$WORK/data-$NAME" "$WORK/state-$NAME" "$SOCKDIR"
 chmod 700 "$WORK" "$SOCKDIR"
 # Breeze の色・フォントにするため KDE の全体設定だけ写す
-cp ~/.config/kdeglobals "$CFG/kdeglobals" 2>/dev/null || true
+cp "${SBQ_KDEGLOBALS:-$HOME/.config/kdeglobals}" "$CFG/kdeglobals" 2>/dev/null || true
 if [ ! -f "$CFG/ShogiBoardQ/ShogiBoardQ.ini" ]; then
   {
     # QSettings の INI では General グループを [%General] と書く（[General] だと言語が効かない）
@@ -69,7 +70,7 @@ XAUTH_ARGS=(-auth "$XAUTH_FILE")
 XAUTH_ENV=(XAUTHORITY="$XAUTH_FILE")
 
 if ! pgrep -f "^Xvfb :$DISP " >/dev/null; then
-  Xvfb ":$DISP" "${XAUTH_ARGS[@]}" -screen 0 "${SBQ_SCREEN:-1920x1440x24}" -nolisten tcp >/dev/null 2>&1 &
+  Xvfb ":$DISP" "${XAUTH_ARGS[@]}" -screen 0 "${SBQ_SCREEN:-1920x1440x24}" -extension RANDR -nolisten tcp >/dev/null 2>&1 &
   sleep 1
 fi
 

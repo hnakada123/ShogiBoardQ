@@ -66,7 +66,7 @@
             <span class="badge">1-Position-1-Puzzle Drill</span>
             <span class="badge">Refutation Line Replay</span>
             <span class="badge">Auto-retry Missed Positions</span>
-            <span class="badge">Isolated from Joseki SRS</span>
+            <span class="badge">Spaced Review of Past Mistakes</span>
         </div>
         <p class="screenshot-note">Screenshots captured on Linux with the English interface.</p>
     </div>
@@ -110,10 +110,10 @@
                     <span class="guide-step-number">1</span>
                     <span class="guide-step-title">Loss Feedback and Opponent Refutation Replay</span>
                 </div>
-                <p class="guide-step-text">Each question presents the position right before your move with the opponent's last move highlighted and no spoiler of the answer. Use the two-step “Hint” button whenever you want a nudge.</p>
+                <p class="guide-step-text">Each question presents the position right before your move with the opponent's last move highlighted. It tells you how the move you played was rated and how much win rate it lost, but does not give away the answer. Use the two-step “Hint” button whenever you want a nudge.</p>
                 <p class="guide-step-text">If you play the same mistake you made in the game, the panel shows how much the evaluation dropped and lets you click “View Refutation on Board” to step through the opponent's punishing continuation move by move.</p>
                 <div class="screenshot-item">
-                    <a href="../../images/en/mistake-drill/drill-refutation.png"><img src="../../images/en/mistake-drill/drill-refutation.png" alt="Game Mistake Drill window right after playing the game blunder, showing the 680-point loss explanation and the View Refutation on Board button" width="1120" height="760" loading="lazy"></a>
+                    <a href="../../images/en/mistake-drill/drill-refutation.png"><img src="../../images/en/mistake-drill/drill-refutation.png" alt="Game Mistake Drill window right after playing the game blunder, showing how much the win rate dropped and the View Refutation on Board button" width="1056" height="695" loading="lazy"></a>
                     <p class="screenshot-caption">Game Mistake Drill: evaluation-loss feedback for the game blunder and a 5-ply refutation replay</p>
                 </div>
             </div>
@@ -145,6 +145,44 @@
                     <span class="guide-step-title">“Play from Here...” and “Consider in Main Window”</span>
                 </div>
                 <p class="guide-step-text">Use the footer buttons to load the current drill position into the main window and either play it out against built-in Shidare or inspect multiple candidate lines in <a href="consideration.html">Consideration Mode</a>.</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 4 -->
+<section id="review" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">Review Past Mistakes on Later Days</h2>
+        <p class="section-desc">Collect your own blunders and mistakes in a review list and solve them again after some time has passed</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">Add Moves to the Review List</span>
+                </div>
+                <p class="guide-step-text">When a game analysis finishes, the blunders and mistakes of your own side are added to the review list automatically. Your side is the one whose player name in the game record matches your name in the game dialog, or a name chosen for personal stats in the <a href="kifu-library.html">Game Library</a>. You can add other moves from the results panel.</p>
+                <ul class="guide-step-text">
+                    <li>“Add Black's Blunders and Mistakes to the Review List” or “Add White's Blunders and Mistakes to the Review List” in the “Mistake Drill...” menu</li>
+                    <li>Right-click a row in the results table and choose “Add This Move to the Review List”</li>
+                </ul>
+                <p class="guide-step-text">To stop adding moves automatically, turn off “Add my blunders and mistakes whenever a game is analyzed” in the window described next. The same position is kept as one problem.</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">Solve Today's Review</span>
+                </div>
+                <p class="guide-step-text">Open Game → Review Past Mistakes… to see the problems in your review list and how many are due today. “Start Today's Review” presents them one after another in the drill window, across all your games. A problem you solve comes back after 1, 3, 7, 14, and 30 days. A problem you miss goes back into today's review.</p>
+                <div class="screenshot-item">
+                    <a href="../../images/en/mistake-drill/review-dialog.png"><img src="../../images/en/mistake-drill/review-dialog.png" alt="The Review Past Mistakes window, with the number of problems due today and a list showing the game, move number, played move, quality, loss, and next review date" width="720" height="520" loading="lazy"></a>
+                    <p class="screenshot-caption">Review Past Mistakes: the number of problems due today and the review list</p>
+                </div>
+                <p class="guide-step-text">You can also select problems in the list and click “Solve Selected”, or remove them with “Remove Selected…”. The review list holds up to 1,000 problems; beyond that, the oldest ones are removed.</p>
             </div>
 
         </div>

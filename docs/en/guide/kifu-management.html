@@ -101,6 +101,7 @@
 <span class="guide-step-title">Open a Game Record File</span>
 </div>
 <p class="guide-step-text">Choose File → Open… to open the file selection dialog (Open Game Record File). Use File type to narrow the formats shown.</p>
+<p class="guide-step-text">Files you have opened or saved can be opened again right away from File → Recent Game Records. “Clear History” empties the list.</p>
 <div class="screenshot-item">
 <img alt="Open game record dialog" src="../../images/en/kifu-management/kifu-02-file-dialog.png"/>
 <p class="screenshot-caption">File selection dialog: choose KIF, KI2, CSA, JKF, USI, SFEN, or USEN files</p>
@@ -111,7 +112,7 @@
 <span class="guide-step-number">3</span>
 <span class="guide-step-title">View the Loaded Record</span>
 </div>
-<p class="guide-step-text">After loading, the game record area shows moves and time spent, and the board shows the starting position. Use the record list or navigation buttons to move to any position. Game information such as player names, date, and handicap is read automatically. When a file contains a move that cannot be read or played, or whose side marker does not match the side to move, every format is loaded up to the move before it, and a warning shows the reason and the number of moves read.</p>
+<p class="guide-step-text">After loading, the game record area shows moves and time spent, and the board shows the starting position. Use the record list, the navigation buttons, or the Left, Right, Home, and End keys to move to any position. Game information such as player names, date, and handicap is read automatically. When a file contains a move that cannot be read or played, or whose side marker does not match the side to move, every format is loaded up to the move before it, and a warning shows the reason and the number of moves read.</p>
 <div class="screenshot-item">
 <img alt="Screen after loading a game record" src="../../images/en/kifu-management/kifu-03-loaded.png"/>
 <p class="screenshot-caption">Loaded game record: moves and time spent in the move list</p>
@@ -201,7 +202,7 @@ T2</code></pre>
 <span class="guide-step-number">1</span>
 <span class="guide-step-title">Save As</span>
 </div>
-<p class="guide-step-text">Choose File → Save As… to save the record in your preferred format. If you omit the extension, the selected filter supplies it. If you enter an extension, that extension determines the output format.</p>
+<p class="guide-step-text">Choose File → Save As… (Ctrl+Shift+S) to save the record in your preferred format. If you omit the extension, the selected filter supplies it. If you enter an extension, that extension determines the output format.</p>
 <table class="info-table">
 <thead>
 <tr><th>Format</th><th>Extension</th><th>Encoding</th></tr>
@@ -227,7 +228,7 @@ T2</code></pre>
 <span class="guide-step-number">2</span>
 <span class="guide-step-title">Save</span>
 </div>
-<p class="guide-step-text">Choose File → Save to overwrite the most recently loaded or saved file in the format determined by its extension. Save As opens when no destination is set, after importing from the clipboard or position collection, or after loading a file whose extension cannot be saved, such as .sfen or .json. Select the destination for automatic saving after a game in the game dialog and the network game dialog.</p>
+<p class="guide-step-text">Choose File → Save to overwrite the most recently loaded or saved file in the format determined by its extension. Save As opens when no destination is set, after importing from the clipboard or position collection, or after loading a file whose extension cannot be saved, such as .sfen or .json. When a game ends, its record is saved automatically to the “ShogiBoardQ” folder in your Documents folder. You can turn automatic saving on or off and change the folder in the game dialog and the network game dialog (it is off by default for network games).</p>
 <p class="guide-step-text">If the game record has unsaved changes, you are asked to save before loading another record, starting a game with a new record, resetting the board, or exiting the application. Choosing Cancel, canceling the save dialog, or a failed save stops the operation.</p>
 </div>
 </div>
@@ -292,7 +293,7 @@ T2</code></pre>
 <span class="guide-step-number">4</span>
 <span class="guide-step-title">Paste a Game Record</span>
 </div>
-<p class="guide-step-text">Choose Edit → Paste Game Record… to open the paste dialog. Paste a record into the text area or click Paste from Clipboard, then click Import; its format is detected automatically.</p>
+<p class="guide-step-text">Choose Edit → Paste Game Record… (Ctrl+V) to open the paste dialog. Paste a record into the text area or click Paste from Clipboard, then click Import; its format is detected automatically.</p>
 <div class="screenshot-item screenshot-item--compact">
 <img alt="Paste game record dialog" src="../../images/en/kifu-management/kifu-05-paste-dialog.png"/>
 <p class="screenshot-caption">Paste dialog: automatic detection of KIF, KI2, CSA, USI, JKF, USEN, SFEN, and BOD</p>

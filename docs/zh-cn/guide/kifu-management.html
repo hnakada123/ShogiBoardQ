@@ -106,6 +106,7 @@
                     <span class="guide-step-title">打开棋谱文件</span>
                 </div>
                 <p class="guide-step-text">从菜单“文件”→“打开…”打开文件选择对话框（打开棋谱文件）。可以在“文件类型”中筛选要显示的格式。</p>
+                <p class="guide-step-text">打开过或保存过的文件，可以从“文件”→“最近打开的棋谱”中立即重新打开。选择“清除历史记录”可清空列表。</p>
                 <div class="screenshot-item">
                     <img src="../../images/zh-cn/kifu-management/kifu-02-file-dialog.png" alt="打开棋谱文件对话框">
                     <p class="screenshot-caption">文件选择对话框：可选择 KIF、KI2、CSA、JKF、USI、SFEN、USEN 格式的文件</p>
@@ -117,7 +118,7 @@
                     <span class="guide-step-number">3</span>
                     <span class="guide-step-title">显示棋谱</span>
                 </div>
-                <p class="guide-step-text">读取文件后，“棋谱”栏会显示着法和用时，棋盘显示初始局面。可以通过棋谱栏或导航按钮移动到任意局面。对局者、日期、让子等对局信息也会自动读取。文件中有无法解析、不能走或先后手符号与手番不符的着法时，任何格式都会读取到该着法之前为止，并在警告中显示原因和已读取的手数。</p>
+                <p class="guide-step-text">读取文件后，“棋谱”栏会显示着法和用时，棋盘显示初始局面。可以通过棋谱栏、导航按钮或键盘的 ←、→、Home、End 键移动到任意局面。对局者、日期、让子等对局信息也会自动读取。文件中有无法解析、不能走或先后手符号与手番不符的着法时，任何格式都会读取到该着法之前为止，并在警告中显示原因和已读取的手数。</p>
                 <div class="screenshot-item">
                     <img src="../../images/zh-cn/kifu-management/kifu-03-loaded.png" alt="读取棋谱后的画面">
                     <p class="screenshot-caption">读取棋谱后：棋谱栏显示着法和用时</p>
@@ -212,7 +213,7 @@ T2</code></pre>
                     <span class="guide-step-number">1</span>
                     <span class="guide-step-title">另存为</span>
                 </div>
-                <p class="guide-step-text">从菜单“文件”→“另存为…”可以将棋谱以任意格式保存到文件。省略扩展名时，会加上保存对话框中所选筛选器的扩展名；输入扩展名时，由该扩展名决定保存格式。</p>
+                <p class="guide-step-text">从菜单“文件”→“另存为…”（Ctrl+Shift+S）可以将棋谱以任意格式保存到文件。省略扩展名时，会加上保存对话框中所选筛选器的扩展名；输入扩展名时，由该扩展名决定保存格式。</p>
                 <table class="info-table">
                     <thead>
                         <tr><th>格式</th><th>扩展名</th><th>字符编码</th></tr>
@@ -239,7 +240,7 @@ T2</code></pre>
                     <span class="guide-step-number">2</span>
                     <span class="guide-step-title">保存</span>
                 </div>
-                <p class="guide-step-text">菜单“文件”→“保存”会以扩展名对应的格式，覆盖保存到最近读取或保存的文件。未设置保存位置、从粘贴或局面集导入、或读取了 .sfen、.json 等无法保存的扩展名的文件时，会打开“另存为…”。对局结束后的自动保存位置可以在对局对话框和网络对局对话框中指定。</p>
+                <p class="guide-step-text">菜单“文件”→“保存”会以扩展名对应的格式，覆盖保存到最近读取或保存的文件。未设置保存位置、从粘贴或局面集导入、或读取了 .sfen、.json 等无法保存的扩展名的文件时，会打开“另存为…”。对局结束后，棋谱会自动保存到“文档”中的“ShogiBoardQ”文件夹。自动保存的开关和保存位置可以在对局对话框和网络对局对话框中更改（网络对局默认关闭）。</p>
                 <p class="guide-step-text">棋谱有未保存的修改时，在读取其他棋谱、以新棋谱开始对局、重置为初始画面或退出程序时，会确认是否保存。选择“取消”，或保存被中止、失败时，该操作也会中止。</p>
             </div>
 
@@ -311,7 +312,7 @@ T2</code></pre>
                     <span class="guide-step-number">4</span>
                     <span class="guide-step-title">粘贴棋谱</span>
                 </div>
-                <p class="guide-step-text">菜单“编辑”→“粘贴棋谱…”会打开粘贴棋谱对话框。在文本框中粘贴棋谱，或点击“从剪贴板粘贴”，然后点击“导入”，程序会自动识别格式并读取。</p>
+                <p class="guide-step-text">菜单“编辑”→“粘贴棋谱…”（Ctrl+V）会打开粘贴棋谱对话框。在文本框中粘贴棋谱，或点击“从剪贴板粘贴”，然后点击“导入”，程序会自动识别格式并读取。</p>
                 <div class="screenshot-item screenshot-item--compact">
                     <img src="../../images/zh-cn/kifu-management/kifu-05-paste-dialog.png" alt="粘贴棋谱对话框">
                     <p class="screenshot-caption">粘贴棋谱对话框：自动识别 KIF、KI2、CSA、USI、JKF、USEN、SFEN、BOD 格式</p>

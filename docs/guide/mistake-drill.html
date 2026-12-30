@@ -66,7 +66,7 @@
             <span class="badge">1局面1問ドリル</span>
             <span class="badge">反撃手順の盤上再生</span>
             <span class="badge">間違えた問題の再出題</span>
-            <span class="badge">定跡進捗DBと分離</span>
+            <span class="badge">過去の悪手を日をあけて復習</span>
         </div>
     </div>
 </section>
@@ -109,10 +109,10 @@
                     <span class="guide-step-number">1</span>
                     <span class="guide-step-title">実戦の悪手を指したときの損失解説と反撃再生</span>
                 </div>
-                <p class="guide-step-text">ドリル画面では直前の相手の手がハイライトされた状態で出題され、目標欄には実戦での判定と損失点数（または「詰み逃し」）だけが示されます。迷ったときは「ヒント」ボタンで動かす駒と矢印を段階的に確認できます。</p>
+                <p class="guide-step-text">ドリル画面では直前の相手の手がハイライトされた状態で出題され、目標欄には実戦での判定と損失（勝率の下がり幅。または「詰み逃し」）だけが示されます。迷ったときは「ヒント」ボタンで動かす駒と矢印を段階的に確認できます。</p>
                 <p class="guide-step-text">もし実戦と同じ悪手をもう一度指すと、評価値がどう悪化したかが解説欄に表示され、「反撃手順を盤で見る」ボタンからエンジン読み筋による相手の咎め手順を1手ずつ盤上で再生できます。</p>
                 <div class="screenshot-item">
-                    <a href="../images/mistake-drill/drill-refutation.png"><img src="../images/mistake-drill/drill-refutation.png" alt="実戦やり直しドリル画面。実戦で指した悪手を指した直後で、損失680点の解説と「反撃手順を盤で見る」ボタンが表示されている" width="1120" height="760" loading="lazy"></a>
+                    <a href="../images/mistake-drill/drill-refutation.png"><img src="../images/mistake-drill/drill-refutation.png" alt="実戦やり直しドリル画面。実戦で指した悪手を指した直後で、勝率の下がり幅の解説と「反撃手順を盤で見る」ボタンが表示されている" width="1056" height="696" loading="lazy"></a>
                     <p class="screenshot-caption">やり直しドリル：実戦の悪手に対する評価値損失の説明と、相手の反撃手順（5手）の盤上再生</p>
                 </div>
             </div>
@@ -144,6 +144,44 @@
                     <span class="guide-step-title">「この局面から対局…」と「メイン画面で検討」</span>
                 </div>
                 <p class="guide-step-text">ドリル画面下部の「この局面から対局…」を押すとその局面をメイン画面に読み込んで内蔵 Shidare との練習対局をすぐに始められます。「メイン画面で検討」を押すと <a href="consideration.html">検討モード</a> が開き、複数候補手（MultiPV）の比較へそのまま移れます。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 4 -->
+<section id="review" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">過去の悪手を日をあけて復習する</h2>
+        <p class="section-desc">自分の悪手・疑問手を復習帳にためて、忘れたころにもう一度解き直せます</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">復習帳に手を入れる</span>
+                </div>
+                <p class="guide-step-text">棋譜解析が終わると、自分の側の悪手・疑問手が復習帳に自動で入ります。自分の側かどうかは、棋譜の対局者名が、対局ダイアログの対局者名か、<a href="kifu-library.html">棋譜ライブラリ</a>の戦績で指定した名前と同じかで決めます。そのほかの手は、結果パネルから入れられます。</p>
+                <ul class="guide-step-text">
+                    <li>「復習ドリル…」のメニューの「▲先手の悪手・疑問手を復習帳に入れる」「△後手の悪手・疑問手を復習帳に入れる」</li>
+                    <li>結果の表の行を右クリックして「この手を復習帳に入れる」</li>
+                </ul>
+                <p class="guide-step-text">自動で入れないようにするには、次の画面の「棋譜解析のたびに、自分の悪手・疑問手を入れる」をオフにします。同じ局面は1問にまとまります。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">今日の復習を解く</span>
+                </div>
+                <p class="guide-step-text">「対局」→「過去の悪手の復習…」を開くと、復習帳の問題と、今日解く数が出ます。「今日の復習を始める」を押すと、ドリルの画面で、対局をまたいで順に出題されます。正解した問題は、1日・3日・7日・14日・30日と間をあけてもう一度出ます。間違えた問題は、また今日の復習に戻ります。</p>
+                <div class="screenshot-item">
+                    <a href="../images/mistake-drill/review-dialog.png"><img src="../images/mistake-drill/review-dialog.png" alt="過去の悪手の復習の画面。今日の復習の数と、対局・手数・実戦の手・判定・損失・次の復習の日の一覧が出ている" width="720" height="520" loading="lazy"></a>
+                    <p class="screenshot-caption">過去の悪手の復習：今日解く問題の数と、復習帳の一覧</p>
+                </div>
+                <p class="guide-step-text">一覧で問題を選んで「選んだ問題を解く」で解いたり、「選んだ問題を消す…」で復習帳から消したりもできます。復習帳に入るのは1000問までで、超えると古いものから消えます。</p>
             </div>
 
         </div>

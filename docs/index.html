@@ -150,7 +150,7 @@
                 </p>
             </div>
             <figure class="shot">
-                <a href="images/home/analysis.png"><img src="images/home/analysis.png" alt="棋譜解析の結果画面。評価値グラフで49手目から形勢が後手に傾いた様子と、各手の判定・損失・形勢の一覧、先手・後手の一致率と平均損失が並んでいる" width="1400" height="1080" loading="lazy"></a>
+                <a href="images/home/analysis.png"><img src="images/home/analysis.png" alt="棋譜解析の結果画面。評価値グラフで45手目から形勢が後手に傾いた様子と、各手の判定・損失・形勢の一覧、先手・後手の一致率と平均損失が並んでいる" width="1400" height="1080" loading="lazy"></a>
                 <figcaption>棋譜解析：評価値グラフと解析結果を並べて表示</figcaption>
             </figure>
         </article>
@@ -199,7 +199,7 @@
                 <ul class="check-list">
                     <li>初期盤面のカードで問題を選び、挑戦状況で絞り込み</li>
                     <li>残り手数以内に詰ませれば正解。成立する別解も正解として判定</li>
-                    <li>挑戦・正答の履歴と正解手順の再生で振り返り</li>
+                    <li>挑戦と正解の履歴と正解手順の再生で振り返り</li>
                     <li>詰み探索や詰将棋局面生成（ランダム配置・逆算編集・手順接合による長手数対応、エンジン不要の内蔵詰み探索、GUI・CLI・途中保存再開）で問題づくりにも対応</li>
                 </ul>
                 <p class="link-row">
@@ -211,7 +211,7 @@
             <figure class="shot">
                 <div class="shot-stack">
                     <a href="images/home/tsume-list.png" class="shot-stack__back"><img src="images/home/tsume-list.png" alt="詰将棋の問題一覧。5手詰の問題が初期盤面のカードで並んでいる" width="1100" height="800" loading="lazy"></a>
-                    <a href="images/home/tsume-play.png" class="shot-stack__front"><img src="images/home/tsume-play.png" alt="詰将棋対局の画面。攻方のあなたがコンピューターの玉を詰ませる" width="752" height="982" loading="lazy"></a>
+                    <a href="images/home/tsume-play.png" class="shot-stack__front"><img src="images/home/tsume-play.png" alt="詰将棋対局の画面。攻方のあなたがコンピューターの玉を詰ませる" width="752" height="994" loading="lazy"></a>
                 </div>
                 <figcaption>問題一覧（奥）と詰将棋対局の画面（手前）</figcaption>
             </figure>
@@ -235,7 +235,7 @@
                 </a></li>
                 <li><a href="guide/strength-preset.html" class="mini-card">
                     <span class="mini-card__icon"><img src="images/icons/strength-preset.svg" alt=""></span>
-                    <div class="mini-card__text"><h4>段級位（強さ）プリセット</h4><p>エンジン設定を書き換えずに、対局開始ダイアログから内蔵 Shidare や対応エンジンの強さ（15級〜六段・全力）を1対局単位で選べます。</p></div>
+                    <div class="mini-card__text"><h4>段級位（強さ）プリセット</h4><p>エンジン設定を書き換えずに、対局開始ダイアログから内蔵 Shidare や対応エンジンの強さ（15級〜六段・全力）を1対局単位で選べます。勝敗に合わせた「おすすめの強さ」も出ます。</p></div>
                 </a></li>
                 <li><a href="guide/time-control.html" class="mini-card">
                     <span class="mini-card__icon"><img src="images/icons/clock.svg" alt=""></span>
@@ -273,7 +273,7 @@
                 </a></li>
                 <li><a href="guide/mistake-drill.html" class="mini-card">
                     <span class="mini-card__icon"><img src="images/icons/mistake-drill.svg" alt=""></span>
-                    <div class="mini-card__text"><h4>実戦やり直しドリル</h4><p>棋譜解析で見つかった悪手・疑問手・詰み逃しの局面を抽出し、盤上で最善手を1問ずつ解き直し。実戦の悪手に対する反撃手順も盤上で再生できます。</p></div>
+                    <div class="mini-card__text"><h4>実戦やり直しドリル</h4><p>棋譜解析で見つかった悪手・疑問手・詰み逃しの局面を抽出し、盤上で最善手を1問ずつ解き直し。反撃手順も盤上で再生できます。自分の悪手は復習帳にたまり、日をあけて解き直せます。</p></div>
                 </a></li>
                 <li><a href="guide/joseki.html" class="mini-card">
                     <span class="mini-card__icon"><img src="images/icons/book.svg" alt=""></span>
@@ -311,7 +311,7 @@
                 </a></li>
                 <li><a href="guide/kifu-library.html" class="mini-card">
                     <span class="mini-card__icon"><img src="images/icons/kifu-library.svg" alt=""></span>
-                    <div class="mini-card__text"><h4>棋譜ライブラリ・個人戦績</h4><p>棋譜フォルダをSQLite＋戦型・囲い自動判定で高速索引化。現在の盤面との同一局面検索や、先後別・戦型別・囲い別の個人勝率集計を行えます。</p></div>
+                    <div class="mini-card__text"><h4>棋譜ライブラリ・個人戦績</h4><p>終局した棋譜を自動で登録し、棋譜フォルダもSQLite＋戦型・囲い自動判定で高速索引化。現在の盤面との同一局面検索や、先後別・戦型別・囲い別の個人勝率集計を行えます。</p></div>
                 </a></li>
                 <li><a href="guide/board-edit.html" class="mini-card">
                     <span class="mini-card__icon"><img src="images/icons/board-edit.svg" alt=""></span>
@@ -329,7 +329,7 @@
             <ul class="mini-grid">
                 <li><a href="guide/tsume-play.html" class="mini-card">
                     <span class="mini-card__icon"><img src="images/icons/tsume-play.svg" alt=""></span>
-                    <div class="mini-card__text"><h4>詰将棋対局</h4><p>3〜69手詰の公開問題集（34,000題）や自作の局面集から選んで盤上で解き、挑戦履歴と正解手順で振り返ります。</p></div>
+                    <div class="mini-card__text"><h4>詰将棋対局</h4><p>付属の3〜69手詰の問題集（34,000題）や自作の局面集を盤上で解き、挑戦履歴と正解手順で振り返ります。毎日5問の「今日の詰将棋」も。</p></div>
                 </a></li>
                 <li><a href="guide/tsumi-search.html" class="mini-card">
                     <span class="mini-card__icon"><img src="images/icons/mate-search.svg" alt=""></span>
@@ -355,7 +355,7 @@
                 </a></li>
                 <li><a href="guide/board-colors.html" class="mini-card">
                     <span class="mini-card__icon"><img src="images/icons/appearance.svg" alt=""></span>
-                    <div class="mini-card__text"><h4>対局画面の外観</h4><p>駒・将棋盤・背景・駒台・対局者情報を見本から自由に組み合わせます。</p></div>
+                    <div class="mini-card__text"><h4>対局画面の外観</h4><p>駒・将棋盤・背景・駒台・対局者情報を見本から自由に組み合わせます。画面全体の明るい・暗いの配色も選べます。</p></div>
                 </a></li>
                 <li><a href="guide/gui-font.html" class="mini-card">
                     <span class="mini-card__icon"><img src="images/icons/font.svg" alt=""></span>

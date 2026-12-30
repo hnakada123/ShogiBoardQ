@@ -66,7 +66,7 @@
             <span class="badge">一局面一题</span>
             <span class="badge">棋盘回放反击手顺</span>
             <span class="badge">答错题目末尾重测</span>
-            <span class="badge">不污染定式学习进度</span>
+            <span class="badge">间隔复习过去的恶手</span>
         </div>
         <p class="screenshot-note">截图摄于 Linux 简体中文界面。</p>
     </div>
@@ -110,10 +110,10 @@
                     <span class="guide-step-number">1</span>
                     <span class="guide-step-title">损失说明与对手反击变化回放</span>
                 </div>
-                <p class="guide-step-text">练习界面会高亮显示对手上一手棋，并在目标栏提示实战中的判定与损失分数（或错失诘棋），不会提前剧透正解。需要启发时可点击两段式“提示”按钮。</p>
+                <p class="guide-step-text">练习界面会高亮显示对手上一手棋，并在目标栏提示实战中的判定与损失（胜率下降幅度，或错失将死），不会提前剧透正解。需要启发时可点击两段式“提示”按钮。</p>
                 <p class="guide-step-text">如果再次走出实战中的那步恶手，解说栏会显示评估值的变化幅度，并提供“在棋盘上查看反击变化”按钮，让您在棋盘上逐手播放引擎给出的惩罚手顺。</p>
                 <div class="screenshot-item">
-                    <a href="../../images/zh-cn/mistake-drill/drill-refutation.png"><img src="../../images/zh-cn/mistake-drill/drill-refutation.png" alt="实战错手复盘练习窗口：走出实战恶手后显示损失 680 点的说明与“在棋盘上查看反击变化”按钮" width="1120" height="760" loading="lazy"></a>
+                    <a href="../../images/zh-cn/mistake-drill/drill-refutation.png"><img src="../../images/zh-cn/mistake-drill/drill-refutation.png" alt="实战错手复盘练习窗口：走出实战恶手后显示胜率下降幅度的说明与“在棋盘上查看反击变化”按钮" width="1056" height="696" loading="lazy"></a>
                     <p class="screenshot-caption">错手复盘练习：显示实战恶手的评估值损失，并可在棋盘上逐手回放 5 手反击变化</p>
                 </div>
             </div>
@@ -145,6 +145,44 @@
                     <span class="guide-step-title">从当前局面继续对局或研究</span>
                 </div>
                 <p class="guide-step-text">点击窗口底部的联动按钮，即可将当前练习局面导入主窗口，与内置 Shidare 继续下完残局，或打开<a href="consideration.html">研究模式</a>对比多条候选变化。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 4 -->
+<section id="review" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">隔日复习过去的恶手</h2>
+        <p class="section-desc">把自己的恶手、疑问手收集到复习本中，过一段时间后重新解答</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">将着法加入复习本</span>
+                </div>
+                <p class="guide-step-text">棋谱分析结束后，己方的恶手、疑问手会自动加入复习本。棋谱中的对局者名与对局对话框中的对局者名，或<a href="kifu-library.html">棋谱库</a>战绩中指定的名字相同的一方，即视为己方。其他着法可以从结果面板加入。</p>
+                <ul class="guide-step-text">
+                    <li>“错手练习…”菜单中的“将▲先手的恶手、疑问手加入复习本”“将△后手的恶手、疑问手加入复习本”</li>
+                    <li>在结果表的行上点击右键，选择“将这一手加入复习本”</li>
+                </ul>
+                <p class="guide-step-text">如果不想自动加入，请在下面介绍的窗口中关闭“每次分析棋谱时加入自己的恶手、疑问手”。相同的局面会合并为一题。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">解答今日的复习题</span>
+                </div>
+                <p class="guide-step-text">打开“对局”→“复习过去的恶手…”，会显示复习本中的题目和今天要解答的数量。点击“开始今日复习”后，会在练习窗口中跨对局依次出题。答对的题目会在 1 天、3 天、7 天、14 天、30 天后再次出现。答错的题目会回到今天的复习中。</p>
+                <div class="screenshot-item">
+                    <a href="../../images/zh-cn/mistake-drill/review-dialog.png"><img src="../../images/zh-cn/mistake-drill/review-dialog.png" alt="复习过去的恶手窗口。显示今天的复习数量，以及对局、手数、实战着法、判定、损失、下次复习日期的列表" width="720" height="520" loading="lazy"></a>
+                    <p class="screenshot-caption">复习过去的恶手：今天要解答的题数与复习本列表</p>
+                </div>
+                <p class="guide-step-text">也可以在列表中选择题目后点击“解答所选题目”，或通过“删除所选题目…”从复习本中删除。复习本最多保存 1000 题，超出后从最早的题目开始删除。</p>
             </div>
 
         </div>

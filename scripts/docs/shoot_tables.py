@@ -81,7 +81,15 @@ def quit_app():
         rpc("app.quit")
     except (OSError, RuntimeError):
         pass
-    time.sleep(2)
+    # 終わるときに設定を書くので、プロセスが消えるまで待つ（待たないと、次の起動に前の設定が残る）
+    sock = os.path.join(SOCKDIR, NAME + ".sock")
+    started = time.monotonic()
+    while subprocess.run(["pgrep", "-f", "--", "--automation-socket " + sock], stdout=subprocess.DEVNULL).returncode == 0:
+        if time.monotonic() - started > 60:
+            raise TimeoutError("the application did not quit")
+        time.sleep(0.2)
+    if os.environ.get("SBQ_VERBOSE"):
+        print(f"quit in {time.monotonic() - started:.1f}s", flush=True)
 
 
 def capture(rel, target=None):

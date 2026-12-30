@@ -334,7 +334,7 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
 <li>Keep exactly one collection per move count in <code>data/tsumeshogi/</code> (the repository tracks the current 20261001 files for 3–13 plies, 20261127 files for 15–31 plies, 20261203 files for 33–41 plies, 20261204 files for 43–51 plies, 20261206 files for 53–61 plies, and 20261209 files for 63–69 plies; release ZIPs bundle all thirty-four files). The script stops with an error if two files exist for the same move count.</li>
 <li>Shidare is stripped before it is added. Its opening book <code>shidare_book.db</code>, which the build copies to <code>build/Shidare/book/</code>, goes to <code>Shidare/book/</code> (and the NNUE model, if any, to <code>Shidare/eval/</code>); Shidare reads the book from <code>book/</code> next to its executable. The ZIP has no <code>docs/</code>, <code>validation_*.json</code>, or <code>licenses/</code> outside the AppImage; the license notices are inside the AppImage.</li>
 </ul>
-<p>Users start the application as follows. In tsume play, they choose a collection in <code>data/tsumeshogi/</code> with “Open collection…”. The built-in Shidare can be used without registering it; to register it as an external engine, they choose <code>Shidare/shidare</code>.</p>
+<p>Users start the application as follows. In tsume play, the mate-length buttons open the collections in <code>data/tsumeshogi/</code>. The built-in Shidare can be used without registering it; to register it as an external engine, they choose <code>Shidare/shidare</code>.</p>
 <pre><code>unzip ShogiBoardQ-linux.zip
 cd ShogiBoardQ-linux
 chmod +x ShogiBoardQ-linux-x86_64.AppImage Shidare/shidare

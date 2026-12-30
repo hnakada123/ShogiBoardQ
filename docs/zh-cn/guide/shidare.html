@@ -147,7 +147,7 @@
         <table class="info-table">
             <thead><tr><th scope="col">选项</th><th scope="col">内容</th></tr></thead>
             <tbody>
-                <tr><td><code>Threads</code></td><td>搜索使用的线程数。默认值为 1，范围为 1～128。在引擎设置的“电脑配置与推荐设置”中选择用途，即可填入适合这台电脑的值（<code>Hash</code>、<code>USI_Hash</code> 也一样）。</td></tr>
+                <tr><td><code>Threads</code></td><td>搜索使用的线程数。默认值为 1，范围为 1～128。在 ShogiBoardQ 中，如果尚未保存过设置，启动时会自动设为适合这台电脑的“轻量”值（<code>Hash</code>、<code>USI_Hash</code> 最大 1 GB）。在引擎设置的“电脑配置与推荐设置”中选择用途，即可填入适合这台电脑的值（<code>Hash</code>、<code>USI_Hash</code> 也一样）。</td></tr>
                 <tr><td><code>Hash</code> / <code>USI_Hash</code></td><td>置换表的大小（MB）。两者设置的是同一个表，默认值为 16 MB。将死搜索中证明数搜索使用的内存上限也随此值确定。</td></tr>
                 <tr><td><code>MultiPV</code></td><td>输出的候选着法数，支持 1～32。ShogiBoardQ 的研究中使用“候选着法”的设置。</td></tr>
                 <tr><td><code>USI_Ponder</code></td><td>对手回合中的后台思考。默认关闭。在引擎设置的“后台思考”中，用“在对手行棋时思考”切换。</td></tr>

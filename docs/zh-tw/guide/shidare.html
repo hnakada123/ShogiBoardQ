@@ -147,7 +147,7 @@
         <table class="info-table">
             <thead><tr><th scope="col">選項</th><th scope="col">內容</th></tr></thead>
             <tbody>
-                <tr><td><code>Threads</code></td><td>搜尋使用的執行緒數。預設值為 1，範圍為 1～128。在引擎設定的「電腦規格與建議設定」中選擇用途，即可填入適合這台電腦的值（<code>Hash</code>、<code>USI_Hash</code> 也一樣）。</td></tr>
+                <tr><td><code>Threads</code></td><td>搜尋使用的執行緒數。預設值為 1，範圍為 1～128。在 ShogiBoardQ 中，如果尚未儲存過設定，啟動時會自動設為適合這台電腦的「輕量」值（<code>Hash</code>、<code>USI_Hash</code> 最大 1 GB）。在引擎設定的「電腦規格與建議設定」中選擇用途，即可填入適合這台電腦的值（<code>Hash</code>、<code>USI_Hash</code> 也一樣）。</td></tr>
                 <tr><td><code>Hash</code> / <code>USI_Hash</code></td><td>置換表的大小（MB）。兩者設定的是同一個表，預設值為 16 MB。將死搜尋中證明數搜尋使用的記憶體上限也隨此值決定。</td></tr>
                 <tr><td><code>MultiPV</code></td><td>輸出的候選著法數，支援 1～32。ShogiBoardQ 的研究使用「候選著法」的設定。</td></tr>
                 <tr><td><code>USI_Ponder</code></td><td>對手回合中的背景思考。預設關閉。在引擎設定的「背景思考」中，以「在對手行棋時思考」切換。</td></tr>
