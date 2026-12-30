@@ -281,7 +281,7 @@ private slots:
         GameSettings::StartGame::player1.basicTimeMinutes.set(10);
         GameSettings::StartGame::player1.byoyomiSec.set(30);
 
-        const QString engineName = QStringLiteral("Shidare 1.0.6");
+        const QString engineName = QStringLiteral("Shidare 1.0.9");
         EngineProfileStore::saveEngines({{engineName, QStringLiteral("/engines/shidare"), {}}});
         EngineProfileStore::saveOptions(engineName, makeDanKyuEngineOptions(-15, 6));
 
