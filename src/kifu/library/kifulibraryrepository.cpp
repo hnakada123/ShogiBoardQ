@@ -20,7 +20,7 @@ constexpr int kSchemaVersion = 1;
 /// Qt の QSQLITE ドライバは null QString (QString()) を SQL NULL としてバインドするため、NOT NULL 列用に空文字へ正規化する
 QString nonNullText(const QString& s)
 {
-    return s.isNull() ? QStringLiteral("") : s;
+    return s.isNull() ? QString(QLatin1String("")) : s;
 }
 
 bool isPathUnderAnyFolder(const QString& filePath, const QStringList& canonicalFolders)
