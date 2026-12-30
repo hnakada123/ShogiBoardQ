@@ -59,6 +59,7 @@ PlayerSetupWidget::PlayerSetupWidget(int side, const GameSettings::StartGame::Pl
     , m_humanName(new QLineEdit(this))
     , m_labelPages(new QStackedWidget(this))
     , m_inputPages(new QStackedWidget(this))
+    , m_strengthCombo(new QComboBox(this))
 {
     const QString n = QString::number(side);
     auto* grid = new QGridLayout(this);
@@ -120,7 +121,6 @@ PlayerSetupWidget::PlayerSetupWidget(int side, const GameSettings::StartGame::Pl
     m_strengthLabel = new QLabel(tr("強さ"), this);
     m_strengthLabel->setObjectName(QStringLiteral("labelStrength") + n);
     m_strengthLabel->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
-    m_strengthCombo = new QComboBox(this);
     m_strengthCombo->setObjectName(QStringLiteral("comboBoxStrength") + n);
     m_strengthCombo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     m_strengthCombo->setToolTip(tr("この対局でのエンジンの強さ（段級位）を選びます。エンジンの保存設定は書き換えません。"));
@@ -129,6 +129,8 @@ PlayerSetupWidget::PlayerSetupWidget(int side, const GameSettings::StartGame::Pl
     grid->addWidget(m_strengthCombo, 2, 1);
     m_strengthLabel->hide();
     m_strengthCombo->hide();
+    // 先に作ったコンボを、Tab キーでは見た目の順（定跡の条件の後）に移るようにする
+    setTabOrder(m_josekiConditions, m_strengthCombo);
     connect(m_strengthCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &PlayerSetupWidget::onStrengthComboChanged);
 
