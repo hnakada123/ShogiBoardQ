@@ -1563,54 +1563,54 @@
 <context>
     <name>CommentController</name>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="44"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="53"/>
         <source>開始局面のコメント</source>
         <translation>初始局面的註解</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="44"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="53"/>
         <source>%1手目のコメント</source>
         <translation>第 %1 手的註解</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="45"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="54"/>
         <source>未保存のコメント</source>
         <translation>未儲存的註解</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="46"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="55"/>
         <source>コメントが編集されていますが、まだ棋譜に更新されていません。
 更新してから移動しますか？</source>
         <translation>註解已修改，但尚未更新到棋譜。
 要先更新再移動嗎？</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="77"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="86"/>
         <source>コメントを更新しました（手数: %1）</source>
         <translation>已更新註解（第 %1 手）</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="84"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="93"/>
         <source>手を選択してください</source>
         <translation>請選擇著法</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="89"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="98"/>
         <source>しおりを編集</source>
         <translation>編輯書籤</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="90"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="99"/>
         <source>しおり名（手数: %1）:</source>
         <translation>書籤名稱（第 %1 手）：</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="104"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="113"/>
         <source>しおりを削除しました（手数: %1）</source>
         <translation>已刪除書籤（第 %1 手）</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="105"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="114"/>
         <source>しおりを設定しました（手数: %1）</source>
         <translation>已設定書籤（第 %1 手）</translation>
     </message>
@@ -19602,6 +19602,69 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <location filename="../../src/dialogs/kifu/pvboarddialog.cpp" line="136"/>
         <source> (開始局面)</source>
         <translation>（初始局面）</translation>
+    </message>
+</context>
+<context>
+    <name>PvVariationController</name>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="133"/>
+        <source>%1手目の後に、読み筋の %2 手を棋譜に追加しました</source>
+        <translation>已在第 %1 手之後將主要變化的 %2 手新增到棋譜</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="134"/>
+        <source>開始局面の後に、読み筋の %1 手を棋譜に追加しました</source>
+        <translation>已在初始局面之後將主要變化的 %1 手新增到棋譜</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="144"/>
+        <source>この行には局面に合った読み筋がありません</source>
+        <translation>此列沒有與局面相符的主要變化</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="146"/>
+        <source>対局中・棋譜解析中・局面編集中と、通信対局・P2P対局の接続中は、棋譜に追加できません</source>
+        <translation>對局中、棋譜分析中、局面編輯中，以及網路對局或P2P對局連線期間，無法新增到棋譜</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="148"/>
+        <source>この読み筋の局面が棋譜にないので、追加できません</source>
+        <translation>棋譜中沒有該主要變化的局面，無法新增</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="150"/>
+        <source>この読み筋の手は、すべて棋譜にあります</source>
+        <translation>該主要變化的著法已全部在棋譜中</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="155"/>
+        <source>%1手目の後に、手順の続きとして足します。表示中の手は変わりません</source>
+        <translation>在第 %1 手之後作為手順的延續新增。目前顯示的著法不變</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="156"/>
+        <source>開始局面の後に、手順の続きとして足します。表示中の手は変わりません</source>
+        <translation>在初始局面之後作為手順的延續新增。目前顯示的著法不變</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="158"/>
+        <source>%1手目の後に、変化として足します。表示中の手は変わりません</source>
+        <translation>在第 %1 手之後作為變化新增。目前顯示的著法不變</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="159"/>
+        <source>開始局面の後に、変化として足します。表示中の手は変わりません</source>
+        <translation>在初始局面之後作為變化新增。目前顯示的著法不變</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="167"/>
+        <source>読み筋を棋譜に追加（%1手）</source>
+        <translation>將主要變化新增到棋譜（%1手）</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="168"/>
+        <source>読み筋を棋譜に追加</source>
+        <translation>將主要變化新增到棋譜</translation>
     </message>
 </context>
 <context>

@@ -1671,54 +1671,54 @@ Author: %1</translation>
 <context>
     <name>CommentController</name>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="44"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="53"/>
         <source>開始局面のコメント</source>
         <translation>Comment on the starting position</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="44"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="53"/>
         <source>%1手目のコメント</source>
         <translation>Comment on move %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="45"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="54"/>
         <source>未保存のコメント</source>
         <translation>Unsaved Comment</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="46"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="55"/>
         <source>コメントが編集されていますが、まだ棋譜に更新されていません。
 更新してから移動しますか？</source>
         <translation>The edited comment is not yet in the game record.
 Update it before moving?</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="77"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="86"/>
         <source>コメントを更新しました（手数: %1）</source>
         <translation>Comment updated (move: %1)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="84"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="93"/>
         <source>手を選択してください</source>
         <translation>Please select a move</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="89"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="98"/>
         <source>しおりを編集</source>
         <translation>Edit Bookmark</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="90"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="99"/>
         <source>しおり名（手数: %1）:</source>
         <translation>Bookmark name (move: %1):</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="104"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="113"/>
         <source>しおりを削除しました（手数: %1）</source>
         <translation>Bookmark removed (move: %1)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="105"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="114"/>
         <source>しおりを設定しました（手数: %1）</source>
         <translation>Bookmark set (move: %1)</translation>
     </message>
@@ -9145,7 +9145,7 @@ It has been taken back. Try another move.</translation>
     <message>
         <location filename="../../src/dialogs/joseki/josekistudypanels.cpp" line="173"/>
         <source>指した別手の評価値差と相手からの反撃読み筋を内蔵 Shidare で調べます。</source>
-        <translation>Check the evaluation difference and opponent's refutation line for your alternative move using built-in Shidare.</translation>
+        <translation>Check the evaluation difference and opponent&apos;s refutation line for your alternative move using built-in Shidare.</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/joseki/josekistudypanels.cpp" line="176"/>
@@ -9409,7 +9409,7 @@ It has been taken back. Try another move.</translation>
     <message>
         <location filename="../../src/dialogs/joseki/josekistudystatuspresenter.cpp" line="104"/>
         <source>正解！ エンジンの最善手です。</source>
-        <translation>Correct! That is the engine's best move.</translation>
+        <translation>Correct! That is the engine&apos;s best move.</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/joseki/josekistudystatuspresenter.cpp" line="111"/>
@@ -12683,7 +12683,7 @@ after the move</translation>
     <message>
         <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="355"/>
         <source>（フォルダ未登録 — 「フォルダを追加…」で棋譜保存先を選んでください）</source>
-        <translation>(No folder registered - click "Add Folder..." to select your game record folder)</translation>
+        <translation>(No folder registered - click &quot;Add Folder...&quot; to select your game record folder)</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="363"/>
@@ -12773,7 +12773,7 @@ after the move</translation>
     <message>
         <location filename="../../src/dialogs/kifu/kifulibrarystatswidget.cpp" line="131"/>
         <source>相手の戦型別</source>
-        <translation>By Opponent's Opening</translation>
+        <translation>By Opponent&apos;s Opening</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/kifu/kifulibrarystatswidget.cpp" line="139"/>
@@ -13027,19 +13027,19 @@ after the move</translation>
     <message>
         <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="128"/>
         <source>%1手目（%2）：エンジンの最善手を盤上で指してください。</source>
-        <translation>Move %1 (%2): Play the engine's best move on the board.</translation>
+        <translation>Move %1 (%2): Play the engine&apos;s best move on the board.</translation>
     </message>
     <message>
         <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="140"/>
         <source>エンジンの最善手です（直前評価値 %1）。
 想定手順: %2</source>
-        <translation>Engine's best move (prior evaluation %1).
+        <translation>Engine&apos;s best move (prior evaluation %1).
 Expected line: %2</translation>
     </message>
     <message>
         <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="145"/>
         <source>エンジンの最善手です（直前評価値 %1）。</source>
-        <translation>Engine's best move (prior evaluation %1).</translation>
+        <translation>Engine&apos;s best move (prior evaluation %1).</translation>
     </message>
     <message>
         <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="156"/>
@@ -13100,22 +13100,22 @@ Expected line: %2</translation>
     <message>
         <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="343"/>
         <source>▲先手の判定手を復習（%1 問）</source>
-        <translation>Drill Black's Judged Moves (%1)</translation>
+        <translation>Drill Black&apos;s Judged Moves (%1)</translation>
     </message>
     <message>
         <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="344"/>
         <source>▲先手の判定手</source>
-        <translation>Black's Judged Moves</translation>
+        <translation>Black&apos;s Judged Moves</translation>
     </message>
     <message>
         <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="348"/>
         <source>△後手の判定手を復習（%1 問）</source>
-        <translation>Drill White's Judged Moves (%1)</translation>
+        <translation>Drill White&apos;s Judged Moves (%1)</translation>
     </message>
     <message>
         <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="349"/>
         <source>△後手の判定手</source>
-        <translation>White's Judged Moves</translation>
+        <translation>White&apos;s Judged Moves</translation>
     </message>
     <message>
         <location filename="../../src/ui/controllers/kifumistakedrillcontroller.cpp" line="354"/>
@@ -20766,7 +20766,7 @@ Are you sure you want to declare?</translation>
     <message>
         <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="126"/>
         <source>この対局でのエンジンの強さ（段級位）を選びます。エンジンの保存設定は書き換えません。</source>
-        <translation>Select the engine's playing strength (dan/kyu) for this game without modifying saved engine settings.</translation>
+        <translation>Select the engine&apos;s playing strength (dan/kyu) for this game without modifying saved engine settings.</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/match/playersetupwidget.cpp" line="140"/>
@@ -20916,6 +20916,69 @@ Are you sure you want to declare?</translation>
         <location filename="../../src/dialogs/kifu/pvboarddialog.cpp" line="136"/>
         <source> (開始局面)</source>
         <translation> (Initial Position)</translation>
+    </message>
+</context>
+<context>
+    <name>PvVariationController</name>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="133"/>
+        <source>%1手目の後に、読み筋の %2 手を棋譜に追加しました</source>
+        <translation>Added the PV to the game record after move %1 (moves added: %2)</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="134"/>
+        <source>開始局面の後に、読み筋の %1 手を棋譜に追加しました</source>
+        <translation>Added the PV to the game record from the starting position (moves added: %1)</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="144"/>
+        <source>この行には局面に合った読み筋がありません</source>
+        <translation>This row has no PV that matches the position</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="146"/>
+        <source>対局中・棋譜解析中・局面編集中と、通信対局・P2P対局の接続中は、棋譜に追加できません</source>
+        <translation>Moves cannot be added to the game record during a game, game analysis or position editing, or while connected for a network or P2P game</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="148"/>
+        <source>この読み筋の局面が棋譜にないので、追加できません</source>
+        <translation>Cannot add this PV because its position is not in the game record</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="150"/>
+        <source>この読み筋の手は、すべて棋譜にあります</source>
+        <translation>All moves of this PV are already in the game record</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="155"/>
+        <source>%1手目の後に、手順の続きとして足します。表示中の手は変わりません</source>
+        <translation>Adds the moves after move %1 as a continuation of the line. The displayed move does not change</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="156"/>
+        <source>開始局面の後に、手順の続きとして足します。表示中の手は変わりません</source>
+        <translation>Adds the moves after the starting position as a continuation of the line. The displayed move does not change</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="158"/>
+        <source>%1手目の後に、変化として足します。表示中の手は変わりません</source>
+        <translation>Adds the moves after move %1 as a variation. The displayed move does not change</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="159"/>
+        <source>開始局面の後に、変化として足します。表示中の手は変わりません</source>
+        <translation>Adds the moves after the starting position as a variation. The displayed move does not change</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="167"/>
+        <source>読み筋を棋譜に追加（%1手）</source>
+        <translation>Add PV to Game Record (Moves: %1)</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="168"/>
+        <source>読み筋を棋譜に追加</source>
+        <translation>Add PV to Game Record</translation>
     </message>
 </context>
 <context>

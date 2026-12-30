@@ -22,10 +22,12 @@ class EvaluationGraphPresenter;
 class KifuAnalysisController;
 class KifuAnalysisListModel;
 class KifuAnalysisSession;
-class KifuNavigationController;
 class PvBoardController;
+class PvVariationController;
 class QDockWidget;
 class QMainWindow;
+class QStatusBar;
+class RecordModule;
 class ShogiEngineThinkingModel;
 class ShogiView;
 class ThinkingPanel;
@@ -48,8 +50,8 @@ class AnalysisModule : public QObject
     Q_OBJECT
 
 public:
-    AnalysisModule(QMainWindow& window, AppCoreServices& core, BoardArrowActions* boardArrows,
-                   ShogiView* shogiView, KifuNavigationController* navController);
+    AnalysisModule(QMainWindow& window, QStatusBar* statusBar, AppCoreServices& core, RecordModule& record,
+                   BoardArrowActions* boardArrows, ShogiView* shogiView);
     ~AnalysisModule() override;
 
     /// ドック生成後に棋譜解析結果ドックを結び付ける
@@ -78,13 +80,14 @@ public:
     EvaluationGraphPresenter* evalGraph() const { return m_evalGraph.get(); }
     KifuAnalysisController* kifuAnalysis() const { return m_kifuAnalysis.get(); }
     PvBoardController* pvBoardController() const { return m_pvBoardController.get(); }
+    PvVariationController* pvVariation() const { return m_pvVariation.get(); }
     UsiCommandController* usiCommand() const { return m_usiCommand.get(); }
     TsumeSearchUiController* tsumeSearch() const { return m_tsumeSearch.get(); }
 
 private:
     void createPanels(QMainWindow& window, BoardArrowActions* boardArrows);
-    void createControllers(QMainWindow& window, AppCoreServices& core, ShogiView* shogiView,
-                           KifuNavigationController* navController);
+    void createControllers(QMainWindow& window, QStatusBar* statusBar, AppCoreServices& core, RecordModule& record,
+                           ShogiView* shogiView);
 
     // パネル（QMainWindow / ドックが所有）
     QPointer<ThinkingPanel> m_thinkingPanel;
@@ -106,6 +109,7 @@ private:
     std::unique_ptr<EvaluationGraphPresenter> m_evalGraph;
     std::unique_ptr<EngineDisplayPresenter> m_engineDisplay;
     std::unique_ptr<PvBoardController> m_pvBoardController;
+    std::unique_ptr<PvVariationController> m_pvVariation;
     std::unique_ptr<ConsiderationUiController> m_considerationUi;
     std::unique_ptr<KifuAnalysisController> m_kifuAnalysis;
     std::unique_ptr<UsiCommandController> m_usiCommand;

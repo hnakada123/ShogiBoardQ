@@ -357,6 +357,9 @@ add_shogi_test(tst_joseki_move_picker tst_joseki_move_picker.cpp)
 add_shogi_test(tst_joseki_registration tst_joseki_registration.cpp)
 target_link_libraries(tst_joseki_registration PRIVATE sbq_gui)
 
+add_shogi_test(tst_pv_variation tst_pv_variation.cpp)
+target_link_libraries(tst_pv_variation PRIVATE sbq_gui)
+
 add_shogi_test(tst_joseki_import tst_joseki_import.cpp)
 target_link_libraries(tst_joseki_import PRIVATE sbq_gui)
 

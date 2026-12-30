@@ -242,6 +242,7 @@
 | 2026-12-25 | 棋譜解析の結果のパネル `AnalysisResultsPanel` から、操作列と解析の進み `KifuAnalysisControlBar`・絞り込みの帯 `KifuAnalysisFilterBar`・結果の表 `KifuAnalysisTableView`・表と説明の境目 `KifuAnalysisSplitter` を分けたのに合わせて §1.3・§9.8・§11・第18章を更新（画面は変えていない） |
 | 2026-12-26 | メニューウィンドウのボタン `MenuButtonWidget` から、見た目と大きさ `MenuButtonFace`・お気に入りのドラッグ `MenuFavoriteDrag` を分けたのに合わせて第11章・第18章を更新（画面は変えていない） |
 | 2026-12-26 | 定跡学習の画面 `JosekiStudyDialog` から、上段の帯 `JosekiStudyTopBar`・盤 `JosekiStudyBoard`・右側 `JosekiStudySidePanel` を分けたのに合わせて第18章と [joseki-study.md](joseki-study.md) を更新（画面は変えていない） |
+| 2026-12-30 | エンジンの読み筋を棋譜の変化として足せるようにしたのに合わせて第1章・第10章・§14.2・§14.5.3・第18章・付録を更新（`PvVariationController`。思考・検討の表と棋譜解析の結果の表の右クリックの「読み筋を棋譜に追加」。`AnalysisModule` が `RecordModule` の `BranchTreeEditController` を受け取って作る。表示中の手が同じまま棋譜に手を足したときに書きかけのコメントが消えていたのも直した: `CommentController::onNavigationChanged()`） |
 
 <!-- chapter-0-end -->
 
@@ -753,6 +754,7 @@ src/
 │   │   ├── menuwindowcontroller.cpp/.h     # メニューウィンドウの表示
 │   │   ├── languagecontroller.cpp/.h       # 言語・棋譜表記の切替
 │   │   ├── pvboardcontroller.cpp/.h        # 読み筋のクリック
+│   │   ├── pvvariationcontroller.cpp/.h    # 思考・検討の表と棋譜解析の結果の表の右クリックから、読み筋を棋譜の変化として足す
 │   │   ├── usicommandcontroller.cpp/.h     # USIコマンドの送信
 │   │   ├── imageexportcontroller.cpp/.h    # 盤・評価値グラフの画像のクリップボードへのコピーと、形式を選んだファイルへの保存
 │   │   ├── kifufilecontroller.cpp/.h       # 棋譜の文書とファイル（開く・保存・上書き・自動保存・貼り付け）と局面集ビューア
@@ -5961,6 +5963,7 @@ Controllers は「View → Model」方向のイベント処理を担当する。
 | `TsumeSearchUiController` | `tsumesearchuicontroller.h` | 詰み探索の条件ダイアログと探索の開始（第9章） | `AnalysisSession` |
 | `LanguageController` | `languagecontroller.h` | 表示言語・棋譜表記の切り替えと再起動の案内 | `QAction`（言語・表記メニュー） |
 | `PvBoardController` | `pvboardcontroller.h` | 読み筋行クリック時のPV盤面ダイアログ表示（棋譜解析の結果の行も `showPvBoard()` で開く） | `ShogiEngineThinkingModel`, `PvBoardDialog` |
+| `PvVariationController` | `pvvariationcontroller.h` | 思考・検討の表と棋譜解析の結果の表の右クリックから、読み筋を棋譜の変化として足す | `BranchTreeEditController`, `KifuNavigationState`, `KifuAnalysisListModel` |
 | `UsiCommandController` | `usicommandcontroller.h` | 手動USIコマンドの送信 | `EngineSlots`, `UsiLogPanel` |
 | `MatchCommandController` | `matchcommandcontroller.h` | 投了・中断・すぐ指させる・入玉宣言（確認・宣言・結果の表示）を、どの対局でも同じ手順で今の窓口へ送る | `GameChannels`, `KifuDocument` |
 | `JosekiWindowController` | `josekiwindowcontroller.h` | 定跡ウィンドウの生成・更新と、定跡手から着手への変換・棋譜への展開 | `JosekiWindow`, `KifuNavigationState`, `BoardMoveController` |
@@ -6062,6 +6065,19 @@ onPvRowClicked(ShogiEngineThinkingModel* model, row)
 
 `Deps` は表示中の手順を読む `KifuNavigationState`、対局者名を読む棋譜の文書 `KifuDocument`（`const`）、盤の反転状態を読む `ShogiView` へのポインタを持つ。
 
+#### PvVariationController — 読み筋を棋譜の変化として足す
+
+**ソース**: `src/ui/controllers/pvvariationcontroller.h`, `src/ui/controllers/pvvariationcontroller.cpp`
+
+思考の表・検討の表・棋譜解析の結果の表の行の右クリックに「読み筋を棋譜に追加（N手）」（`addPvToRecord`）を足し、選ばれたら読み筋を分岐ツリーに足す。棋譜解析の結果の表では、行に出している読み筋（指す前の局面の読み筋。`KifuAnalysisListModel::bestLineRow()`）を足す。
+
+- **足す所**: 読み筋の開始局面（`PvText::baseSfen()`）と同じ局面の手を、表示中の手・表示中の手順・棋譜全体の順に探す。千日手の手順でもエンジンが読んだ手に足すよう、手数も同じ手を先に探し、無ければ局面だけで探す（開始局面の詰み探索は手数を1にして送るため）
+- **足す手**: `PvText` は合法手かを確かめていないので、合法手だけを `MoveRecord::play()` で棋譜の行にし、指せない手の手前で止める。棋譜にある手はたどるだけで（`KifuBranchTree::findMatchingChild()`）、その先の手だけを足す。消費時間は、盤で指して足した手と同じく空欄
+- **変えないもの**: 表示中の手。検討中に足しても探索はやり直されない。書きかけのコメントも残る（`CommentController::onNavigationChanged()`）
+- **足せないとき**: 棋譜を変えられない間（`BranchTreeEditController::canEdit()`）・棋譜にない局面の読み筋・全部の手が棋譜にある読み筋では項目を押せなくし、理由（`Plan::Refusal`）をツールチップに出す
+
+メニューを開いた時点の読み筋を覚え（思考の表は探索中に行が入れ替わる）、足す所は選ばれたときに探し直す。結果はステータスバーに出す。
+
 #### その他のControllers
 
 | Controller | 説明 |
@@ -6099,7 +6115,7 @@ ShogiBoardQ では多数のシグナル/スロット接続が必要であり、�
 |------|------------|
 | `RecordModule::wireInternal()` | 棋譜欄・分岐ツリー → `KifuNavigationController`・`BranchTreeEditController`、コメント・しおり、対局情報欄と文書、未確定の入力の登録（`PendingDocumentEditors::add()`） |
 | `BoardModule::wireInternal()` | 盤のクリック → `BoardInteractionController`、`GameBoard::piecePlaced` → 駒音、`KifuNavigationState::changed` → `BoardSyncController` |
-| `AnalysisModule::wireInternal()` | 読み筋のクリック → `PvBoardController`、USI コマンド → `UsiCommandController` |
+| `AnalysisModule::wireInternal()` | 読み筋のクリック → `PvBoardController`、思考・検討の表と棋譜解析の結果の表の右クリック（`rowContextMenuAboutToShow`）→ `PvVariationController`、USI コマンド → `UsiCommandController` |
 | `MatchModule::wireInternal()` | `MatchCoordinator` の終局・中断と連続対局の次局 → `LocalGameUiController`、通信対局のエラー → `CsaGameUiController`、P2P対局のウィンドウの投了・中断 → `MatchCommandController` |
 | `ShellModule::wireInternal()` | `ErrorBus` → `NotificationPresenter` など、ウィンドウ全体の知らせ |
 | 各モジュールの `wireMenuActions()` | メニュー/ツールバーの `QAction` → 担当クラスのスロット |
@@ -7921,7 +7937,7 @@ MainWindow のメンバは `ui`・`m_composer`・`m_skipCloseConfirmation`（自
 | `AppCoreServices`（複数のモジュールが使う、画面に依存しない部品） | `AppActivityState`・`PendingDocumentEditors`・`EngineSlots`・`KifuDocument`・`KifuNavigationState`・`LiveGameSession`・`GameBoard`・`ShogiClock`・`JosekiBookSession`・`MatchCoordinator`・`ConsecutiveGameSeries`・`CsaGameCoordinator`・`P2pGameCoordinator`（P2P 有効ビルド）・`GameChannels`・`OperationPolicy` |
 | `RecordModule`（棋譜の表示と操作・ファイル） | `KifuRecordListModel`・`KifuBranchListModel`・`RecordPane`・`CommentEditorPanel`・`BranchTreeView`・`GameInfoPane`・`KifuDisplayPresenter`・`CommentController`・`KifuLoader`・`KifuNavigationController`・`BranchTreeEditController`・`KifuFileController`・`KifuClipboardController` |
 | `BoardModule`（盤・時計の表示・盤の操作・矢印の切り替え・音） | `ShogiView`・`TimeDisplayPresenter`・`MainWindowAppearanceController`・`BoardInteractionController`・`BoardArrowActions`・`PieceSoundPlayer`・`ByoyomiSoundPlayer`・`PositionEditSession`・`BoardMoveController`・`PlayerInfoPresenter`・`BoardSyncController` |
-| `AnalysisModule`（検討・棋譜解析・詰み探索・思考・評価値グラフ・通信ログ） | `ThinkingPanel`・`ConsiderationPanel`・`UsiLogPanel`・`CsaLogPanel`・`EvaluationChartWidget`・`AnalysisResultsPanel` とそのモデル・`AnalysisSession`・`KifuAnalysisSession`・`EvaluationGraphPresenter`・`EngineDisplayPresenter`・`PvBoardController`・`ConsiderationUiController`・`KifuAnalysisController`・`UsiCommandController`・`TsumeSearchUiController` |
+| `AnalysisModule`（検討・棋譜解析・詰み探索・思考・評価値グラフ・通信ログ） | `ThinkingPanel`・`ConsiderationPanel`・`UsiLogPanel`・`CsaLogPanel`・`EvaluationChartWidget`・`AnalysisResultsPanel` とそのモデル・`AnalysisSession`・`KifuAnalysisSession`・`EvaluationGraphPresenter`・`EngineDisplayPresenter`・`PvBoardController`・`PvVariationController`・`ConsiderationUiController`・`KifuAnalysisController`・`UsiCommandController`・`TsumeSearchUiController` |
 | `MatchModule`（対局の画面の操作と棋譜の受け手） | `SessionResetCoordinator`・`MatchRecordSession`・`MatchCommandController`・`LocalGameUiController`・`CsaGameUiController`・`P2pGameUiController`（P2P 有効ビルド） |
 | `JosekiModule`（定跡・定跡学習） | `JosekiWindowController`・`JosekiTreeWindowController`・`JosekiRegistrationController`・`JosekiStudyUiController`・`JosekiOpeningPresenter` |
 | `ShellModule`（ドック・メニュー・規則・知らせ・自動化） | `NotificationPresenter`・`MenuWindowController`・`DockRegistry`（13 個のドック）・`DockLayoutManager`・`UiStatePolicyManager`・`LanguageController`・`DialogLauncher`・`ImageExportController`・`SettingsResetController`・`CandidateArrowPresenter`・`MainWindowActions`・`AutomationServer`（`--automation` 指定時のみ） |
@@ -8044,7 +8060,7 @@ m_dockLayoutManager = std::make_unique<DockLayoutManager>(&window, m_dockRegistr
 - `onBookmarkEditRequested()` — 棋譜欄の「しおり」ボタンで、表示中の手のしおりを編集する
 - `confirmLeaveEditingMove()` — 別の手へ移る前に、未更新のコメントをどうするか尋ねる（合成ルートが `KifuNavigationController` の `Guards::leaveGuards` に入れる）。確認は棋譜・定跡と同じ `UnsavedChangesPrompt`（保存・破棄・キャンセル）で、保存は書いていた手に確定し（`CommentEditorPanel::commitPendingComment()`）、破棄は捨てる（`discardPendingComment()`）。コメント欄は未更新か（`hasUnsavedComment()`）を返し、確定・破棄を受けるだけで、確認は出さない
 
-編集する手は、`Deps::navState` の表示中の手（`KifuNavigationState`）から決める。
+編集する手は、`Deps::navState` の表示中の手（`KifuNavigationState`）から決める。表示中の手が同じまま棋譜に手が足された・並べ替えられたときの知らせでは、書きかけの本文があればコメント欄を描き直さない（`onNavigationChanged()`）。
 
 ---
 
@@ -9855,6 +9871,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | PromoteDialog | C | dialogs | 成/不成確認ダイアログ（`ask()`。主画面の盤と詰将棋を解く画面で共通） | 第6章, 第11章 |
 | PvBoardDialog | C | dialogs | 読み筋盤面表示ダイアログ | 第11章 |
 | PvBoardController | C | ui/controllers | 読み筋クリックの制御 | 第10章 |
+| PvVariationController | C | ui/controllers | 読み筋を棋譜の変化として足す | 第10章 |
 | PvLine | C | dialogs | 読み筋盤の読み筋1本の値（各手数の局面・手の表記・直前の手のハイライト `PvLine::Highlight`） | 第11章 |
 | PvText | C | core | 局面の上で指した読み筋の値（表記は `KifuPresentation::pv`） | 第7章 |
 | PvTableView | C | widgets | 読み筋の表（数値の列・「盤面」ボタン・読み筋の描き方。思考の表と棋譜解析の結果の表で使う） | 第11章 |
@@ -10180,6 +10197,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | josekiregistrationcontroller | 第10章 | 読み筋・盤の手・対局の手の定跡への登録 |
 | josekistudyuicontroller, josekicoursepackcontroller | 第10章 | 定跡学習を開く操作・コースの取り込みと書き出し（設計は [joseki-study.md](joseki-study.md)） |
 | pvboardcontroller | 第10章 | 読み筋のクリックで読み筋盤を開く |
+| pvvariationcontroller | 第10章 | 読み筋を棋譜の変化として足す |
 | usicommandcontroller | 第10章 | USIコマンド送信 |
 | boardmovecontroller | 第10章, 第15章 | 盤で指した手を、動作状態に合わせて処理する（局面編集・棋譜の変化の記録・通信対局・対局） |
 | branchtreeeditcontroller | 第10章 | 分岐ツリーの右クリックメニューからの分岐の編集と、盤上の変化の記録 |

@@ -19,8 +19,17 @@ CommentController::CommentController(const Deps& deps, QObject* parent)
     , m_deps(deps)
 {
     Q_ASSERT(m_deps.editor && m_deps.navState && m_deps.document);
-    connect(m_deps.navState, &KifuNavigationState::changed, this, &CommentController::showCurrentComment);
+    connect(m_deps.navState, &KifuNavigationState::changed, this, &CommentController::onNavigationChanged);
     connect(m_deps.document, &KifuDocument::commentChanged, this, &CommentController::showCurrentComment);
+}
+
+void CommentController::onNavigationChanged()
+{
+    // 表示中の手が同じまま、ほかの手を足した・並べ替えただけなら（読み筋や定跡の手を棋譜に足したときなど）、
+    // 書きかけの本文を棋譜のコメントで上書きしない
+    const KifuBranchNode* node = m_deps.navState->currentNode();
+    if (node && node->nodeId() == m_editingNodeId && m_deps.editor->hasUnsavedComment()) return;
+    showCurrentComment();
 }
 
 void CommentController::showCurrentComment()

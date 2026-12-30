@@ -1432,6 +1432,8 @@ set(SRC_UI
     src/ui/controllers/pendingdocumenteditors.h
     src/ui/controllers/pvboardcontroller.cpp
     src/ui/controllers/pvboardcontroller.h
+    src/ui/controllers/pvvariationcontroller.cpp
+    src/ui/controllers/pvvariationcontroller.h
     src/ui/controllers/screenshotservice.cpp
     src/ui/controllers/screenshotservice.h
     src/ui/controllers/sessionresetcoordinator.cpp

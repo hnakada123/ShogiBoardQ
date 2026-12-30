@@ -78,7 +78,7 @@ void MainWindowComposer::buildModules()
     m_record = std::make_unique<RecordModule>(m_window, m_ui.statusbar, *m_core);
     m_board = std::make_unique<BoardModule>(m_window, m_ui, *m_core, m_record->branchEdit());
     m_analysis = std::make_unique<AnalysisModule>(
-        m_window, *m_core, m_board->boardArrows(), m_board->shogiView(), m_record->kifuNavController());
+        m_window, m_ui.statusbar, *m_core, *m_record, m_board->boardArrows(), m_board->shogiView());
     m_match = std::make_unique<MatchModule>(m_window, m_ui.statusbar, *m_core, *m_record, *m_board, *m_analysis);
     m_joseki = std::make_unique<JosekiModule>(m_window, m_ui.statusbar, *m_core, *m_record, *m_board, *m_analysis);
     m_shell = std::make_unique<ShellModule>(

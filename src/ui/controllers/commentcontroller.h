@@ -51,6 +51,10 @@ public slots:
     /// 棋譜欄の「しおり」ボタン（表示中の手のしおりを編集する）
     void onBookmarkEditRequested();
 
+private slots:
+    /// 表示中の手か手順が変わった（手を足した・並べ替えたときも届く）
+    void onNavigationChanged();
+
 private:
     Deps m_deps;
     int m_editingNodeId = -1;   ///< コメント欄に出している手（コメントを書く手）のノード ID

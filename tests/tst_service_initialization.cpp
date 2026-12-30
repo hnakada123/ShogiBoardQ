@@ -64,6 +64,7 @@
 #include "josekiwindow.h"
 #include "josekiwindowcontroller.h"
 #include "notificationpresenter.h"
+#include "pvvariationcontroller.h"
 #include "playercard.h"
 #include "timecontrol.h"
 
@@ -184,6 +185,28 @@ private slots:
         QVERIFY(ply2->comment().isEmpty());
         QVERIFY(edit->toPlainText().isEmpty());
         QVERIFY(!parts.record().commentEditor()->hasUnsavedComment());
+    }
+
+    /// 表示中の手が同じまま棋譜に手を足しても（読み筋・定跡の手の追加）、書きかけのコメントは消えない
+    void pendingCommentSurvivesAddingMovesElsewhere()
+    {
+        MainWindow window;
+        auto& parts = window.composer();
+        KifuBranchTree* tree = parts.record().branchTree();
+        tree->setRootSfen(QStringLiteral("lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1"));
+        parts.record().navState()->setCurrentNode(tree->root());
+        auto* edit = parts.record().commentEditor()->findChild<QTextEdit*>();
+        QVERIFY(edit);
+        edit->setPlainText(QStringLiteral("書きかけ"));
+
+        const PvText pv = PvText::play(tree->root()->sfen(), QStringLiteral("7g7f 3c3d"));
+        QCOMPARE(parts.analysis().pvVariation()->addToRecord(pv), 2);
+        QCOMPARE(parts.record().navState()->currentNode(), tree->root());
+        QCOMPARE(edit->toPlainText(), QStringLiteral("書きかけ"));
+        QVERIFY(parts.record().commentEditor()->hasUnsavedComment());
+        parts.record().commentController()->commitPendingComment();
+        QCOMPARE(tree->root()->comment(), QStringLiteral("書きかけ"));
+        parts.record().document()->markSaved(QString());
     }
 
     /// 6 つのモジュールと主要部品が起動時に1回だけ作られ、局面編集の開始・終了の通知も1回ずつ届く

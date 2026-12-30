@@ -1647,54 +1647,54 @@
 <context>
     <name>CommentController</name>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="44"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="53"/>
         <source>開始局面のコメント</source>
         <translation>開始局面のコメント</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="44"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="53"/>
         <source>%1手目のコメント</source>
         <translation>%1手目のコメント</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="45"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="54"/>
         <source>未保存のコメント</source>
         <translation>未保存のコメント</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="46"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="55"/>
         <source>コメントが編集されていますが、まだ棋譜に更新されていません。
 更新してから移動しますか？</source>
         <translation>コメントが編集されていますが、まだ棋譜に更新されていません。
 更新してから移動しますか？</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="77"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="86"/>
         <source>コメントを更新しました（手数: %1）</source>
         <translation>コメントを更新しました（手数: %1）</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="84"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="93"/>
         <source>手を選択してください</source>
         <translation>手を選択してください</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="89"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="98"/>
         <source>しおりを編集</source>
         <translation>しおりを編集</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="90"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="99"/>
         <source>しおり名（手数: %1）:</source>
         <translation>しおり名（手数: %1）:</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="104"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="113"/>
         <source>しおりを削除しました（手数: %1）</source>
         <translation>しおりを削除しました（手数: %1）</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="105"/>
+        <location filename="../../src/ui/controllers/commentcontroller.cpp" line="114"/>
         <source>しおりを設定しました（手数: %1）</source>
         <translation>しおりを設定しました（手数: %1）</translation>
     </message>
@@ -19819,6 +19819,69 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <location filename="../../src/dialogs/kifu/pvboarddialog.cpp" line="136"/>
         <source> (開始局面)</source>
         <translation> (開始局面)</translation>
+    </message>
+</context>
+<context>
+    <name>PvVariationController</name>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="133"/>
+        <source>%1手目の後に、読み筋の %2 手を棋譜に追加しました</source>
+        <translation>%1手目の後に、読み筋の %2 手を棋譜に追加しました</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="134"/>
+        <source>開始局面の後に、読み筋の %1 手を棋譜に追加しました</source>
+        <translation>開始局面の後に、読み筋の %1 手を棋譜に追加しました</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="144"/>
+        <source>この行には局面に合った読み筋がありません</source>
+        <translation>この行には局面に合った読み筋がありません</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="146"/>
+        <source>対局中・棋譜解析中・局面編集中と、通信対局・P2P対局の接続中は、棋譜に追加できません</source>
+        <translation>対局中・棋譜解析中・局面編集中と、通信対局・P2P対局の接続中は、棋譜に追加できません</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="148"/>
+        <source>この読み筋の局面が棋譜にないので、追加できません</source>
+        <translation>この読み筋の局面が棋譜にないので、追加できません</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="150"/>
+        <source>この読み筋の手は、すべて棋譜にあります</source>
+        <translation>この読み筋の手は、すべて棋譜にあります</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="155"/>
+        <source>%1手目の後に、手順の続きとして足します。表示中の手は変わりません</source>
+        <translation>%1手目の後に、手順の続きとして足します。表示中の手は変わりません</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="156"/>
+        <source>開始局面の後に、手順の続きとして足します。表示中の手は変わりません</source>
+        <translation>開始局面の後に、手順の続きとして足します。表示中の手は変わりません</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="158"/>
+        <source>%1手目の後に、変化として足します。表示中の手は変わりません</source>
+        <translation>%1手目の後に、変化として足します。表示中の手は変わりません</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="159"/>
+        <source>開始局面の後に、変化として足します。表示中の手は変わりません</source>
+        <translation>開始局面の後に、変化として足します。表示中の手は変わりません</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="167"/>
+        <source>読み筋を棋譜に追加（%1手）</source>
+        <translation>読み筋を棋譜に追加（%1手）</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/pvvariationcontroller.cpp" line="168"/>
+        <source>読み筋を棋譜に追加</source>
+        <translation>読み筋を棋譜に追加</translation>
     </message>
 </context>
 <context>

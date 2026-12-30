@@ -3,6 +3,7 @@
 
 #include "analysismodule.h"
 #include "appcoreservices.h"
+#include "recordmodule.h"
 #include "ui_mainwindow.h"
 
 #include <QMainWindow>
@@ -21,18 +22,19 @@
 #include "kifuanalysislistmodel.h"
 #include "kifuanalysissession.h"
 #include "pvboardcontroller.h"
+#include "pvvariationcontroller.h"
 #include "shogienginethinkingmodel.h"
 #include "thinkingpanel.h"
 #include "tsumesearchuicontroller.h"
 #include "usicommandcontroller.h"
 #include "usilogpanel.h"
 
-AnalysisModule::AnalysisModule(QMainWindow& window, AppCoreServices& core, BoardArrowActions* boardArrows,
-                               ShogiView* shogiView, KifuNavigationController* navController)
+AnalysisModule::AnalysisModule(QMainWindow& window, QStatusBar* statusBar, AppCoreServices& core,
+                               RecordModule& record, BoardArrowActions* boardArrows, ShogiView* shogiView)
     : QObject(nullptr)
 {
     createPanels(window, boardArrows);
-    createControllers(window, core, shogiView, navController);
+    createControllers(window, statusBar, core, record, shogiView);
 }
 
 AnalysisModule::~AnalysisModule() = default;
@@ -57,8 +59,8 @@ void AnalysisModule::createPanels(QMainWindow& window, BoardArrowActions* boardA
     m_analysisResults = new AnalysisResultsPanel(&window);
 }
 
-void AnalysisModule::createControllers(QMainWindow& window, AppCoreServices& core, ShogiView* shogiView,
-                                       KifuNavigationController* navController)
+void AnalysisModule::createControllers(QMainWindow& window, QStatusBar* statusBar, AppCoreServices& core,
+                                       RecordModule& record, ShogiView* shogiView)
 {
     EngineSlots* engines = core.engines();
     AppActivityState* activity = &core.activity();
@@ -103,6 +105,13 @@ void AnalysisModule::createControllers(QMainWindow& window, AppCoreServices& cor
     pv.shogiView = shogiView;
     m_pvBoardController = std::make_unique<PvBoardController>(pv);
 
+    PvVariationController::Deps vd;
+    vd.branchEdit = record.branchEdit();
+    vd.navState = navState;
+    vd.analysisModel = m_model.get();
+    vd.statusBar = statusBar;
+    m_pvVariation = std::make_unique<PvVariationController>(vd);
+
     ConsiderationUiController::Deps cw;
     cw.parentWidget = &window;
     cw.considerationPanel = m_considerationTab;
@@ -118,7 +127,7 @@ void AnalysisModule::createControllers(QMainWindow& window, AppCoreServices& cor
     kd.resultsDock = nullptr;
     kd.navState = navState;
     kd.pvBoards = m_pvBoardController.get();
-    kd.navController = navController;
+    kd.navController = record.kifuNavController();
     kd.evalGraph = m_evalGraph.get();
     m_kifuAnalysis = std::make_unique<KifuAnalysisController>(kd);
 
@@ -139,6 +148,14 @@ void AnalysisModule::wireInternal()
     connect(m_considerationTab, &ConsiderationPanel::pvRowClicked, pv, &PvBoardController::onPvRowClicked);
     connect(pv, &PvBoardController::pvDialogClosed, m_thinkingPanel, &ThinkingPanel::clearSelection);
     connect(pv, &PvBoardController::pvDialogClosed, m_considerationTab, &ConsiderationPanel::clearViewSelection);
+
+    PvVariationController* variation = m_pvVariation.get();
+    connect(m_thinkingPanel, &ThinkingPanel::rowContextMenuAboutToShow,
+            variation, &PvVariationController::onThinkingRowContextMenu);
+    connect(m_considerationTab, &ConsiderationPanel::rowContextMenuAboutToShow,
+            variation, &PvVariationController::onThinkingRowContextMenu);
+    connect(m_analysisResults, &AnalysisResultsPanel::rowContextMenuAboutToShow,
+            variation, &PvVariationController::onAnalysisRowContextMenu);
 
     connect(m_usiLog, &UsiLogPanel::usiCommandRequested, m_usiCommand.get(), &UsiCommandController::sendCommand);
 }
