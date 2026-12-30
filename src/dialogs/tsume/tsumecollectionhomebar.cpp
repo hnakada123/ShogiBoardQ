@@ -34,6 +34,7 @@ int groupEnd(int plies)
 
 TsumeCollectionHomeBar::TsumeCollectionHomeBar(QWidget* parent)
     : QWidget(parent)
+    , m_pliesBox(new QWidget(this))
 {
     setObjectName(QStringLiteral("tsumeCollectionHome"));
     auto* layout = new QVBoxLayout(this);
@@ -41,7 +42,6 @@ TsumeCollectionHomeBar::TsumeCollectionHomeBar(QWidget* parent)
     layout->setSpacing(10);
     layout->addWidget(createHeader());
     layout->addWidget(createResumeBand());
-    m_pliesBox = new QWidget(this);
     new FlowLayout(m_pliesBox, 0, 6, 6);
     m_pliesBox->hide();
     layout->addWidget(m_pliesBox);

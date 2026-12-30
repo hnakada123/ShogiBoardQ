@@ -396,7 +396,7 @@ QList<QRectF> EvaluationChartView::moveMarkLabelRects() const
     if (m_plotArea.width() <= 0 || m_plotArea.height() <= 0) return rects;
     // 損失の大きい手から順に、ほかの文・印と重ならず、折れ線をいちばん隠さない場所に置く
     QList<qsizetype> order(m_moveMarks.size());
-    std::iota(order.begin(), order.end(), qsizetype(0));
+    std::iota(order.begin(), order.end(), qsizetype{0});
     std::stable_sort(order.begin(), order.end(), [this](qsizetype a, qsizetype b) {
         return m_moveMarks.at(a).loss > m_moveMarks.at(b).loss;
     });

@@ -10,6 +10,7 @@
 #include <QImage>
 #include <QPainter>
 #include <QPixmap>
+#include <utility>
 
 namespace {
 
@@ -17,7 +18,7 @@ namespace {
 class ShadedIconEngine final : public QIconEngine
 {
 public:
-    explicit ShadedIconEngine(const QIcon& source) : m_source(source) {}
+    explicit ShadedIconEngine(QIcon source) : m_source(std::move(source)) {}
 
     void paint(QPainter* painter, const QRect& rect, QIcon::Mode mode, QIcon::State state) override
     {

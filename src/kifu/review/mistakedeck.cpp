@@ -148,7 +148,7 @@ int MistakeDeck::add(const QList<MistakeQuestion>& questions)
         for (int i = 0; i < static_cast<int>(std::size(values)); ++i) {
             // 空の QString は NULL として入るので、空の文字列に直す
             const bool isNullText = values[i].typeId() == QMetaType::QString && values[i].toString().isNull();
-            query.bindValue(i, isNullText ? QVariant(QStringLiteral("")) : values[i]);
+            query.bindValue(i, isNullText ? QVariant(QString(QLatin1String(""))) : values[i]);
         }
         if (!query.exec()) {
             m_error = query.lastError().text();

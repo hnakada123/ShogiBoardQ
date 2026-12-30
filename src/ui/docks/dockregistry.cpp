@@ -231,15 +231,16 @@ void DockRegistry::setArrangement(Arrangement arrangement)
 {
     if (m_arrangement == arrangement) return;
     m_arrangement = arrangement;
+    const QList<QDockWidget*> allDocks = docks();
     QList<QDockWidget*> hidden;
-    for (QDockWidget* dock : docks()) {
+    for (QDockWidget* dock : allDocks) {
         if (dock->isFloating()) continue;
         if (dock->isHidden()) hidden.append(dock);
         dock->setAllowedAreas(Qt::AllDockWidgetAreas);
         m_window->removeDockWidget(dock);
     }
     placeAll();
-    for (QDockWidget* dock : docks())
+    for (QDockWidget* dock : allDocks)
         if (!dock->isFloating()) dock->setVisible(!hidden.contains(dock));
     raiseDefaults();
     applyDefaultSizes();

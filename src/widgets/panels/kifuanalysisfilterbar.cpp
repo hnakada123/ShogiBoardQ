@@ -51,13 +51,13 @@ void checkOnly(QButtonGroup* group, int id)
 
 KifuAnalysisFilterBar::KifuAnalysisFilterBar(QWidget* parent)
     : QWidget(parent)
+    , m_row(new QHBoxLayout)
 {
     setObjectName(QStringLiteral("analysisFilterBar"));
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     auto* rows = new QVBoxLayout(this);
     rows->setContentsMargins(0, 0, 0, 0);
     rows->setSpacing(4);
-    m_row = new QHBoxLayout;
     m_row->setSpacing(0);
     rows->addLayout(m_row);
 

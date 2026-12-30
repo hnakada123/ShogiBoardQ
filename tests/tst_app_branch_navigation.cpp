@@ -182,21 +182,21 @@ private slots:
         window.activateWindow();
         QTRY_VERIFY(window.isActiveWindow());
         auto* host = new QWidget(&window);
-        auto* actionsOfHost = new EditActions(host);
+        EditActions actionsOfHost(host);
         host->setFocusPolicy(Qt::StrongFocus);
         host->show();
         host->setFocus();
         QTRY_VERIFY(host->hasFocus());
-        QSignalSpy pasted(actionsOfHost->action(EditActions::Paste), &QAction::triggered);
+        QSignalSpy pasted(actionsOfHost.action(EditActions::Paste), &QAction::triggered);
         auto* pasteKifu = window.findChild<QAction*>(QStringLiteral("actionPasteKifu"));
         pasteKifu->disconnect(); // ダイアログを開かずに、届いたかだけを見る
         QSignalSpy menuPasted(pasteKifu, &QAction::triggered);
-        actionsOfHost->setEnabled(EditActions::Paste, true);
+        actionsOfHost.setEnabled(EditActions::Paste, true);
         QTest::keyClick(host, Qt::Key_V, Qt::ControlModifier);
         QCOMPARE(pasted.count(), 1);
         QCOMPARE(menuPasted.count(), 0);
         // 貼り付けられない欄では、棋譜の貼り付けになる
-        actionsOfHost->setEnabled(EditActions::Paste, false);
+        actionsOfHost.setEnabled(EditActions::Paste, false);
         QTest::keyClick(host, Qt::Key_V, Qt::ControlModifier);
         QCOMPARE(pasted.count(), 1);
         QCOMPARE(menuPasted.count(), 1);

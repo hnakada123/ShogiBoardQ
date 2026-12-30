@@ -432,12 +432,12 @@ private:
         qint64 cursor = bestPos;
         QByteArray blockKey;
         int blockPly = 1;
-        QList<JosekiMove> blockMoves;
         QHash<int, qsizetype> groupByPly;
         QList<QSet<QString>> groupMoveSets;
         int blocksRead = 0;
 
         while (cursor < m_fileSize && blocksRead < kMaxOnTheFlyDuplicateBlocks) {
+            QList<JosekiMove> blockMoves;
             const qint64 nextSfen = readBlockAt(file, cursor, blockKey, blockPly, blockMoves);
             if (blockKey != targetKey) break;
             ++blocksRead;

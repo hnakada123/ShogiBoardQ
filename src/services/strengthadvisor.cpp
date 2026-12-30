@@ -64,7 +64,7 @@ std::optional<Advice> advice(const EngineStrengthPreset::Capability& cap)
     }
 
     // 最後に指した強さで、同じ勝敗が続いている局数
-    const QString last = results.constLast();
+    const QString& last = results.constLast();
     int streak = 0;
     for (auto it = results.crbegin(); it != results.crend() && *it == last; ++it) ++streak;
     if (streak < kStreakToMove) return std::nullopt;

@@ -57,8 +57,10 @@ double darkLightness(double light)
 /// 色が sRGB に収まるまで鮮やかさを下げて QColor にする
 QColor fromLab(const Lab& lab)
 {
+    constexpr int kChromaSteps = 20;
     double rgb[3] = {};
-    for (double chroma = 1.0; chroma >= 0.0; chroma -= 0.05) {
+    for (int step = kChromaSteps; step >= 0; --step) {
+        const double chroma = static_cast<double>(step) / kChromaSteps;
         const double a = lab.a * chroma;
         const double b = lab.b * chroma;
         const double l = std::pow(lab.l + 0.3963377774 * a + 0.2158037573 * b, 3);

@@ -36,6 +36,7 @@ MatchModule::MatchModule(QMainWindow& window, QStatusBar* statusBar, AppCoreServ
     : QObject(nullptr)
     , m_core(core)
     , m_engines(core.engines())
+    , m_resultPanel(record.recordPane()->resultPanel())
 {
     SessionResetCoordinator::Deps rd;
     rd.document = m_core.document();
@@ -61,7 +62,6 @@ MatchModule::MatchModule(QMainWindow& window, QStatusBar* statusBar, AppCoreServ
     mcd.parentWidget = &window;
     m_commands = std::make_unique<MatchCommandController>(mcd);
 
-    m_resultPanel = record.recordPane()->resultPanel();
     m_gameResult = std::make_unique<GameResultPresenter>(
         GameResultPresenter::Deps{m_resultPanel, m_core.document()});
     connect(record.kifuFileController(), &KifuFileController::kifuSaved,

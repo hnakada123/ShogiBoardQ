@@ -40,12 +40,12 @@ public:
 
 KifuAnalysisControlBar::KifuAnalysisControlBar(FontSizeHelper* fontSize, QWidget* parent)
     : QWidget(parent)
+    , m_fontDecrease(new QPushButton(this))
+    , m_fontIncrease(new QPushButton(this))
     , m_engineLabel(new ElideLabel(this))
     , m_statusLabel(new QLabel(this))
     , m_progressBar(new ShrinkableProgressBar(this))
 {
-    m_fontDecrease = new QPushButton(this);
-    m_fontIncrease = new QPushButton(this);
     m_fontDecrease->setObjectName(QStringLiteral("analysisFontDecrease"));
     m_fontIncrease->setObjectName(QStringLiteral("analysisFontIncrease"));
     new FontSizeControl(m_fontDecrease, m_fontIncrease, fontSize);

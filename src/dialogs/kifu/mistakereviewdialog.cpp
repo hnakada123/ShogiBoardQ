@@ -61,11 +61,11 @@ QString dateText(const QDateTime& utc)
 MistakeReviewDialog::MistakeReviewDialog(MistakeDeck* deck, const QStringList& ownNames, QWidget* parent)
     : AppDialog(parent)
     , m_deck(deck)
+    , m_headline(new QLabel(this))
 {
     setObjectName(QStringLiteral("mistakeReviewDialog"));
     setWindowTitle(tr("過去の悪手の復習"));
 
-    m_headline = new QLabel(this);
     m_headline->setObjectName(QStringLiteral("mistakeReviewHeadline"));
     m_headline->setTextFormat(Qt::PlainText);
     m_headline->setWordWrap(true);

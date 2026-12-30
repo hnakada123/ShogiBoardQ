@@ -19,12 +19,12 @@
 
 TsumeCollectionSettingsPanel::TsumeCollectionSettingsPanel(QWidget* parent)
     : QFrame(parent)
+    , m_notice(new QLabel(this))
 {
     setObjectName(QStringLiteral("tsumeSettingsPanel"));
     AppTheme::setRole(this, AppTheme::Role::SubtleBox);
     auto* layout = new QVBoxLayout(this);
     buildEngineRow(layout);
-    m_notice = new QLabel(this);
     m_notice->setTextFormat(Qt::PlainText);
     m_notice->setWordWrap(true);
     AppTheme::setRole(m_notice, AppTheme::Role::MutedText);
