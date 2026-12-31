@@ -15,6 +15,7 @@
 #include <QToolBar>
 #include <QToolButton>
 #include <QVBoxLayout>
+#include <QWidgetItem>
 #include <algorithm>
 #include <utility>
 
@@ -47,6 +48,25 @@ QSize startupWindowSize(const QSize& standard, const QSize& available)
     return fitsSomeScreen ? saved : saved.boundedTo(available);
 }
 } // namespace
+
+/// 盤を中央の領域の真ん中に置く、配置の要素。中央の領域の最小の大きさは、これが求める盤の大きさだけで決まる。
+/// 別の大きさの盤で要るウィンドウの大きさは、求める大きさを一時的に替えて測る。盤や中央の部品の最小の大きさ
+/// （setMinimumSize）を替えて測ると、Qt がその場で部品を広げ、QMainWindow の配置のやり直しでも戻らないことがある
+/// （アニメーションのあるスタイルでは、直前と同じ位置への配置を省く）
+class MainWindowAppearanceController::BoardLayoutItem final : public QWidgetItem
+{
+public:
+    explicit BoardLayoutItem(QWidget* board) : QWidgetItem(board) { setAlignment(Qt::AlignCenter); }
+
+    /// 測る間だけ求める大きさ（無効な QSize なら、今の盤の大きさに戻す）
+    void setAssumedSize(const QSize& size) { m_assumed = size; }
+
+    QSize sizeHint() const override { return m_assumed.isValid() ? m_assumed : QWidgetItem::sizeHint(); }
+    QSize minimumSize() const override { return m_assumed.isValid() ? m_assumed : QWidgetItem::minimumSize(); }
+
+private:
+    QSize m_assumed;
+};
 
 MainWindowAppearanceController::MainWindowAppearanceController(const Deps& deps, QObject* parent)
     : QObject(parent)
@@ -119,16 +139,16 @@ void MainWindowAppearanceController::installAppToolTips()
 void MainWindowAppearanceController::setupBoardInCenter()
 {
     ShogiView* view = m_deps.shogiView;
-    m_centralLayout->addWidget(view, 0, Qt::AlignCenter);
-    fitCentralToBoard();
+    view->setParent(m_central);
+    m_boardItem = new BoardLayoutItem(view); // 配置が所有する
+    m_centralLayout->addItem(m_boardItem);
     view->show();
 }
 
-void MainWindowAppearanceController::fitCentralToBoard()
+void MainWindowAppearanceController::invalidateCentralSize() const
 {
-    const QSize boardSize = m_deps.shogiView->sizeHint();
-    m_central->setMinimumSize(boardSize);
-    m_central->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+    m_centralLayout->invalidate();
+    m_central->updateGeometry();
 }
 
 MainWindowAppearanceController::FitInput MainWindowAppearanceController::fitInput() const
@@ -138,11 +158,12 @@ MainWindowAppearanceController::FitInput MainWindowAppearanceController::fitInpu
 
 QSize MainWindowAppearanceController::minimumWindowSizeFor(int squareSize) const
 {
-    // ドック・メニュー・ツールバーの分は Qt の配置の計算から取る（盤の領域の最小を替えて測り、元に戻す）
-    const QSize current = m_central->minimumSize();
-    m_central->setMinimumSize(m_deps.shogiView->sizeForSquareSize(squareSize));
+    // ドック・メニュー・ツールバーの分は Qt の配置の計算から取る（部品の大きさは変えずに、配置が求める大きさだけを替える）
+    m_boardItem->setAssumedSize(m_deps.shogiView->sizeForSquareSize(squareSize));
+    invalidateCentralSize();
     const QSize minimum = m_mainWindow->layout()->totalMinimumSize();
-    m_central->setMinimumSize(current);
+    m_boardItem->setAssumedSize(QSize());
+    invalidateCentralSize();
     return minimum;
 }
 
@@ -206,9 +227,11 @@ void MainWindowAppearanceController::fitBoardToWindow()
     if (hasFloatingDock() && m_mainWindow->size() == m_fitted.window) square = std::min(square, view->squareSize());
 
     if (square != view->squareSize()) view->setSquareSize(square);
-    fitCentralToBoard();
+    invalidateCentralSize();
     m_mainWindow->setMinimumSize(windowMinimum);
+    // 中央の領域の大きさが変わらなくても、大きさの変わった盤は真ん中に置き直す
     m_mainWindow->layout()->activate();
+    m_centralLayout->activate();
     m_fitted = fitInput();
 }
 

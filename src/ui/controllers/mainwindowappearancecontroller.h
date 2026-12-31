@@ -95,6 +95,8 @@ private slots:
     void onBoardZoomed();
 
 private:
+    class BoardLayoutItem;
+
     /// 盤の大きさを決めたときの条件（同じ条件では計算し直さない）
     struct FitInput {
         QSize window;         ///< ウィンドウの大きさ
@@ -109,7 +111,8 @@ private:
 
     /// ウィンドウの中身に使える、今の画面の大きさ（タスクバーとウィンドウの枠を除く）
     QSize availableWindowSize() const;
-    void fitCentralToBoard();
+    /// 中央の領域の最小の大きさを、次に使うときに計算し直させる
+    void invalidateCentralSize() const;
     FitInput fitInput() const;
     bool hasFloatingDock() const;
     /// 盤が利用者の決めた大きさで入るように、画面に収まる範囲でウィンドウを広げる
@@ -122,6 +125,7 @@ private:
     QMainWindow* const m_mainWindow;
     QWidget* m_central = nullptr;
     QVBoxLayout* m_centralLayout = nullptr;
+    BoardLayoutItem* m_boardItem = nullptr; ///< 中央の領域に置いた盤（m_centralLayout が所有する）
     int m_squareSize = 0;
     FitInput m_fitted;
 };

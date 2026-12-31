@@ -666,7 +666,7 @@ private slots:
         const auto boardFits = [this] {
             return window->centralWidget()->width() >= board()->sizeHint().width()
                 && window->centralWidget()->height() >= board()->sizeHint().height()
-                && window->centralWidget()->minimumSize() == board()->sizeHint();
+                && window->centralWidget()->minimumSizeHint() == board()->sizeHint();
         };
 
         // 棋譜欄の最小の幅は、列の表示を変えた後の見出しの知らせで計算し直す。済むまで待ってから読む
@@ -983,12 +983,12 @@ private slots:
         QCOMPARE(window->maximumWidth(), QWIDGETSIZE_MAX);
         const QSize changedBoard = board()->sizeHint();
         QVERIFY(enlargeFirst ? changedBoard.width() > normalBoard.width() : changedBoard.width() < normalBoard.width());
-        QTRY_COMPARE(window->centralWidget()->minimumSize(), changedBoard);
+        QTRY_COMPARE(window->centralWidget()->minimumSizeHint(), changedBoard);
         QTRY_VERIFY(window->centralWidget()->width() >= changedBoard.width());
         QVERIFY(window->centralWidget()->height() >= changedBoard.height());
         click(enlargeFirst ? "actionShrinkBoard" : "actionEnlargeBoard");
         QTRY_COMPARE(board()->sizeHint(), normalBoard);
-        QTRY_COMPARE(window->centralWidget()->minimumSize(), normalBoard);
+        QTRY_COMPARE(window->centralWidget()->minimumSizeHint(), normalBoard);
         window->resize(normalSize);
     }
     void pieceStyles()

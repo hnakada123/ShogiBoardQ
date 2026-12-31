@@ -5,6 +5,7 @@
 #include <QDockWidget>
 #include <QLayout>
 #include <QMainWindow>
+#include <QProxyStyle>
 #include <QScreen>
 
 #include "appnotice.h"
@@ -16,6 +17,26 @@
 #include "sfenutils.h"
 #include "shogiboard.h"
 #include "shogiview.h"
+
+namespace {
+/// 部品のアニメーションの長さを決めるスタイル（0 はアニメーションなし。KDE の Breeze や Fusion はあり）。
+/// アニメーションのあるスタイルでは、QMainWindow は同じ位置への配置のやり直しを省くので、
+/// 配置の外で中央の部品やドックの大きさを変えると元に戻らない
+class AnimationStyle : public QProxyStyle
+{
+public:
+    explicit AnimationStyle(int duration) : QProxyStyle(QStringLiteral("fusion")), m_duration(duration) {}
+    int styleHint(StyleHint hint, const QStyleOption* option, const QWidget* widget,
+                  QStyleHintReturn* returnData) const override
+    {
+        if (hint == SH_Widget_Animation_Duration) return m_duration;
+        return QProxyStyle::styleHint(hint, option, widget, returnData);
+    }
+
+private:
+    const int m_duration;
+};
+} // namespace
 
 class TestDockDrag : public QObject
 {
@@ -97,7 +118,7 @@ private slots:
         // 固定幅が外れており、最大幅は制限されない
         QCOMPARE(s.window.maximumWidth(), QWIDGETSIZE_MAX);
         QCOMPARE(s.window.centralWidget()->maximumWidth(), QWIDGETSIZE_MAX);
-        QCOMPARE(s.window.centralWidget()->minimumSize(), s.view->sizeHint());
+        QCOMPARE(s.window.centralWidget()->minimumSizeHint(), s.view->sizeHint());
 
         // 広い幅へ自由にリサイズできる
         const int wide = s.window.minimumSizeHint().width() + 260;
@@ -178,7 +199,7 @@ private slots:
 
         s.window.addDockWidget(Qt::BottomDockWidgetArea, s.thinking);
         QCOMPARE(s.window.dockWidgetArea(s.thinking), Qt::BottomDockWidgetArea);
-        QCOMPARE(s.window.centralWidget()->minimumSize(), s.view->sizeHint());
+        QCOMPARE(s.window.centralWidget()->minimumSizeHint(), s.view->sizeHint());
     }
 
     /// 盤面を拡大・縮小するとセントラルの最小サイズも追従する
@@ -188,14 +209,14 @@ private slots:
         s.window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&s.window));
 
-        const QSize before = s.window.centralWidget()->minimumSize();
+        const QSize before = s.window.centralWidget()->minimumSizeHint();
         s.appearance->onActionEnlargeBoardTriggered();
-        const QSize afterEnlarge = s.window.centralWidget()->minimumSize();
+        const QSize afterEnlarge = s.window.centralWidget()->minimumSizeHint();
         QVERIFY(afterEnlarge.width() > before.width());
         QCOMPARE(afterEnlarge, s.view->sizeHint());
 
         s.appearance->onActionShrinkBoardTriggered();
-        QCOMPARE(s.window.centralWidget()->minimumSize(), s.view->sizeHint());
+        QCOMPARE(s.window.centralWidget()->minimumSizeHint(), s.view->sizeHint());
     }
 
     /// ウィンドウを小さくすると、盤はドックを残したまま収まる大きさへ縮み、広げると利用者が決めた大きさへ戻る。
@@ -213,7 +234,7 @@ private slots:
         s.window.resize(full - QSize(0, 200));
         QTRY_VERIFY(s.view->squareSize() < 50);
         QCOMPARE(s.window.height(), full.height() - 200);
-        QCOMPARE(s.window.centralWidget()->minimumSize(), s.view->sizeHint());
+        QCOMPARE(s.window.centralWidget()->minimumSizeHint(), s.view->sizeHint());
         QVERIFY(s.window.centralWidget()->height() >= s.view->sizeHint().height());
         QVERIFY(s.thinking->height() >= s.thinking->minimumSizeHint().height());
         QVERIFY(s.record->width() >= s.record->minimumSizeHint().width());
@@ -232,6 +253,49 @@ private slots:
         QVERIFY(s.view->squareSize() < 50);
         QVERIFY(s.window.centralWidget()->width() >= s.view->sizeHint().width());
         QVERIFY(s.window.centralWidget()->height() >= s.view->sizeHint().height());
+    }
+
+    void boardStaysBesideDocksWhileResizing_data()
+    {
+        QTest::addColumn<int>("animationDuration");
+        QTest::newRow("no animation") << 0;
+        QTest::newRow("animation") << 200;
+    }
+    /// ウィンドウの角をドラッグして少しずつ大きさを変えても、盤は棋譜と思考のドックに重ならず、空いた所の真ん中にある
+    void boardStaysBesideDocksWhileResizing()
+    {
+        QFETCH(int, animationDuration);
+        QApplication::setStyle(new AnimationStyle(animationDuration));
+        AppSettings::squareSize.set(50);
+        Setup s;
+        s.window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&s.window));
+        s.window.resize(s.window.minimumSizeHint() + QSize(40, 40));
+        QTRY_COMPARE(s.view->squareSize(), 50);
+        const QSize full = s.window.size();
+
+        // 盤のマスの大きさが変わる幅より細かく動かす（同じ大きさのままの回と、変わる回の両方を通る）
+        QList<QSize> steps;
+        for (int cut = 7; cut <= 210; cut += 7) steps.append(full - QSize(cut, cut));
+        for (int cut = 210; cut >= 0; cut -= 7) steps.append(full - QSize(cut, cut));
+        steps << full - QSize(200, 200) << full << full - QSize(0, 200) << full - QSize(200, 0) << full;
+        for (const QSize& size : std::as_const(steps)) {
+            s.window.resize(size);
+            QCoreApplication::processEvents();
+            const QRect area = s.window.centralWidget()->geometry();
+            const QRect board = s.view->geometry().translated(area.topLeft());
+            const QString where = QStringLiteral("window %1x%2, area %3x%4, board %5,%6 %7x%8, record x %9, thinking y %10")
+                                      .arg(size.width()).arg(size.height()).arg(area.width()).arg(area.height())
+                                      .arg(board.x()).arg(board.y()).arg(board.width()).arg(board.height())
+                                      .arg(s.record->x()).arg(s.thinking->y());
+            QCOMPARE(s.window.size(), size);
+            QVERIFY2(board.size() == s.view->sizeHint(), qPrintable(where));
+            QVERIFY2(area.contains(board), qPrintable(where));
+            QVERIFY2(!area.intersects(s.record->geometry()), qPrintable(where));
+            QVERIFY2(!area.intersects(s.thinking->geometry()), qPrintable(where));
+            QVERIFY2(qAbs(board.center().x() - area.center().x()) <= 1, qPrintable(where));
+            QVERIFY2(qAbs(board.center().y() - area.center().y()) <= 1, qPrintable(where));
+        }
     }
 
     /// 縮んでいる盤の横のドックを切り離しても盤を広げない（同じ場所へ戻せるように）
