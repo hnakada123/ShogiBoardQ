@@ -125,6 +125,38 @@ private slots:
         QCOMPARE(repo.courseLessonProgress(QStringLiteral("c2")).size(), 0);
     }
 
+    // 「すべての進捗をリセット」で消すのは定跡のコースだけで、過去の悪手の復習帳の解いた記録は残す
+    void resetAllKeepsPracticalCourses()
+    {
+        QTemporaryDir tmp;
+        JosekiStudyProgressRepository repo(tmp.path());
+        const QString review =
+            QLatin1String(JosekiStudyProgressRepository::kPracticalCoursePrefix) + QStringLiteral("review");
+        const QString key = QStringLiteral("k1");
+        const QStringList joseki{QStringLiteral("c1"), QStringLiteral("custom:practical")};
+        for (const QString& course : joseki + QStringList{review}) {
+            QVERIFY(repo.recordPositionAttempt(course, key, true));
+        }
+        QVERIFY(repo.resetAllProgress());
+        for (const QString& course : joseki) QVERIFY(repo.coursePositionMastery(course).isEmpty());
+        QCOMPARE(repo.coursePositionMastery(review).value(key).attempts, 1);
+    }
+
+    void forgetPositionsLeavesTheOthers()
+    {
+        QTemporaryDir tmp;
+        JosekiStudyProgressRepository repo(tmp.path());
+        const QString c1 = QStringLiteral("c1");
+        const QString c2 = QStringLiteral("c2");
+        for (const QString& key : {QStringLiteral("k1"), QStringLiteral("k2"), QStringLiteral("k3")}) {
+            QVERIFY(repo.recordPositionAttempt(c1, key, true));
+            QVERIFY(repo.recordPositionAttempt(c2, key, true));
+        }
+        QVERIFY(repo.forgetPositions(c1, {QStringLiteral("k1"), QStringLiteral("k3"), QStringLiteral("no such key")}));
+        QCOMPARE(repo.coursePositionMastery(c1).keys(), QStringList{QStringLiteral("k2")});
+        QCOMPARE(repo.coursePositionMastery(c2).size(), 3);
+    }
+
 #ifndef Q_OS_WIN
     void refusesSymlinkDatabaseFile()
     {

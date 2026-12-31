@@ -9,6 +9,7 @@
 #include <QObject>
 #include <QSqlDatabase>
 #include <QString>
+#include <QStringList>
 #include <functional>
 
 /**
@@ -16,12 +17,17 @@
  *
  * - PrivateSqliteDb により WAL・busy_timeout=5000ms・PRAGMA user_version・所有者専用権限（0700/0600）を適用
  * - 明示的カラム指定 SQL＋プレースホルダバインドのみ使用
+ * - 定跡のコースのほかに、実戦の局面の出題（過去の悪手の復習帳）の記録も、番号が kPracticalCoursePrefix で始まる
+ *   別のコースとして置く。定跡学習の「すべての進捗をリセット」はこれを消さない
  */
 class JosekiStudyProgressRepository : public QObject
 {
     Q_OBJECT
 
 public:
+    /// 定跡のコースではない、実戦の局面の出題のコースの番号の先頭
+    static constexpr char kPracticalCoursePrefix[] = "practical:";
+
     /// 1 レッスンの学習状況
     struct LessonProgress {
         int guidedViews = 0;
@@ -63,7 +69,10 @@ public:
      */
     bool recordPositionAttempt(const QString& courseId, const QString& positionKey, bool firstTryClean);
 
+    /// 出題をやめた局面の習得度を消す
+    bool forgetPositions(const QString& courseId, const QStringList& positionKeys);
     bool resetCourseProgress(const QString& courseId);
+    /// 定跡のすべてのコースの記録を消す（実戦の局面の出題の記録は残す）
     bool resetAllProgress();
 
     /// 連続正答数（streak >= 1）から次回推奨復習までの日数を返す

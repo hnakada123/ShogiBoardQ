@@ -17,12 +17,13 @@
  *
  * 問題はこのファイルに、解いた記録と次に復習する日（定跡学習と同じ間隔）は JosekiStudyProgressRepository に、
  * コース kCourseId の局面として置く。同じ局面は1問にまとめる（後から入れた解析で中身を書き換える）。
- * 問題は kMaxQuestions 問までで、超えたら古いものから消す。
+ * 問題は kMaxQuestions 問までで、超えたら古いものから消す。問題を消すときは、解いた記録も消す。
  */
 class MistakeDeck
 {
 public:
-    /// 解いた記録を置くコースの番号
+    /// 解いた記録を置くコースの番号（JosekiStudyProgressRepository::kPracticalCoursePrefix で始める。定跡学習の
+    /// 「すべての進捗をリセット」で消えない）
     static constexpr char kCourseId[] = "practical:mistake_review";
     static constexpr int kMaxQuestions = 1000;
 
@@ -45,6 +46,7 @@ public:
 
     /// 問題を入れる。新しく増えた数を返す（すでにある局面は中身を書き換えるだけで数えない。失敗は -1）
     int add(const QList<MistakeQuestion>& questions);
+    /// 問題と、その解いた記録を消す
     bool remove(const QStringList& keys);
     int count();
 

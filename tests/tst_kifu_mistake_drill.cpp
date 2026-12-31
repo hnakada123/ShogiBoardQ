@@ -499,6 +499,86 @@ private slots:
         QCOMPARE(entries.constFirst().attempts, 1);
     }
 
+    // 問題を消すと、解いた記録も消える。同じ局面をもう一度入れたら、まだ解いていない問題から始まる
+    void removingQuestionForgetsItsRecord()
+    {
+        QTemporaryDir dir;
+        KifuAnalysisListModel model;
+        populateSampleAnalysisModel(model);
+        MistakeDeck deck(dir.path());
+        const QList<MistakeQuestion> questions = MistakeQuestions::fromRows(model, {2, 4});
+        QCOMPARE(deck.add(questions), 2);
+        const QString course = QString::fromLatin1(MistakeDeck::kCourseId);
+        const QList<MistakeDeck::Entry> before = deck.entries();
+        for (const MistakeDeck::Entry& entry : before) {
+            QVERIFY(deck.progress()->recordPositionAttempt(course, entry.key, true));
+        }
+        const QString removed = before.constFirst().key;
+        QVERIFY(deck.remove({removed}));
+        QCOMPARE(deck.count(), 1);
+        QCOMPARE(deck.progress()->coursePositionMastery(course).keys(), QStringList{before.constLast().key});
+
+        QCOMPARE(deck.add(questions), 1);
+        const QList<MistakeDeck::Entry> after = deck.entries();
+        for (const MistakeDeck::Entry& entry : after) {
+            QCOMPARE(entry.attempts, entry.key == removed ? 0 : 1);
+            QCOMPARE(entry.due, entry.key == removed);
+        }
+    }
+
+    // 定跡学習の「すべての進捗をリセット」では、復習帳の解いた記録は消えない
+    void resettingJosekiProgressKeepsRecords()
+    {
+        QTemporaryDir dir;
+        KifuAnalysisListModel model;
+        populateSampleAnalysisModel(model);
+        MistakeDeck deck(dir.path());
+        QCOMPARE(deck.add(MistakeQuestions::fromRows(model, {2})), 1);
+        const QString key = deck.entries().constFirst().key;
+        QVERIFY(deck.progress()->recordPositionAttempt(QString::fromLatin1(MistakeDeck::kCourseId), key, true));
+
+        JosekiStudyProgressRepository joseki(dir.path());   // 定跡学習の画面が開くもの（同じファイル）
+        QVERIFY(joseki.recordPositionAttempt(QStringLiteral("course"), key, true));
+        QVERIFY(joseki.resetAllProgress());
+        QVERIFY(joseki.coursePositionMastery(QStringLiteral("course")).isEmpty());
+        QCOMPARE(deck.entries().constFirst().attempts, 1);
+        QVERIFY(!deck.entries().constFirst().due);
+    }
+
+    // 上限を超えて古い問題が消えるときも、解いた記録を残さない
+    void trimmingForgetsTheRecords()
+    {
+        QTemporaryDir dir;
+        MistakeDeck deck(dir.path());
+        const QString course = QString::fromLatin1(MistakeDeck::kCourseId);
+        const auto question = [](int number) {
+            MistakeQuestion q;
+            // 局面のキーが違えばよい（1から順に、空きマスの並びで番号を表す）
+            QString ranks;
+            for (int bit = 0; bit < 9; ++bit) {
+                ranks += (number >> bit) & 1 ? QStringLiteral("P8") : QStringLiteral("9");
+                if (bit < 8) ranks += QLatin1Char('/');
+            }
+            q.sfen = ranks + (number >> 9 ? QStringLiteral(" w - 1") : QStringLiteral(" b - 1"));
+            q.bestMove = QStringLiteral("7g7f");
+            q.playedMove = QStringLiteral("2g2f");
+            q.ply = number;
+            return q;
+        };
+        QCOMPARE(deck.add({question(1)}), 1);
+        const QString oldest = deck.entries().constFirst().key;
+        QVERIFY(deck.progress()->recordPositionAttempt(course, oldest, true));
+
+        QList<MistakeQuestion> more;
+        for (int i = 2; i <= MistakeDeck::kMaxQuestions + 1; ++i) more.append(question(i));
+        QCOMPARE(deck.add(more), MistakeDeck::kMaxQuestions);
+        QCOMPARE(deck.count(), MistakeDeck::kMaxQuestions);
+        const QList<MistakeDeck::Entry> entries = deck.entries();
+        QVERIFY(std::none_of(entries.cbegin(), entries.cend(),
+                             [&oldest](const MistakeDeck::Entry& entry) { return entry.key == oldest; }));
+        QVERIFY(deck.progress()->coursePositionMastery(course).isEmpty());
+    }
+
     // 解析が終わると、自分の名前と同じ側の悪手・疑問手だけが復習帳に入る
     void analysisAddsOwnMistakes()
     {

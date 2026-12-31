@@ -300,6 +300,34 @@ bool JosekiStudyProgressRepository::recordPositionAttempt(const QString& courseI
     return true;
 }
 
+bool JosekiStudyProgressRepository::forgetPositions(const QString& courseId, const QStringList& positionKeys)
+{
+    if (courseId.isEmpty() || !open()) return false;
+    if (positionKeys.isEmpty()) return true;
+    if (!m_db.transaction()) {
+        m_error = m_db.lastError().text();
+        return false;
+    }
+    QSqlQuery q(m_db);
+    q.prepare(QStringLiteral("DELETE FROM position_mastery WHERE course_id = ? AND position_key = ?"));
+    q.bindValue(0, courseId);
+    for (const QString& key : positionKeys) {
+        q.bindValue(1, key);
+        if (!q.exec()) {
+            m_error = q.lastError().text();
+            m_db.rollback();
+            return false;
+        }
+    }
+    if (!m_db.commit()) {
+        m_error = m_db.lastError().text();
+        m_db.rollback();
+        return false;
+    }
+    emit progressChanged(courseId);
+    return true;
+}
+
 bool JosekiStudyProgressRepository::resetCourseProgress(const QString& courseId)
 {
     if (courseId.isEmpty() || !open()) return false;
@@ -320,11 +348,25 @@ bool JosekiStudyProgressRepository::resetCourseProgress(const QString& courseId)
 bool JosekiStudyProgressRepository::resetAllProgress()
 {
     if (!open()) return false;
-    QSqlQuery q1(m_db);
-    QSqlQuery q2(m_db);
-    if (!q1.exec(QStringLiteral("DELETE FROM lesson_progress"))
-        || !q2.exec(QStringLiteral("DELETE FROM position_mastery"))) {
-        m_error = q1.lastError().isValid() ? q1.lastError().text() : q2.lastError().text();
+    const QString practicalCourses = QLatin1String(kPracticalCoursePrefix) + QLatin1Char('*');
+    if (!m_db.transaction()) {
+        m_error = m_db.lastError().text();
+        return false;
+    }
+    for (const QString& sql : {QStringLiteral("DELETE FROM lesson_progress WHERE course_id NOT GLOB ?"),
+                               QStringLiteral("DELETE FROM position_mastery WHERE course_id NOT GLOB ?")}) {
+        QSqlQuery q(m_db);
+        q.prepare(sql);
+        q.addBindValue(practicalCourses);
+        if (!q.exec()) {
+            m_error = q.lastError().text();
+            m_db.rollback();
+            return false;
+        }
+    }
+    if (!m_db.commit()) {
+        m_error = m_db.lastError().text();
+        m_db.rollback();
         return false;
     }
     emit progressReset();

@@ -170,26 +170,47 @@ bool MistakeDeck::trim()
 {
     const int excess = count() - kMaxQuestions;
     if (excess <= 0) return true;
-    QSqlQuery query(m_db);
-    query.prepare(QStringLiteral("DELETE FROM mistakes WHERE position_key IN "
-                                 "(SELECT position_key FROM mistakes ORDER BY added_at, rowid LIMIT ?)"));
-    query.addBindValue(excess);
-    if (query.exec()) return true;
-    m_error = query.lastError().text();
-    return false;
+    QStringList oldest;
+    {
+        QSqlQuery query(m_db);
+        query.prepare(QStringLiteral("SELECT position_key FROM mistakes ORDER BY added_at, rowid LIMIT ?"));
+        query.addBindValue(excess);
+        if (!query.exec()) {
+            m_error = query.lastError().text();
+            return false;
+        }
+        while (query.next()) oldest.append(query.value(0).toString());
+    }
+    return remove(oldest);
 }
 
 bool MistakeDeck::remove(const QStringList& keys)
 {
     if (!open()) return false;
+    // 記録は別のファイルにあり、まとめて取り消せない。先に消せば、途中で失敗しても、問題のない記録は残らない
+    // （残ると、同じ局面をまた入れたときに、前の記録の続きになる）
+    if (!m_progress.forgetPositions(QString::fromLatin1(kCourseId), keys)) {
+        m_error = m_progress.error();
+        return false;
+    }
+    if (!m_db.transaction()) {
+        m_error = m_db.lastError().text();
+        return false;
+    }
     QSqlQuery query(m_db);
     query.prepare(QStringLiteral("DELETE FROM mistakes WHERE position_key = ?"));
     for (const QString& key : keys) {
         query.bindValue(0, key);
         if (!query.exec()) {
             m_error = query.lastError().text();
+            m_db.rollback();
             return false;
         }
+    }
+    if (!m_db.commit()) {
+        m_error = m_db.lastError().text();
+        m_db.rollback();
+        return false;
     }
     return true;
 }
