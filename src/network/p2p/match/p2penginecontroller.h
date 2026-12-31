@@ -67,6 +67,8 @@ public:
     void moveNow();
     /// 思考中の結果待ちを取りやめる
     void cancelThinking();
+    /// 回線をつなぎ直した（切れている間にエンジンが投了などを答えていたら、ここで相手に送る）
+    void onMatchResumed();
     /// 終局をエンジンに知らせて枠を空ける（result が無ければ勝ち負けのない終局）
     void finishMatch(const P2p::FinalResult* result);
     /// エンジンを手放して枠を空ける
@@ -89,12 +91,27 @@ private slots:
     void onEngineDeclaredWin(Turn side);
 
 private:
+    /// 手番のエンジンの答えのうち、相手に手を送らないもの
+    struct TurnAnswer {
+        enum class Kind {
+            Resign,        ///< 投了
+            IllegalMove,   ///< 指せない手（反則は負けなので、投了にする。detail = USI 指し手文字列）
+            DeclareWin,    ///< 入玉宣言（扱えないので、引き分けを申し出る）
+        };
+        Kind kind = Kind::Resign;
+        quint32 ply = 0;   ///< 答えた局面の手数
+        QString detail;
+    };
+
+    /// 手を送らない答えを対局に反映して知らせる。回線が切れている間は、つなぎ直すまで持っておく
+    void settleTurn(const TurnAnswer& answer);
     MatchSearchTiming currentTimingSnapshot(Turn side, bool pondering) const;
     bool isEngineMoveExpected() const;
 
     NetworkEnginePlayer m_engine;
     Hooks m_hooks;
     bool m_launched = false;
+    std::optional<TurnAnswer> m_heldAnswer;   ///< 回線が切れている間の答え（つなぎ直したら送る）
 };
 
 #endif // P2PENGINECONTROLLER_H

@@ -497,6 +497,101 @@ private slots:
         QVERIFY(!host.coordinator.startNegotiation(hostRequest));
     }
 
+    void engineAnswerWhileReconnecting_data()
+    {
+        QTest::addColumn<QByteArray>("answer");
+        QTest::addColumn<bool>("timeRunsOut");   // 切れている間に、エンジンの持ち時間もなくなる
+        QTest::addColumn<Cause>("cause");
+        QTest::addColumn<QList<P2pGameCoordinator::EngineNoticeKind>>("expectedNotices");
+        using Kind = P2pGameCoordinator::EngineNoticeKind;
+        QTest::newRow("resign") << QByteArray("resign") << false << Cause::Resign << QList<Kind>{};
+        QTest::newRow("illegal move") << QByteArray("1a5e") << false << Cause::Resign << QList<Kind>{Kind::IllegalMove};
+        QTest::newRow("declared win") << QByteArray("win") << false << Cause::AgreedDraw << QList<Kind>{Kind::DeclaredWin};
+        QTest::newRow("resign, time over") << QByteArray("resign") << true << Cause::Timeout << QList<Kind>{};
+    }
+
+    /// 回線が切れている間に、自分のエンジンが投了・指せない手・入玉宣言で答えたら、つなぎ直したときに相手へ伝わる
+    /// （捨てると、エンジンはもう答えないので、時間切れまで待つことになる）。知らせも、伝えたときに出す
+    void engineAnswerWhileReconnecting()
+    {
+        QFETCH(QByteArray, answer);
+        QFETCH(bool, timeRunsOut);
+        QFETCH(Cause, cause);
+        QFETCH(QList<P2pGameCoordinator::EngineNoticeKind>, expectedNotices);
+        qputenv("SBQ_MATCH_BESTMOVE", answer);
+        qputenv("SBQ_MATCH_REPLY_DELAY_MS", "300");
+        const auto restore = qScopeGuard([] {
+            qunsetenv("SBQ_MATCH_BESTMOVE");
+            qunsetenv("SBQ_MATCH_REPLY_DELAY_MS");
+        });
+        const QByteArray applicantId(38, 'r');
+        const QByteArray hostId(38, 's');
+        const QString tag = QString::fromLatin1(QTest::currentDataTag()).remove(QLatin1Char(','));
+        Side applicant(applicantId, m_dir.filePath(QStringLiteral("a-down %1").arg(tag)));
+        Side host(hostId, m_dir.filePath(QStringLiteral("h-down %1").arg(tag)));
+        applicant.transport.other = &host;
+        host.transport.other = &applicant;
+        QSignalSpy notices(&host.coordinator, &P2pGameCoordinator::engineNotice);
+        QSignalSpy offers(&applicant.coordinator, &P2pGameCoordinator::offerReceived);
+        QSignalSpy hostFinished(&host.coordinator, &P2pGameCoordinator::gameFinished);
+        QSignalSpy applicantFinished(&applicant.coordinator, &P2pGameCoordinator::gameFinished);
+
+        P2pGameCoordinator::NegotiationRequest hostRequest = request(kRoleHost, applicantId, QStringLiteral("募集"));
+        hostRequest.mine.side = SidePreference::White;
+        hostRequest.mine.player = mockEngine();
+        if (timeRunsOut) hostRequest.mine.terms = TimeControlTerms{2'000, 0};
+        QVERIFY(host.coordinator.startNegotiation(hostRequest));
+        QVERIFY(applicant.coordinator.startNegotiation(request(kRoleApplicant, hostId, QStringLiteral("申込"))));
+        QTRY_VERIFY(host.coordinator.negotiation()
+                    && host.coordinator.negotiation()->stage() == Negotiation::Stage::Confirming
+                    && !host.coordinator.isEngineStarting());
+        settle();
+        host.coordinator.confirmStart();
+        applicant.coordinator.confirmStart();
+        settle();
+        Usi* engine = host.engines.engineInSlot(1);
+        QVERIFY(engine);
+        QSignalSpy moves(engine, &Usi::matchMoveReady);
+        QSignalSpy resigned(engine, &Usi::resigned);
+        QSignalSpy declared(engine, &Usi::declaredWin);
+        QCOMPARE(applicant.coordinator.playMove(UsiMove::fromString(u"7g7f")), GameChannel::MoveResult::Sent);
+        settle();
+        QCOMPARE(host.coordinator.match()->lastState().ply, 1u);
+
+        // エンジンが考えている間に切れて、切れている間に答える
+        applicant.transport.connected = host.transport.connected = false;
+        host.coordinator.onConnectionClosed(1);
+        applicant.coordinator.onConnectionClosed(1);
+        QCOMPARE(moves.count() + resigned.count() + declared.count(), 0);
+        QTRY_COMPARE(moves.count() + resigned.count() + declared.count(), 1);
+        if (timeRunsOut) QTRY_VERIFY(host.coordinator.match()->hasMyTurnRunOutOfTime(0));
+        QCOMPARE(host.coordinator.match()->phase(), P2p::Match::Phase::Reconnecting);
+        QCOMPARE(notices.count(), 0);
+
+        applicant.transport.connected = host.transport.connected = true;
+        host.coordinator.onConnectionOpened(2, QString::fromLatin1(applicantId.toHex()), false);
+        applicant.coordinator.onConnectionOpened(2, QString::fromLatin1(hostId.toHex()), false);
+        if (cause == Cause::AgreedDraw) {
+            QTRY_COMPARE(offers.count(), 1);
+            QCOMPARE(offers.first().at(0).value<Cause>(), Cause::AgreedDraw);
+            applicant.coordinator.answerOffer(true);
+        }
+        QTRY_COMPARE(hostFinished.count(), 1);
+        QTRY_COMPARE(applicantFinished.count(), 1);
+        for (const Side* s : {&applicant, &host}) {
+            QCOMPARE(s->coordinator.match()->settlement(), Settlement::MutuallySigned);
+            QVERIFY(s->coordinator.match()->agreedResult());
+            QCOMPARE(s->coordinator.match()->agreedResult()->cause, cause);
+            QCOMPARE(s->coordinator.match()->agreedResult()->outcome,
+                     cause == Cause::AgreedDraw ? Outcome::Draw : Outcome::BlackWins);
+        }
+        QList<P2pGameCoordinator::EngineNoticeKind> shown;
+        for (const QList<QVariant>& args : std::as_const(notices)) {
+            shown << args.at(0).value<P2pGameCoordinator::EngineNoticeKind>();
+        }
+        QCOMPARE(shown, expectedNotices);
+    }
+
     void cancelBeforeStartReturnsToIdle()
     {
         const QByteArray applicantId(38, 'b');

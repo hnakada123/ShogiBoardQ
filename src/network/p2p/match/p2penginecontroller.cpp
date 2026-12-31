@@ -6,6 +6,8 @@
 #include "matchending.h"
 #include "usigotime.h"
 
+#include <utility>
+
 P2pEngineController::P2pEngineController(EngineSlots* engines, Hooks hooks, QObject* parent)
     : QObject(parent)
     , m_engine(engines, this)
@@ -28,6 +30,7 @@ void P2pEngineController::resetForNegotiation()
 void P2pEngineController::resetForMatch()
 {
     m_engine.resetMoveTracking();
+    m_heldAnswer.reset();
 }
 
 void P2pEngineController::launch(bool isEngine, const QString& engineName, const QString& enginePath)
@@ -100,10 +103,12 @@ void P2pEngineController::moveNow()
 void P2pEngineController::cancelThinking()
 {
     m_engine.cancelThinking();
+    m_heldAnswer.reset();
 }
 
 void P2pEngineController::finishMatch(const P2p::FinalResult* result)
 {
+    m_heldAnswer.reset();
     const P2p::Match* match = m_hooks.match ? m_hooks.match() : nullptr;
     const MatchGameEndInfo info =
         result ? P2p::GameRules::endInfo(*result) : MatchGameEndInfo{MatchCause::BreakOff, Turn::Black};
@@ -112,6 +117,7 @@ void P2pEngineController::finishMatch(const P2p::FinalResult* result)
 
 void P2pEngineController::release()
 {
+    m_heldAnswer.reset();
     m_engine.release();
 }
 
@@ -156,39 +162,69 @@ void P2pEngineController::onEngineMoveReady(const UsiMatchMove& result)
     const int ply = static_cast<int>(match->lastState().ply) + 1;
     const P2p::Match::MoveError error =
         result.move.isValid() ? match->playMove(result.move) : P2p::Match::MoveError::Illegal;
-    bool illegalMove = false;
+    if (error == P2p::Match::MoveError::Illegal) {
+        // 指せない手は相手に送らない（相手は不正な手として対局を止める）。反則は負けなので、投了にする
+        settleTurn({TurnAnswer::Kind::IllegalMove, match->lastState().ply, result.move.toString()});
+        return;
+    }
     if (error == P2p::Match::MoveError::None) {
         if (m_hooks.onMoveSent) m_hooks.onMoveSent(/*notifySound=*/false);
         emit engineMovePlayed(side, ply, result.score);
-    } else if (error == P2p::Match::MoveError::Illegal) {
-        // 指せない手は相手に送らない（相手は不正な手として対局を止める）。反則は負けなので、投了にする
-        illegalMove = true;
-        match->resign();
     }
     // 時間切れ（TimeUp）は、対局の状態機械が相手に知らせる
     if (m_hooks.flushMatch) m_hooks.flushMatch();
     emit statusChanged();
-    if (illegalMove) {
-        emit engineNotice(NoticeKind::IllegalMove, result.move.toString());
-    }
 }
 
 void P2pEngineController::onEngineResigned(Turn /*side*/)
 {
-    P2p::Match* match = m_hooks.match ? m_hooks.match() : nullptr;
-    if (!match || !isEngineMoveExpected()) return;
-    if (match->resign() && m_hooks.flushMatch) m_hooks.flushMatch();
+    const P2p::Match* match = m_hooks.match ? m_hooks.match() : nullptr;
+    if (match) settleTurn({TurnAnswer::Kind::Resign, match->lastState().ply, {}});
 }
 
 void P2pEngineController::onEngineDeclaredWin(Turn /*side*/)
 {
+    const P2p::Match* match = m_hooks.match ? m_hooks.match() : nullptr;
+    if (match) settleTurn({TurnAnswer::Kind::DeclareWin, match->lastState().ply, {}});
+}
+
+void P2pEngineController::settleTurn(const TurnAnswer& answer)
+{
     P2p::Match* match = m_hooks.match ? m_hooks.match() : nullptr;
-    if (!match || !isEngineMoveExpected()) return;
-    // P2P対局は入玉宣言を扱わない（実装仕様 1.1節。双方の合意による引き分けはできる）
-    // 申し出たことは下の知らせに書くので、申し出の知らせ（offerPending）は重ねて出さない
-    if (match->offer(P2p::Cause::AgreedDraw) == P2p::Match::OfferResult::Sent && m_hooks.flushMatch) {
-        m_hooks.flushMatch();
+    if (!match || !isEngineMoveExpected() || match->lastState().ply != answer.ply) return;
+    // 回線が切れている間は、手は作れる（つなぎ直すと届く）が、投了・申し出は受け付けられない。エンジンは同じ手番で
+    // 2度は答えないので、捨てずに持っておき、つなぎ直したときに送る（知らせも、送ったときに出す）
+    if (match->phase() == P2p::Match::Phase::Reconnecting) {
+        m_heldAnswer = answer;
+        return;
     }
+    std::optional<NoticeKind> notice;
+    switch (answer.kind) {
+    case TurnAnswer::Kind::Resign:
+        if (!match->resign()) return;
+        break;
+    case TurnAnswer::Kind::IllegalMove:
+        if (!match->resign()) return;
+        notice = NoticeKind::IllegalMove;
+        break;
+    case TurnAnswer::Kind::DeclareWin:
+        // P2P対局は入玉宣言を扱わない（実装仕様 1.1節。双方の合意による引き分けはできる）
+        // 申し出たことは知らせに書くので、申し出の知らせ（offerPending）は重ねて出さない
+        if (match->offer(P2p::Cause::AgreedDraw) == P2p::Match::OfferResult::Unavailable) return;
+        notice = NoticeKind::DeclaredWin;
+        break;
+    }
+    if (m_hooks.flushMatch) m_hooks.flushMatch();
     emit statusChanged();
-    emit engineNotice(NoticeKind::DeclaredWin, QString());
+    if (notice) emit engineNotice(*notice, answer.detail);
+}
+
+void P2pEngineController::onMatchResumed()
+{
+    const std::optional<TurnAnswer> held = std::exchange(m_heldAnswer, std::nullopt);
+    const P2p::Match* match = m_hooks.match ? m_hooks.match() : nullptr;
+    // 切れている間に持ち時間を使い切っていたら、時間切れは対局の状態機械が双方で同じ結果にする。投了を重ねて送ると、
+    // 相手の時間切れの主張と行き違い、双方の結果が食い違う
+    if (!held || !match || match->hasMyTurnRunOutOfTime()) return;
+    settleTurn(*held);
 }

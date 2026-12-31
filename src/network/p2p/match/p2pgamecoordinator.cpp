@@ -432,6 +432,8 @@ void P2pGameCoordinator::handleMatchEvent(const P2p::MatchEvent& event)
         return;
     case P2p::MatchEvent::Type::Resumed:
         emit statusChanged();
+        // 切れている間に自分のエンジンが投了などを答えていたら、ここで相手に送る
+        m_engineController->onMatchResumed();
         return;
     case P2p::MatchEvent::Type::Finished: {
         finishMatchRuntime(nullptr);
