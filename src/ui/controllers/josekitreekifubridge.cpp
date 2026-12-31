@@ -189,12 +189,13 @@ void JosekiTreeKifuBridge::activateNode(const JosekiTreeRootSpec &activeRoot,
         if (!activeRoot.hasTrailFromAnchor() && humanTurn && node->parentId == 0
             && anchor == m_deps.navState->currentNode()) {
             const std::optional<UsiMove> move = UsiMove::parse(node->bookMove.move);
+            const QString label = node->label;
             if (!move || !m_deps.boardMoves->playUsiMove(*move)) {
                 NotificationPresenter::warning(
                     m_deps.parentWidget,
                     trTree(QT_TRANSLATE_NOOP("JosekiTreeWindowController", "着手エラー")),
                     trTree(QT_TRANSLATE_NOOP("JosekiTreeWindowController",
-                                             "定跡手「%1」を指すことができませんでした。")).arg(node->label));
+                                             "定跡手「%1」を指すことができませんでした。")).arg(label));
             }
             return;
         }
@@ -207,8 +208,8 @@ void JosekiTreeKifuBridge::activateNode(const JosekiTreeRootSpec &activeRoot,
         return;
     }
 
-    if (!m_deps.navController->confirmLeave()) return;
-
+    // 移る先の手順と足す変化は、確認のダイアログを出す前に値で作る。ダイアログの間はイベントループが回り、定跡ツリーの
+    // 構築が終わって、activeRoot・snapshot（どちらも構築する側の持ち物への参照）が差し替わることがある
     QStringList allUsiMoves;
     allUsiMoves.reserve(activeRoot.trailFromAnchor.size() + node->depth);
     for (const JosekiTree::LineStep &step : activeRoot.trailFromAnchor) {
@@ -216,6 +217,17 @@ void JosekiTreeKifuBridge::activateNode(const JosekiTreeRootSpec &activeRoot,
         allUsiMoves.append(step.move->toString());
     }
     allUsiMoves.append(snapshot.usiMovesTo(nodeId));
+    const std::optional<UsiMove> anchorPrev =
+        activeRoot.hasTrailFromAnchor() ? activeRoot.anchorPrevMove : activeRoot.prevMove;
+    const QList<KifuBranchTree::SubtreeEntry> entries = JosekiTree::buildSubtreeEntries(
+        anchor->sfen(), anchorPrev, activeRoot.trailFromAnchor, snapshot, nodeId, false);
+
+    // 棋譜も作り直されることがあるので、起点のノードは番号で持ち、閉じた後に、変えてよい状態かを確かめ直して引き直す
+    const int anchorId = anchor->nodeId();
+    if (!m_deps.navController->confirmLeave()) return;
+    if (!m_deps.branchEdit->canEdit()) return;
+    anchor = m_deps.navState->tree() ? m_deps.navState->tree()->nodeAt(anchorId) : nullptr;
+    if (!anchor) return;
 
     if (allUsiMoves.isEmpty()) {
         m_deps.navController->goToNode(anchor);
@@ -227,10 +239,6 @@ void JosekiTreeKifuBridge::activateNode(const JosekiTreeRootSpec &activeRoot,
         return;
     }
 
-    const std::optional<UsiMove> anchorPrev =
-        activeRoot.hasTrailFromAnchor() ? activeRoot.anchorPrevMove : activeRoot.prevMove;
-    const QList<KifuBranchTree::SubtreeEntry> entries = JosekiTree::buildSubtreeEntries(
-        anchor->sfen(), anchorPrev, activeRoot.trailFromAnchor, snapshot, nodeId, false);
     if (entries.isEmpty()) return;
     m_deps.branchEdit->addVariationSubtree(anchor, entries);
     if (KifuBranchNode *dest = followUsiMoves(anchor, allUsiMoves)) {

@@ -81,7 +81,8 @@ public:
                          const JosekiTree::Node *node,
                          QString *buttonText = nullptr) const;
 
-    /// ツリーノードを活性化する（局面移動、または対局中人間手番の 1 手先着手）
+    /// ツリーノードを活性化する（局面移動、または対局中人間手番の 1 手先着手）。
+    /// 移る前の確認のダイアログの間に、activeRoot・snapshot の中身や棋譜が作り直されてもよい
     void activateNode(const JosekiTreeRootSpec &activeRoot,
                       const JosekiTree::Snapshot &snapshot,
                       int nodeId) const;

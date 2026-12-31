@@ -18,6 +18,7 @@
 #include "josekibooksession.h"
 #include "josekisettings.h"
 #include "josekitree.h"
+#include "josekitreekifubridge.h"
 #include "josekitreenodeitem.h"
 #include "josekitreerows.h"
 #include "josekitreeview.h"
@@ -50,6 +51,7 @@
 
 #include <algorithm>
 #include <deque>
+#include <functional>
 #include <memory>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -586,6 +588,69 @@ private slots:
         // 定跡表示停止時はツリーが空表示になる
         displayAction.setChecked(false);
         QTRY_VERIFY(controller.treeWindow()->treeView()->snapshot().isEmpty());
+    }
+
+    /// 「この局面へ移動」の前の確認のダイアログの間に、定跡ツリー・棋譜・動作状態が変わっても、古いものを使わない
+    void bridge_activateSurvivesChangesDuringConfirm()
+    {
+        JosekiTree::Options opt;
+        opt.rootSfen = hirate();
+        opt.maxDepth = 6;
+        const JosekiTree::Snapshot built = JosekiTree::build(sampleBook(), opt);
+        const int targetId = built.findByPathKey(QStringLiteral("7g7f 3c3d 2g2f"));
+        QVERIFY(targetId > 0);
+
+        QWidget parent;
+        KifuBranchTree kifuTree;
+        kifuTree.setRootSfen(hirate());
+        KifuNavigationState navState(&kifuTree);
+        std::function<void()> duringConfirm;
+        KifuNavigationController::Guards guards;
+        guards.leaveGuards.append([&duringConfirm]() {
+            if (duringConfirm) duringConfirm();
+            return true;
+        });
+        KifuNavigationController navController(&navState, guards);
+        AppActivityState activity;
+        GameChannels channels(&activity);
+        OperationPolicy policy({&activity, &channels, nullptr});
+        BranchTreeEditController branchEdit({&kifuTree, &navState, &navController, &policy, &parent});
+        GameBoard gameBoard;
+        ShogiView shogiView;
+        shogiView.setBoard(gameBoard.board());
+        BoardInteractionController boardInteraction(&shogiView, gameBoard.board());
+        PositionEditSession positionEdit({&shogiView, &boardInteraction, {}, &activity});
+        BoardMoveController boardMoves({&gameBoard, &boardInteraction, &activity, &positionEdit, &branchEdit, &policy, &channels});
+        const JosekiTreeKifuBridge bridge({&parent, &navState, &policy, &activity, &boardMoves, &branchEdit, &navController});
+
+        // 棋譜を変えてよい状態でなくなったら、棋譜に手を足さず、移りもしない
+        JosekiTree::Snapshot snapshot = built;
+        JosekiTreeRootSpec root = bridge.resolveCurrentRoot(JosekiTreeWindow::RootMode::FollowCurrent);
+        {
+            ActivityLease lease;
+            duringConfirm = [&] { lease = activity.begin(AppActivityState::Activity::DuringGame, &parent); };
+            bridge.activateNode(root, snapshot, targetId);
+            QCOMPARE(kifuTree.root()->childCount(), 0);
+            QCOMPARE(navState.currentPly(), 0);
+        }
+
+        // 定跡ツリーの構築が終わって中身が差し替わっても、選んだ手へ移る
+        duringConfirm = [&] {
+            snapshot = {};
+            root = {};
+        };
+        bridge.activateNode(root, snapshot, targetId);
+        QCOMPARE(navState.currentPly(), 3);
+        QCOMPARE(navState.currentNode()->move().move.toString(), QStringLiteral("2g2f"));
+
+        // 棋譜が別の棋譜に替わったら、起点の局面はもう無いので何もしない
+        navController.goToFirst();
+        snapshot = built;
+        root = bridge.resolveCurrentRoot(JosekiTreeWindow::RootMode::FollowCurrent);
+        duringConfirm = [&] { kifuTree.setRootSfen(hirate()); };
+        bridge.activateNode(root, snapshot, targetId);
+        QCOMPARE(kifuTree.root()->childCount(), 0);
+        QCOMPARE(navState.currentPly(), 0);
     }
 
     /// 巨大擬似定跡（1,500局面・10,000手超）でもノード上限500で安全・高速に打ち切れること
