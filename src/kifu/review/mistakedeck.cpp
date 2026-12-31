@@ -238,8 +238,8 @@ QList<MistakeDeck::Entry> MistakeDeck::entries()
         question.bestLine = moves(query.value(4).toString());
         question.playedMove = query.value(5).toString();
         question.playedLine = moves(query.value(6).toString());
-        question.quality = enumFrom(query.value(7).toInt(), MistakeQuestion::Quality::Blunder);
-        question.swing = enumFrom(query.value(8).toInt(), MistakeQuestion::Swing::AllowedMate);
+        question.quality = enumFrom(query.value(7).toInt(), MoveJudgement::Quality::Blunder);
+        question.swing = enumFrom(query.value(8).toInt(), MoveJudgement::MateSwing::AllowedMate);
         question.loss = query.value(9).toDouble();
         question.before = scoreFrom(query.value(10).toString());
         question.after = scoreFrom(query.value(11).toString());

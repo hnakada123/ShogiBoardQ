@@ -13,8 +13,10 @@
 #include "kifulibraryfolders.h"
 #include "kifulibraryrepository.h"
 #include "kifulibraryscanner.h"
+#include "kifulibrarysession.h"
 #include "kifulibrarystatswidget.h"
 #include "kifulibrarytablemodel.h"
+#include "ownplayernames.h"
 #include "settingscommon.h"
 #include "shogiposition.h"
 #include "usimove.h"
@@ -28,6 +30,7 @@
 #include <QLineEdit>
 #include <QLocale>
 #include <QMenu>
+#include <QProgressBar>
 #include <QPushButton>
 #include <QSignalSpy>
 #include <QSqlDatabase>
@@ -384,10 +387,11 @@ private slots:
                     .arg(i == 0 ? 77 : 27)));
         }
         GameSettings::kifuLibraryPlayerNames.remove();
-        KifuLibraryDialog dialog(dbDir.path());
+        KifuLibrarySession library(dbDir.path());
+        KifuLibraryDialog dialog(&library);
         dialog.setOwnPlayerName(QStringLiteral("あなた"));
-        dialog.addFolderAndScan(kifuDir.path());
-        QTRY_VERIFY_WITH_TIMEOUT(!dialog.isScanning(), 10000);
+        library.addFolder(kifuDir.path());
+        QTRY_VERIFY_WITH_TIMEOUT(!library.isScanning(), 10000);
 
         auto* names = dialog.findChild<QLineEdit*>(QStringLiteral("kifuStatsPlayerNamesEdit"));
         auto* total = dialog.findChild<QLabel*>(QStringLiteral("kifuStatsTotalLabel"));
@@ -437,9 +441,10 @@ private slots:
         QVERIFY(writeUtf8File(kifuDir.filePath(QStringLiteral("g2.csa")), makeGame2MinoLossCsa()));
         QVERIFY(writeUtf8File(kifuDir.filePath(QStringLiteral("g3.csa")), makeGame3VsBoginWinCsa()));
 
-        KifuLibraryDialog dialog(dbDir.path());
-        dialog.addFolderAndScan(kifuDir.path());
-        QTRY_VERIFY_WITH_TIMEOUT(!dialog.isScanning(), 10000);
+        KifuLibrarySession library(dbDir.path());
+        KifuLibraryDialog dialog(&library);
+        library.addFolder(kifuDir.path());
+        QTRY_VERIFY_WITH_TIMEOUT(!library.isScanning(), 10000);
 
         auto* table = dialog.findChild<QTableView*>(QStringLiteral("kifuLibraryTableView"));
         auto* tabs = dialog.findChild<QTabWidget*>(QStringLiteral("kifuLibraryTabs"));
@@ -629,11 +634,12 @@ private slots:
         const QString gone = QFileInfo(base.filePath(QStringLiteral("gone"))).canonicalFilePath();
 
         GameSettings::kifuLibraryFolders.set({});
-        KifuLibraryDialog dialog(dbDir.path());
-        dialog.addFolderAndScan(gone);
-        QTRY_VERIFY_WITH_TIMEOUT(!dialog.isScanning(), 10000);
-        dialog.addFolderAndScan(base.filePath(QStringLiteral("kept")));
-        QTRY_VERIFY_WITH_TIMEOUT(!dialog.isScanning(), 10000);
+        KifuLibrarySession library(dbDir.path());
+        KifuLibraryDialog dialog(&library);
+        library.addFolder(gone);
+        QTRY_VERIFY_WITH_TIMEOUT(!library.isScanning(), 10000);
+        library.addFolder(base.filePath(QStringLiteral("kept")));
+        QTRY_VERIFY_WITH_TIMEOUT(!library.isScanning(), 10000);
         QCOMPARE(indexedBlackPlayers(dbDir.path()), QStringList({QStringLiteral("gone"), QStringLiteral("kept")}));
 
         QVERIFY(QDir(gone).removeRecursively());
@@ -655,18 +661,19 @@ private slots:
         const QStringList both{QStringLiteral("child"), QStringLiteral("parent")};
 
         GameSettings::kifuLibraryFolders.set({});
-        KifuLibraryDialog dialog(dbDir.path());
-        dialog.addFolderAndScan(parent);
-        QTRY_VERIFY_WITH_TIMEOUT(!dialog.isScanning(), 10000);
-        dialog.addFolderAndScan(child);
-        QTRY_VERIFY_WITH_TIMEOUT(!dialog.isScanning(), 10000);
+        KifuLibrarySession library(dbDir.path());
+        KifuLibraryDialog dialog(&library);
+        library.addFolder(parent);
+        QTRY_VERIFY_WITH_TIMEOUT(!library.isScanning(), 10000);
+        library.addFolder(child);
+        QTRY_VERIFY_WITH_TIMEOUT(!library.isScanning(), 10000);
         QCOMPARE(indexedBlackPlayers(dbDir.path()), both);
 
         unregisterFolder(dialog, child);
         QCOMPARE(indexedBlackPlayers(dbDir.path()), both);
 
-        dialog.addFolderAndScan(child);
-        QTRY_VERIFY_WITH_TIMEOUT(!dialog.isScanning(), 10000);
+        library.addFolder(child);
+        QTRY_VERIFY_WITH_TIMEOUT(!library.isScanning(), 10000);
         unregisterFolder(dialog, parent);
         QCOMPARE(indexedBlackPlayers(dbDir.path()), QStringList{QStringLiteral("child")});
 
@@ -685,27 +692,107 @@ private slots:
         QVERIFY(writeNamedGame(overwritten, QStringLiteral("before")));
 
         GameSettings::kifuLibraryFolders.set({});
-        KifuLibraryDialog dialog(dbDir.path());
-        dialog.addFolderAndScan(kifuDir.path());
+        KifuLibrarySession library(dbDir.path());
+        KifuLibraryDialog dialog(&library);
+        library.addFolder(kifuDir.path());
         // 走査のスレッドは終わり、結果はまだ届いていない（イベントループを回していない）
         QVERIFY(QThreadPool::globalInstance()->waitForDone(10000));
-        QVERIFY(dialog.isScanning());
+        QVERIFY(library.isScanning());
 
         QVERIFY(writeNamedGame(overwritten, QStringLiteral("after")));
-        dialog.notifyFileSaved(overwritten);
+        library.addSavedFile(overwritten);
         QVERIFY(writeNamedGame(added, QStringLiteral("added")));
-        dialog.notifyFileSaved(added);
+        library.addSavedFile(added);
         const QStringList saved{QStringLiteral("added"), QStringLiteral("after")};
         QCOMPARE(indexedBlackPlayers(dbDir.path()), saved);
 
-        QTRY_VERIFY_WITH_TIMEOUT(!dialog.isScanning(), 10000);
+        QTRY_VERIFY_WITH_TIMEOUT(!library.isScanning(), 10000);
         QCOMPARE(indexedBlackPlayers(dbDir.path()), saved);
 
         // 次のスキャンでは、消したファイルとして普通に整理される
         QVERIFY(QFile::remove(added));
-        dialog.addFolderAndScan(kifuDir.path());
-        QTRY_VERIFY_WITH_TIMEOUT(!dialog.isScanning(), 10000);
+        library.addFolder(kifuDir.path());
+        QTRY_VERIFY_WITH_TIMEOUT(!library.isScanning(), 10000);
         QCOMPARE(indexedBlackPlayers(dbDir.path()), QStringList{QStringLiteral("after")});
+    }
+
+    /// スキャン中に画面を閉じても、スキャンは続いて索引に入る。画面を閉じている間に保存した棋譜も入り、次に開くと出る
+    void scanAndSavingContinueWithoutDialog()
+    {
+        QTemporaryDir kifuDir;
+        QTemporaryDir dbDir;
+        QVERIFY(kifuDir.isValid() && dbDir.isValid());
+        QVERIFY(writeNamedGame(kifuDir.filePath(QStringLiteral("1.kif")), QStringLiteral("scanned")));
+
+        GameSettings::kifuLibraryFolders.set({});
+        KifuLibrarySession library(dbDir.path());
+        {
+            KifuLibraryDialog dialog(&library);
+            library.addFolder(kifuDir.path());
+            QVERIFY(library.isScanning());
+            auto* rescan = dialog.findChild<QPushButton*>(QStringLiteral("kifuLibraryRescanBtn"));
+            QVERIFY(rescan && !rescan->isEnabled());
+            dialog.reject();
+        }
+        // スキャン中に開き直しても、進行中のスキャンが見える
+        {
+            KifuLibraryDialog reopened(&library);
+            QVERIFY(!reopened.findChild<QPushButton*>(QStringLiteral("kifuLibraryRescanBtn"))->isEnabled());
+            QVERIFY(reopened.findChild<QProgressBar*>(QStringLiteral("kifuLibraryProgressBar"))->isVisibleTo(&reopened));
+        }
+        QTRY_VERIFY_WITH_TIMEOUT(!library.isScanning(), 10000);
+        QCOMPARE(indexedBlackPlayers(dbDir.path()), QStringList{QStringLiteral("scanned")});
+
+        const QString saved = kifuDir.filePath(QStringLiteral("2.kif"));
+        QVERIFY(writeNamedGame(saved, QStringLiteral("saved")));
+        library.addSavedFile(saved);
+        KifuLibraryDialog dialog(&library);
+        QCOMPARE(dialog.findChild<QTableView*>(QStringLiteral("kifuLibraryTableView"))->model()->rowCount(), 2);
+        QVERIFY(dialog.findChild<QPushButton*>(QStringLiteral("kifuLibraryRescanBtn"))->isEnabled());
+        GameSettings::kifuLibraryFolders.remove();
+    }
+
+    /// 作っただけでは索引のファイルを作らない（起動時に作られる）。スキャンの間に対象フォルダが変わったら整理はしない
+    void sessionIsLazyAndKeepsGamesWhenFoldersChange()
+    {
+        QTemporaryDir base;
+        QTemporaryDir dbDir;
+        QVERIFY(base.isValid() && dbDir.isValid());
+        QVERIFY(QDir(base.path()).mkpath(QStringLiteral("a")) && QDir(base.path()).mkpath(QStringLiteral("b")));
+        const QString folderA = QFileInfo(base.filePath(QStringLiteral("a"))).canonicalFilePath();
+        const QString folderB = QFileInfo(base.filePath(QStringLiteral("b"))).canonicalFilePath();
+        QVERIFY(writeNamedGame(folderA + QStringLiteral("/1.kif"), QStringLiteral("a")));
+        QVERIFY(writeNamedGame(folderB + QStringLiteral("/2.kif"), QStringLiteral("b")));
+
+        GameSettings::kifuLibraryFolders.set({folderB});
+        KifuLibrarySession library(dbDir.path());
+        QVERIFY(QDir(dbDir.path()).isEmpty());
+        library.startScan();
+        QTRY_VERIFY_WITH_TIMEOUT(!library.isScanning(), 10000);
+
+        GameSettings::kifuLibraryFolders.set({folderA});
+        library.startScan();
+        GameSettings::kifuLibraryFolders.set({folderA, folderB});
+        QTRY_VERIFY_WITH_TIMEOUT(!library.isScanning(), 10000);
+        QCOMPARE(indexedBlackPlayers(dbDir.path()), (QStringList{QStringLiteral("a"), QStringLiteral("b")}));
+        GameSettings::kifuLibraryFolders.remove();
+    }
+
+    /// 自分の名前の規則（戦績と復習帳で共通）
+    void ownPlayerNamesDecideTheSide()
+    {
+        const OwnPlayerNames own({QStringLiteral(" Taro "), QStringLiteral("taro"), QString(), QStringLiteral("花子")});
+        QCOMPARE(own.list(), (QStringList{QStringLiteral("Taro"), QStringLiteral("花子")}));
+        const QString other = QStringLiteral("相手");
+        QCOMPARE(own.sides(QStringLiteral("TARO "), other), QList<Turn>{Turn::Black});
+        QCOMPARE(own.soleSide(other, QStringLiteral("花子")), std::optional<Turn>(Turn::White));
+        // 1人で両側を指した棋譜: 手はどちらも自分の手だが、勝ち負けには数えない
+        QCOMPARE(own.sides(QStringLiteral("Taro"), QStringLiteral("花子")).size(), 2);
+        QVERIFY(!own.soleSide(QStringLiteral("Taro"), QStringLiteral("花子")));
+        QVERIFY(own.sides(other, QString()).isEmpty());
+        QVERIFY(!OwnPlayerNames().contains(QString()));
+        QCOMPARE(OwnPlayerNames::split(QStringLiteral("あなた, You,, you")),
+                 (QStringList{QStringLiteral("あなた"), QStringLiteral("You")}));
     }
 
     /// 環境変数 SHOGIBOARDQ_GUIDE_SHOTS_OUT 指定時のみ、公開ガイド用 4 言語スクリーンショットを撮影する
@@ -777,14 +864,15 @@ private slots:
                                           QStringLiteral("2026/12/24 21:00:00"))));
 
         QVERIFY(QDir().mkpath(outDir));
-        KifuLibraryDialog dialog(dbDir.path());
+        KifuLibrarySession library(dbDir.path());
+        KifuLibraryDialog dialog(&library);
         dialog.setCurrentBoardSfen(Position::hirate().toSfen());
         dialog.resize(1220, 620);
         dialog.show();
         QVERIFY(QTest::qWaitForWindowExposed(&dialog));
 
-        dialog.addFolderAndScan(kifuFolder);
-        QTRY_VERIFY_WITH_TIMEOUT(!dialog.isScanning(), 10000);
+        library.addFolder(kifuFolder);
+        QTRY_VERIFY_WITH_TIMEOUT(!library.isScanning(), 10000);
 
         // スクリーンショットに一時フォルダの実パスが残らないよう表示テキストを見本パスに整える
         if (auto* folderCombo = dialog.findChild<QComboBox*>(QStringLiteral("kifuLibraryFolderCombo"))) {

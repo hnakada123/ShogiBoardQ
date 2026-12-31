@@ -172,7 +172,7 @@ bool AnalysisResultsPanel::hasDrillableRows() const
     if (!model) return false;
     for (int i = 0; i < model->rowCount(); ++i) {
         const KifuAnalysisRow* item = model->row(i);
-        if (item && item->hasComparableCandidate() && !item->matchesCandidate()) return true;
+        if (item && item->differsFromCandidate()) return true;
     }
     return false;
 }
@@ -278,7 +278,7 @@ void AnalysisResultsPanel::updateFilterBar()
     m_filterBar->setFilter(m_table->filter(), m_table->model()->rowCount());
 }
 
-void AnalysisResultsPanel::onQualityRequested(Turn side, KifuAnalysisRow::MoveQuality quality)
+void AnalysisResultsPanel::onQualityRequested(Turn side, MoveJudgement::Quality quality)
 {
     setFilter(KifuAnalysisFilter::onlyQuality(
         side == Turn::Black ? KifuAnalysisFilter::Side::Black : KifuAnalysisFilter::Side::White, quality));

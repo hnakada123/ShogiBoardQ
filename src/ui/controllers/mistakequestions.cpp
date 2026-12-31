@@ -5,6 +5,7 @@
 
 #include "josekicoursetypes.h"
 #include "josekistudysource.h"
+#include "kifuanalysisfilter.h"
 #include "kifuanalysislistmodel.h"
 #include "kifuanalysisrow.h"
 #include "kifupresentation.h"
@@ -34,16 +35,6 @@ JosekiArrowAnnotation makeMoveArrow(const UsiMove& mv, JosekiAnnotationStyle sty
         arrow.from = mv.from;
     }
     return arrow;
-}
-
-KifuAnalysisRow::MateSwing swingOf(const MistakeQuestion& question)
-{
-    switch (question.swing) {
-    case MistakeQuestion::Swing::MissedMate: return KifuAnalysisRow::MateSwing::MissedMate;
-    case MistakeQuestion::Swing::AllowedMate: return KifuAnalysisRow::MateSwing::AllowedMate;
-    case MistakeQuestion::Swing::None: break;
-    }
-    return KifuAnalysisRow::MateSwing::None;
 }
 
 /// 1 局面分の解析結果データを値コピーで保持するドリル教材ソース
@@ -106,36 +97,34 @@ QString sideText(Turn side)
         : QCoreApplication::translate("KifuMistakeDrillController", "△後手番");
 }
 
-/// 損失（詰みが絡む手はその名前、ほかは勝率の下がり幅）
 QString lossText(const MistakeQuestion& question)
 {
-    const QString swing = KifuAnalysisListModel::mateSwingName(swingOf(question));
-    return swing.isEmpty() ? KifuAnalysisListModel::percentText(question.loss) : swing;
+    return KifuAnalysisListModel::lossText(question.loss, question.swing);
 }
 
 QString buildGoalText(const MistakeQuestion& question, Turn side)
 {
     const QString turnLabel = sideText(side);
-    if (question.swing == MistakeQuestion::Swing::MissedMate) {
+    if (question.swing == MoveJudgement::MateSwing::MissedMate) {
         return QCoreApplication::translate(
                    "KifuMistakeDrillController",
                    "%1手目（%2）：実戦では詰みを逃しました。最善手を盤上で指してください。")
             .arg(question.ply)
             .arg(turnLabel);
     }
-    if (question.swing == MistakeQuestion::Swing::AllowedMate) {
+    if (question.swing == MoveJudgement::MateSwing::AllowedMate) {
         return QCoreApplication::translate(
                    "KifuMistakeDrillController",
                    "%1手目（%2）：実戦では詰まされる局面になりました。最善手を盤上で指してください。")
             .arg(question.ply)
             .arg(turnLabel);
     }
-    if (question.quality != MistakeQuestion::Quality::None) {
+    if (question.quality != MoveJudgement::Quality::None) {
         return QCoreApplication::translate(
                    "KifuMistakeDrillController",
                    "%1手目（%2）：実戦では%3（損失 %4）でした。最善手を盤上で指してください。")
             .arg(question.ply)
-            .arg(turnLabel, MistakeQuestions::qualityName(question), lossText(question));
+            .arg(turnLabel, KifuAnalysisListModel::qualityName(question.quality), lossText(question));
     }
     return QCoreApplication::translate(
                "KifuMistakeDrillController",
@@ -166,11 +155,11 @@ QString buildNgNote(const MistakeQuestion& question)
 {
     const QString beforeEval = KifuAnalysisListModel::evaluationText(question.before);
     const QString afterEval = KifuAnalysisListModel::evaluationText(question.after);
-    if (question.quality != MistakeQuestion::Quality::None) {
+    if (question.quality != MoveJudgement::Quality::None) {
         return QCoreApplication::translate(
                    "KifuMistakeDrillController",
                    "実戦で指した手（%1・損失 %2、評価値 %3 → %4）です。")
-            .arg(MistakeQuestions::qualityName(question), lossText(question), beforeEval, afterEval);
+            .arg(KifuAnalysisListModel::qualityName(question.quality), lossText(question), beforeEval, afterEval);
     }
     return QCoreApplication::translate(
                "KifuMistakeDrillController",
@@ -182,19 +171,27 @@ QString buildNgNote(const MistakeQuestion& question)
 
 namespace MistakeQuestions {
 
-bool isUsable(const KifuAnalysisRow& row)
+QList<int> collectRows(const KifuAnalysisListModel& model, const KifuAnalysisFilter& filter, bool onlySevere)
 {
-    return row.hasComparableCandidate() && !row.matchesCandidate();
+    QList<int> rows;
+    for (int i = 0; i < model.rowCount(); ++i) {
+        const KifuAnalysisRow* item = model.row(i);
+        if (!item || !item->differsFromCandidate() || !filter.accepts(*item)) continue;
+        if (onlySevere) {
+            const MoveJudgement::Quality quality = item->moveQuality();
+            if (quality != MoveJudgement::Quality::Blunder && quality != MoveJudgement::Quality::Mistake) continue;
+        }
+        rows.append(i);
+    }
+    return rows;
 }
 
 QList<MistakeQuestion> fromRows(const KifuAnalysisListModel& model, const QList<int>& rows)
 {
-    using RowQuality = KifuAnalysisRow::MoveQuality;
-    using RowSwing = KifuAnalysisRow::MateSwing;
     QList<MistakeQuestion> questions;
     for (const int index : rows) {
         const KifuAnalysisRow* row = model.row(index);
-        if (!row || !isUsable(*row)) continue;
+        if (!row || !row->differsFromCandidate()) continue;
         const KifuAnalysisRow::Evaluation eval = row->evaluate();
         MistakeQuestion question;
         question.sfen = row->beforeSfen;
@@ -205,17 +202,8 @@ QList<MistakeQuestion> fromRows(const KifuAnalysisListModel& model, const QList<
         question.before = row->previousEvaluation;
         question.after = row->evaluation;
         question.ply = row->ply;
-        switch (eval.moveQuality) {
-        case RowQuality::None: break;
-        case RowQuality::Inaccuracy: question.quality = MistakeQuestion::Quality::Inaccuracy; break;
-        case RowQuality::Mistake: question.quality = MistakeQuestion::Quality::Mistake; break;
-        case RowQuality::Blunder: question.quality = MistakeQuestion::Quality::Blunder; break;
-        }
-        switch (eval.mateSwing) {
-        case RowSwing::None: break;
-        case RowSwing::MissedMate: question.swing = MistakeQuestion::Swing::MissedMate; break;
-        case RowSwing::AllowedMate: question.swing = MistakeQuestion::Swing::AllowedMate; break;
-        }
+        question.quality = eval.moveQuality;
+        question.swing = eval.mateSwing;
         // 直前の行の読み筋が、この局面の最善手からの手順
         if (const KifuAnalysisRow* previous = model.row(model.bestLineRow(index))) {
             question.precedingMove = previous->lastUsiMove;
@@ -224,20 +212,6 @@ QList<MistakeQuestion> fromRows(const KifuAnalysisListModel& model, const QList<
         questions.append(question);
     }
     return questions;
-}
-
-QString qualityName(const MistakeQuestion& question)
-{
-    switch (question.quality) {
-    case MistakeQuestion::Quality::Inaccuracy:
-        return KifuAnalysisListModel::qualityName(KifuAnalysisRow::MoveQuality::Inaccuracy);
-    case MistakeQuestion::Quality::Mistake:
-        return KifuAnalysisListModel::qualityName(KifuAnalysisRow::MoveQuality::Mistake);
-    case MistakeQuestion::Quality::Blunder:
-        return KifuAnalysisListModel::qualityName(KifuAnalysisRow::MoveQuality::Blunder);
-    case MistakeQuestion::Quality::None: break;
-    }
-    return {};
 }
 
 QList<JosekiReview::Item> items(const QList<MistakeQuestion>& questions, const QString& courseId)
@@ -255,9 +229,9 @@ QList<JosekiReview::Item> items(const QList<MistakeQuestion>& questions, const Q
         data.precedingMoveUsi = question.precedingMove;
         data.courseTitle = QCoreApplication::translate("KifuMistakeDrillController", "%1手目（%2）")
                                .arg(question.ply).arg(sideText(side));
-        data.lessonTitle = question.quality != MistakeQuestion::Quality::None
+        data.lessonTitle = question.quality != MoveJudgement::Quality::None
             ? QCoreApplication::translate("KifuMistakeDrillController", "実戦: %1（%2）")
-                  .arg(qualityName(question), lossText(question))
+                  .arg(KifuAnalysisListModel::qualityName(question.quality), lossText(question))
             : QCoreApplication::translate("KifuMistakeDrillController", "実戦: 最善手不一致");
         data.goalText = buildGoalText(question, side);
         data.okNote = buildOkNote(question);

@@ -57,9 +57,9 @@ QString KifuAnalysisCommentController::judgementOf(const KifuAnalysisRow& row)
     case KifuAnalysisRow::Verdict::None: return {};
     }
     switch (eval.mateSwing) {
-    case KifuAnalysisRow::MateSwing::MissedMate: return name + QStringLiteral("（詰み逃し）");
-    case KifuAnalysisRow::MateSwing::AllowedMate: return name + QStringLiteral("（詰まされる）");
-    case KifuAnalysisRow::MateSwing::None: break;
+    case MoveJudgement::MateSwing::MissedMate: return name + QStringLiteral("（詰み逃し）");
+    case MoveJudgement::MateSwing::AllowedMate: return name + QStringLiteral("（詰まされる）");
+    case MoveJudgement::MateSwing::None: break;
     }
     return eval.winRateLoss ? QStringLiteral("%1（勝率 -%2%）").arg(name).arg(*eval.winRateLoss, 0, 'f', 1) : name;
 }
@@ -70,7 +70,7 @@ AnalysisComment KifuAnalysisCommentController::commentOf(const KifuAnalysisRow& 
     comment.blackScore = row.evaluation;
     comment.book = row.book;
     comment.judgement = judgementOf(row);
-    if (row.hasComparableCandidate() && !row.matchesCandidate()) comment.bestMove = row.candidateMove;
+    if (row.differsFromCandidate()) comment.bestMove = row.candidateMove;
     comment.pv = row.pv;
     comment.depth = row.depth;
     comment.engineName = m_deps.analysis->engineName();

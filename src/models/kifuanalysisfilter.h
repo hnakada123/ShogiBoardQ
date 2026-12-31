@@ -25,13 +25,13 @@ struct KifuAnalysisFilter {
 
     Moves moves = Moves::All;
     Side side = Side::Both;
-    KifuAnalysisRow::MoveQuality quality = KifuAnalysisRow::MoveQuality::None;  ///< moves が Quality のときの判定
+    MoveJudgement::Quality quality = MoveJudgement::Quality::None;  ///< moves が Quality のときの判定
 
     /// 何も絞っていない
     bool isAll() const { return moves == Moves::All && side == Side::Both; }
 
     /// 1つの判定だけを出す（まとめの判定の数から選んだ）
-    static KifuAnalysisFilter onlyQuality(Side side, KifuAnalysisRow::MoveQuality quality)
+    static KifuAnalysisFilter onlyQuality(Side side, MoveJudgement::Quality quality)
     {
         KifuAnalysisFilter filter;
         filter.moves = Moves::Quality;
@@ -50,9 +50,9 @@ struct KifuAnalysisFilter {
         }
         switch (moves) {
         case Moves::All: return true;
-        case Moves::Judged: return row.moveQuality() != KifuAnalysisRow::MoveQuality::None;
-        case Moves::NotBest: return row.hasComparableCandidate() && !row.matchesCandidate();
-        case Moves::Quality: return row.moveQuality() == quality && quality != KifuAnalysisRow::MoveQuality::None;
+        case Moves::Judged: return row.moveQuality() != MoveJudgement::Quality::None;
+        case Moves::NotBest: return row.differsFromCandidate();
+        case Moves::Quality: return row.moveQuality() == quality && quality != MoveJudgement::Quality::None;
         }
         return true;
     }

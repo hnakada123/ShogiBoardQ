@@ -208,8 +208,8 @@ void KifuAnalysisDetailView::refresh()
     } else if (verdict == KifuAnalysisRow::Verdict::Best) {
         lines.append(colored(tr("エンジンの最善手と同じ手です。"), KifuAnalysisStyle::badgeColors(verdict).text, true)
                      + QStringLiteral("&nbsp;") + muted(tr("損失は 0 とします。")));
-    } else if (const KifuAnalysisRow::MateSwing swing = r->mateSwing(); swing != KifuAnalysisRow::MateSwing::None) {
-        QString reason = swing == KifuAnalysisRow::MateSwing::MissedMate ? tr("勝ちの詰みを逃しました")
+    } else if (const MoveJudgement::MateSwing swing = r->mateSwing(); swing != MoveJudgement::MateSwing::None) {
+        QString reason = swing == MoveJudgement::MateSwing::MissedMate ? tr("勝ちの詰みを逃しました")
                                                                          : tr("詰まされる局面にしました");
         if (loss) reason = tr("%1（勝率 -%2）").arg(reason, KifuAnalysisListModel::percentText(*loss));
         lines.append(colored(reason, accent, true) + QStringLiteral("&nbsp;→&nbsp;")
@@ -219,7 +219,7 @@ void KifuAnalysisDetailView::refresh()
             ? tr("%1の勝率が %2 下がりました").arg(sideName(*mover), KifuAnalysisListModel::percentText(*loss))
             : tr("%1の勝率は下がっていません").arg(sideName(*mover));
         const QString result = verdict == KifuAnalysisRow::Verdict::None
-            ? tr("判定なし（損失 %1% 未満）").arg(KifuAnalysisRow::kInaccuracyLoss)
+            ? tr("判定なし（損失 %1% 未満）").arg(MoveJudgement::kInaccuracyLoss)
             : tr("%1（%2）").arg(KifuAnalysisListModel::verdictName(verdict), criterion);
         lines.append(colored(sentence, verdict == KifuAnalysisRow::Verdict::None ? AppTheme::shade(QColor(0x1F, 0x23, 0x28)) : accent, true)
                      + QStringLiteral("&nbsp;→&nbsp;") + muted(result));
@@ -238,7 +238,7 @@ void KifuAnalysisDetailView::refresh()
     m_actual.board->setEnabled(!r->book && r->pv.isDisplayable());
 
     // 最善の進行（指す前の局面の読み筋。表の読み筋の列と同じ直前の行の読み筋で、先頭がエンジンの最善手）
-    if (r->hasComparableCandidate() && !r->matchesCandidate()) m_bestRow = m_model->bestLineRow(m_row);
+    if (r->differsFromCandidate()) m_bestRow = m_model->bestLineRow(m_row);
     const KifuAnalysisRow* before = m_model->row(m_bestRow);
     m_best.frame->setVisible(before != nullptr);
     if (before) {

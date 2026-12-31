@@ -215,7 +215,7 @@ void MainWindowComposer::wireCrossModule()
     connect(m_analysis->analysisResults(), &AnalysisResultsPanel::rowContextMenuAboutToShow,
             reg, &JosekiRegistrationController::onAnalysisRowContextMenu);
     connect(m_joseki->studyController(), &JosekiStudyUiController::courseCatalogChanged,
-            m_record->kifuLibraryUi(), &KifuLibraryUiController::reloadOpeningCatalog);
+            m_record->kifuLibraryUi()->library(), &KifuLibrarySession::reloadOpenings);
 
     // JosekiStudy -> Match / Analysis (この局面から Shidare と対局 / メイン画面で検討)
     LocalGameUiController* localGameUi = m_match->localGameUi();

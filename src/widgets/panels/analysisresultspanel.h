@@ -116,7 +116,7 @@ private slots:
     void onRowClicked(const QModelIndex& index);
 
     /// まとめの判定の数が押された（その手番のその判定の手だけを出す）
-    void onQualityRequested(Turn side, KifuAnalysisRow::MoveQuality quality);
+    void onQualityRequested(Turn side, MoveJudgement::Quality quality);
     /// まとめの損失の大きかった手が押された（絞り込みを解いてその行を選ぶ）
     void onLargestLossRequested(int sourceRow);
 

@@ -14,14 +14,14 @@
 | 601〜1000 | 優勢 | 先手：優勢 / 後手：優勢 |
 | 1001以上 | 勝勢 | 先手：勝勢 / 後手：勝勢 |
 
-- 評価値は先手視点（正=先手有利、負=後手有利）。エンジンの評価値（`PlyAnalysis::score`。手番側から見た値）を、後手番の局面では符号を反転して記録する（`AnalysisResultHandler::append()`）
+- 評価値は先手視点（正=先手有利、負=後手有利）。エンジンの評価値は手番側から見た値なので、`PlyAnalysisCollector` が先手から見た値 `PlyAnalysis::blackScore` に直し（`UsiScore::blackView()`）、`KifuAnalysisRowPresenter` がそれを結果の行 `KifuAnalysisRow::evaluation` に入れる
 - 「互角」の場合は先手/後手の接頭辞なし
 - それ以外は評価値の符号に応じて「先手」または「後手」を付け、`tr("%1：%2")` で「先手：優勢」のように表示する
-- 評価値が「-」（定跡・評価値なし）のときは空欄
+- 評価値がない（定跡の局面など。`UsiScore::isNone()`）ときは空欄
 
 ## 詰みの場合
 
-評価値に「詰」または「mate」が含まれる場合は、上記の閾値判定ではなく以下のように表示する。詰みの手数も先手視点に変換済みで、`mate 0` は先手番の局面で先手が詰んでいることを表す（後手番の局面で後手が詰んでいる場合は `mate +0` になる）。
+評価値が詰みの場合（`UsiScore::isMate()`）は、上記の閾値判定ではなく、先手から見た詰みの向き（`UsiScore::mateSign()`）で以下のように表示する。詰みの手数も先手視点に変換済みで、`mate 0` は先手番の局面で先手が詰んでいることを表す（後手番の局面で後手が詰んでいる場合は `mate +0` になる）。
 
 | 条件 | 表示 |
 |---|---|
@@ -31,12 +31,12 @@
 ## 実装箇所
 
 - **関数**: `KifuAnalysisListModel::judgementText()` (`src/models/kifuanalysislistmodel.cpp`)
-- **表示**: `KifuAnalysisListModel::data()` の `JudgementColumn`（「形勢」列）で呼び出される
+- **表示**: `KifuAnalysisListModel::data()` の `EvaluationColumn`（「形勢」列）の説明（ツールチップ・読み上げ）と、選んだ手の説明（`KifuAnalysisDetailView`）に出す
 - **テスト**: `tests/tst_analysis_results.cpp` の `mateJudgement`（符号の反転は `mateScoresKeepTheirSide`）
 
 ## 指し手の判定（悪手・疑問手・緩手）
 
-`KifuAnalysisRow::evaluate()`（`src/models/kifuanalysisrow.h`）が、指した側の**勝率の下がり幅**で指し手を分類し、`QualityColumn`（「判定」列）に札で出す。開始局面・定跡・候補手と一致した手は対象外とする。
+規則は `MoveJudgement::judge()`（`src/kifu/model/movejudgement.cpp`）の1か所にあり、指した側の**勝率の下がり幅**で指し手を分類する。結果の表の1行は `KifuAnalysisRow::evaluate()`（`src/models/kifuanalysisrow.h`）がこれを呼んで決め、`QualityColumn`（「判定」列）に札で出す。開始局面・定跡・候補手と一致した手は対象外とする。
 
 勝率は `UsiScore::winRatePercent()`（`src/core/usiscore.h`）で評価値から求める。将棋で広く使われる変換 `100 / (1 + exp(-評価値 / 600))` で、600 点が約 73%、詰みは 100% か 0%。評価値グラフの「勝率」の目盛りも同じ関数を使う。
 

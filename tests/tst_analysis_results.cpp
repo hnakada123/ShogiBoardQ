@@ -486,8 +486,8 @@ private slots:
         missedMate.ply = 7;
         missedMate.previousEvaluation = UsiScore::mate(5);
         missedMate.evaluation = UsiScore::cp(200);
-        QCOMPARE(missedMate.moveQuality(), KifuAnalysisRow::MoveQuality::Blunder);
-        QCOMPARE(missedMate.mateSwing(), KifuAnalysisRow::MateSwing::MissedMate);
+        QCOMPARE(missedMate.moveQuality(), MoveJudgement::Quality::Blunder);
+        QCOMPARE(missedMate.mateSwing(), MoveJudgement::MateSwing::MissedMate);
         QCOMPARE(KifuAnalysisListModel::lossText(missedMate), QStringLiteral("詰み逃し"));
 
         // 被詰み転落（通常評価値から相手勝ちの詰みになった）→ 勝率 45.8% → 0% なので悪手
@@ -495,21 +495,21 @@ private slots:
         allowedMate.ply = 8; // 後手番
         allowedMate.previousEvaluation = UsiScore::cp(100);
         allowedMate.evaluation = UsiScore::mate(3); // 先手勝ち
-        QCOMPARE(allowedMate.moveQuality(), KifuAnalysisRow::MoveQuality::Blunder);
-        QCOMPARE(allowedMate.mateSwing(), KifuAnalysisRow::MateSwing::AllowedMate);
+        QCOMPARE(allowedMate.moveQuality(), MoveJudgement::Quality::Blunder);
+        QCOMPARE(allowedMate.mateSwing(), MoveJudgement::MateSwing::AllowedMate);
         QCOMPARE(KifuAnalysisListModel::lossText(allowedMate), QStringLiteral("詰まされる"));
 
         // 勝敗の決まった局面では、詰みを逃しても詰まされても勝率はほとんど動かないので、緩手にとどめる
         missedMate.evaluation = UsiScore::cp(3000);
-        QCOMPARE(missedMate.moveQuality(), KifuAnalysisRow::MoveQuality::Inaccuracy);
+        QCOMPARE(missedMate.moveQuality(), MoveJudgement::Quality::Inaccuracy);
         allowedMate.previousEvaluation = UsiScore::cp(3000);
-        QCOMPARE(allowedMate.moveQuality(), KifuAnalysisRow::MoveQuality::Inaccuracy);
+        QCOMPARE(allowedMate.moveQuality(), MoveJudgement::Quality::Inaccuracy);
         // 評価値が大きく動いても、勝率が動かなければ判定を付けない
         KifuAnalysisRow decided;
         decided.ply = 9;
         decided.previousEvaluation = UsiScore::cp(3000);
         decided.evaluation = UsiScore::cp(2000);
-        QCOMPARE(decided.moveQuality(), KifuAnalysisRow::MoveQuality::None);
+        QCOMPARE(decided.moveQuality(), MoveJudgement::Quality::None);
         QCOMPARE(KifuAnalysisListModel::lossText(decided), QStringLiteral("2.8%"));
     }
 
@@ -558,17 +558,17 @@ private slots:
         filter.side = KifuAnalysisFilter::Side::White;
         QCOMPARE(shown(filter), (QList<int>{2, 4}));
         QCOMPARE(shown(KifuAnalysisFilter::onlyQuality(KifuAnalysisFilter::Side::White,
-                                                       KifuAnalysisRow::MoveQuality::Mistake)),
+                                                       MoveJudgement::Quality::Mistake)),
                  (QList<int>{2}));
         QCOMPARE(shown(KifuAnalysisFilter::onlyQuality(KifuAnalysisFilter::Side::Black,
-                                                       KifuAnalysisRow::MoveQuality::Mistake)),
+                                                       MoveJudgement::Quality::Mistake)),
                  QList<int>{});
         // まとめの平均損失は、最善手と同じ手を 0 にした損失の平均
         const KifuAnalysisListModel::Summary stats = model.summary();
         QVERIFY(qAbs(stats.white.lossSum - 17.30) < 0.01);
         QCOMPARE(stats.white.lossCount, 2);
         QCOMPARE(stats.black.lossSum, 0.0);
-        QCOMPARE(stats.white.count(KifuAnalysisRow::MoveQuality::Mistake), 1);
+        QCOMPARE(stats.white.count(MoveJudgement::Quality::Mistake), 1);
     }
 
     /// KifuAnalysisRow::evaluate() と各個別アクセサ・KifuAnalysisListModel の判定が一致することを検証

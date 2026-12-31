@@ -79,7 +79,7 @@ private:
     QList<Target> writableNodes() const;
     QList<int> recordedNodeIds() const;
     AnalysisComment commentOf(const KifuAnalysisRow& row) const;
-    /// 棋譜に書く判定の文（「悪手（損失 640 点）」。判定の無い手は空）
+    /// 棋譜に書く判定の文（「悪手（勝率 -21.3%）」。判定の無い手は空）
     static QString judgementOf(const KifuAnalysisRow& row);
     void showStatus(const QString& text) const;
 

@@ -55,10 +55,10 @@ void KifuAnalysisListModel::accumulateSummary(const Entry& entry)
         ++side.lossCount;
     }
     switch (entry.eval.moveQuality) {
-    case KifuAnalysisRow::MoveQuality::Blunder: ++side.blunderCount; break;
-    case KifuAnalysisRow::MoveQuality::Mistake: ++side.mistakeCount; break;
-    case KifuAnalysisRow::MoveQuality::Inaccuracy: ++side.inaccuracyCount; break;
-    case KifuAnalysisRow::MoveQuality::None: break;
+    case MoveJudgement::Quality::Blunder: ++side.blunderCount; break;
+    case MoveJudgement::Quality::Mistake: ++side.mistakeCount; break;
+    case MoveJudgement::Quality::Inaccuracy: ++side.inaccuracyCount; break;
+    case MoveJudgement::Quality::None: break;
     }
 }
 
@@ -68,7 +68,7 @@ void KifuAnalysisListModel::appendRow(const KifuAnalysisRow& row)
     Entry entry = makeEntry(row);
     beginInsertRows(QModelIndex(), position, position);
     accumulateSummary(entry);
-    if (entry.eval.moveQuality != KifuAnalysisRow::MoveQuality::None) {
+    if (entry.eval.moveQuality != MoveJudgement::Quality::None) {
         m_qualityRowIndices.append(position);
     }
     m_rows.append(std::move(entry));
@@ -200,27 +200,21 @@ QString KifuAnalysisListModel::verdictName(KifuAnalysisRow::Verdict verdict)
     return QString();
 }
 
-QString KifuAnalysisListModel::qualityName(KifuAnalysisRow::MoveQuality quality)
+QString KifuAnalysisListModel::qualityName(MoveJudgement::Quality quality)
 {
-    switch (quality) {
-    case KifuAnalysisRow::MoveQuality::Blunder: return verdictName(KifuAnalysisRow::Verdict::Blunder);
-    case KifuAnalysisRow::MoveQuality::Mistake: return verdictName(KifuAnalysisRow::Verdict::Mistake);
-    case KifuAnalysisRow::MoveQuality::Inaccuracy: return verdictName(KifuAnalysisRow::Verdict::Inaccuracy);
-    case KifuAnalysisRow::MoveQuality::None: break;
-    }
-    return QString();
+    return verdictName(KifuAnalysisRow::verdictOf(quality));
 }
 
 QString KifuAnalysisListModel::verdictCriterion(KifuAnalysisRow::Verdict verdict)
 {
     switch (verdict) {
     case KifuAnalysisRow::Verdict::Blunder:
-        return tr("勝率が %1% 以上下がった").arg(KifuAnalysisRow::kBlunderLoss);
+        return tr("勝率が %1% 以上下がった").arg(MoveJudgement::kBlunderLoss);
     case KifuAnalysisRow::Verdict::Mistake:
-        return tr("勝率が %1〜%2% 下がった").arg(KifuAnalysisRow::kMistakeLoss).arg(KifuAnalysisRow::kBlunderLoss);
+        return tr("勝率が %1〜%2% 下がった").arg(MoveJudgement::kMistakeLoss).arg(MoveJudgement::kBlunderLoss);
     case KifuAnalysisRow::Verdict::Inaccuracy:
         return tr("勝率が %1〜%2% 下がった、または詰みを逃した・詰まされる局面にした")
-            .arg(KifuAnalysisRow::kInaccuracyLoss).arg(KifuAnalysisRow::kMistakeLoss);
+            .arg(MoveJudgement::kInaccuracyLoss).arg(MoveJudgement::kMistakeLoss);
     case KifuAnalysisRow::Verdict::Best:
         return tr("エンジンの最善手と同じ手");
     case KifuAnalysisRow::Verdict::Book:
@@ -231,12 +225,12 @@ QString KifuAnalysisListModel::verdictCriterion(KifuAnalysisRow::Verdict verdict
     return QString();
 }
 
-QString KifuAnalysisListModel::mateSwingName(KifuAnalysisRow::MateSwing swing)
+QString KifuAnalysisListModel::mateSwingName(MoveJudgement::MateSwing swing)
 {
     switch (swing) {
-    case KifuAnalysisRow::MateSwing::MissedMate: return tr("詰み逃し");
-    case KifuAnalysisRow::MateSwing::AllowedMate: return tr("詰まされる");
-    case KifuAnalysisRow::MateSwing::None: break;
+    case MoveJudgement::MateSwing::MissedMate: return tr("詰み逃し");
+    case MoveJudgement::MateSwing::AllowedMate: return tr("詰まされる");
+    case MoveJudgement::MateSwing::None: break;
     }
     return QString();
 }
@@ -244,9 +238,7 @@ QString KifuAnalysisListModel::mateSwingName(KifuAnalysisRow::MateSwing swing)
 QString KifuAnalysisListModel::formatLossText(const KifuAnalysisRow& row, const KifuAnalysisRow::Evaluation& eval)
 {
     if (row.ply <= 0 || row.book) return QString();
-    const QString swing = mateSwingName(eval.mateSwing);
-    if (!swing.isEmpty()) return swing;
-    return eval.winRateLoss ? percentText(*eval.winRateLoss) : QStringLiteral("-");
+    return eval.winRateLoss ? lossText(*eval.winRateLoss, eval.mateSwing) : QStringLiteral("-");
 }
 
 QString KifuAnalysisListModel::percentText(double percent)
@@ -257,6 +249,12 @@ QString KifuAnalysisListModel::percentText(double percent)
 QString KifuAnalysisListModel::lossText(const KifuAnalysisRow& row)
 {
     return formatLossText(row, row.evaluate());
+}
+
+QString KifuAnalysisListModel::lossText(double winRateLoss, MoveJudgement::MateSwing swing)
+{
+    const QString reason = mateSwingName(swing);
+    return reason.isEmpty() ? percentText(winRateLoss) : reason;
 }
 
 KifuAnalysisListModel::Summary KifuAnalysisListModel::summary() const
@@ -380,8 +378,8 @@ QVariant KifuAnalysisListModel::headerData(int section, Qt::Orientation orientat
         case QualityColumn:
             return tr("指した側の勝率が何％下がったかによる判定です。緩手は %1% 以上（詰みを逃した・詰まされる局面にした手も）、"
                       "疑問手は %2% 以上、悪手は %3% 以上。エンジンの最善手と同じ手は「最善手」、定跡の手は判定しません。")
-                .arg(KifuAnalysisRow::kInaccuracyLoss).arg(KifuAnalysisRow::kMistakeLoss)
-                .arg(KifuAnalysisRow::kBlunderLoss);
+                .arg(MoveJudgement::kInaccuracyLoss).arg(MoveJudgement::kMistakeLoss)
+                .arg(MoveJudgement::kBlunderLoss);
         case LossColumn:
             return tr("その手を指した側の勝率が、指す前より何％下がったか。大きいほど悪い手です。"
                       "勝率が上がった手と、エンジンの最善手と同じ手は 0。比べられない手は「-」で表示します。");

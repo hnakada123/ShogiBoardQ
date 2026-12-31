@@ -37,37 +37,6 @@ KifuMistakeDrillController::KifuMistakeDrillController(const Deps& deps, QObject
     syncAllowedState();
 }
 
-bool KifuMistakeDrillController::isDrillableRow(const KifuAnalysisRow& row)
-{
-    return MistakeQuestions::isUsable(row);
-}
-
-QList<int> KifuMistakeDrillController::collectRows(const KifuAnalysisListModel& model,
-                                                   const KifuAnalysisFilter& filter,
-                                                   bool onlySevere)
-{
-    QList<int> rows;
-    for (int i = 0; i < model.rowCount(); ++i) {
-        const KifuAnalysisRow* item = model.row(i);
-        if (!item || !isDrillableRow(*item) || !filter.accepts(*item)) continue;
-        if (onlySevere) {
-            const auto q = item->moveQuality();
-            if (q != KifuAnalysisRow::MoveQuality::Blunder
-                && q != KifuAnalysisRow::MoveQuality::Mistake) {
-                continue;
-            }
-        }
-        rows.append(i);
-    }
-    return rows;
-}
-
-QList<JosekiReview::Item> KifuMistakeDrillController::buildItems(const KifuAnalysisListModel& model,
-                                                                 const QList<int>& sourceRows)
-{
-    return MistakeQuestions::items(MistakeQuestions::fromRows(model, sourceRows));
-}
-
 bool KifuMistakeDrillController::canOpenDrill() const
 {
     return !m_deps.operationPolicy || m_deps.operationPolicy->capabilities().canOpenJosekiStudy;
@@ -83,7 +52,8 @@ void KifuMistakeDrillController::syncAllowedState()
 bool KifuMistakeDrillController::startDrillForRows(const QList<int>& sourceRows, const QString& title)
 {
     if (!canOpenDrill() || !m_deps.analysisModel) return false;
-    const QList<JosekiReview::Item> items = buildItems(*m_deps.analysisModel, sourceRows);
+    const QList<JosekiReview::Item> items =
+        MistakeQuestions::items(MistakeQuestions::fromRows(*m_deps.analysisModel, sourceRows));
     if (items.isEmpty()) return false;
     m_deps.studyUi->openPracticalDrill(items, title);
     return true;
@@ -109,7 +79,7 @@ void KifuMistakeDrillController::openDrillMenu()
     menu.setObjectName(QStringLiteral("analysisMistakeDrillMenu"));
 
     if (m_deps.resultsPanel && !m_deps.resultsPanel->filter().isAll()) {
-        const QList<int> filtered = collectRows(model, m_deps.resultsPanel->filter());
+        const QList<int> filtered = MistakeQuestions::collectRows(model, m_deps.resultsPanel->filter());
         addScopeAction(&menu,
                        tr("現在の絞り込み対象を復習（%1 問）").arg(filtered.size()),
                        tr("絞り込み対象"),
@@ -120,20 +90,20 @@ void KifuMistakeDrillController::openDrillMenu()
 
     KifuAnalysisFilter judgedFilter;
     judgedFilter.moves = KifuAnalysisFilter::Moves::Judged;
-    const QList<int> severeRows = collectRows(model, judgedFilter, /*onlySevere=*/true);
-    const QList<int> allJudged = collectRows(model, judgedFilter);
+    const QList<int> severeRows = MistakeQuestions::collectRows(model, judgedFilter, /*onlySevere=*/true);
+    const QList<int> allJudged = MistakeQuestions::collectRows(model, judgedFilter);
 
     KifuAnalysisFilter blackJudged = judgedFilter;
     blackJudged.side = KifuAnalysisFilter::Side::Black;
-    const QList<int> blackRows = collectRows(model, blackJudged);
+    const QList<int> blackRows = MistakeQuestions::collectRows(model, blackJudged);
 
     KifuAnalysisFilter whiteJudged = judgedFilter;
     whiteJudged.side = KifuAnalysisFilter::Side::White;
-    const QList<int> whiteRows = collectRows(model, whiteJudged);
+    const QList<int> whiteRows = MistakeQuestions::collectRows(model, whiteJudged);
 
     KifuAnalysisFilter notBestFilter;
     notBestFilter.moves = KifuAnalysisFilter::Moves::NotBest;
-    const QList<int> notBestRows = collectRows(model, notBestFilter);
+    const QList<int> notBestRows = MistakeQuestions::collectRows(model, notBestFilter);
 
     addScopeAction(&menu,
                    tr("悪手・疑問手を復習（%1 問）").arg(severeRows.size()),
@@ -183,7 +153,7 @@ void KifuMistakeDrillController::onAnalysisRowContextMenu(int sourceRow, QMenu* 
     if (!row) return;
 
     menu->addSeparator();
-    const QList<int> single = isDrillableRow(*row) ? QList<int>{sourceRow} : QList<int>{};
+    const QList<int> single = row->differsFromCandidate() ? QList<int>{sourceRow} : QList<int>{};
     addScopeAction(menu,
                    tr("この手をドリルで解き直す"),
                    tr("%1手目の解き直し").arg(row->ply),
@@ -192,13 +162,13 @@ void KifuMistakeDrillController::onAnalysisRowContextMenu(int sourceRow, QMenu* 
 
     KifuAnalysisFilter judgedFilter;
     judgedFilter.moves = KifuAnalysisFilter::Moves::Judged;
-    QList<int> batchRows = collectRows(model, judgedFilter);
+    QList<int> batchRows = MistakeQuestions::collectRows(model, judgedFilter);
     QString batchLabel = tr("判定手（悪手・疑問手・緩手）をまとめて復習（%1 問）").arg(batchRows.size());
     QString batchTitle = tr("すべての判定手");
     if (batchRows.isEmpty()) {
         KifuAnalysisFilter notBest;
         notBest.moves = KifuAnalysisFilter::Moves::NotBest;
-        batchRows = collectRows(model, notBest);
+        batchRows = MistakeQuestions::collectRows(model, notBest);
         batchLabel = tr("最善手と違う手をまとめて復習（%1 問）").arg(batchRows.size());
         batchTitle = tr("最善手と違う手");
     }

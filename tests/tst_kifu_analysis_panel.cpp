@@ -140,7 +140,7 @@ private slots:
         QVERIFY(QTest::qWaitForWindowExposed(&panel));
         auto* summary = panel.findChild<KifuAnalysisSummaryView*>();
         QVERIFY(summary && summary->isVisible());
-        const QString mistake = QString::number(static_cast<int>(KifuAnalysisRow::MoveQuality::Mistake));
+        const QString mistake = QString::number(static_cast<int>(MoveJudgement::Quality::Mistake));
         auto* whiteMistake = panel.findChild<QToolButton*>(QStringLiteral("analysisWhiteQuality") + mistake);
         auto* blackMistake = panel.findChild<QToolButton*>(QStringLiteral("analysisBlackQuality") + mistake);
         QVERIFY(whiteMistake && blackMistake);
@@ -156,7 +156,7 @@ private slots:
 
         whiteMistake->click();
         QCOMPARE(panel.filter(), KifuAnalysisFilter::onlyQuality(KifuAnalysisFilter::Side::White,
-                                                                 KifuAnalysisRow::MoveQuality::Mistake));
+                                                                 MoveJudgement::Quality::Mistake));
         QCOMPARE(visibleRows(panel), (QList<int>{2}));
         QCOMPARE(panel.findChild<QLabel*>(QStringLiteral("analysisFilterPill"))->text(),
                  QStringLiteral("後手の疑問手だけを表示（1手）"));
@@ -257,7 +257,7 @@ private slots:
         panel.view()->selectionModel()->setCurrentIndex(viewIndexForSourceRow(panel, 2),
                                                         QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
         panel.setFilter(KifuAnalysisFilter::onlyQuality(KifuAnalysisFilter::Side::White,
-                                                        KifuAnalysisRow::MoveQuality::Mistake));
+                                                        MoveJudgement::Quality::Mistake));
         const int wide = panel.width();
         const int minimum = panel.minimumSizeHint().width();
         QVERIFY2(minimum < 620, qPrintable(QString::number(minimum)));
@@ -318,7 +318,7 @@ private slots:
         QCOMPARE(boards.count(), 1);
         // 絞り込みで直前の行が隠れていても、同じ読み筋を開く
         panel.setFilter(KifuAnalysisFilter::onlyQuality(KifuAnalysisFilter::Side::White,
-                                                        KifuAnalysisRow::MoveQuality::Mistake));
+                                                        MoveJudgement::Quality::Mistake));
         QVERIFY(!viewIndexForSourceRow(panel, 1).isValid());
         click(2);
         QCOMPARE(boards.count(), 2);

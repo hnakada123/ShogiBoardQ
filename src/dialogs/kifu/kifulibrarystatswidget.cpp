@@ -5,6 +5,7 @@
 
 #include "apptheme.h"
 #include "kifulibraryrepository.h"
+#include "ownplayernames.h"
 
 #include <QAbstractItemView>
 #include <QAction>
@@ -188,14 +189,7 @@ void KifuLibraryStatsWidget::fillOwnName()
 
 QStringList KifuLibraryStatsWidget::parsedPlayerNames() const
 {
-    QStringList names;
-    const QString raw = m_playerNamesEdit->text();
-    const QStringList parts = raw.split(QLatin1Char(','), Qt::SkipEmptyParts);
-    for (const QString& part : parts) {
-        const QString clean = part.trimmed();
-        if (!clean.isEmpty() && !names.contains(clean)) names.append(clean);
-    }
-    return names;
+    return OwnPlayerNames::split(m_playerNamesEdit->text());
 }
 
 void KifuLibraryStatsWidget::refresh(const QStringList& handicaps, const QStringList& suggestedPlayers)

@@ -27,25 +27,14 @@ namespace {
 constexpr int kLossItems = 2;
 constexpr int kColumnSpacing = 18;
 constexpr int kChipSpacing = 6;
-constexpr KifuAnalysisRow::MoveQuality kQualities[] = {
-    KifuAnalysisRow::MoveQuality::Blunder,
-    KifuAnalysisRow::MoveQuality::Mistake,
-    KifuAnalysisRow::MoveQuality::Inaccuracy,
+constexpr MoveJudgement::Quality kQualities[] = {
+    MoveJudgement::Quality::Blunder,
+    MoveJudgement::Quality::Mistake,
+    MoveJudgement::Quality::Inaccuracy,
 };
 constexpr char kSideProperty[] = "kifuAnalysisSide";
 constexpr char kQualityProperty[] = "kifuAnalysisQuality";
 constexpr char kRowProperty[] = "kifuAnalysisRow";
-
-KifuAnalysisRow::Verdict verdictOf(KifuAnalysisRow::MoveQuality quality)
-{
-    switch (quality) {
-    case KifuAnalysisRow::MoveQuality::Blunder: return KifuAnalysisRow::Verdict::Blunder;
-    case KifuAnalysisRow::MoveQuality::Mistake: return KifuAnalysisRow::Verdict::Mistake;
-    case KifuAnalysisRow::MoveQuality::Inaccuracy: return KifuAnalysisRow::Verdict::Inaccuracy;
-    case KifuAnalysisRow::MoveQuality::None: break;
-    }
-    return KifuAnalysisRow::Verdict::None;
-}
 
 QFont scaledFont(const QFont& base, qreal factor, bool bold)
 {
@@ -213,9 +202,9 @@ private:
     QString m_loss;
 };
 
-QString chipStyle(KifuAnalysisRow::MoveQuality quality)
+QString chipStyle(MoveJudgement::Quality quality)
 {
-    const KifuAnalysisStyle::BadgeColors colors = KifuAnalysisStyle::badgeColors(verdictOf(quality));
+    const KifuAnalysisStyle::BadgeColors colors = KifuAnalysisStyle::badgeColors(KifuAnalysisRow::verdictOf(quality));
     return AppTheme::themed(QStringLiteral(
                "QToolButton { background: %1; color: %2; border: 1px solid %3; border-radius: 11px;"
                "  padding: 2px 10px; font-weight: bold; }"
@@ -365,7 +354,7 @@ void KifuAnalysisSummaryView::buildSide(SideRow& row, Turn side, int gridRow)
     auto* chipLayout = new QHBoxLayout(chips);
     chipLayout->setContentsMargins(0, 0, 0, 0);
     chipLayout->setSpacing(kChipSpacing);
-    for (const KifuAnalysisRow::MoveQuality quality : kQualities) {
+    for (const MoveJudgement::Quality quality : kQualities) {
         auto* chip = new QToolButton(chips);
         chip->setObjectName(prefix + QStringLiteral("Quality%1").arg(static_cast<int>(quality)));
         chip->setProperty(kSideProperty, static_cast<int>(side));
@@ -386,7 +375,7 @@ void KifuAnalysisSummaryView::refresh(const KifuAnalysisListModel* model)
     m_empty = summary.isEmpty();
     const auto counts = [](const KifuAnalysisListModel::SideSummary& side) {
         QList<int> result;
-        for (const KifuAnalysisRow::MoveQuality quality : kQualities) result.append(side.count(quality));
+        for (const MoveJudgement::Quality quality : kQualities) result.append(side.count(quality));
         return result;
     };
     const auto fill = [this, &counts](const SideRow& row, Turn turn, const KifuAnalysisListModel::SideSummary& side) {
@@ -418,7 +407,7 @@ void KifuAnalysisSummaryView::updateSide(const SideRow& row, Turn side, int coun
     }
     for (int i = 0; i < row.chips.size(); ++i) {
         QToolButton* chip = row.chips.at(i);
-        const KifuAnalysisRow::MoveQuality quality = kQualities[i];
+        const MoveJudgement::Quality quality = kQualities[i];
         const int n = qualityCounts.value(i);
         const QString name = KifuAnalysisListModel::qualityName(quality);
         chip->setText(QStringLiteral("%1 %2").arg(name).arg(n));
@@ -511,7 +500,7 @@ void KifuAnalysisSummaryView::onChipClicked()
     const QObject* chip = sender();
     if (!chip) return;
     emit qualityRequested(static_cast<Turn>(chip->property(kSideProperty).toInt()),
-                          static_cast<KifuAnalysisRow::MoveQuality>(chip->property(kQualityProperty).toInt()));
+                          static_cast<MoveJudgement::Quality>(chip->property(kQualityProperty).toInt()));
 }
 
 void KifuAnalysisSummaryView::onLossItemClicked()

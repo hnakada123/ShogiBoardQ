@@ -80,6 +80,7 @@
 #include "josekistudydialog.h"
 #include "kifuanalysisdialog.h"
 #include "kifulibrarydialog.h"
+#include "kifulibrarysession.h"
 #include "kifupastedialog.h"
 #include "byoyomisoundsettingsdialog.h"
 #include "piecesoundsettingsdialog.h"
@@ -243,7 +244,13 @@ class TestDialogAppearance : public QObject
         }
         if (name == QLatin1String("josekiMove")) return std::make_unique<JosekiMoveDialog>();
         if (name == QLatin1String("josekiStudy")) return std::make_unique<JosekiStudyDialog>();
-        if (name == QLatin1String("kifuLibrary")) return std::make_unique<KifuLibraryDialog>();
+        if (name == QLatin1String("kifuLibrary")) {
+            // 棋譜ライブラリはダイアログと一緒に消す
+            auto* library = new KifuLibrarySession;
+            auto dialog = std::make_unique<KifuLibraryDialog>(library);
+            library->setParent(dialog.get());
+            return dialog;
+        }
         if (name == QLatin1String("analysis")) return std::make_unique<KifuAnalysisDialog>();
         if (name == QLatin1String("paste")) return std::make_unique<KifuPasteDialog>();
         if (name == QLatin1String("sound")) return std::make_unique<PieceSoundSettingsDialog>(SoundSettings::pieceSoundVolume.defaultValue(), PieceSoundTone{});

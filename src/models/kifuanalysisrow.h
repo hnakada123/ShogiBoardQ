@@ -5,9 +5,9 @@
 /// @brief 棋譜解析の結果の表の1行（1局面の解析結果）
 
 #include <QString>
-#include <algorithm>
 #include <optional>
 
+#include "movejudgement.h"
 #include "pvtext.h"
 #include "sfenutils.h"
 #include "usiscore.h"
@@ -19,19 +19,6 @@
  * 表のモデル（KifuAnalysisListModel）が作る。
  */
 struct KifuAnalysisRow {
-    /**
-     * @brief 指し手の判定（指した側の勝率の下がり幅による分類）
-     *
-     * 評価値の点数で決めると、勝敗の決まった後の大きな評価値の揺れがすべて悪手になる。勝率なら、
-     * 形勢の動いた手だけに判定が付く。詰みを逃した・詰まされる局面にした手は、勝率が動かなくても緩手にする。
-     */
-    enum class MoveQuality {
-        None,        ///< 通常の手・開始局面・定跡・比較不可
-        Inaccuracy,  ///< 緩手：勝率の下がり幅 5% 以上（詰みが絡む手は下がり幅によらない）
-        Mistake,     ///< 疑問手：10% 以上
-        Blunder,     ///< 悪手：20% 以上
-    };
-
     /// 結果の表の「判定」の列に出す評価（指し手の質に、定跡と最善手の一致を加えたもの）
     enum class Verdict {
         None,        ///< 開始局面・判定のない手（損失 5% 未満・比べられない）
@@ -41,18 +28,6 @@ struct KifuAnalysisRow {
         Mistake,     ///< 疑問手
         Blunder,     ///< 悪手
     };
-
-    /// 詰みが絡む手（損失の数字の代わりに出す）
-    enum class MateSwing {
-        None,
-        MissedMate,   ///< 勝ちの詰みを逃した
-        AllowedMate,  ///< 詰みでない局面から、詰まされる局面にした
-    };
-
-    /// 判定の境目（指した側の勝率の下がり幅。%）
-    static constexpr int kInaccuracyLoss = 5;
-    static constexpr int kMistakeLoss = 10;
-    static constexpr int kBlunderLoss = 20;
 
     int ply = -1;                             ///< 解析した局面の手数（sfen の局面）
     QString move;                             ///< 指した手（棋譜の表記 RecordEntry::displayText。開始局面の行は空）
@@ -82,6 +57,9 @@ struct KifuAnalysisRow {
             && !beforeSfen.isEmpty() && beforeSfen == candidateSfen;
     }
 
+    /// 候補手と比べられて、候補手と違う手か（「最善手と違う手」。復習の問題にするのもこの手だけ）
+    bool differsFromCandidate() const { return hasComparableCandidate() && !matchesCandidate(); }
+
     /// この手を指した手番（開始局面は nullopt）
     std::optional<Turn> mover() const
     {
@@ -96,10 +74,22 @@ struct KifuAnalysisRow {
         bool matchesCandidate = false;
         bool hasComparableCandidate = false;
         std::optional<double> winRateLoss;
-        MateSwing mateSwing = MateSwing::None;
-        MoveQuality moveQuality = MoveQuality::None;
+        MoveJudgement::MateSwing mateSwing = MoveJudgement::MateSwing::None;
+        MoveJudgement::Quality moveQuality = MoveJudgement::Quality::None;
         Verdict verdict = Verdict::None;
     };
+
+    /// 指し手の質だけで決まる「判定」（定跡・最善手の印は evaluate が加える）
+    static Verdict verdictOf(MoveJudgement::Quality quality)
+    {
+        switch (quality) {
+        case MoveJudgement::Quality::Blunder: return Verdict::Blunder;
+        case MoveJudgement::Quality::Mistake: return Verdict::Mistake;
+        case MoveJudgement::Quality::Inaccuracy: return Verdict::Inaccuracy;
+        case MoveJudgement::Quality::None: break;
+        }
+        return Verdict::None;
+    }
 
     /// この行のすべての評価指標（手番・損失・詰み逃し・指し手の質・判定）を一括計算する
     Evaluation evaluate() const
@@ -109,33 +99,12 @@ struct KifuAnalysisRow {
         e.matchesCandidate = matchesCandidate();
         e.hasComparableCandidate = hasComparableCandidate();
 
-        if (ply > 0 && !book) {
-            if (!previousEvaluation.isNone() && !evaluation.isNone() && e.mover) {
-                const double before = previousEvaluation.viewedBy(*e.mover).winRatePercent();
-                const double after = evaluation.viewedBy(*e.mover).winRatePercent();
-                e.winRateLoss = e.matchesCandidate ? 0.0 : std::max(0.0, before - after);
-            }
-            if (!e.matchesCandidate && !previousEvaluation.isNone() && !evaluation.isNone() && e.mover) {
-                const int sideSign = (*e.mover == Turn::Black) ? 1 : -1;
-                const bool hadOwnMate = previousEvaluation.isMate() && previousEvaluation.mateSign() == sideSign;
-                const bool hasOwnMate = evaluation.isMate() && evaluation.mateSign() == sideSign;
-                if (hadOwnMate && !hasOwnMate) {
-                    e.mateSwing = MateSwing::MissedMate;
-                } else {
-                    const bool hadOppMate =
-                        previousEvaluation.isMate() && previousEvaluation.mateSign() == -sideSign;
-                    const bool hasOppMate = evaluation.isMate() && evaluation.mateSign() == -sideSign;
-                    if (!hadOppMate && hasOppMate) e.mateSwing = MateSwing::AllowedMate;
-                }
-            }
-            if (e.winRateLoss) {
-                if (*e.winRateLoss >= kBlunderLoss)
-                    e.moveQuality = MoveQuality::Blunder;
-                else if (*e.winRateLoss >= kMistakeLoss)
-                    e.moveQuality = MoveQuality::Mistake;
-                else if (*e.winRateLoss >= kInaccuracyLoss || e.mateSwing != MateSwing::None)
-                    e.moveQuality = MoveQuality::Inaccuracy;
-            }
+        if (ply > 0 && !book && e.mover) {
+            const MoveJudgement::Result judged =
+                MoveJudgement::judge(previousEvaluation, evaluation, *e.mover, e.matchesCandidate);
+            e.winRateLoss = judged.winRateLoss;
+            e.mateSwing = judged.mateSwing;
+            e.moveQuality = judged.quality;
         }
 
         if (ply <= 0) {
@@ -145,12 +114,7 @@ struct KifuAnalysisRow {
         } else if (e.matchesCandidate) {
             e.verdict = Verdict::Best;
         } else {
-            switch (e.moveQuality) {
-            case MoveQuality::Blunder: e.verdict = Verdict::Blunder; break;
-            case MoveQuality::Mistake: e.verdict = Verdict::Mistake; break;
-            case MoveQuality::Inaccuracy: e.verdict = Verdict::Inaccuracy; break;
-            case MoveQuality::None: e.verdict = Verdict::None; break;
-            }
+            e.verdict = verdictOf(e.moveQuality);
         }
         return e;
     }
@@ -163,10 +127,10 @@ struct KifuAnalysisRow {
     std::optional<double> winRateLoss() const { return evaluate().winRateLoss; }
 
     /// 詰みが絡む手か（勝ちの詰みを逃した・詰まされる局面にした）
-    MateSwing mateSwing() const { return evaluate().mateSwing; }
+    MoveJudgement::MateSwing mateSwing() const { return evaluate().mateSwing; }
 
     /// 勝率の下がり幅と詰み逃しから判定した指し手の質
-    MoveQuality moveQuality() const { return evaluate().moveQuality; }
+    MoveJudgement::Quality moveQuality() const { return evaluate().moveQuality; }
 
     /// 「判定」の列の評価
     Verdict verdict() const { return evaluate().verdict; }

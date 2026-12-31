@@ -6,7 +6,6 @@
 
 #include <QHash>
 #include <QList>
-#include <QObject>
 #include <QSet>
 #include <QSqlDatabase>
 #include <QString>
@@ -24,13 +23,12 @@ class JosekiOpeningDetector;
  *
  * PrivateSqliteDb により所有者限定権限（0700/0600）・WAL モード・明示カラム＋バインド変数のみで運用する。
  */
-class KifuLibraryRepository : public QObject
+class KifuLibraryRepository
 {
-    Q_OBJECT
-
 public:
-    explicit KifuLibraryRepository(const QString& dataDirectory = {}, QObject* parent = nullptr);
-    ~KifuLibraryRepository() override;
+    explicit KifuLibraryRepository(const QString& dataDirectory = {});
+    ~KifuLibraryRepository();
+    Q_DISABLE_COPY_MOVE(KifuLibraryRepository)
 
     bool open();
     bool isOpen() const { return m_db.isOpen(); }
@@ -70,9 +68,6 @@ public:
     /// 指定した自分の対局者名リスト（大文字小文字無視・前後空白除去）について個人戦績と戦型別勝率を集計する
     KifuPlayerStats computePlayerStats(const QStringList& playerNames,
                                        const QString& handicapFilter = {});
-
-signals:
-    void libraryChanged();
 
 private:
     bool createTables();

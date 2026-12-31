@@ -41,7 +41,7 @@ public:
 
 signals:
     /// 判定の数の札が押された（side の quality の手だけを出す）
-    void qualityRequested(Turn side, KifuAnalysisRow::MoveQuality quality);
+    void qualityRequested(Turn side, MoveJudgement::Quality quality);
     /// 損失の大きかった手が押された（結果の表の行）
     void rowRequested(int row);
     /// 「?」が押された

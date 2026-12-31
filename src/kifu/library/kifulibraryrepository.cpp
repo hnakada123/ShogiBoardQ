@@ -6,6 +6,7 @@
 #include "apppaths.h"
 #include "gamedatetext.h"
 #include "kifulibraryfolders.h"
+#include "ownplayernames.h"
 #include "privatesqlitedb.h"
 
 #include <QDir>
@@ -79,9 +80,8 @@ KifuLibraryRecord readRecordRow(const QSqlQuery& q)
 
 } // namespace
 
-KifuLibraryRepository::KifuLibraryRepository(const QString& dataDirectory, QObject* parent)
-    : QObject(parent)
-    , m_dataDirectory(dataDirectory)
+KifuLibraryRepository::KifuLibraryRepository(const QString& dataDirectory)
+    : m_dataDirectory(dataDirectory)
 {
 }
 
@@ -324,7 +324,6 @@ bool KifuLibraryRepository::upsertGames(const QList<KifuLibraryScannedGame>& gam
         m_db.rollback();
         return false;
     }
-    emit libraryChanged();
     return true;
 }
 
@@ -386,7 +385,6 @@ int KifuLibraryRepository::removeRecordsIf(const std::function<bool(const QStrin
         m_db.rollback();
         return 0;
     }
-    emit libraryChanged();
     return static_cast<int>(staleIds.size());
 }
 
@@ -528,12 +526,8 @@ KifuPlayerStats KifuLibraryRepository::computePlayerStats(const QStringList& pla
     KifuPlayerStats stats;
     if (!open()) return stats;
 
-    QSet<QString> normalizedNames;
-    for (const QString& raw : playerNames) {
-        const QString clean = raw.trimmed().toCaseFolded();
-        if (!clean.isEmpty()) normalizedNames.insert(clean);
-    }
-    if (normalizedNames.isEmpty()) return stats;
+    const OwnPlayerNames own(playerNames);
+    if (own.list().isEmpty()) return stats;
 
     QString sql = QStringLiteral(
         "SELECT black_player, white_player, winner_code,"
@@ -553,12 +547,9 @@ KifuPlayerStats KifuLibraryRepository::computePlayerStats(const QStringList& pla
     QHash<QString, KifuPlayerStats::Tally> oppOpenings;
 
     while (q.next()) {
-        const QString black = q.value(0).toString().trimmed().toCaseFolded();
-        const QString white = q.value(1).toString().trimmed().toCaseFolded();
-        const bool isBlack = normalizedNames.contains(black);
-        const bool isWhite = normalizedNames.contains(white);
-        // どちらにも該当しない局、または先後とも同名（一人研究など）の局は個人勝敗から除外する
-        if (isBlack == isWhite) continue;
+        const std::optional<Turn> side = own.soleSide(q.value(0).toString(), q.value(1).toString());
+        if (!side) continue;
+        const bool isBlack = *side == Turn::Black;
 
         const int winner = q.value(2).toInt();
         const int myWinCode = isBlack ? KifuLibraryWinner::kBlack : KifuLibraryWinner::kWhite;

@@ -220,7 +220,7 @@ void KifuAnalysisFilterBar::onMovesChosen(int id)
 {
     KifuAnalysisFilter next = m_filter;
     next.moves = static_cast<KifuAnalysisFilter::Moves>(id);
-    next.quality = KifuAnalysisRow::MoveQuality::None;
+    next.quality = MoveJudgement::Quality::None;
     emit filterRequested(next);
 }
 

@@ -7,6 +7,7 @@
 #include <QString>
 #include <QStringList>
 
+#include "movejudgement.h"
 #include "usiscore.h"
 
 /**
@@ -15,19 +16,14 @@
  * 画面の文は持たず、値だけを持つ（言語と表記の設定を替えても、出題のたびに作り直せる）。
  */
 struct MistakeQuestion {
-    /// 実戦の手の判定
-    enum class Quality { None, Inaccuracy, Mistake, Blunder };
-    /// 詰みが絡む手
-    enum class Swing { None, MissedMate, AllowedMate };
-
     QString sfen;            ///< 問う局面（指す前）
     QString precedingMove;   ///< その局面に至った手（USI。無ければ空）
     QString bestMove;        ///< エンジンの最善手（USI）
     QStringList bestLine;    ///< 最善手からの読み筋（USI）
     QString playedMove;      ///< 実戦の手（USI）
     QStringList playedLine;  ///< 実戦の手の後の読み筋（USI）
-    Quality quality = Quality::None;
-    Swing swing = Swing::None;
+    MoveJudgement::Quality quality = MoveJudgement::Quality::None;      ///< 実戦の手の判定
+    MoveJudgement::MateSwing swing = MoveJudgement::MateSwing::None;    ///< 詰みが絡む手
     double loss = 0.0;       ///< 指した側の勝率の下がり幅（%）
     UsiScore before;         ///< 指す前の評価値（先手から見た値）
     UsiScore after;          ///< 指した後の評価値（先手から見た値）

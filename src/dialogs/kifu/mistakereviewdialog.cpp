@@ -27,30 +27,6 @@ namespace {
 
 enum Column { AddedColumn, PlayersColumn, PlyColumn, MoveColumn, VerdictColumn, LossColumn, NextColumn, ColumnCount };
 
-QString verdictText(const MistakeQuestion& question)
-{
-    using Quality = KifuAnalysisRow::MoveQuality;
-    switch (question.quality) {
-    case MistakeQuestion::Quality::Inaccuracy: return KifuAnalysisListModel::qualityName(Quality::Inaccuracy);
-    case MistakeQuestion::Quality::Mistake: return KifuAnalysisListModel::qualityName(Quality::Mistake);
-    case MistakeQuestion::Quality::Blunder: return KifuAnalysisListModel::qualityName(Quality::Blunder);
-    case MistakeQuestion::Quality::None: break;
-    }
-    return {};
-}
-
-QString lossText(const MistakeQuestion& question)
-{
-    switch (question.swing) {
-    case MistakeQuestion::Swing::MissedMate:
-        return KifuAnalysisListModel::mateSwingName(KifuAnalysisRow::MateSwing::MissedMate);
-    case MistakeQuestion::Swing::AllowedMate:
-        return KifuAnalysisListModel::mateSwingName(KifuAnalysisRow::MateSwing::AllowedMate);
-    case MistakeQuestion::Swing::None: break;
-    }
-    return KifuAnalysisListModel::percentText(question.loss);
-}
-
 QString dateText(const QDateTime& utc)
 {
     return QLocale().toString(utc.toLocalTime().date(), QStringLiteral("yyyy/MM/dd"));
@@ -143,8 +119,8 @@ void MistakeReviewDialog::reload()
             players,
             QString::number(question.ply),
             KifuPresentation::pvMove(played, 1),
-            verdictText(question),
-            lossText(question),
+            KifuAnalysisListModel::qualityName(question.quality),
+            KifuAnalysisListModel::lossText(question.loss, question.swing),
             entry.due ? tr("今日") : dateText(entry.nextReview),
         };
         for (int column = 0; column < ColumnCount; ++column) {

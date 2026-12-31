@@ -8,9 +8,6 @@
 #include <QObject>
 #include <QString>
 
-#include "josekireview.h"
-#include "kifuanalysisfilter.h"
-
 class AnalysisResultsPanel;
 class AppActivityState;
 class JosekiStudyUiController;
@@ -19,7 +16,6 @@ class MistakeReviewController;
 class OperationPolicy;
 class QMenu;
 class QWidget;
-struct KifuAnalysisRow;
 
 /**
  * @brief 棋譜解析結果モデルから 1 局面 1 問のやり直しドリルを構築し、JosekiStudyUiController 経由で起動する
@@ -44,18 +40,6 @@ public:
     };
 
     explicit KifuMistakeDrillController(const Deps& deps, QObject* parent = nullptr);
-
-    /// この行がやり直しドリルとして出題可能か（比較可能な最善手があり、実戦手と異なるとき true）
-    static bool isDrillableRow(const KifuAnalysisRow& row);
-
-    /// 条件に合う出題可能なソース行番号リストを返す（onlySevere=true なら悪手・疑問手のみ）
-    static QList<int> collectRows(const KifuAnalysisListModel& model,
-                                  const KifuAnalysisFilter& filter,
-                                  bool onlySevere = false);
-
-    /// 指定したソース行リストから 1 局面 1 問のドリル出題リストを値コピーで構築する
-    static QList<JosekiReview::Item> buildItems(const KifuAnalysisListModel& model,
-                                                const QList<int>& sourceRows);
 
     /// 指定したソース行リストでドリルを直接起動する（起動できたら true）
     bool startDrillForRows(const QList<int>& sourceRows, const QString& title);

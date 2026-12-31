@@ -147,30 +147,30 @@ private slots:
         KifuAnalysisListModel model;
         populateSampleAnalysisModel(model);
 
-        QVERIFY(!KifuMistakeDrillController::isDrillableRow(*model.row(0)));
-        QVERIFY(!KifuMistakeDrillController::isDrillableRow(*model.row(1)));
-        QVERIFY(KifuMistakeDrillController::isDrillableRow(*model.row(2)));
-        QVERIFY(KifuMistakeDrillController::isDrillableRow(*model.row(3)));
-        QVERIFY(KifuMistakeDrillController::isDrillableRow(*model.row(4)));
+        QVERIFY(!model.row(0)->differsFromCandidate());
+        QVERIFY(!model.row(1)->differsFromCandidate());
+        QVERIFY(model.row(2)->differsFromCandidate());
+        QVERIFY(model.row(3)->differsFromCandidate());
+        QVERIFY(model.row(4)->differsFromCandidate());
 
         // 全判定手（悪手・疑問手・緩手）
         KifuAnalysisFilter judgedFilter;
         judgedFilter.moves = KifuAnalysisFilter::Moves::Judged;
-        QCOMPARE(KifuMistakeDrillController::collectRows(model, judgedFilter, false), (QList<int>{2, 3, 4}));
+        QCOMPARE(MistakeQuestions::collectRows(model, judgedFilter, false), (QList<int>{2, 3, 4}));
 
         // 悪手・疑問手のみ（緩手の row 3 を除外）
-        QCOMPARE(KifuMistakeDrillController::collectRows(model, judgedFilter, true), (QList<int>{2, 4}));
+        QCOMPARE(MistakeQuestions::collectRows(model, judgedFilter, true), (QList<int>{2, 4}));
 
         // 手番別絞り込み
         KifuAnalysisFilter blackFilter = judgedFilter;
         blackFilter.side = KifuAnalysisFilter::Side::Black;
-        QCOMPARE(KifuMistakeDrillController::collectRows(model, blackFilter, false), (QList<int>{3}));
+        QCOMPARE(MistakeQuestions::collectRows(model, blackFilter, false), (QList<int>{3}));
 
         KifuAnalysisFilter whiteFilter = judgedFilter;
         whiteFilter.side = KifuAnalysisFilter::Side::White;
-        QCOMPARE(KifuMistakeDrillController::collectRows(model, whiteFilter, false), (QList<int>{2, 4}));
+        QCOMPARE(MistakeQuestions::collectRows(model, whiteFilter, false), (QList<int>{2, 4}));
 
-        const QList<JosekiReview::Item> items = KifuMistakeDrillController::buildItems(model, {2, 3, 4});
+        const QList<JosekiReview::Item> items = MistakeQuestions::items(MistakeQuestions::fromRows(model, {2, 3, 4}));
         QCOMPARE(items.size(), 3);
 
         // 値コピーされているため、元の解析結果モデルを消去しても出題データは完全に自立して動作する
@@ -203,7 +203,7 @@ private slots:
 
         KifuAnalysisListModel model;
         populateSampleAnalysisModel(model);
-        const QList<JosekiReview::Item> items = KifuMistakeDrillController::buildItems(model, {2, 3});
+        const QList<JosekiReview::Item> items = MistakeQuestions::items(MistakeQuestions::fromRows(model, {2, 3}));
         QCOMPARE(items.size(), 2);
 
         JosekiStudyCoordinator coordinator;
@@ -404,7 +404,7 @@ private slots:
 
         // 2. 実戦やり直しドリル画面（実戦の悪手を指して損失解説と「反撃手順を盤で見る」が出た状態）
         {
-            const QList<JosekiReview::Item> items = KifuMistakeDrillController::buildItems(model, {8, 6, 7});
+            const QList<JosekiReview::Item> items = MistakeQuestions::items(MistakeQuestions::fromRows(model, {8, 6, 7}));
             QVERIFY(!items.isEmpty());
             JosekiStudyDialog::MainWindowHandoff handoff;
             handoff.playFromPosition = [](const QString&, Turn) { return false; };
@@ -433,10 +433,10 @@ private slots:
         populateSampleAnalysisModel(model);
         QList<MistakeQuestion> questions = MistakeQuestions::fromRows(model, {0, 1, 2, 4});
         QCOMPARE(questions.size(), 2); // 開始局面と最善手は問題にならない
-        QCOMPARE(questions.at(0).quality, MistakeQuestion::Quality::Blunder);
+        QCOMPARE(questions.at(0).quality, MoveJudgement::Quality::Blunder);
         QCOMPARE(questions.at(0).precedingMove, QStringLiteral("7g7f"));
         QCOMPARE(questions.at(0).bestLine, (QStringList{QStringLiteral("3c3d"), QStringLiteral("2g2f")}));
-        QCOMPARE(questions.at(1).swing, MistakeQuestion::Swing::MissedMate);
+        QCOMPARE(questions.at(1).swing, MoveJudgement::MateSwing::MissedMate);
         questions[0].blackName = QStringLiteral("先手太郎");
 
         {

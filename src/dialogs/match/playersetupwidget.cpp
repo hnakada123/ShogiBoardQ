@@ -17,6 +17,7 @@
 #include "engineselector.h"
 #include "enginestrengthpreset.h"
 #include "josekisettings.h"
+#include "ownplayernames.h"
 #include "strengthadvisor.h"
 
 namespace {
@@ -38,18 +39,6 @@ QWidget* makePage(QWidget* parent, const QString& name, QWidget* content)
     return page;
 }
 
-/**
- * @brief 人間の名前の既定値（"You" の訳）を、どの表示言語で保存したものでも見分ける
- *
- * 既定の名前は今の表示言語の訳で出す。日本語の画面で保存した「あなた」を、ほかの言語の画面で出さない。
- * 一覧は翻訳ファイルの PlayerSetupWidget の "You" の訳（英語 You・日本語 あなた・中国語 您）と同じにする
- * （tst_i18n_workflows が翻訳ファイルと照らす）。
- */
-bool isDefaultHumanName(const QString& name, const QString& translated)
-{
-    return name == translated || name == QLatin1String("You") || name == QStringLiteral("あなた")
-        || name == QStringLiteral("您");
-}
 } // namespace
 
 PlayerSetupWidget::PlayerSetupWidget(int side, const GameSettings::StartGame::Player& saved, QWidget* parent)
@@ -226,23 +215,9 @@ void PlayerSetupWidget::setChoice(const PlayerChoice& choice)
     emit choiceChanged();
 }
 
-QString PlayerSetupWidget::savedHumanName(const GameSettings::StartGame::Player& saved)
-{
-    const QString defaultName = tr("You");
-    const QString name = saved.humanName.valueOr(defaultName);
-    return isDefaultHumanName(name, defaultName) ? defaultName : name;
-}
-
-QString PlayerSetupWidget::ownName()
-{
-    // 後手だけが人間なら後手の名前。両方とも人間なら手前に座る先手の名前にする
-    namespace Saved = GameSettings::StartGame;
-    return savedHumanName(!Saved::player1.isHuman() && Saved::player2.isHuman() ? Saved::player2 : Saved::player1);
-}
-
 void PlayerSetupWidget::load()
 {
-    m_humanName->setText(savedHumanName(m_saved));
+    m_humanName->setText(OwnPlayerNames::savedName(m_saved));
     m_strengthPreset = m_saved.strengthPreset();
     const RegisteredEngines& engines = m_selector->engines();
     // 保存したエンジンが削除されていれば人間に戻す
@@ -261,7 +236,7 @@ void PlayerSetupWidget::save() const
     m_saved.isHuman.set(human);
     m_saved.isEngine.set(!human);
     // 既定の名前は保存しない（表示言語を替えたら、その言語の既定の名前にする）
-    if (isDefaultHumanName(m_humanName->text(), tr("You"))) m_saved.humanName.remove();
+    if (OwnPlayerNames::isDefaultName(m_humanName->text())) m_saved.humanName.remove();
     else m_saved.humanName.set(m_humanName->text());
     if (!human) m_selector->saveSelection();
     if (m_strengthPreset.isEmpty()) m_saved.strengthPreset.remove();
@@ -271,7 +246,7 @@ void PlayerSetupWidget::save() const
 
 void PlayerSetupWidget::reset(bool engine)
 {
-    m_humanName->setText(tr("You"));
+    m_humanName->setText(OwnPlayerNames::defaultName());
     m_strengthPreset.clear();
     if (engine && m_selector->hasEngines()) m_selector->select(m_selector->engines().entries().first().name);
     else m_selector->selectBuiltin();

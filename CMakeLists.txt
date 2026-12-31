@@ -391,6 +391,8 @@ set(SRC_SERVICES
     src/services/gamesettings.h
     src/services/notationstyle.cpp
     src/services/notationstyle.h
+    src/services/ownplayernames.cpp
+    src/services/ownplayernames.h
     src/services/registeredengines.cpp
     src/services/registeredengines.h
     src/services/setting.h
@@ -444,6 +446,8 @@ set(SRC_KIFU_LIBRARY
     src/kifu/library/kifulibraryrepository.h
     src/kifu/library/kifulibraryscanner.cpp
     src/kifu/library/kifulibraryscanner.h
+    src/kifu/library/kifulibrarysession.cpp
+    src/kifu/library/kifulibrarysession.h
     src/kifu/library/kifulibrarytypes.h
     src/kifu/review/mistakedeck.cpp
     src/kifu/review/mistakedeck.h
@@ -569,6 +573,8 @@ set(SRC_KIFU
     src/kifu/model/kifubranchtree.h
     src/kifu/model/kifuencoding.h
     src/kifu/model/kifuexportmetadata.h
+    src/kifu/model/movejudgement.cpp
+    src/kifu/model/movejudgement.h
     src/kifu/model/moverecord.h
     src/kifu/model/recordentry.h
     src/kifu/model/recordline.h

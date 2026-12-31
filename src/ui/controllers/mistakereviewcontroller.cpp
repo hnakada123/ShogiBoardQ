@@ -5,18 +5,16 @@
 
 #include "analysissettings.h"
 #include "appcapabilities.h"
-#include "gamesettings.h"
 #include "josekistudyuicontroller.h"
 #include "kifuanalysisfilter.h"
 #include "kifuanalysislistmodel.h"
 #include "kifuanalysissession.h"
 #include "kifudocument.h"
-#include "kifumistakedrillcontroller.h"
 #include "mistakequestions.h"
 #include "mistakereviewdialog.h"
 #include "notificationpresenter.h"
 #include "operationpolicy.h"
-#include "playersetupwidget.h"
+#include "ownplayernames.h"
 
 #include <QAction>
 #include <QMenu>
@@ -33,16 +31,6 @@ MistakeReviewController::MistakeReviewController(const Deps& deps, QObject* pare
 
 MistakeReviewController::~MistakeReviewController() = default;
 
-QStringList MistakeReviewController::ownNames()
-{
-    QStringList names{PlayerSetupWidget::ownName().trimmed()};
-    const QStringList saved = GameSettings::kifuLibraryPlayerNames().split(QLatin1Char(','), Qt::SkipEmptyParts);
-    for (const QString& name : saved) names.append(name.trimmed());
-    names.removeAll(QString());
-    names.removeDuplicates();
-    return names;
-}
-
 QList<int> MistakeReviewController::rowsOf(const QList<int>& rows, Turn side) const
 {
     QList<int> result;
@@ -58,14 +46,11 @@ void MistakeReviewController::onAnalysisFinished(bool completed)
     if (!completed || !AnalysisSettings::mistakeReviewAutoAdd()) return;
     KifuAnalysisFilter judged;
     judged.moves = KifuAnalysisFilter::Moves::Judged;
-    const QList<int> severe =
-        KifuMistakeDrillController::collectRows(*m_deps.analysisModel, judged, /*onlySevere=*/true);
-    const QStringList names = ownNames();
+    const QList<int> severe = MistakeQuestions::collectRows(*m_deps.analysisModel, judged, /*onlySevere=*/true);
     QList<int> rows;
-    for (const Turn side : {Turn::Black, Turn::White}) {
-        const QString player = m_deps.document->headerPlayerName(side).trimmed();
-        if (!player.isEmpty() && names.contains(player, Qt::CaseInsensitive)) rows += rowsOf(severe, side);
-    }
+    const QList<Turn> ownSides = OwnPlayerNames::current().sides(m_deps.document->headerPlayerName(Turn::Black),
+                                                                 m_deps.document->headerPlayerName(Turn::White));
+    for (const Turn side : ownSides) rows += rowsOf(severe, side);
     if (!rows.isEmpty()) addRows(rows);
 }
 
@@ -117,7 +102,7 @@ void MistakeReviewController::addRowItem(QMenu* menu, int row)
 {
     const KifuAnalysisRow* item = m_deps.analysisModel->row(row);
     if (!item) return;
-    addAction(menu, tr("この手を復習帳に入れる"), MistakeQuestions::isUsable(*item) ? QList<int>{row} : QList<int>{},
+    addAction(menu, tr("この手を復習帳に入れる"), item->differsFromCandidate() ? QList<int>{row} : QList<int>{},
               QStringLiteral("mistakeReviewAddRow"));
 }
 
@@ -130,7 +115,7 @@ void MistakeReviewController::openReview()
 {
     if (m_deps.operationPolicy && !m_deps.operationPolicy->capabilities().canOpenJosekiStudy) return;
     if (m_dialog) return;
-    MistakeReviewDialog dialog(&m_deck, ownNames(), m_deps.parentWidget);
+    MistakeReviewDialog dialog(&m_deck, OwnPlayerNames::current().list(), m_deps.parentWidget);
     m_dialog = &dialog;
     connect(&dialog, &MistakeReviewDialog::drillRequested, this, &MistakeReviewController::onDrillRequested);
     dialog.exec();

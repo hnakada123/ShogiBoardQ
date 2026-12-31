@@ -7,7 +7,6 @@
 #include <QList>
 #include <QObject>
 #include <QPointer>
-#include <QStringList>
 
 #include "mistakedeck.h"
 #include "shogitypes.h"
@@ -26,7 +25,7 @@ class QWidget;
 /**
  * @brief 棋譜解析の結果から悪手を復習帳に入れ、日をあけて解き直す画面を開く
  *
- * 解析が最後まで終わったら、棋譜の対局者名が自分の名前（ownNames()）と同じ側の悪手・疑問手を入れる
+ * 解析が最後まで終わったら、棋譜の対局者名が自分の名前（OwnPlayerNames::current()）と同じ側の悪手・疑問手を入れる
  * （設定で止められる）。ほかの人の棋譜の手や選んだ1手は、解析の結果のメニューから入れる。
  */
 class MistakeReviewController : public QObject
@@ -47,9 +46,6 @@ public:
 
     explicit MistakeReviewController(const Deps& deps, QObject* parent = nullptr);
     ~MistakeReviewController() override;
-
-    /// 自分の名前（対局開始の画面の対局者名と、棋譜ライブラリの戦績で指定した名前）
-    static QStringList ownNames();
 
     /// 「復習ドリル…」のメニューに、判定の重い手 severeRows を先手・後手ごとに入れる項目と、復習帳を開く項目を足す
     void addMenuItems(QMenu* menu, const QList<int>& severeRows);

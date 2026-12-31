@@ -48,9 +48,6 @@ public:
     void refreshStrengthOptions();
     bool isEngine() const;
 
-    /// 前の対局で人間が使った名前（未保存・既定の名前なら今の表示言語の既定の名前）。戦績の「自分」に使う
-    static QString ownName();
-
     /// 保存した選択を読む（保存したエンジンが一覧に無ければ人間にする）
     void load();
     /// 選択を保存する（人間を選んでいるときは、前に選んだエンジンを残す）
@@ -79,7 +76,6 @@ private:
     void addStrengthRow(QGridLayout* grid);
     /// 勝敗から勧める強さのボタンを、選んでいる強さと違うときだけ出す
     void updateStrengthAdvice();
-    static QString savedHumanName(const GameSettings::StartGame::Player& saved);
 
     const GameSettings::StartGame::Player& m_saved;
     int m_side = 1;

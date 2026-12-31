@@ -5,27 +5,21 @@
 
 #include "apptheme.h"
 #include "automationmeta.h"
-#include "builtinengines.h"
 #include "columnwidthmemory.h"
 #include "dialogfontscale.h"
 #include "dialogutils.h"
 #include "fontsizehelper.h"
 #include "gamesettings.h"
-#include "josekicoursecatalog.h"
-#include "josekicoursetext.h"
-#include "kifulibraryfolders.h"
+#include "kifulibrarysession.h"
 #include "kifulibrarystatswidget.h"
 #include "kifulibrarytablemodel.h"
-#include "registeredengines.h"
 
 #include <QAbstractItemView>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QDialogButtonBox>
-#include <QDir>
 #include <QFileDialog>
-#include <QFileInfo>
 #include <QFontMetrics>
 #include <QFrame>
 #include <QGridLayout>
@@ -36,47 +30,34 @@
 #include <QLineEdit>
 #include <QProgressBar>
 #include <QPushButton>
-#include <QSet>
 #include <QSignalBlocker>
 #include <QTabWidget>
 #include <QTableView>
 #include <QVBoxLayout>
-#include <algorithm>
-#include <utility>
 
 namespace {
 constexpr QSize kMinimumDialogSize{640, 440};
 } // namespace
 
-KifuLibraryDialog::KifuLibraryDialog(const QString& dataDirectory, QWidget* parent)
+KifuLibraryDialog::KifuLibraryDialog(KifuLibrarySession* library, QWidget* parent)
     : AppDialog(parent)
-    , m_repo(dataDirectory)
+    , m_library(library)
 {
+    Q_ASSERT(m_library);
     setObjectName(QStringLiteral("kifuLibraryDialog"));
     setWindowTitle(tr("棋譜ライブラリ・個人戦績"));
     setMinimumSize(kMinimumDialogSize);
 
-    m_repo.open();
-    m_folders = GameSettings::kifuLibraryFolderList();
-
-    m_scanRunner.connectProgressRange(this, &KifuLibraryDialog::onScanProgressRange);
-    m_scanRunner.connectProgressValue(this, &KifuLibraryDialog::onScanProgressValue);
-    m_scanRunner.connectFinished(this, &KifuLibraryDialog::onScanFinished);
-
     buildUi();
-    reloadOpeningCatalog();
+    connect(m_library, &KifuLibrarySession::libraryChanged, this, &KifuLibraryDialog::refreshAll);
+    connect(m_library, &KifuLibrarySession::scanningChanged, this, &KifuLibraryDialog::refreshFolderControls);
+    connect(m_library, &KifuLibrarySession::progressChanged, this, &KifuLibraryDialog::refreshScanProgress);
+    connect(m_library, &KifuLibrarySession::openingTitlesChanged, this, &KifuLibraryDialog::refreshOpeningTitles);
+
     m_statsWidget->setPlayerNamesText(GameSettings::kifuLibraryPlayerNames());
-
-    refreshFolderControls();
-    refreshFilterCombos();
-    runSearch();
-    refreshStats();
+    refreshOpeningTitles();
+    refreshAll();
     applyTableMetrics();
-}
-
-KifuLibraryDialog::~KifuLibraryDialog()
-{
-    m_scanRunner.cancelAndWait();
 }
 
 void KifuLibraryDialog::buildUi()
@@ -90,7 +71,7 @@ void KifuLibraryDialog::buildUi()
     m_tabs->setObjectName(QStringLiteral("kifuLibraryTabs"));
     m_tabs->addTab(buildSearchTab(), tr("棋譜一覧・検索"));
 
-    m_statsWidget = new KifuLibraryStatsWidget(&m_repo, this);
+    m_statsWidget = new KifuLibraryStatsWidget(&m_library->index(), this);
     connect(m_statsWidget, &KifuLibraryStatsWidget::openingFilterRequested,
             this, &KifuLibraryDialog::onOpeningFilterRequestedFromStats);
     m_tabs->addTab(m_statsWidget, tr("個人戦績・戦型別勝率"));
@@ -132,7 +113,7 @@ QWidget* KifuLibraryDialog::buildFolderSection()
     m_folderBar.rescanBtn->setObjectName(QStringLiteral("kifuLibraryRescanBtn"));
     m_folderBar.rescanBtn->setToolTip(tr("登録フォルダ内の新規・更新棋譜を差分解析して索引を更新します"));
     AppTheme::setRole(m_folderBar.rescanBtn, AppTheme::Role::PrimaryAction);
-    connect(m_folderBar.rescanBtn, &QPushButton::clicked, this, &KifuLibraryDialog::onRescanClicked);
+    connect(m_folderBar.rescanBtn, &QPushButton::clicked, m_library, &KifuLibrarySession::startScan);
 
     m_folderBar.statusLabel = new QLabel(box);
     m_folderBar.statusLabel->setObjectName(QStringLiteral("kifuLibraryStatusLabel"));
@@ -322,21 +303,10 @@ void KifuLibraryDialog::applyTableMetrics()
     }
 }
 
-void KifuLibraryDialog::reloadOpeningCatalog()
+void KifuLibraryDialog::refreshOpeningTitles()
 {
-    JosekiCourseCatalog catalog;
-    catalog.reload();
-    m_detector.buildFromCatalog(catalog);
-
-    const QString locale = JosekiCourseText::currentLocaleCode();
-    QHash<QString, QString> titles;
-    const QList<JosekiCourse> courses = catalog.courses();
-    for (const JosekiCourse& course : courses) {
-        titles.insert(course.storageId, course.translate(course.titleKey, locale));
-    }
-    m_openingTitles = titles;
-    m_tableModel->setOpeningTitles(titles);
-    m_statsWidget->setOpeningTitles(std::move(titles));
+    m_tableModel->setOpeningTitles(m_library->openingTitles());
+    m_statsWidget->setOpeningTitles(m_library->openingTitles());
     refreshFilterCombos();
 }
 
@@ -355,36 +325,61 @@ void KifuLibraryDialog::setOpenRecordAllowed(bool allowed)
     updateOpenButtonState();
 }
 
+void KifuLibraryDialog::refreshAll()
+{
+    refreshFolderControls();
+    refreshFilterCombos();
+    runSearch();
+    refreshStats();
+}
+
 void KifuLibraryDialog::refreshFolderControls()
 {
-    const QSignalBlocker blocker(m_folderBar.combo);
-    m_folderBar.combo->clear();
-    for (const QString& folder : std::as_const(m_folders)) {
-        m_folderBar.combo->addItem(folder, folder);
+    const QStringList folders = m_library->folders();
+    {
+        const QSignalBlocker blocker(m_folderBar.combo);
+        const QString selected = m_folderBar.combo->currentData().toString();
+        m_folderBar.combo->clear();
+        for (const QString& folder : folders) {
+            m_folderBar.combo->addItem(folder, folder);
+        }
+        if (folders.isEmpty()) {
+            m_folderBar.combo->addItem(tr("（フォルダ未登録 — 「フォルダを追加…」で棋譜保存先を選んでください）"), QString());
+        }
+        m_folderBar.combo->setCurrentIndex(qMax(0, m_folderBar.combo->findData(selected)));
     }
-    if (m_folders.isEmpty()) {
-        m_folderBar.combo->addItem(tr("（フォルダ未登録 — 「フォルダを追加…」で棋譜保存先を選んでください）"), QString());
+    const bool scanning = m_library->isScanning();
+    m_folderBar.addBtn->setEnabled(!scanning);
+    m_folderBar.removeBtn->setEnabled(!scanning && !folders.isEmpty());
+    m_folderBar.rescanBtn->setEnabled(!scanning && !folders.isEmpty());
+    m_folderBar.progressBar->setVisible(scanning);
+    if (scanning) {
+        m_folderBar.statusLabel->setText(tr("スキャン中…"));
+        refreshScanProgress();
+    } else {
+        m_folderBar.statusLabel->setText(tr("索引済み: %1 局").arg(m_library->index().totalRecordCount()));
     }
-    const bool running = m_scanRunner.isPending();
-    const bool hasFolders = !m_folders.isEmpty();
-    m_folderBar.addBtn->setEnabled(!running);
-    m_folderBar.removeBtn->setEnabled(!running && hasFolders);
-    m_folderBar.rescanBtn->setEnabled(!running && hasFolders);
-    if (!running) {
-        m_folderBar.statusLabel->setText(tr("索引済み: %1 局").arg(m_repo.totalRecordCount()));
-    }
+}
+
+void KifuLibraryDialog::refreshScanProgress()
+{
+    const KifuLibrarySession::Progress progress = m_library->progress();
+    m_folderBar.progressBar->setRange(0, progress.total);
+    m_folderBar.progressBar->setValue(progress.done);
 }
 
 void KifuLibraryDialog::refreshFilterCombos()
 {
+    const QHash<QString, QString>& titles = m_library->openingTitles();
+    KifuLibraryRepository& index = m_library->index();
     {
         const QSignalBlocker blocker(m_filters.openingCombo);
         const QString prev = m_filters.openingCombo->currentData().toString();
         m_filters.openingCombo->clear();
         m_filters.openingCombo->addItem(tr("すべて"), QString());
-        const QStringList ids = m_repo.distinctOpeningAndCastleIds();
+        const QStringList ids = index.distinctOpeningAndCastleIds();
         for (const QString& id : ids) {
-            m_filters.openingCombo->addItem(m_openingTitles.value(id, id), id);
+            m_filters.openingCombo->addItem(titles.value(id, id), id);
         }
         const int idx = m_filters.openingCombo->findData(prev);
         m_filters.openingCombo->setCurrentIndex(idx >= 0 ? idx : 0);
@@ -394,7 +389,7 @@ void KifuLibraryDialog::refreshFilterCombos()
         const QString prev = m_filters.handicapCombo->currentData().toString();
         m_filters.handicapCombo->clear();
         m_filters.handicapCombo->addItem(tr("すべて"), QString());
-        const QStringList handicaps = m_repo.distinctHandicaps();
+        const QStringList handicaps = index.distinctHandicaps();
         for (const QString& h : handicaps) {
             m_filters.handicapCombo->addItem(
                 QCoreApplication::translate("KifuPresentation", h.toUtf8().constData()), h);
@@ -406,109 +401,21 @@ void KifuLibraryDialog::refreshFilterCombos()
 
 void KifuLibraryDialog::onAddFolderClicked()
 {
-    if (m_scanRunner.isPending()) return;
-    QString initialDir = !m_folders.isEmpty() ? m_folders.constLast() : GameSettings::lastKifuDirectory();
+    if (m_library->isScanning()) return;
+    const QStringList folders = m_library->folders();
+    QString initialDir = !folders.isEmpty() ? folders.constLast() : GameSettings::lastKifuDirectory();
     if (initialDir.isEmpty()) initialDir = GameSettings::StartGame::kifuSaveDir();
 
     const QString chosen = QFileDialog::getExistingDirectory(
         this, tr("棋譜フォルダを追加"), initialDir,
         QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
-    if (chosen.isEmpty()) return;
-    addFolderAndScan(chosen);
-}
-
-void KifuLibraryDialog::addFolderAndScan(const QString& directoryPath)
-{
-    if (m_scanRunner.isPending() || directoryPath.isEmpty()) return;
-    const QString canonical = QFileInfo(directoryPath).canonicalFilePath();
-    if (canonical.isEmpty()) return;
-    if (!m_folders.contains(canonical)) {
-        m_folders.append(canonical);
-        GameSettings::kifuLibraryFolders.set(m_folders);
-    }
-    refreshFolderControls();
-    m_folderBar.combo->setCurrentIndex(m_folderBar.combo->findData(canonical));
-    startFolderScan();
+    const QString added = m_library->addFolder(chosen);
+    if (!added.isEmpty()) m_folderBar.combo->setCurrentIndex(m_folderBar.combo->findData(added));
 }
 
 void KifuLibraryDialog::onRemoveFolderClicked()
 {
-    if (m_scanRunner.isPending() || m_folders.isEmpty()) return;
-    const QString selected = m_folderBar.combo->currentData().toString();
-    if (selected.isEmpty()) return;
-
-    m_folders.removeAll(selected);
-    GameSettings::kifuLibraryFolders.set(m_folders);
-    m_repo.removeOutside(m_folders);
-
-    refreshFolderControls();
-    refreshFilterCombos();
-    runSearch();
-    refreshStats();
-}
-
-void KifuLibraryDialog::onRescanClicked()
-{
-    startFolderScan();
-}
-
-void KifuLibraryDialog::startFolderScan()
-{
-    if (m_scanRunner.isPending() || m_folders.isEmpty()) return;
-
-    const QStringList folders = m_folders;
-    const QHash<QString, KifuLibraryScanner::FileStamp> stamps = m_repo.knownFileStamps();
-    const JosekiOpeningDetector detector = m_detector;
-    m_savedDuringScan.clear();
-
-    m_folderBar.progressBar->setRange(0, 0);
-    m_folderBar.progressBar->show();
-    m_folderBar.statusLabel->setText(tr("スキャン中…"));
-    m_folderBar.addBtn->setEnabled(false);
-    m_folderBar.removeBtn->setEnabled(false);
-    m_folderBar.rescanBtn->setEnabled(false);
-
-    m_scanRunner.startWithProgress(
-        [folders, stamps, detector](QPromise<KifuLibraryScanner::BatchResult>& promise,
-                                    const CancelFlag& cancel) {
-            KifuLibraryScanner::BatchResult batch = KifuLibraryScanner::scanDirectories(
-                folders, stamps, detector, cancel,
-                [&promise](int current, int total) {
-                    promise.setProgressRange(0, qMax(1, total));
-                    promise.setProgressValue(current);
-                });
-            promise.addResult(std::move(batch));
-        },
-        []() { return KifuLibraryScanner::BatchResult{}; });
-}
-
-void KifuLibraryDialog::onScanProgressRange(int min, int max)
-{
-    m_folderBar.progressBar->setRange(min, max);
-}
-
-void KifuLibraryDialog::onScanProgressValue(int value)
-{
-    m_folderBar.progressBar->setValue(value);
-}
-
-void KifuLibraryDialog::onScanFinished()
-{
-    m_folderBar.progressBar->hide();
-    if (std::optional<KifuLibraryScanner::BatchResult> batch = m_scanRunner.takeResult(); batch && !batch->canceled) {
-        // スキャン中に保存した棋譜は、走査した内容より索引のほうが新しい（ファイルの一覧にも無いことがある）
-        batch->updated.removeIf([this](const KifuLibraryScannedGame& game) {
-            return m_savedDuringScan.contains(game.record.filePath);
-        });
-        if (!batch->updated.isEmpty()) m_repo.upsertGames(batch->updated);
-        QSet<QString> present(batch->presentPaths.cbegin(), batch->presentPaths.cend());
-        present.unite(m_savedDuringScan);
-        m_repo.pruneAfterScan(m_folders, present);
-    }
-    refreshFolderControls();
-    refreshFilterCombos();
-    runSearch();
-    refreshStats();
+    m_library->removeFolder(m_folderBar.combo->currentData().toString());
 }
 
 void KifuLibraryDialog::setOwnPlayerName(const QString& name)
@@ -518,21 +425,8 @@ void KifuLibraryDialog::setOwnPlayerName(const QString& name)
 
 void KifuLibraryDialog::refreshStats()
 {
-    // エンジンの名前は「自分」の候補に出さない（棋譜では「Shidare 1.0.9」「名前（5級）」のように後ろが付く）
-    QStringList engines{QLatin1String(BuiltinEngines::kShidareName)};
-    engines += RegisteredEngines::load().names();
-    const auto isEngine = [&engines](const QString& name) {
-        return std::any_of(engines.cbegin(), engines.cend(), [&name](const QString& engine) {
-            if (!name.startsWith(engine)) return false;
-            const QStringView rest = QStringView(name).mid(engine.size());
-            return rest.isEmpty() || rest.front() == u' ' || rest.front() == u'（';
-        });
-    };
-    constexpr int kSearchedNames = 50;
     constexpr int kSuggestedNames = 5;
-    QStringList names = m_repo.frequentPlayerNames(kSearchedNames);
-    names.removeIf(isEngine);
-    m_statsWidget->refresh(m_repo.distinctHandicaps(), names.mid(0, kSuggestedNames));
+    m_statsWidget->refresh(m_library->index().distinctHandicaps(), m_library->frequentHumanNames(kSuggestedNames));
 }
 
 void KifuLibraryDialog::runSearch()
@@ -547,11 +441,11 @@ void KifuLibraryDialog::runSearch()
         query.positionBlob = KifuLibraryScanner::packPositionBlob(m_currentBoardSfen);
     }
 
-    const QList<KifuLibraryRecord> rows = m_repo.search(query);
+    const QList<KifuLibraryRecord> rows = m_library->index().search(query);
+    const int total = m_library->index().totalRecordCount();
     m_tableModel->setRecords(rows);
-    m_emptyHint->setVisible(m_repo.totalRecordCount() == 0);
-    if (!m_scanRunner.isPending()) {
-        const int total = m_repo.totalRecordCount();
+    m_emptyHint->setVisible(total == 0);
+    if (!m_library->isScanning()) {
         m_folderBar.statusLabel->setText(rows.size() == total
                                              ? tr("索引済み: %1 局").arg(total)
                                              : tr("表示: %1 / %2 局").arg(rows.size()).arg(total));
@@ -614,20 +508,8 @@ void KifuLibraryDialog::onOpeningFilterRequestedFromStats(const QString& opening
     m_filters.openingCombo->setCurrentIndex(idx);
 }
 
-void KifuLibraryDialog::notifyFileSaved(const QString& filePath)
-{
-    if (!KifuLibraryFolders(m_folders).coversFile(filePath)) return;
-    if (!m_repo.upsertSingleFile(filePath, m_detector)) return;
-    // 走査のスレッドは索引に書かないので、スキャン中でもすぐ入れられる。走査の結果のほうが古いことだけ覚えておく
-    if (m_scanRunner.isPending()) m_savedDuringScan.insert(QFileInfo(filePath).canonicalFilePath());
-    refreshFilterCombos();
-    runSearch();
-    refreshStats();
-}
-
 void KifuLibraryDialog::done(int result)
 {
-    m_scanRunner.cancelAndWait();
     if (m_statsWidget) {
         const QString names = m_statsWidget->playerNamesText();
         if (names.isEmpty()) GameSettings::kifuLibraryPlayerNames.remove();

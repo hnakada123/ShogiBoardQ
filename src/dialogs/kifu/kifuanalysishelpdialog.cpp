@@ -252,7 +252,7 @@ void addLossAndVerdictsSection(QVBoxLayout* layout, QWidget* page)
         addRow(verdicts, badge(verdict, page), text, page);
     }
     layout->addLayout(verdicts);
-    layout->addWidget(note(KifuAnalysisHelpDialog::tr("損失が %1% 未満の手には判定を付けません。勝敗の決まった局面では、評価値が大きく動いても勝率はほとんど変わりません。").arg(KifuAnalysisRow::kInaccuracyLoss), page));
+    layout->addWidget(note(KifuAnalysisHelpDialog::tr("損失が %1% 未満の手には判定を付けません。勝敗の決まった局面では、評価値が大きく動いても勝率はほとんど変わりません。").arg(MoveJudgement::kInaccuracyLoss), page));
 }
 } // namespace
 

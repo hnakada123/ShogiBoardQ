@@ -257,7 +257,7 @@ std::optional<EvaluationSeries::MoveMark> KifuAnalysisController::lastMoveMark()
     const KifuAnalysisRow* row = m_deps.analysisModel->row(rowIndex);
     if (!row) return std::nullopt;
     const KifuAnalysisRow::Evaluation eval = row->evaluate();
-    using Quality = KifuAnalysisRow::MoveQuality;
+    using Quality = MoveJudgement::Quality;
     if (eval.moveQuality != Quality::Mistake && eval.moveQuality != Quality::Blunder) return std::nullopt;
     EvaluationSeries::MoveMark mark;
     mark.blunder = eval.moveQuality == Quality::Blunder;

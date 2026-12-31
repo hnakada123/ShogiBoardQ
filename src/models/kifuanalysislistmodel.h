@@ -69,13 +69,13 @@ public:
         bool hasLoss() const { return lossCount > 0; }
         double averageLoss() const { return lossCount > 0 ? lossSum / lossCount : 0.0; }
         /// quality の判定の数
-        int count(KifuAnalysisRow::MoveQuality quality) const
+        int count(MoveJudgement::Quality quality) const
         {
             switch (quality) {
-            case KifuAnalysisRow::MoveQuality::Blunder: return blunderCount;
-            case KifuAnalysisRow::MoveQuality::Mistake: return mistakeCount;
-            case KifuAnalysisRow::MoveQuality::Inaccuracy: return inaccuracyCount;
-            case KifuAnalysisRow::MoveQuality::None: break;
+            case MoveJudgement::Quality::Blunder: return blunderCount;
+            case MoveJudgement::Quality::Mistake: return mistakeCount;
+            case MoveJudgement::Quality::Inaccuracy: return inaccuracyCount;
+            case MoveJudgement::Quality::None: break;
             }
             return 0;
         }
@@ -110,15 +110,17 @@ public:
     /// 判定の名前（緩手・疑問手・悪手・最善手・定跡。判定のない手は空）
     static QString verdictName(KifuAnalysisRow::Verdict verdict);
     /// 指し手の質の名前（緩手・疑問手・悪手。通常の手は空）
-    static QString qualityName(KifuAnalysisRow::MoveQuality quality);
+    static QString qualityName(MoveJudgement::Quality quality);
     /// 判定の基準（「勝率が 10〜20% 下がった」など。基準のない判定は空）
     static QString verdictCriterion(KifuAnalysisRow::Verdict verdict);
     /// 詰みが絡む手の理由（「詰み逃し」など。無ければ空）
-    static QString mateSwingName(KifuAnalysisRow::MateSwing swing);
+    static QString mateSwingName(MoveJudgement::MateSwing swing);
     /// 勝率・損失の表示（「35.3%」。小数1桁）
     static QString percentText(double percent);
     /// 損失の列の文字（勝率の下がり幅・詰みの理由・比べられなければ「-」。開始局面と定跡は空）
     static QString lossText(const KifuAnalysisRow& row);
+    /// 比べられた手の損失の文字（詰みが絡む手はその理由、ほかは勝率の下がり幅）
+    static QString lossText(double winRateLoss, MoveJudgement::MateSwing swing);
 
     /// 現在の行から先手・後手別の統計（一致率・平均の損失・悪手数）を集計する
     Summary summary() const;
