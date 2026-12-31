@@ -397,7 +397,7 @@ Python側は監査記録 `audit.jsonl` を即時保存し、同じ検証器の�
 
 `TsumeRetrogradeGenerator::driveNext()` は、目標件数に到達するまで次の優先順位で1ステップずつ進める。
 
-0. **種局面・ドナー・除外の取り込み（`ingestInputs()`、`phase = "loading"`）**: 種局面（新しい生成だけ）、ドナー問題集（`donorLines`。エクソン辞書へ登録する）、除外対象の順に、30ms ずつ区切って取り込む（多いときに GUI を止めないよう、間にイベントを処理する）。取り込み終えるまでは候補を調べない。新しい生成で種局面を取り込み終える前は、途中保存を書かない（書くと残りの種局面を失う。再開では種局面のファイルを読まない）。
+0. **種局面・ドナー・除外の取り込み（`ingestInputs()`、`phase = "loading"`）**: 種局面（再開では、手順付きの行からエクソンだけを作る `Stage::SeedExonsOnly`）、ドナー問題集（`donorLines`。エクソン辞書へ登録する）、除外対象の順に、30ms ずつ区切って取り込む（多いときに GUI を止めないよう、間にイベントを処理する）。取り込み終えるまでは候補を調べない。新しい生成で種局面を取り込み終える前は、途中保存を書かない（書くと残りの種局面を失う。再開では種局面をフロンティアに入れない）。
 1. **進行中の厳密証明ジョブ（`m_activeCertifier`、`phase = "certifying"`）**: 最も優先して完了させる。
 2. **厳密証明待ちキュー（`TsumeRetrogradeBeam::takePendingCertify()`）**: 未採択の候補を1件取り出し、確定済み厳密キャッシュ（`m_strictCache`）を共有して（`attachSharedCache()`）`TsumeCertificationPipeline`（`certifierPolicy()`。`Policy::strict()` に、内蔵詰み探索のときは手数の上限などの調整を足したもの）を開始する（`beginCertification()`。開始の直前に `TsumeMateEngineClient::resetHashIfDirty()` で成長フェーズの置換表を消す）。
 3. **進行中の軽量初手余詰チェック（`m_firstCheck`、`phase = "checking_first"`）**: 目標手数未満の有望候補の初手余詰を検査する。
@@ -558,7 +558,7 @@ Python側は監査記録 `audit.jsonl` を即時保存し、同じ検証器の�
 ### チェックポイント保存と再開
 
 - `checkpointPath` を指定すると、`checkpointIntervalSec`（既定30秒）ごと・最大到達手数の更新時・厳密証明の開始/採択時・停止時に原子的にチェックポイント JSON（`checkpoint_version = 2`）を保存する（`TsumeRetrogradeCheckpoint::writeFile`）。保存先がシンボリックリンクなら、保存のたびに断る。Unix では `QSaveFile` を使わず、同じフォルダに一時ファイルを `O_EXCL`・`O_NOFOLLOW` で作って書き、`renameat` で名前を置き換える（`QSaveFile` はリンク先を書き換えるので、確かめてから書くまでの間に共有のフォルダへ置かれたリンクで、別のファイルを書き換えうる。`rename` はリンクをたどらず名前そのものを置き換え、ほかの利用者のリンクを置き換えられないスティッキービットのフォルダでは失敗する）。前の途中保存の権限は引き継ぐ。Windows は `QSaveFile` で書く。
-- 保存内容には設定、乱数シードと消費回数・内部状態（`rng.seed` / `rng.draws` / `rng.state`）、累計経過時間と統計、各手数層のフロンティア、リペアキュー（途中の余詰は手順 `path` も。読み戻すときに、手の並びで・攻方の手番で終わり・目標手数より短いことを確かめる）、評価キュー（最大256件、中断中の評価・初手検査対象を先頭へ戻す）・証明待ちキュー、進行中の厳密証明の状態（`TsumeCertificationPipeline::toJson()`）、確定済み厳密キャッシュ（`m_strictCache`）、既採択局面、親ノードの選び方の補正（CV バイアス `cv_bias`・ポートフォリオ `portfolio_state`）、獲得免疫のエピトープ（`immune_epitopes`、512件まで）が含まれる。エクソン辞書は保存しない（再開のときはドナー問題集をもう一度取り込む。種局面は読まないので、種局面の手順から作ったエクソンは再開後には使わない）。
+- 保存内容には設定、乱数シードと消費回数・内部状態（`rng.seed` / `rng.draws` / `rng.state`）、累計経過時間と統計、各手数層のフロンティア、リペアキュー（途中の余詰は手順 `path` も。読み戻すときに、手の並びで・攻方の手番で終わり・目標手数より短いことを確かめる）、評価キュー（最大256件、中断中の評価・初手検査対象を先頭へ戻す）・証明待ちキュー、進行中の厳密証明の状態（`TsumeCertificationPipeline::toJson()`）、確定済み厳密キャッシュ（`m_strictCache`）、既採択局面、親ノードの選び方の補正（CV バイアス `cv_bias`・ポートフォリオ `portfolio_state`）、獲得免疫のエピトープ（`immune_epitopes`、512件まで）が含まれる。エクソン辞書は保存しない（再開のときは、ドナー問題集と種局面のファイルをもう一度取り込んで作り直す。種局面は手順付きの行をエクソンの素材にするだけで、フロンティアには入れない。GUI と CLI で同じ）。
 - `resumeFromCheckpoint = true` で開始すると、これらを復元して中断箇所から再開する。
 - 途中保存は人から受け取ることもあるので、ファイルの中身を確かめてから戻す（`TsumeRetrogradeBeamSerializer::readJson`・`TsumeCertificationPipeline::fromJson`。セキュリティ監査 2026-11-30 の T4・T5・T6・I2）。
   - ファイルは通常のファイルだけを `BoundedFile`（256MiB まで）で読む。

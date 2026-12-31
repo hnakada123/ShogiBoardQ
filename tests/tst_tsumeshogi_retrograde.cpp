@@ -1082,6 +1082,27 @@ private slots:
             QVERIFY2(stdoutText.contains(QStringLiteral("\"resume\":true")), qPrintable(stdoutText));
             QVERIFY2(stdoutText.contains(QStringLiteral("\"event\":\"finished\"")), qPrintable(stdoutText));
         }
+
+        // C. 再開でも種のファイルを読む（読めない指定を黙って無視しない）
+        {
+            QProcess proc;
+            proc.setProcessEnvironment(env);
+            proc.start(cli, {
+                QStringLiteral("grow-tsume"),
+                QStringLiteral("--engine"), QStringLiteral("MockRetro"),
+                QStringLiteral("--target-moves"), QStringLiteral("101"),
+                QStringLiteral("--checkpoint"), checkpoint,
+                QStringLiteral("--resume"),
+                QStringLiteral("--seed-file"), tempDir.filePath(QStringLiteral("missing_seeds.txt")),
+                QStringLiteral("--stdin-control")
+            });
+            QVERIFY(proc.waitForStarted(5000));
+            proc.closeWriteChannel();
+            QVERIFY(proc.waitForFinished(15000));
+            const QString stdoutText = QString::fromUtf8(proc.readAllStandardOutput());
+            QVERIFY2(proc.exitCode() != 0, qPrintable(stdoutText));
+            QVERIFY2(stdoutText.contains(QStringLiteral("missing_seeds.txt")), qPrintable(stdoutText));
+        }
     }
 
     void screenCandidateExtractsPvForLongTarget()

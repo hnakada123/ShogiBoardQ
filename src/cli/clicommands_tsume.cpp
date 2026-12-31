@@ -366,14 +366,13 @@ int CliCommands::growTsume(const QJsonObject& params)
     const QString outputPath = params.value(QStringLiteral("output_path")).toString();
     if (const auto failed = checkGrowPaths(checkpointPath, resume, outputPath)) return *failed;
 
+    // 再開でも読む（探索の続きは途中保存から戻し、手順付きの種は手順接合の素材として使う。途中保存には素材が入らない）
     QStringList seedSfens;
-    if (!resume) {
-        const QString seedSfen = params.value(QStringLiteral("seed_sfen")).toString().trimmed();
-        if (!seedSfen.isEmpty()) seedSfens.append(seedSfen);
-        if (const auto failed = CliArgs::appendInputLines(params.value(QStringLiteral("seed_file")).toString(),
-                                                          QStringLiteral("seed_file"), seedSfens)) {
-            return *failed;
-        }
+    const QString seedSfen = params.value(QStringLiteral("seed_sfen")).toString().trimmed();
+    if (!seedSfen.isEmpty()) seedSfens.append(seedSfen);
+    if (const auto failed = CliArgs::appendInputLines(params.value(QStringLiteral("seed_file")).toString(),
+                                                      QStringLiteral("seed_file"), seedSfens)) {
+        return *failed;
     }
     QStringList donorLines;
     if (const auto failed = CliArgs::appendInputLines(params.value(QStringLiteral("donor_file")).toString(),

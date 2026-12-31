@@ -154,7 +154,8 @@ OperationSpec makeGrowTsumeSpec()
              QStringLiteral("Checkpoint JSON file for periodic saving and resume (absolute path)."))
             .alias(QStringLiteral("checkpoint")),
         boolean(QStringLiteral("resume"),
-                QStringLiteral("Resume search and verification from an existing checkpoint_path.")),
+                QStringLiteral("Resume search and verification from an existing checkpoint_path. The search continues from the "
+                               "checkpoint; seed lines with moves are only used again as exon donors.")),
         path(QStringLiteral("output_path"),
              QStringLiteral("Append certified positions as '<SFEN> moves <PV>' to this file (absolute path)."))
             .alias(QStringLiteral("output")),
