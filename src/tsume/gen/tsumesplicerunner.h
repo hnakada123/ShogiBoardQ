@@ -61,6 +61,10 @@ public:
         QStringList suffixLines;
         QStringList donorLines;
         QStringList excludeLines;
+
+        /// 範囲（TsumeGeneratorLimits）に収めた条件。targetMoves の 0 は「範囲の手数ならどれでも」、
+        /// maxPositions の 0 は無制限のまま残す
+        Config normalized() const;
     };
 
     struct IndexSummary {
@@ -123,7 +127,7 @@ public:
         std::function<void()> onPoll;
     };
 
-    explicit TsumeSpliceRunner(Config config);
+    explicit TsumeSpliceRunner(const Config& config);
     /// 実行中に別ワーカーで採択された局面を除外する（onPoll 内から呼ぶ）。
     void addExcludeLine(const QString& line);
 

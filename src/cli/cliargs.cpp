@@ -8,7 +8,6 @@
 #include "enginemovevalidator.h"
 #include "inputpath.h"
 #include "sfenvalidator.h"
-#include "tsumelineio.h"
 
 #include <QFileInfo>
 #include <QJsonArray>
@@ -69,19 +68,26 @@ std::optional<EngineEntry> CliArgs::resolveTsumeEngine(const QJsonObject& params
     return resolveEngine(params, error);
 }
 
-std::optional<int> CliArgs::appendInputLines(const QString& path, const QString& paramName, QStringList& lines)
+std::optional<int> CliArgs::readTsumeInput(const QJsonObject& params, const QString& seedParam,
+                                           TsumeGenerationInput::SeedRule seedRule, TsumeGenerationInput::Lines& lines)
 {
-    if (path.isEmpty()) return std::nullopt;
-    if (const auto failure = InputPath::check(path)) {
-        return CliOutput::failEvent(*failure);
+    const QString donorParam = QStringLiteral("donor_file");
+    const QString excludeParam = QStringLiteral("exclude_file");
+    const TsumeGenerationInput::Paths paths{params.value(seedParam).toString(), params.value(donorParam).toString(),
+                                            params.value(excludeParam).toString()};
+    for (const QString& path : {paths.seed, paths.donor, paths.exclude}) {
+        if (path.isEmpty()) continue;
+        if (const auto failure = InputPath::check(path)) return CliOutput::failEvent(*failure);
     }
-    QString fileError;
-    const auto read = TsumeLineIo::readInputLines(path, &fileError);
-    if (!read) {
-        return CliOutput::failEvent(ErrorKind::InvalidContent,
-                                    QStringLiteral("Cannot open %1: %2").arg(paramName, fileError));
-    }
-    lines.append(*read);
-    return std::nullopt;
+    const auto problem = TsumeGenerationInput::read(paths, seedRule, lines);
+    if (!problem) return std::nullopt;
+    const QString param = problem->file == TsumeGenerationInput::File::Seed    ? seedParam
+                          : problem->file == TsumeGenerationInput::File::Donor ? donorParam
+                                                                               : excludeParam;
+    return CliOutput::failEvent(
+        ErrorKind::InvalidContent,
+        problem->kind == TsumeGenerationInput::Problem::Kind::Unreadable
+            ? QStringLiteral("Cannot open %1: %2").arg(param, problem->detail)
+            : QStringLiteral("%1 has no problem with a solution ('<SFEN> moves <PV>', odd number of moves)").arg(param));
 }
 

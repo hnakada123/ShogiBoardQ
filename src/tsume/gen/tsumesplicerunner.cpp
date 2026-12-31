@@ -48,12 +48,33 @@ QList<TsumeExonSplicer::SplicedCandidate> interleaveCandidates(
 
 } // namespace
 
-TsumeSpliceRunner::TsumeSpliceRunner(Config config)
-    : m_config(std::move(config))
+TsumeSpliceRunner::TsumeSpliceRunner(const Config& config)
+    : m_config(config.normalized())
 {
-    m_config.maxPerSuffix = std::max(1, m_config.maxPerSuffix);
-    m_config.minEfficiencyX10 = std::max(0, m_config.minEfficiencyX10);
-    m_config.iterations = m_config.verify ? std::max(1, m_config.iterations) : 1;
+}
+
+TsumeSpliceRunner::Config TsumeSpliceRunner::Config::normalized() const
+{
+    using Limits = TsumeGeneratorLimits;
+    Config out = *this;
+    if (targetMoves != 0) out.targetMoves = Limits::oddTargetMoves(targetMoves);
+    out.minTargetMoves = qBound(Limits::kMinTargetMoves, minTargetMoves, Limits::kMaxTargetMoves);
+    out.maxTargetMoves = qBound(Limits::kMinTargetMoves, maxTargetMoves, Limits::kMaxTargetMoves);
+    out.minPrefixPlies = qBound(Limits::kMinSplicePrefixPlies, minPrefixPlies, Limits::kMaxSplicePrefixPlies);
+    out.maxPrefixPlies = qBound(Limits::kMinSplicePrefixPlies, maxPrefixPlies, Limits::kMaxSplicePrefixPlies);
+    out.maxPositions = qBound(0, maxPositions, Limits::kMaxPositions);
+    // 次の段の種にするのは検証済みの作だけなので、検証しないときは1段だけ
+    out.iterations = verify ? qBound(Limits::kMinSpliceIterations, iterations, Limits::kMaxSpliceIterations) : 1;
+    out.maxPerSuffix = qBound(Limits::kMinSpliceMaxPerSuffix, maxPerSuffix, Limits::kMaxSpliceMaxPerSuffix);
+    out.minEfficiencyX10 = qBound(Limits::kMinSpliceEfficiencyX10, minEfficiencyX10, Limits::kMaxSpliceEfficiencyX10);
+    out.verifyTimeoutMs =
+        qBound(Limits::kMinSpliceVerifyTimeoutMs, verifyTimeoutMs, Limits::kMaxSpliceVerifyTimeoutMs);
+    out.limits.maxAttackPieces =
+        qBound(Limits::kMinAttackPieces, limits.maxAttackPieces, Limits::kMaxRetroAttackPieces);
+    out.limits.maxDefendPieces = qBound(0, limits.maxDefendPieces, Limits::kMaxRetroDefendPieces);
+    out.limits.maxTotalBoardPieces =
+        qBound(Limits::kMinTotalBoardPieces, limits.maxTotalBoardPieces, Limits::kMaxTotalBoardPieces);
+    return out;
 }
 
 void TsumeSpliceRunner::registerExisting(const QString& raw)

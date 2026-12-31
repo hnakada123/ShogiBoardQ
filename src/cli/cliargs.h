@@ -10,7 +10,7 @@
 #include <optional>
 
 #include "registeredengines.h"
-#include "errorkinds.h"
+#include "tsumegenerationinput.h"
 #include "usiposition.h"
 
 namespace CliArgs {
@@ -22,9 +22,10 @@ std::optional<UsiPosition> resolvePosition(const QJsonObject& params, QString* e
 std::optional<EngineEntry> resolveEngine(const QJsonObject& params, QString* error);
 /// 詰将棋コマンド用のエンジン解決。"engine" が省略・空・"builtin"（大文字小文字無視）なら内蔵 Shidare を返す
 std::optional<EngineEntry> resolveTsumeEngine(const QJsonObject& params, QString* error);
-/// 入力ファイル（引数 paramName）の行を lines へ追加する。指定が空なら何もしない。
-/// 読めなければ failEvent を出力して終了コードを返す
-std::optional<int> appendInputLines(const QString& path, const QString& paramName, QStringList& lines);
+/// 詰将棋生成の入力ファイル（種は引数 seedParam、ほかは "donor_file"・"exclude_file"）を読む。
+/// 使えないファイルがあれば failEvent を出力して終了コードを返す
+std::optional<int> readTsumeInput(const QJsonObject& params, const QString& seedParam,
+                                  TsumeGenerationInput::SeedRule seedRule, TsumeGenerationInput::Lines& lines);
 
 } // namespace CliArgs
 

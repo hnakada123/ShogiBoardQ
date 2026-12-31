@@ -793,6 +793,8 @@ set(SRC_TSUME_GEN
     src/tsume/gen/tsumefirstmovecheck.cpp
     src/tsume/gen/tsumefirstmovecheck.h
     src/tsume/gen/tsumegenerationrequest.h
+    src/tsume/gen/tsumegenerationinput.cpp
+    src/tsume/gen/tsumegenerationinput.h
     src/tsume/gen/tsumegeneratorrunner.cpp
     src/tsume/gen/tsumegeneratorrunner.h
     src/tsume/gen/tsumelineio.cpp

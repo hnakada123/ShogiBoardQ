@@ -538,9 +538,9 @@ TsumeGeneratorRunner::RetrogradeInput TsumeshogiGeneratorSettingsPanel::retrogra
     settings.preferZeroLoss = m_ui.splicePreferZeroLoss->isChecked();
     settings.checkpointPath = m_ui.checkpointFileRow->path();
     settings.resumeFromCheckpoint = m_ui.resumeCheckpoint->isChecked();
-    input.seedFilePath = m_ui.seedFileRow->path();
-    input.donorFilePath = m_ui.spliceDonorFileRow->path();
-    input.excludeFilePath = m_ui.excludeFileRow->path();
+    input.files.seed = m_ui.seedFileRow->path();
+    input.files.donor = m_ui.spliceDonorFileRow->path();
+    input.files.exclude = m_ui.excludeFileRow->path();
     return input;
 }
 
@@ -558,9 +558,9 @@ TsumeGeneratorRunner::SpliceInput TsumeshogiGeneratorSettingsPanel::spliceInput(
     config.requireNoSurplus = m_ui.requireNoSurplus->isChecked();
     config.excludeSimilar = m_ui.excludeSimilar->isChecked();
     config.preferZeroLoss = m_ui.splicePreferZeroLoss->isChecked();
-    input.seedFilePath = m_ui.seedFileRow->path();
-    input.donorFilePath = m_ui.spliceDonorFileRow->path();
-    input.excludeFilePath = m_ui.excludeFileRow->path();
+    input.files.seed = m_ui.seedFileRow->path();
+    input.files.donor = m_ui.spliceDonorFileRow->path();
+    input.files.exclude = m_ui.excludeFileRow->path();
     return input;
 }
 

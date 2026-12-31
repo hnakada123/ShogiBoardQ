@@ -6,6 +6,7 @@
 
 #include "asynctaskrunner.h"
 #include "threadtypes.h"
+#include "tsumegenerationinput.h"
 #include "tsumegenerationrequest.h"
 #include "tsumeretrogradegenerator.h"
 #include "tsumeshogigenerator.h"
@@ -34,17 +35,13 @@ public:
     /// UI 設定パネルがディスク I/O なしで組み立てる逆算生成の入力パラメータ
     struct RetrogradeInput {
         TsumeRetrogradeGenerator::Settings settings;
-        QString seedFilePath;
-        QString donorFilePath;
-        QString excludeFilePath;
+        TsumeGenerationInput::Paths files;
     };
 
     /// UI 設定パネルがディスク I/O なしで組み立てる手順接合生成の入力パラメータ
     struct SpliceInput {
         TsumeSpliceRunner::Config config;
-        QString seedFilePath;
-        QString donorFilePath;
-        QString excludeFilePath;
+        TsumeGenerationInput::Paths files;
     };
 
     explicit TsumeGeneratorRunner(QObject* parent = nullptr);

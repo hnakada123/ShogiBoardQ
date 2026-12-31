@@ -2560,15 +2560,15 @@ private slots:
         TsumeGeneratorRunner::SpliceInput invalid;
         QVERIFY(!TsumeGeneratorRunner::prepareSplice(invalid, &err).has_value());
         QVERIFY(!err.isEmpty());
-        invalid.seedFilePath = noMovesPath;
+        invalid.files.seed = noMovesPath;
         err.clear();
         QVERIFY(!TsumeGeneratorRunner::prepareSplice(invalid, &err).has_value());
         QVERIFY(!err.isEmpty());
 
         // 正常入力で非同期実行し、厳密証明済みの新作が得られること
         TsumeGeneratorRunner::SpliceInput input;
-        input.seedFilePath = seedPath;
-        input.donorFilePath = donorPath;
+        input.files.seed = seedPath;
+        input.files.donor = donorPath;
         input.config.targetMoves = 9;
         input.config.maxPositions = 1;
         input.config.iterations = 1;
@@ -2594,6 +2594,75 @@ private slots:
         QVERIFY(TsumeCollection::validMateLine(found.sfen, found.pv));
     }
 
+    void generationInputRulesAreSharedByCli()
+    {
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        const QString noMovesPath = temp.filePath(QStringLiteral("nomoves.txt"));
+        {
+            QFile f(noMovesPath);
+            QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Text));
+            // 局面だけの行と、手の数が偶数の行（詰将棋は攻方の手で終わる）
+            f.write("7nk/7nn/9/9/9/9/9/9/9 b N 1\n7nk/7nn/9/9/9/9/9/9/9 b 2N 1 moves N*2c 1a2c\n");
+        }
+        const auto runCli = [](const QStringList& arguments) {
+            QProcess proc;
+            proc.start(cliExecutablePath(), arguments);
+            if (!proc.waitForFinished(30000)) return QJsonObject{};
+            return QJsonDocument::fromJson(proc.readAllStandardOutput().split('\n').value(0)).object();
+        };
+        // 画面（prepareRetrograde・prepareSplice）が断るファイルは、CLI も生成を始めずに断る
+        for (const QStringList& arguments :
+             {QStringList{QStringLiteral("grow-tsume"), QStringLiteral("--target-moves"), QStringLiteral("5"),
+                          QStringLiteral("--donor-file"), noMovesPath},
+              QStringList{QStringLiteral("splice-tsume"), QStringLiteral("--suffix-file"), noMovesPath}}) {
+            const QJsonObject first = runCli(arguments);
+            QCOMPARE(first.value(QStringLiteral("event")).toString(), QStringLiteral("error"));
+            QCOMPARE(first.value(QStringLiteral("code")).toString(), QStringLiteral("parse_error"));
+            QVERIFY(first.value(QStringLiteral("message")).toString().startsWith(arguments.at(arguments.size() - 2).mid(2).replace(QLatin1Char('-'), QLatin1Char('_'))));
+        }
+
+        // 読めない種は、再開でも黙って無視しない
+        TsumeGeneratorRunner::RetrogradeInput missing;
+        missing.settings.checkpointPath = temp.filePath(QStringLiteral("cp.json"));
+        missing.settings.resumeFromCheckpoint = true;
+        missing.files.seed = temp.filePath(QStringLiteral("missing.txt"));
+        QString err;
+        QVERIFY(!TsumeGeneratorRunner::prepareRetrograde(missing, &err).has_value());
+        QVERIFY(!err.isEmpty());
+    }
+
+    void spliceConfigIsClampedToLimits()
+    {
+        using Limits = TsumeGeneratorLimits;
+        TsumeSpliceRunner::Config config;
+        config.targetMoves = 0;
+        config.maxPositions = 0;
+        config.verify = false;
+        config.iterations = 5;
+        TsumeSpliceRunner::Config out = config.normalized();
+        QCOMPARE(out.targetMoves, 0);    // 範囲の手数ならどれでも
+        QCOMPARE(out.maxPositions, 0);   // 無制限
+        QCOMPARE(out.iterations, 1);     // 検証しないときは1段だけ
+
+        config.targetMoves = 52;
+        config.maxPositions = Limits::kMaxPositions + 1;
+        config.verify = true;
+        config.iterations = Limits::kMaxSpliceIterations + 1;
+        config.verifyTimeoutMs = 0;
+        config.maxPerSuffix = 0;
+        config.limits.maxAttackPieces = 0;
+        config.limits.maxDefendPieces = 99;
+        out = config.normalized();
+        QCOMPARE(out.targetMoves, 51);
+        QCOMPARE(out.maxPositions, Limits::kMaxPositions);
+        QCOMPARE(out.iterations, Limits::kMaxSpliceIterations);
+        QCOMPARE(out.verifyTimeoutMs, Limits::kMinSpliceVerifyTimeoutMs);
+        QCOMPARE(out.maxPerSuffix, Limits::kMinSpliceMaxPerSuffix);
+        QCOMPARE(out.limits.maxAttackPieces, Limits::kMinAttackPieces);
+        QCOMPARE(out.limits.maxDefendPieces, Limits::kMaxRetroDefendPieces);
+    }
+
     void prepareRetrogradeLoadsDonorFileAndRejectsNoMovesDonor()
     {
         QTemporaryDir temp;
@@ -2615,7 +2684,7 @@ private slots:
         // 手順なしドナーファイルは拒否される
         TsumeGeneratorRunner::RetrogradeInput bad;
         bad.settings.targetMoves = 15;
-        bad.donorFilePath = noMovesPath;
+        bad.files.donor = noMovesPath;
         QString err;
         QVERIFY(!TsumeGeneratorRunner::prepareRetrograde(bad, &err).has_value());
         QVERIFY(!err.isEmpty());
@@ -2626,7 +2695,7 @@ private slots:
         ok.settings.preferZeroLoss = true;
         ok.settings.checkpointPath = cpPath;
         ok.settings.resumeFromCheckpoint = true;
-        ok.donorFilePath = donorPath;
+        ok.files.donor = donorPath;
         err.clear();
         const auto prepared = TsumeGeneratorRunner::prepareRetrograde(ok, &err);
         QVERIFY2(prepared.has_value(), qPrintable(err));

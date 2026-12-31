@@ -45,6 +45,9 @@ struct TsumeRetrogradeSettings {
     int checkpointIntervalSec = 30;           ///< 定期保存間隔（秒）
     std::uint64_t rngSeed = 0;                ///< 乱数シード（0 なら自動シード）
 
+    /// 厳密検証の1問い合わせ上限を別に決めないときの値（成長フェーズの上限の3倍。既定の組み合わせも同じ比）
+    static int verifyQueryTimeoutFor(int stepTimeoutMs) { return qBound(5000, stepTimeoutMs * 3, 60000); }
+
     TsumeRetrogradeSettings normalized() const
     {
         using Limits = TsumeGeneratorLimits;

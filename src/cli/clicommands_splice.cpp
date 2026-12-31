@@ -24,7 +24,6 @@
 #include <atomic>
 #include <cmath>
 #include <optional>
-#include <utility>
 
 namespace {
 
@@ -51,21 +50,14 @@ std::optional<int> parseSpliceConfig(const QJsonObject& params, TsumeSpliceRunne
             return CliOutput::failEvent(*failure);
         }
     }
-    if (const auto failed = CliArgs::appendInputLines(params.value(QStringLiteral("suffix_file")).toString(),
-                                                      QStringLiteral("suffix_file"), config.suffixLines)) {
+    TsumeGenerationInput::Lines lines;
+    if (const auto failed = CliArgs::readTsumeInput(params, QStringLiteral("suffix_file"),
+                                                    TsumeGenerationInput::SeedRule::WithSolutions, lines)) {
         return *failed;
     }
-    const QString donorPath = params.value(QStringLiteral("donor_file")).toString();
-    if (!donorPath.isEmpty()) {
-        if (const auto failed = CliArgs::appendInputLines(donorPath, QStringLiteral("donor_file"),
-                                                          config.donorLines)) {
-            return *failed;
-        }
-    }
-    if (const auto failed = CliArgs::appendInputLines(params.value(QStringLiteral("exclude_file")).toString(),
-                                                      QStringLiteral("exclude_file"), config.excludeLines)) {
-        return *failed;
-    }
+    config.suffixLines = lines.seeds;
+    config.donorLines = lines.donors;
+    config.excludeLines = lines.excludes;
     return std::nullopt;
 }
 
@@ -143,8 +135,7 @@ int CliCommands::spliceTsume(const QJsonObject& params)
         }
     }
 
-    const TsumeSpliceRunner::Config meta = config;
-    TsumeSpliceRunner runner(std::move(config));
+    TsumeSpliceRunner runner(config);
 
     std::atomic_bool stopFlag{false};
     CliAsyncJobLoop job(params.value(QStringLiteral("stdin_control")).toBool());
@@ -152,7 +143,7 @@ int CliCommands::spliceTsume(const QJsonObject& params)
     CliControlProtocol control([&stopFlag]() { stopFlag.store(true, std::memory_order_relaxed); });
     TsumeCliHelpers::ControlHandlers controlHandlers;
     controlHandlers.onExclude = [&runner](const QString& line) { runner.addExcludeLine(line); };
-    if (meta.enableImmuneFilter) {
+    if (config.enableImmuneFilter) {
         controlHandlers.onEpitope = [&runner](const QString& token) { runner.immuneLibrary().addSerialized(token); };
     }
     TsumeCliHelpers::registerControlHandlers(control, std::move(controlHandlers));
@@ -161,7 +152,7 @@ int CliCommands::spliceTsume(const QJsonObject& params)
     TsumeSpliceRunner::Callbacks cb;
     cb.onPoll = []() { QCoreApplication::processEvents(); };
     cb.onStarted = [&](const TsumeSpliceRunner::IndexSummary& s) {
-        stream.emitEvent(QStringLiteral("started"), buildStartedJson(meta, s, outputPath));
+        stream.emitEvent(QStringLiteral("started"), buildStartedJson(config, s, outputPath));
     };
     cb.onPositionFound = [&](const TsumeSpliceRunner::FoundRecord& rec) {
         if (!TsumeCliHelpers::appendRecord(stream, &appender, rec.sfen, rec.pv, rec.verified)) return false;

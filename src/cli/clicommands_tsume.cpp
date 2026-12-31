@@ -367,23 +367,13 @@ int CliCommands::growTsume(const QJsonObject& params)
     if (const auto failed = checkGrowPaths(checkpointPath, resume, outputPath)) return *failed;
 
     // 再開でも読む（探索の続きは途中保存から戻し、手順付きの種は手順接合の素材として使う。途中保存には素材が入らない）
-    QStringList seedSfens;
+    TsumeGenerationInput::Lines lines;
+    if (const auto failed = CliArgs::readTsumeInput(params, QStringLiteral("seed_file"),
+                                                    TsumeGenerationInput::SeedRule::Positions, lines)) {
+        return *failed;
+    }
     const QString seedSfen = params.value(QStringLiteral("seed_sfen")).toString().trimmed();
-    if (!seedSfen.isEmpty()) seedSfens.append(seedSfen);
-    if (const auto failed = CliArgs::appendInputLines(params.value(QStringLiteral("seed_file")).toString(),
-                                                      QStringLiteral("seed_file"), seedSfens)) {
-        return *failed;
-    }
-    QStringList donorLines;
-    if (const auto failed = CliArgs::appendInputLines(params.value(QStringLiteral("donor_file")).toString(),
-                                                      QStringLiteral("donor_file"), donorLines)) {
-        return *failed;
-    }
-    QStringList excludeLines;
-    if (const auto failed = CliArgs::appendInputLines(params.value(QStringLiteral("exclude_file")).toString(),
-                                                      QStringLiteral("exclude_file"), excludeLines)) {
-        return *failed;
-    }
+    if (!seedSfen.isEmpty()) lines.seeds.prepend(seedSfen);
 
     TsumeCollectionWriter::Appender appender;
     if (!outputPath.isEmpty()) {
@@ -399,9 +389,9 @@ int CliCommands::growTsume(const QJsonObject& params)
     }
 
     TsumeRetrogradeGenerator::Settings settings = growSettings(params, *engine);
-    settings.seedSfens = seedSfens;
-    settings.donorLines = donorLines;
-    settings.excludeLines = excludeLines;
+    settings.seedSfens = lines.seeds;
+    settings.donorLines = lines.donors;
+    settings.excludeLines = lines.excludes;
     settings.checkpointPath = checkpointPath;
     settings.resumeFromCheckpoint = resume;
 

@@ -4,7 +4,6 @@
 #include "tsumegeneratorrunner.h"
 
 #include "tsumegeneratorlimits.h"
-#include "tsumelineio.h"
 
 #include <QCoreApplication>
 #include <QMetaObject>
@@ -12,31 +11,27 @@
 
 namespace {
 
-bool hasValidMovesLine(const QStringList& lines)
+/// 生成を始められない理由の文（cannotOpenSeed は種のファイルを開けないときの文。呼び名が生成方式で違う）
+QString problemText(const TsumeGenerationInput::Problem& problem, const QString& cannotOpenSeed)
 {
-    for (const QString& line : lines) {
-        const auto parsed = TsumeLineIo::parseSfenMovesLine(line);
-        if (parsed && parsed->hasMoves && !parsed->pv.isEmpty() && parsed->pv.size() % 2 == 1) {
-            return true;
-        }
+    using File = TsumeGenerationInput::File;
+    const bool unreadable = problem.kind == TsumeGenerationInput::Problem::Kind::Unreadable;
+    switch (problem.file) {
+    case File::Seed:
+        return unreadable ? cannotOpenSeed.arg(problem.detail)
+                          : QCoreApplication::translate(
+                                "TsumeGeneratorRunner",
+                                "種問題集ファイルに手順付きの詰将棋（SFEN moves ...）が見つかりませんでした。");
+    case File::Donor:
+        return unreadable ? QCoreApplication::translate(
+                                "TsumeGeneratorRunner", "ドナー問題集ファイルを開けませんでした: %1").arg(problem.detail)
+                          : QCoreApplication::translate(
+                                "TsumeGeneratorRunner",
+                                "ドナー問題集ファイルに手順付きの詰将棋（SFEN moves ...）が見つかりませんでした。");
+    case File::Exclude:
+        break;
     }
-    return false;
-}
-
-std::optional<QStringList> loadRequiredMovesFile(const QString& path, const QString& openErrFmt,
-                                                 const QString& noMovesErr, QString* errorMessage)
-{
-    QString fileError;
-    const auto lines = TsumeLineIo::readInputLines(path, &fileError);
-    if (!lines) {
-        if (errorMessage) *errorMessage = openErrFmt.arg(fileError);
-        return std::nullopt;
-    }
-    if (!hasValidMovesLine(*lines)) {
-        if (errorMessage) *errorMessage = noMovesErr;
-        return std::nullopt;
-    }
-    return lines;
+    return QCoreApplication::translate("TsumeGeneratorRunner", "除外ファイルを開けませんでした: %1").arg(problem.detail);
 }
 
 } // namespace
@@ -156,47 +151,18 @@ std::optional<TsumeRetrogradeGenerator::Settings> TsumeGeneratorRunner::prepareR
         return std::nullopt;
     }
 
-    if (!input.seedFilePath.isEmpty()) {
-        QString fileError;
-        const auto lines = TsumeLineIo::readInputLines(input.seedFilePath, &fileError);
-        if (!lines) {
-            if (!settings.resumeFromCheckpoint) {
-                if (errorMessage) {
-                    *errorMessage = QCoreApplication::translate(
-                        "TsumeGeneratorRunner", "種局面ファイルを開けませんでした: %1").arg(fileError);
-                }
-                return std::nullopt;
-            }
-        } else {
-            settings.seedSfens = *lines;
+    TsumeGenerationInput::Lines lines;
+    if (const auto problem = TsumeGenerationInput::read(input.files, TsumeGenerationInput::SeedRule::Positions, lines)) {
+        if (errorMessage) {
+            *errorMessage = problemText(*problem, QCoreApplication::translate(
+                "TsumeGeneratorRunner", "種局面ファイルを開けませんでした: %1"));
         }
+        return std::nullopt;
     }
-
-    if (!input.donorFilePath.isEmpty()) {
-        const auto lines = loadRequiredMovesFile(
-            input.donorFilePath,
-            QCoreApplication::translate("TsumeGeneratorRunner", "ドナー問題集ファイルを開けませんでした: %1"),
-            QCoreApplication::translate("TsumeGeneratorRunner",
-                                        "ドナー問題集ファイルに手順付きの詰将棋（SFEN moves ...）が見つかりませんでした。"),
-            errorMessage);
-        if (!lines) return std::nullopt;
-        settings.donorLines = *lines;
-    }
-
-    if (!input.excludeFilePath.isEmpty()) {
-        QString fileError;
-        const auto lines = TsumeLineIo::readInputLines(input.excludeFilePath, &fileError);
-        if (!lines) {
-            if (errorMessage) {
-                *errorMessage = QCoreApplication::translate(
-                    "TsumeGeneratorRunner", "除外ファイルを開けませんでした: %1").arg(fileError);
-            }
-            return std::nullopt;
-        }
-        settings.excludeLines = *lines;
-    }
-
-    settings.verifyQueryTimeoutMs = qBound(5000, settings.stepTimeoutMs * 3, 60000);
+    settings.seedSfens = lines.seeds;
+    settings.donorLines = lines.donors;
+    settings.excludeLines = lines.excludes;
+    settings.verifyQueryTimeoutMs = TsumeRetrogradeSettings::verifyQueryTimeoutFor(settings.stepTimeoutMs);
     settings.strictMinLength = true;
     return settings;
 }
@@ -204,8 +170,7 @@ std::optional<TsumeRetrogradeGenerator::Settings> TsumeGeneratorRunner::prepareR
 std::optional<TsumeSpliceRunner::Config> TsumeGeneratorRunner::prepareSplice(
     const SpliceInput& input, QString* errorMessage)
 {
-    using Limits = TsumeGeneratorLimits;
-    if (input.seedFilePath.isEmpty()) {
+    if (input.files.seed.isEmpty()) {
         if (errorMessage) {
             *errorMessage = QCoreApplication::translate(
                 "TsumeGeneratorRunner",
@@ -214,56 +179,29 @@ std::optional<TsumeSpliceRunner::Config> TsumeGeneratorRunner::prepareSplice(
         return std::nullopt;
     }
 
-    TsumeSpliceRunner::Config config = input.config;
-    const auto seedLines = loadRequiredMovesFile(
-        input.seedFilePath,
-        QCoreApplication::translate("TsumeGeneratorRunner", "種問題集ファイルを開けませんでした: %1"),
-        QCoreApplication::translate("TsumeGeneratorRunner",
-                                    "種問題集ファイルに手順付きの詰将棋（SFEN moves ...）が見つかりませんでした。"),
-        errorMessage);
-    if (!seedLines) return std::nullopt;
-    config.suffixLines = *seedLines;
-
-    if (!input.donorFilePath.isEmpty()) {
-        const auto donorLines = loadRequiredMovesFile(
-            input.donorFilePath,
-            QCoreApplication::translate("TsumeGeneratorRunner", "ドナー問題集ファイルを開けませんでした: %1"),
-            QCoreApplication::translate("TsumeGeneratorRunner",
-                                        "ドナー問題集ファイルに手順付きの詰将棋（SFEN moves ...）が見つかりませんでした。"),
-            errorMessage);
-        if (!donorLines) return std::nullopt;
-        config.donorLines = *donorLines;
-    }
-
-    if (!input.excludeFilePath.isEmpty()) {
-        QString fileError;
-        const auto excludeLines = TsumeLineIo::readInputLines(input.excludeFilePath, &fileError);
-        if (!excludeLines) {
-            if (errorMessage) {
-                *errorMessage = QCoreApplication::translate(
-                    "TsumeGeneratorRunner", "除外ファイルを開けませんでした: %1").arg(fileError);
-            }
-            return std::nullopt;
+    TsumeGenerationInput::Lines lines;
+    if (const auto problem =
+            TsumeGenerationInput::read(input.files, TsumeGenerationInput::SeedRule::WithSolutions, lines)) {
+        if (errorMessage) {
+            *errorMessage = problemText(*problem, QCoreApplication::translate(
+                "TsumeGeneratorRunner", "種問題集ファイルを開けませんでした: %1"));
         }
-        config.excludeLines = *excludeLines;
+        return std::nullopt;
     }
-
-    config.targetMoves = Limits::oddTargetMoves(config.targetMoves);
-    config.minTargetMoves = Limits::kMinTargetMoves;
-    config.maxTargetMoves = Limits::kMaxTargetMoves;
-    config.maxPositions = qBound(0, config.maxPositions, Limits::kMaxPositions);
-    config.iterations = qBound(Limits::kMinSpliceIterations, config.iterations, Limits::kMaxSpliceIterations);
-    config.verifyTimeoutMs = qBound(Limits::kMinSpliceVerifyTimeoutMs, config.verifyTimeoutMs,
-                                    Limits::kMaxSpliceVerifyTimeoutMs);
-    config.limits.maxAttackPieces = qBound(Limits::kMinAttackPieces, config.limits.maxAttackPieces,
-                                           Limits::kMaxRetroAttackPieces);
-    config.limits.maxDefendPieces = qBound(0, config.limits.maxDefendPieces, Limits::kMaxRetroDefendPieces);
+    TsumeSpliceRunner::Config config = input.config;
+    config.suffixLines = lines.seeds;
+    config.donorLines = lines.donors;
+    config.excludeLines = lines.excludes;
+    // 画面では目標手数をいつも1つに決めて、強い検査で生成する
+    config.targetMoves = TsumeGeneratorLimits::oddTargetMoves(config.targetMoves);
+    config.minTargetMoves = TsumeGeneratorLimits::kMinTargetMoves;
+    config.maxTargetMoves = TsumeGeneratorLimits::kMaxTargetMoves;
     config.limits.addRemainingToDefenderHand = true;
     config.verify = true;
     config.enableInfix = true;
     config.enableFbaMultihop = true;
     config.enableImmuneFilter = true;
-    return config;
+    return config.normalized();
 }
 
 void TsumeGeneratorRunner::emitRandomProgress()

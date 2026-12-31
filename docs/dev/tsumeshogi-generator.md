@@ -410,7 +410,7 @@ Python側は監査記録 `audit.jsonl` を即時保存し、同じ検証器の�
 
 ドナー問題集（`donorLines`。`TsumeRetrogradeBeam::addDonorLine()`）の手順は、前半の長さ2〜`clamp(targetMoves - 3, 2, 20)` 手の偶数手の手順（エクソン）をエクソン辞書に登録するだけで、フロンティアには入れない（下の「手順接合」）。
 
-種局面・ドナー・除外のファイル（`TsumeLineIo::readInputLines()`。GUI は `TsumeGeneratorRunner::prepareRetrograde()`・`prepareSplice()`、CLI は `CliArgs` を通して同じ関数で読む）は、局面の行が `TsumeGeneratorLimits::kMaxInputLines`（20万行）、手順の手の数の合計が `kMaxInputMoves`（100万手）を超えると、読まずに失敗にする（黙って読み捨てると、除外したはずの局面を生成するため）。手順を指す `analyzeLine()`・`diversityKeys()`・`sliceToTargetLength()` は、生成できる手数（`kMaxTargetMoves`、301手）より長い手順を扱わない（ファイル・stdin・途中保存の手順は外から来る。長い手順を指すと Shidare の局面の履歴が伸び、解放の再帰でスタックを使い切る）。類似作の `core` のキー（1手を伏せた中間手順）は、伏せた手順の文字列ではなく、前からと後ろからの累積のハッシュの組で作り、手順の長さに比例する時間とメモリにしている。
+種局面・ドナー・除外のファイル（`TsumeLineIo::readInputLines()`。GUI は `TsumeGeneratorRunner::prepareRetrograde()`・`prepareSplice()`、CLI は `CliArgs::readTsumeInput()` が、どちらも `TsumeGenerationInput::read()` で読む）は、使えないファイルがあれば生成を始めずに断る（読めないファイル、手順付きの行が1つもないドナー問題集、手順接合では手順付きの行が1つもない種問題集。途中保存からの再開でも同じ）。また、局面の行が `TsumeGeneratorLimits::kMaxInputLines`（20万行）、手順の手の数の合計が `kMaxInputMoves`（100万手）を超えると、読まずに失敗にする（黙って読み捨てると、除外したはずの局面を生成するため）。手順を指す `analyzeLine()`・`diversityKeys()`・`sliceToTargetLength()` は、生成できる手数（`kMaxTargetMoves`、301手）より長い手順を扱わない（ファイル・stdin・途中保存の手順は外から来る。長い手順を指すと Shidare の局面の履歴が伸び、解放の再帰でスタックを使い切る）。類似作の `core` のキー（1手を伏せた中間手順）は、伏せた手順の文字列ではなく、前からと後ろからの累積のハッシュの組で作り、手順の長さに比例する時間とメモリにしている。
 
 ### 候補生成演算（TsumeRetrogradeOps・TsumePositionEdits）
 
@@ -608,7 +608,9 @@ Python側は監査記録 `audit.jsonl` を即時保存し、同じ検証器の�
 3. 各候補を `TsumeCertificationPipeline`（`Policy::localStrict()`）で、`TsumeLocalSolver::driveCertifier()` が内蔵の証明数探索を同期で呼んで厳密証明する（1問い合わせは `verifyTimeoutMs` まで）。`CheckBase` の直後に自然免疫・獲得免疫で余詰を遮断し（`skippedImmune`）、余詰で棄却した候補からエピトープを覚える。採択した手順と類似の手順は捨てる（`excludeSimilar`、`skippedSimilar`）。
 4. 採択した手順はドナーとしてエクソン辞書に足し、次の段の種にする。目標手数を決めて複数の段を回すときは、途中の段では「元の手数＋2〜目標手数」の詰みも次の段の種として採り、目標手数ちょうどの詰みだけを結果として出す。
 
-GUI では `TsumeGeneratorRunner::prepareSplice()` がファイルを読んで設定を作り（種問題集は必須で、手順付きの行がなければ断る。厳密証明・中割り・2段の接合・獲得免疫・未使用駒を玉方持駒へ入れる設定は常に有効にし、段数を1〜10、検証時間を1〜300秒に収める）、`startSplice()` がワーカースレッド（`QtConcurrent::run`）で動かして、知らせをイベントループへ送る（`QFutureWatcher` と、開始ごとに増やす番号で古い実行の知らせを捨てる）。CLI の `splice-tsume` は `--suffix-file`（必須）・`--donor-file`・`--exclude-file` を読み、既定では厳密証明をせずに候補を出す（`--verify` で厳密証明し、`--iterations` で段を回す）。イベントは `started`・`position`・`epitope`・`progress`・`round_finished`・`finished`。
+条件の範囲（段数1〜10、検証時間1〜300秒、目標手数・駒数・生成上限など。検証しないときは1段だけ）は `TsumeSpliceRunner::Config::normalized()` が、GUI と CLI で同じに収める。
+
+GUI では `TsumeGeneratorRunner::prepareSplice()` がファイルを読んで設定を作り（種問題集は必須。厳密証明・中割り・2段の接合・獲得免疫・未使用駒を玉方持駒へ入れる設定は常に有効にする）、`startSplice()` がワーカースレッド（`QtConcurrent::run`）で動かして、知らせをイベントループへ送る（`QFutureWatcher` と、開始ごとに増やす番号で古い実行の知らせを捨てる）。CLI の `splice-tsume` は `--suffix-file`（必須）・`--donor-file`・`--exclude-file` を読み、既定では厳密証明をせずに候補を出す（`--verify` で厳密証明し、`--iterations` で段を回す）。イベントは `started`・`position`・`epitope`・`progress`・`round_finished`・`finished`。
 
 ## ダイアログ (TsumeshogiGeneratorDialog)
 
@@ -628,7 +630,7 @@ GUI では `TsumeGeneratorRunner::prepareSplice()` がファイルを読んで�
 - 選択エンジン（エンジンを選ぶ部品 `EngineSelector` が、`EngineSelectionSettings::saveSelection()` で名前を `TsumeshogiGenerator/engineName` に保存する。内蔵詰み探索を選んだときは空の名前を保存する。以前の版が保存した番号は、名前で見つからないときだけ読む）
 - 生成方式（`TsumeshogiGenerator/mode`、0: ランダム配置 / 1: 逆算・編集 / 2: 手順接合、既定: 0）
 - 共通・ランダム配置パラメータ（目標手数、攻め駒上限、守り駒上限、配置範囲、探索時間、生成上限）
-- 逆算・編集モード用パラメータ（`retroMaxAttackPieces` 既定18、`retroMaxDefendPieces` 既定12、`beamWidth` 既定16、`branchFactor` 既定32、`verifyBudgetSec` 既定300、`requireNoSurplus` 既定true、`excludeSimilar` 既定true、`seedFile`、`excludeFile`、`checkpointFile`、`resumeCheckpoint` 既定false）
+- 逆算・編集モード用パラメータ（`retroMaxAttackPieces` 既定20、`retroMaxDefendPieces` 既定14、`beamWidth` 既定12、`branchFactor` 既定24、`verifyBudgetSec` 既定1800、`requireNoSurplus` 既定true、`excludeSimilar` 既定true、`seedFile`、`excludeFile`、`checkpointFile`、`resumeCheckpoint` 既定false）
 - 手順接合モード用パラメータ（`spliceIterations` 既定2（1〜10）、`spliceDonorFile`（ドナー問題集。逆算・編集モードでも使う）、`splicePreferZeroLoss` 既定false（「駒効率を優先する」。逆算・編集モードの `preferZeroLoss` にも渡す））。手順接合モードの種問題集ファイルは `seedFile` を共用する
 - 最終手の複数解を許容するか（`TsumeshogiGenerator/allowFinalMoveAlternatives`、既定: 有効）
 - 手順出力オプション（ファイル保存・コピー時に `moves ...` を付加するか）
@@ -637,7 +639,7 @@ GUI では `TsumeGeneratorRunner::prepareSplice()` がファイルを読んで�
 ### 状態表示と手順出力
 
 - ランダム配置モードの状態ラベルは `searchPhaseStarted`（探索中）、`trimmingProgress`（トリミング中 候補 i/n）、`verificationProgress`（余詰検査中 問い合わせ回数）で更新する。逆算・編集モードは `formatRetroPhase()` により `loading`（種局面・除外の局面を読み込み中）、`growing`（逆算・成長探索中）、`checking_first`（初手余詰検査中）、`repairing`（余詰修復中）、`certifying`（厳密証明中／厳密証明・不要駒検査中）を表示し、チェックポイント保存時は最新の保存パスを状態ラベルのツールチップに表示する。手順接合モードは「手順接合・厳密証明中（第 i / n 段）」を表示する。終了時は生成完了・ユーザーによる停止・エラーを区別して表示する。
-- 逆算モード開始時、GUI の「探索時間/手」は `stepTimeoutMs = timeoutSec * 1000` として欄の値（`TsumeshogiGeneratorSettingsPanel::retrogradeInput()`。ファイルは読まない）に入れ、`TsumeGeneratorRunner::prepareRetrograde()` が種局面・ドナー・除外のファイルを `TsumeLineIo::readInputLines()` で読み（CLI の `grow-tsume` も同じ関数を使う）、`verifyQueryTimeoutMs = qBound(5000, stepTimeoutMs * 3, 60000)`・`strictMinLength = true` を決めて `TsumeRetrogradeGenerator::Settings` にする。ドナー問題集に手順付きの行がなければ開始しない。「途中保存から再開」で開始したときは、チェックポイントに保存済みの採択局面（`TsumeRetrogradeGenerator::foundPositions()`）を結果一覧と進捗バーへ即座に復元したうえで残りの生成を続行する。除外ファイルが指定されている場合は通常開始・再開のどちらでも読み込み、既出局面・類似手順・既消化親種を除外する。
+- 逆算モード開始時、GUI の「探索時間/手」は `stepTimeoutMs = timeoutSec * 1000` として欄の値（`TsumeshogiGeneratorSettingsPanel::retrogradeInput()`。ファイルは読まない）に入れ、`TsumeGeneratorRunner::prepareRetrograde()` が種局面・ドナー・除外のファイルを `TsumeGenerationInput::read()` で読み（CLI の `grow-tsume` も同じ関数を使う）、`verifyQueryTimeoutMs`（`TsumeRetrogradeSettings::verifyQueryTimeoutFor()` = `qBound(5000, stepTimeoutMs * 3, 60000)`）・`strictMinLength = true` を決めて `TsumeRetrogradeGenerator::Settings` にする。ドナー問題集に手順付きの行がなければ開始しない。「途中保存から再開」で開始したときは、チェックポイントに保存済みの採択局面（`TsumeRetrogradeGenerator::foundPositions()`）を結果一覧と進捗バーへ即座に復元したうえで残りの生成を続行する。除外ファイルが指定されている場合は通常開始・再開のどちらでも読み込み、既出局面・類似手順・既消化親種を除外する。
 - 未登録時の開始、生成中の設定変更・既定値への復帰、結果がない状態での保存・コピー、未選択時の選択コピーは無効にする。再開始時には前回の結果と進捗をリセットする。
 - 盤面列のクリック、行のダブルクリック、Enterキーで盤面と手順を開く。選択コピーはCtrl+Cにも対応し、複数選択した結果を表示順に出力する。結果追加時の自動スクロールは最下部を閲覧している場合だけ行う。
 - 「手順も出力」を有効にすると、ファイル保存・コピーの各行が `<SFEN> moves <USI手順>` になる。無効時は SFEN のみで、SFEN集ダイアログ等の1行1SFEN形式と互換。
