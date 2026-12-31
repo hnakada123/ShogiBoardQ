@@ -5767,7 +5767,7 @@ analysis層の機能は、エンジンの使い方が2つに分かれている�
 | 使う部品 | 問い合わせ方 |
 |---|---|
 | `MateSearchRunner`（CLI の詰み探索。`src/cli/`） | `ask()` を1回。答えの種類は `kindName()` で `mate`・`nomate`・`unknown`・`notimplemented` にする |
-| `TsumeVerificationRunner`（CLI の余詰検査。`src/cli/`） | `TsumeVerificationJob` を `AsyncMateQueryDriver` で回す（詰みエンジンの設定は `TsumeMateEngineClient::requiredOptions()`） |
+| `TsumeVerificationRunner`（CLI の余詰検査。`src/cli/`） | `TsumeVerificationJob`（`OnTimeout::RetryLonger`。答えの出ない問い合わせが残れば、時間の残る限り上限を延ばして調べ直す）を `AsyncMateQueryDriver` で回す（詰みエンジンの設定は `TsumeMateEngineClient::requiredOptions()`） |
 | `TsumeshogiGenerator`（詰将棋の生成・ランダム配置） | 候補ごとに `TsumeCertificationPipeline`（`Policy::candidate()`）を `AsyncMateQueryDriver` で回す（内蔵の証明数探索を使うときは `TsumeMateEngineClient`）。生成器は候補の待ち行列・問い合わせの中継・結果の集計（重複の除外・上限・進捗）だけを行う。条件の範囲・既定値・目標手数の奇数の規則は services の `TsumeshogiSettings::GeneratorLimits`（手数 1〜301 の奇数など）と設定の宣言（`BoundedSetting`）だけで決め、生成ダイアログの欄・CLI の `generate-tsume` の引数・`Settings::normalized()`（`start()` が渡された条件を収める）が使う |
 | `TsumeRetrogradeGenerator`（詰将棋の生成・逆算/編集） | エンジンとの接続は `TsumeMateEngineClient`（`MateOracle` を持ち、期限までに答えなければまず `MateOracle::recoverAfterTimeout()` でプロセスを残したまま立て直し、だめなら起動し直す。答えのない期限切れが続いたら1手詰の局面で生きているかを確かめ、答えなければ生成を中止する）。成長フェーズは内蔵探索の事前選別（`TsumeRetrogradeScreener::screen()`。探索は `TsumeLocalSolver`）と `ask()`・成長キャッシュ（`m_fastCache`）で進め、目標手数到達後の厳密証明（`TsumeCertificationPipeline`。`certifierPolicy()` の `Policy::strict()`）は置換表をリセットしたうえで `go mate infinite` を期限まで待つ問い合わせ（自然終了のみ確定）と厳密キャッシュ（`m_strictCache`。`TsumeMateCache`）を使う。GUI の逆算・編集モードと CLI の `grow-tsume` が共用し、チェックポイントの原子的保存・再開や除外ファイルに対応する |
 | `TsumeAnalysisService`（詰将棋対局・問題一覧の判定。`src/tsume/play/`） | 外部エンジン1台の `TsumeMateEngineClient` と内蔵探索を共有し、`TsumeMateEngineClient::ask()` で `go mate infinite` を期限まで待つ（stop は送らない） |

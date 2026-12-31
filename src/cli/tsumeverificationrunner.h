@@ -21,7 +21,8 @@ class TsumeVerificationJob;
  * @brief 1局面の唯一解の検査（TsumeVerificationJob）を内蔵 Shidare または外部 USI エンジンで進める
  *
  * enginePath が空のときは内蔵 Shidare（インプロセス df-pn）、指定時は外部 USI エンジンを使う。
- * 手順（1回の問い合わせ上限・総予算）は詰将棋生成の検査と同じ部品（TsumeVerificationJob）で決まる。
+ * 手順（1回の問い合わせ上限・総予算）は詰将棋生成の検査と同じ部品（TsumeVerificationJob）で決まる。生成と違い、
+ * 上限までに答えの出ない問い合わせが残ったら、総予算（timeoutMs）を使い切るまで上限を延ばして調べ直す。
  */
 class TsumeVerificationRunner : public QObject
 {
@@ -36,7 +37,7 @@ public:
         int timeoutMs = 15000;
         bool allowFinalMoveAlternatives = true;
         bool requireNoSurplus = false;
-        int queryMaxMs = 0; ///< 0 は TsumeVerificationJob::kQueryMaxMs を使用
+        int queryMaxMs = 0; ///< 1回の問い合わせの最初の上限（0 は TsumeVerificationJob::kQueryMaxMs）
     };
 
     explicit TsumeVerificationRunner(QObject* parent = nullptr);

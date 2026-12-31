@@ -264,7 +264,7 @@ TsumeshogiGeneratorDialog
 既存の詰将棋対局で参考手順以外の詰手を受理する動作は変更しない。
 
 `timeoutMs` は候補探索・各除去探索に加え、それぞれの余詰検査全体にも適用する。
-検査中の1問い合わせは最大1秒（`TsumeVerificationJob::kQueryMaxMs`。総予算の残りが少なければその時間）とし、難しい1手に偏らないようにする。総予算は答えにかかった時間の合計で数える。
+検査中の1問い合わせは最大1秒（`TsumeVerificationJob::kQueryMaxMs`。総予算の残りが少なければその時間）とし、難しい1手に偏らないようにする。総予算は答えにかかった時間の合計で数える。上限で答えの出ない問い合わせが残ったとき、生成は候補を判定不能として捨てる（`OnTimeout::GiveUp`）。1局面だけを調べる CLI `verify-tsume` は、総予算が残っていれば上限を4倍（`kRetryFactor`）に延ばし、出そろった答えを使い回して、答えの出ていない所だけを調べ直す（`OnTimeout::RetryLonger`）。長手数の問題には1秒で答えの出ない問い合わせがあり、総予算を増やすだけでは判定不能のままになるため。
 検査局面数・応答キャッシュの上限はランダム配置モード（`Policy::candidate()`）で各10,000（厳密証明の `Policy::strict()`・`Policy::localStrict()` では各200,000）。時間や資源の上限に達した場合は判定不能として採択しない。
 目標手数は `TsumeGeneratorLimits` で1～301の奇数に統一している（GUI・CLI `generate-tsume` / `grow-tsume` / `splice-tsume` / `verify-tsume` で共通）。Shidareの有限深さ探索APIに依存しないため、63手への暗黙の切り詰めは行わない。
 

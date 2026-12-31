@@ -46,8 +46,8 @@ bool TsumeVerificationRunner::start(const Request& request)
     opts.allowFinalMoveAlternatives = request.allowFinalMoveAlternatives;
     opts.requireNoSurplus = request.requireNoSurplus;
     const int queryMaxMs = request.queryMaxMs > 0 ? request.queryMaxMs : TsumeVerificationJob::kQueryMaxMs;
-    m_job = std::make_unique<TsumeVerificationJob>(request.sfen, request.targetMoves, opts,
-                                                   request.timeoutMs, queryMaxMs);
+    m_job = std::make_unique<TsumeVerificationJob>(request.sfen, request.targetMoves, opts, request.timeoutMs,
+                                                   queryMaxMs, TsumeVerificationJob::OnTimeout::RetryLonger);
     if (m_job->result().status == TsumeshogiVerifier::Status::Invalid) return false;
     m_elapsed.invalidate();
 

@@ -665,6 +665,74 @@ private slots:
         QCOMPARE(job.result().status, Status::Unknown);
         QCOMPARE(job.queries(), 2);
     }
+    /// 1局面だけを調べるとき（CLI の verify-tsume）は、上限で答えの出なかった所だけを、総予算の残りで長く調べ直す
+    void unansweredQueriesAreRetriedLonger()
+    {
+        using OnTimeout = TsumeVerificationJob::OnTimeout;
+        // 1回目は、詰みと答えるはずの問い合わせの答えが出ない。上限の延びた問い合わせが来たら、答えずに返す
+        struct Pass {
+            QStringList answered;
+            QStringList unanswered;
+            std::optional<MateQuery> retry;
+        };
+        const auto firstPass = [](TsumeVerificationJob& job) {
+            Pass pass;
+            for (int i = 0; i < 10000 && !job.isDone(); ++i) {
+                const std::optional<MateQuery> query = job.nextQuery();
+                if (!query) continue;
+                if (query->limitMs > TsumeVerificationJob::kQueryMaxMs) {
+                    pass.retry = query;
+                    break;
+                }
+                const MateAnswer answer = scriptedAnswer(query->sfen);
+                const bool timedOut = answer.kind == MateAnswer::Kind::Mate;
+                (timedOut ? pass.unanswered : pass.answered).append(query->sfen);
+                job.submit(timedOut ? unknown() : answer, timedOut && pass.unanswered.size() == 1 ? 1000 : 0);
+            }
+            return pass;
+        };
+
+        TsumeVerificationJob retrying(kSecond, 5, {}, 60000, TsumeVerificationJob::kQueryMaxMs, OnTimeout::RetryLonger);
+        const Pass pass = firstPass(retrying);
+        QVERIFY(!pass.unanswered.isEmpty() && pass.retry);
+        QVERIFY(pass.unanswered.contains(pass.retry->sfen));
+        QCOMPARE(pass.retry->limitMs, TsumeVerificationJob::kQueryMaxMs * TsumeVerificationJob::kRetryFactor);
+        QVERIFY(!retrying.isDone());
+        // 今度は答えが出る。すでに答えの出た問い合わせは繰り返さず、初めから全部答えたときと同じ結果になる
+        retrying.submit(scriptedAnswer(pass.retry->sfen), 3000);
+        for (int i = 0; i < 10000 && !retrying.isDone(); ++i) {
+            const std::optional<MateQuery> query = retrying.nextQuery();
+            if (!query) continue;
+            QVERIFY(!pass.answered.contains(query->sfen));
+            retrying.submit(scriptedAnswer(query->sfen), 0);
+        }
+        TsumeVerificationJob answered(kSecond, 5, {}, 60000);
+        for (int i = 0; i < 10000 && !answered.isDone(); ++i) {
+            if (const std::optional<MateQuery> query = answered.nextQuery()) answered.submit(scriptedAnswer(query->sfen), 0);
+        }
+        QVERIFY(answered.result().status != Status::Unknown);
+        QCOMPARE(retrying.result().status, answered.result().status);
+        QCOMPARE(retrying.result().pv, answered.result().pv);
+
+        // 詰将棋生成は調べ直さない
+        TsumeVerificationJob generating(kSecond, 5, {}, 60000);
+        QVERIFY(!firstPass(generating).retry);
+        QCOMPARE(generating.result().status, Status::Unknown);
+
+        // 残りの時間が前の上限より短ければ、調べ直しても答えは出ない
+        TsumeVerificationJob spent(kSecond, 5, {}, 1900, TsumeVerificationJob::kQueryMaxMs, OnTimeout::RetryLonger);
+        QVERIFY(!firstPass(spent).retry);
+        QCOMPARE(spent.result().status, Status::Unknown);
+
+        // 打ち切った後は始め直さない
+        TsumeVerificationJob aborted(kSecond, 5, {}, 60000, TsumeVerificationJob::kQueryMaxMs, OnTimeout::RetryLonger);
+        QVERIFY(aborted.nextQuery());
+        aborted.submit(unknown(), 1000);
+        aborted.abort();
+        QVERIFY(!aborted.nextQuery());
+        QVERIFY(aborted.isDone());
+        QCOMPARE(aborted.result().status, Status::Unknown);
+    }
     void untrimmedCertificateNeverPublishes()
     {
         TsumeCertificationPipeline job(kUniqueDecorated, jobPolicy(1));
