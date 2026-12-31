@@ -551,21 +551,21 @@ private slots:
         QCOMPARE(h.commands.first(), QStringLiteral("stop"));
         QVERIFY(h.commands.count(QStringLiteral("stop")) >= 2);
     }
-    void bookMoveQueuedDuringInitAndImmediate()
+    // 探索中に「すぐ指させる」を押したら、stop に答えた手を、決めてある間を置かずに指す
+    void immediateMoveWhileSearchingSkipsTheDelay()
     {
+        qputenv("SBQ_MATCH_REPLY_DELAY_MS", "10000");
         MatchHarness h;
-        h.clock.setTimeControl(TestTime::rules(300, 0, 0, 5, 0, 0));
-        h.clock.setCurrentPlayer(Turn::White);
-        h.clock.startClock();
-        h.session.startAsync(mockPath(), QStringLiteral("MatchTest"));
-        QVERIFY(h.session.isInitializing());
-        QElapsedTimer elapsed;
-        elapsed.start();
-        h.match.requestBookMove(h.position, *UsiMove::parse(u"3c3d"), 5000);
+        h.byoyomi = 200000;
+        h.match.setMoveDelay({10000, 10000});
+        QVERIFY(h.start(mockPath(), false));
+        qunsetenv("SBQ_MATCH_REPLY_DELAY_MS");
+        const int previous = h.completed;
+        h.match.requestMove(h.position);
+        QTest::qWait(100);
+        QCOMPARE(h.completed, previous);
         h.match.requestImmediateMove();
-        QTRY_COMPARE_WITH_TIMEOUT(h.completed, 1, 5000);
-        QVERIFY(elapsed.elapsed() < 3000);
-        QCOMPARE(h.lastTo, QPoint(3, 4));
+        QTRY_VERIFY_WITH_TIMEOUT(h.completed > previous, 3000);
         QCOMPARE(h.errors, 0);
     }
     void aperyRealProcess()

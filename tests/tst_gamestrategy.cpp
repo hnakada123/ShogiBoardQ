@@ -167,6 +167,44 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(h.mc->currentPly(), 2, 5000);
         qunsetenv("SBQ_MATCH_INIT_DELAY_MS");
     }
+    void moveNowDuringInitializationIsKept_data()
+    {
+        QTest::addColumn<bool>("engineVsEngine");
+        QTest::newRow("human-vs-engine") << false;
+        QTest::newRow("engine-vs-engine") << true;
+    }
+    /// エンジンの初期化を待つ間に押した「すぐ指させる」も効く（思考を頼んだら、考え終わりも間も待たずに指す）
+    void moveNowDuringInitializationIsKept()
+    {
+        QFETCH(bool, engineVsEngine);
+        qputenv("SBQ_MATCH_INIT_DELAY_MS", "400");
+        qputenv("SBQ_MATCH_REPLY_DELAY_MS", "20000");
+        MatchHarness h;
+        MatchCoordinator::StartOptions opt;
+        opt.recordLine.startSfen = SfenUtils::hirateSfen();
+        opt.time.rules = TestTime::rules(600, 600, 0, 0, 2, 2);
+        for (const Turn side : {Turn::Black, Turn::White}) {
+            if (side == Turn::Black && !engineVsEngine) continue;
+            opt.players.seat(side).engine = true;
+            opt.players.seat(side).engineName = QStringLiteral("SlowStart");
+            opt.engine(side).path = MatchHarness::mockEnginePath();
+            opt.engine(side).moveDelay = {20000, 20000};
+        }
+        // 模擬エンジンの最初の手は 8c8d
+        if (engineVsEngine) opt.recordLine.startSfen.replace(QStringLiteral(" b "), QStringLiteral(" w "));
+        h.start(opt);
+        if (!engineVsEngine) QVERIFY(h.playHuman(QStringLiteral("7g7f")));
+        const int before = h.mc->currentPly();
+        QVERIFY(!h.clock.isRunning());   // 初期化を待っている
+        LocalGameChannel channel(h.mc.get());
+        channel.moveNow();
+        QTRY_COMPARE_WITH_TIMEOUT(h.mc->currentPly(), before + 1, 5000);
+        // 効くのは待っていた1手だけ
+        QTest::qWait(300);
+        QCOMPARE(h.mc->currentPly(), before + 1);
+        qunsetenv("SBQ_MATCH_INIT_DELAY_MS");
+        qunsetenv("SBQ_MATCH_REPLY_DELAY_MS");
+    }
     /// 投了を受け付けるのは人間の手番だけ。エンジンの手番に押してもエンジンの投了にしない（監査 2026-11-07 F5）
     void resignIsAcceptedOnlyOnTheHumansTurn()
     {

@@ -248,6 +248,7 @@ private:
     std::unique_ptr<InterruptedGameState> m_interruptedGame;
     bool m_playing = false;             ///< beginPlay から終局まで（時計を動かしてよい）
     bool m_waitingForEngines = false;   ///< エンジンの初期化を待っている（時計を止めておく）
+    bool m_moveNowWhenReady = false;    ///< 初期化を待つ間に「すぐ指させる」を受けた（思考を頼んだら、すぐ指させる）
 };
 
 #endif // MATCHCOORDINATOR_H

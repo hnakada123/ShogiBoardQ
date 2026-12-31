@@ -60,14 +60,15 @@ public:
     /**
      * @brief 手番で定跡手を指す（エンジンには探索させない）
      *
-     * 初期化中なら完了後に開始する。先読み中なら止め、delayMs 待ってから手番の時間を
-     * 精算し、moveReady で知らせる（評価値は無し）。持ち時間が待つ時間より短ければ縮める。
+     * 先読み中なら止め、delayMs 待ってから手番の時間を精算し、moveReady で知らせる（評価値は無し）。
+     * 持ち時間が待つ時間より短ければ縮める。エンジンの初期化を待つのは対局の側（時計も止める）。
      */
     void requestBookMove(const UsiPosition& position, const UsiMove& move, int delayMs,
                          std::optional<double> bookRatio = std::nullopt);
     /// 定跡手か、間を置いて持っている手があれば、すぐ指す（「すぐ指させる」）。無ければ false
     bool playBookMoveNow();
-    /// 対局中の「すぐ指させる」。指すのを待っている手があればすぐ指し、初期化待ち・探索中なら開始直後または直ちに stop を送る
+    /// 対局中の「すぐ指させる」。指すのを待っている手があればすぐ指し、探索を頼んでいれば始めてすぐ（探索中なら直ちに）
+    /// stop を送る。この手番では、指すまでの間も置かない
     void requestImmediateMove();
     void cancelAsync();
     /// 先読みの局面を捨てる（待った・中断の後など。次の手番の探索は先読みを外れとして扱う）
@@ -85,23 +86,12 @@ signals:
     void errorOccurred(const QString& message);
 
 private slots:
-    void onSessionReady();
     void onBestMoveReceived(const UsiBestMove& result);
     void onSearchTimeout();
     /// 定跡手・間を置いて持っている手の、待つ時間が過ぎた
     void onBookMoveTimer();
 
 private:
-    struct DeferredBookMove {
-        UsiPosition position;
-        UsiMove move;
-        int delayMs = 0;
-        std::optional<double> bookRatio;
-        bool immediate = false;
-    };
-
-    void startBookMove(const UsiPosition& position, const UsiMove& move, int delayMs,
-                       std::optional<double> bookRatio);
     /// 届いた手を指すまでに、あと待つ時間（間を置かない・過ぎていれば 0）
     int remainingDelayMs() const;
     /// 探索で決めた手を指す（時間を精算して知らせ、先読みを始める）
@@ -120,7 +110,6 @@ private:
     UsiMove m_bookMove;            ///< 待っている定跡手
     QTimer m_bookTimer;            ///< 定跡手・持っている手を指すまでの待ち
     QElapsedTimer m_bookElapsed;   ///< 定跡手を頼まれてからの時間（考えた時間として知らせる）
-    std::optional<DeferredBookMove> m_deferredBook; ///< 初期化完了待ちの定跡手
     EngineMoveDelay m_moveDelay;
     int m_moveDelayMs = 0;         ///< 今の手番で置く間
     QElapsedTimer m_turnElapsed;   ///< 手番の探索を頼んでからの時間

@@ -5,6 +5,8 @@
 
 #include <QRandomGenerator>
 
+#include <utility>
+
 #include "appactivitystate.h"
 #include "engineslots.h"
 #include "enginevsenginestrategy.h"
@@ -69,6 +71,7 @@ void MatchCoordinator::start(const StartOptions& opt)
 
     m_playing = false;
     m_waitingForEngines = false;
+    m_moveNowWhenReady = false;
     createStrategy(resolved);
 }
 
@@ -196,6 +199,7 @@ void MatchCoordinator::requestEngineMove(Turn side)
 {
     MatchEngineSeat* seat = engineSeatFor(side);
     if (!seat || !seat->engine()) return;
+    const bool moveNow = std::exchange(m_moveNowWhenReady, false);
     const std::optional<UsiPosition> position = m_driver.usiPosition();
     if (!position) {
         handleEngineError(tr("エンジンに送る局面を作れません"));
@@ -210,18 +214,24 @@ void MatchCoordinator::requestEngineMove(Turn side)
                 JosekiMovePicker::pick(opt.josekiBook, sfen, joseki, *QRandomGenerator::global())) {
             if (const std::optional<UsiMove> move = UsiMove::parse(pick->move.move)) {
                 seat->requestBookMove(*position, *move, kBookMoveDelayMs, pick->ratioPercent);
+                if (moveNow) seat->moveNow();
                 return;
             }
         }
     }
     seat->requestMove(*position);
+    if (moveNow) seat->moveNow();
 }
 
 void MatchCoordinator::forceImmediateMove()
 {
     if (isGameOver()) return;
     // 人間の手番に「すぐ指させる」を押しても先読みは止めない
-    if (MatchEngineSeat* seat = engineSeatFor(sideToMove())) seat->moveNow();
+    MatchEngineSeat* seat = engineSeatFor(sideToMove());
+    if (!seat) return;
+    // 初期化を待つ間は、まだ思考を頼んでいない（待つのは Strategy）。頼んだときにすぐ指させる
+    if (m_waitingForEngines) m_moveNowWhenReady = true;
+    else seat->moveNow();
 }
 
 // ============================================================

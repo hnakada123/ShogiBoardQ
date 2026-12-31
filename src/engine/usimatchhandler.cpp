@@ -19,7 +19,6 @@ UsiMatchHandler::UsiMatchHandler(UsiEngineSession* session, QObject* parent)
     m_bookTimer.setSingleShot(true);
     m_bookTimer.setTimerType(Qt::PreciseTimer);
     connect(&m_bookTimer, &QTimer::timeout, this, &UsiMatchHandler::onBookMoveTimer);
-    connect(m_session, &UsiEngineSession::ready, this, &UsiMatchHandler::onSessionReady);
     connect(m_session, &UsiEngineSession::bestMoveReceived, this, &UsiMatchHandler::onBestMoveReceived);
     connect(m_session, &UsiEngineSession::searchTimedOut, this, &UsiMatchHandler::onSearchTimeout);
 }
@@ -29,7 +28,6 @@ void UsiMatchHandler::cancelAsync()
     m_bookTimer.stop();
     m_pending = Pending::None;
     m_ponder = {};
-    m_deferredBook.reset();
 }
 
 void UsiMatchHandler::requestMove(const UsiPosition& position)
@@ -80,16 +78,6 @@ void UsiMatchHandler::requestBookMove(const UsiPosition& position, const UsiMove
     cancelAsync();
     // 先行する保留探索や先読みがあれば止め、返ってくる bestmove は捨てる
     m_session->cancelSearch();
-    if (m_session->isInitializing()) {
-        m_deferredBook = DeferredBookMove{position, move, delayMs, bookRatio, false};
-        return;
-    }
-    startBookMove(position, move, delayMs, bookRatio);
-}
-
-void UsiMatchHandler::startBookMove(const UsiPosition& position, const UsiMove& move, int delayMs,
-                                    std::optional<double> bookRatio)
-{
     // 持ち時間に対して、待つ時間はこれだけ残す（時計の精算と盤への反映の間に時間切れにならないように）
     constexpr int kTimeMarginMs = 500;
     m_position = position;
@@ -113,20 +101,9 @@ bool UsiMatchHandler::playBookMoveNow()
 void UsiMatchHandler::requestImmediateMove()
 {
     if (playBookMoveNow()) return;
-    if (m_deferredBook) {
-        m_deferredBook->immediate = true;
-        return;
-    }
+    // 止めて届く手は、間を置かずに指す
+    m_moveDelayMs = 0;
     m_session->stop();
-}
-
-void UsiMatchHandler::onSessionReady()
-{
-    if (!m_deferredBook) return;
-    const DeferredBookMove book = std::move(*m_deferredBook);
-    m_deferredBook.reset();
-    startBookMove(book.position, book.move, book.delayMs, book.bookRatio);
-    if (book.immediate) playBookMoveNow();
 }
 
 int UsiMatchHandler::remainingDelayMs() const
