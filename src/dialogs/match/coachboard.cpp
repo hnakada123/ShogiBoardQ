@@ -91,7 +91,7 @@ void CoachBoard::annotate()
     if (m_lesson && ply == 0) {
         const auto& move = m_lesson->effect.move;
         if (m_level == 1 || m_level == 4) {
-            for (const auto sq : m_lesson->focus) marks << BoardLocation::board(sq);
+            for (const auto sq : std::as_const(m_lesson->focus)) marks << BoardLocation::board(sq);
         }
         if (m_level == 2)
             marks << (move.isDrop() ? BoardLocation::stand(turn, move.dropPieceFor(turn)) : BoardLocation::board(move.from));
@@ -100,7 +100,7 @@ void CoachBoard::annotate()
         caption = QStringLiteral("%1 / %2   %3").arg(ply).arg(count() - 1)
             .arg(KifuPresentation::pvMove(PvText::play(m_lesson->sfens.first(), m_lesson->moves), ply));
         if (ply == 1) {
-            for (const auto sq : m_lesson->focus) marks << BoardLocation::board(sq);
+            for (const auto sq : std::as_const(m_lesson->focus)) marks << BoardLocation::board(sq);
             const auto& effect = m_lesson->effect;
             if (!effect.rookDefense.isEmpty()) {
                 const auto square = UsiMove::fromString(effect.rookDefense.first()).to;

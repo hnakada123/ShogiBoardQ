@@ -103,12 +103,14 @@ QStringList rookExchange(const Rules::Context& after, const MoveEffects& out)
         const UsiMove push{pawn, sq};
         const UsiMove take{reply, sq};
         if (!Rules::applyIfLegal(pos, push) || !Rules::applyIfLegal(pos, take)) continue;
-        for (const auto& rook : Rules::legalMoves(pos)) {
+        const auto rooks = Rules::legalMoves(pos);
+        for (const auto& rook : rooks) {
             if (rook.to != sq || rook.from.file != sq.file
                 || pos.pos.board[indexOf(rook.from)] != makePiece(attacker, PieceKind::Rook)) continue;
             auto end = pos;
             if (!Rules::applyIfLegal(end, rook)) continue;
-            for (const auto& answer : Rules::legalMoves(end)) {
+            const auto answers = Rules::legalMoves(end);
+            for (const auto& answer : answers) {
                 if (answer.from == out.move.to && answer.to == sq)
                     return {push.toString(), take.toString(), rook.toString(), answer.toString()};
             }

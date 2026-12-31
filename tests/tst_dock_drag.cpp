@@ -265,7 +265,10 @@ private slots:
     void boardStaysBesideDocksWhileResizing()
     {
         QFETCH(int, animationDuration);
-        QApplication::setStyle(new AnimationStyle(animationDuration));
+        // setStyle もスタイルをアプリの持ち物にするが、clang-tidy には分からず、リークと数える。先に親を決めておく
+        auto* style = new AnimationStyle(animationDuration);
+        style->setParent(qApp);
+        QApplication::setStyle(style);
         AppSettings::squareSize.set(50);
         Setup s;
         s.window.show();

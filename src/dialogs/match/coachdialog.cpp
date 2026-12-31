@@ -114,7 +114,8 @@ CoachDialog::CoachDialog(QWidget* parent)
     connect(m_analyzer, &JosekiDeviationAnalyzer::analysisFailed, this, &CoachDialog::onFailure);
     DialogFontScale::install(this, CoachSettings::font, {CoachSettings::size});
     // 質問欄の Return は送信専用。「閉じる」や盤面操作まで同時に実行させない。
-    for (auto* control : findChildren<QPushButton*>()) {
+    const auto pushButtons = findChildren<QPushButton*>();
+    for (auto* control : pushButtons) {
         control->setAutoDefault(false);
         control->setDefault(false);
     }
