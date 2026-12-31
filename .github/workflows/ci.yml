@@ -472,11 +472,21 @@ jobs:
       - name: Install libsodium, libva and fonts
         run: sudo apt-get update && sudo apt-get install -y libsodium-dev libva2 libva-drm2 fonts-noto-core fonts-noto-cjk
 
+      # テストの実行ファイルは1本ずつアプリの部品を静的に含み、検査用のデータで大きくなる（全部で 80 GB を超え、
+      # ランナーのディスクが足りなくなった）。デバッグ情報は報告に要る行番号だけにし（-g1）、再配置の表は詰めた形にする
       - name: Configure with Sanitizers
-        run: cmake -B build -S . -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo -DENABLE_SANITIZERS=ON -DENABLE_P2P_PLAY=ON
+        run: |
+          cmake -B build -S . -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DENABLE_SANITIZERS=ON -DENABLE_P2P_PLAY=ON \
+            -DCMAKE_CXX_FLAGS_RELWITHDEBINFO="-O2 -g1 -DNDEBUG" \
+            -DCMAKE_EXE_LINKER_FLAGS="-Wl,-z,pack-relative-relocs"
 
       - name: Build
         run: cmake --build build --parallel 2
+
+      - name: Disk Usage
+        if: always()
+        run: df -h . && du -sh build
 
       - name: Test with Sanitizers
         env:
@@ -504,11 +514,20 @@ jobs:
       - name: Install libsodium, libva and fonts
         run: sudo apt-get update && sudo apt-get install -y libsodium-dev libva2 libva-drm2 fonts-noto-core fonts-noto-cjk
 
+      # デバッグ情報と再配置の表を小さくするのは、sanitize と同じ理由
       - name: Configure with Sanitizers
-        run: cmake -B build -S . -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Debug -DENABLE_SANITIZERS=ON -DENABLE_P2P_PLAY=ON
+        run: |
+          cmake -B build -S . -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Debug \
+            -DENABLE_SANITIZERS=ON -DENABLE_P2P_PLAY=ON \
+            -DCMAKE_CXX_FLAGS_DEBUG="-g1" \
+            -DCMAKE_EXE_LINKER_FLAGS="-Wl,-z,pack-relative-relocs"
 
       - name: Build
         run: cmake --build build --parallel 2
+
+      - name: Disk Usage
+        if: always()
+        run: df -h . && du -sh build
 
       - name: Run core tests with sanitizers
         env:

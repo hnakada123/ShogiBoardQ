@@ -13,9 +13,24 @@
 - **alignment**: アラインメント違反
 
 ### 対処方法
-1. ローカルで再現: `cmake -B build -S . -DENABLE_SANITIZERS=ON -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo && cmake --build build && cd build && ctest --output-on-failure`
+1. ローカルで再現する（CI の `sanitize` と同じ設定。ビルドの出力は約 40 GB）:
+   ```bash
+   cmake -B build-sanitize -S . -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo -DENABLE_SANITIZERS=ON \
+     -DCMAKE_CXX_FLAGS_RELWITHDEBINFO="-O2 -g1 -DNDEBUG" -DCMAKE_EXE_LINKER_FLAGS="-Wl,-z,pack-relative-relocs"
+   cmake --build build-sanitize
+   cd build-sanitize && ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ctest --output-on-failure
+   ```
 2. `ASAN_OPTIONS=detect_leaks=0` でリーク検出を無効化済み（Qt 内部のリークを回避）
 3. Qt 内部の vptr 警告は `-fno-sanitize=vptr` で抑制済み
+
+### ディスク不足（`No space left on device`）
+テストの実行ファイル（約 180 本）は1本ずつアプリの部品を静的に含み、サニタイザーの検査用のデータとその再配置の表で大きくなる。
+2026-12-31 に、テストが増えてランナーのディスクを超えた（既定の設定では GUI のテスト1本が約 1 GB、全部で 80 GB を超える見積もり）。次の2つで半分以下（実測で約 40 GB）にしている。
+
+- `-g1`: デバッグ情報を行番号だけにする。サニタイザーの報告のファイル名と行番号はそのまま出る
+- `-Wl,-z,pack-relative-relocs`: 再配置の表（1本で約 200 MB）を詰めた形にする（glibc 2.36 以降で動く）
+
+残りの容量は、`Disk Usage` のステップのログで確かめられる。
 
 ## Include カウント監視の失敗
 
