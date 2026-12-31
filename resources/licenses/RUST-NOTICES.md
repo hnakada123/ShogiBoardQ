@@ -50,7 +50,7 @@ distributed under MIT OR Apache-2.0. Its copyright notices are in the COPYRIGHT 
 | [cpufeatures](https://crates.io/crates/cpufeatures/0.2.17) | 0.2.17 | MIT OR Apache-2.0 | T1, T34 |
 | [cpufeatures](https://crates.io/crates/cpufeatures/0.3.1) | 0.3.1 | MIT OR Apache-2.0 | T1, T35 |
 | [crypto-common](https://crates.io/crates/crypto-common/0.1.7) | 0.1.7 | MIT OR Apache-2.0 | T1, T36 |
-| [curve25519-dalek](https://crates.io/crates/curve25519-dalek/4.1.3) | 4.1.3 | BSD-3-Clause | T37 |
+| [curve25519-dalek](https://crates.io/crates/curve25519-dalek/4.1.4) | 4.1.4 | BSD-3-Clause | T37 |
 | [curve25519-dalek-derive](https://crates.io/crates/curve25519-dalek-derive/0.1.1) | 0.1.1 | MIT OR Apache-2.0 | T7, T4 |
 | [data-encoding](https://crates.io/crates/data-encoding/2.11.1) | 2.11.1 | MIT | T38 |
 | [data-encoding-macro](https://crates.io/crates/data-encoding-macro/0.1.21) | 0.1.21 | MIT | T38 |
@@ -69,7 +69,7 @@ distributed under MIT OR Apache-2.0. Its copyright notices are in the COPYRIGHT 
 | [fnv](https://crates.io/crates/fnv/1.0.7) | 1.0.7 | Apache-2.0 OR MIT | T7, T51 |
 | [foldhash](https://crates.io/crates/foldhash/0.1.5) | 0.1.5 | Zlib | T52 |
 | [foldhash](https://crates.io/crates/foldhash/0.2.0) | 0.2.0 | Zlib | T52 |
-| [form_urlencoded](https://crates.io/crates/form_urlencoded/1.2.2) | 1.2.2 | MIT OR Apache-2.0 | T7, T53 |
+| [form_urlencoded](https://crates.io/crates/form_urlencoded/1.2.3) | 1.2.3 | MIT OR Apache-2.0 | T7, T53 |
 | [futures](https://crates.io/crates/futures/0.3.34) | 0.3.34 | MIT OR Apache-2.0 | T54, T55 |
 | [futures-bounded](https://crates.io/crates/futures-bounded/0.2.4) | 0.2.4 | MIT | T56 |
 | [futures-channel](https://crates.io/crates/futures-channel/0.3.34) | 0.3.34 | MIT OR Apache-2.0 | T54, T55 |
@@ -204,7 +204,7 @@ distributed under MIT OR Apache-2.0. Its copyright notices are in the COPYRIGHT 
 | [serde](https://crates.io/crates/serde/1.0.229) | 1.0.229 | MIT OR Apache-2.0 | T3, T4 |
 | [serde_core](https://crates.io/crates/serde_core/1.0.229) | 1.0.229 | MIT OR Apache-2.0 | T3, T4 |
 | [serde_derive](https://crates.io/crates/serde_derive/1.0.229) | 1.0.229 | MIT OR Apache-2.0 | T3, T4 |
-| [serde_json](https://crates.io/crates/serde_json/1.0.154) | 1.0.154 | MIT OR Apache-2.0 | T3, T4 |
+| [serde_json](https://crates.io/crates/serde_json/1.0.157) | 1.0.157 | MIT OR Apache-2.0 | T3, T4 |
 | [sha2](https://crates.io/crates/sha2/0.10.9) | 0.10.9 | MIT OR Apache-2.0 | T1, T136 |
 | [shlex](https://crates.io/crates/shlex/2.0.1) | 2.0.1 | MIT OR Apache-2.0 | T137, T138 |
 | [signature](https://crates.io/crates/signature/2.2.0) | 2.2.0 | Apache-2.0 OR MIT | T1, T43 |
@@ -243,7 +243,7 @@ distributed under MIT OR Apache-2.0. Its copyright notices are in the COPYRIGHT 
 | [unsigned-varint](https://crates.io/crates/unsigned-varint/0.7.2) | 0.7.2 | MIT | T104 |
 | [unsigned-varint](https://crates.io/crates/unsigned-varint/0.8.0) | 0.8.0 | MIT | T104 |
 | [untrusted](https://crates.io/crates/untrusted/0.9.0) | 0.9.0 | ISC | T160 |
-| [url](https://crates.io/crates/url/2.5.8) | 2.5.8 | MIT OR Apache-2.0 | T7, T70 |
+| [url](https://crates.io/crates/url/2.5.9) | 2.5.9 | MIT OR Apache-2.0 | T7, T70 |
 | [utf8_iter](https://crates.io/crates/utf8_iter/1.1.0) | 1.1.0 | Apache-2.0 OR MIT | T161, T92, T162 |
 | [utf_types](https://crates.io/crates/utf_types/1.0.0) | 1.0.0 | Apache-2.0 OR MIT | T163, T92, T162 |
 | [version_check](https://crates.io/crates/version_check/0.9.5) | 0.9.5 | MIT OR Apache-2.0 | T7, T164 |
@@ -527,7 +527,7 @@ DEALINGS IN THE SOFTWARE.
 
 ### T3
 
-Used by: anyhow 1.0.104 (LICENSE-APACHE), async-trait 0.1.92 (LICENSE-APACHE), fastbloom 0.17.0 (LICENSE-APACHE), itoa 1.0.19 (LICENSE-APACHE), libc 0.2.191 (LICENSE-APACHE), paste 1.0.15 (LICENSE-APACHE), proc-macro2 1.0.107 (LICENSE-APACHE), quote 1.0.47 (LICENSE-APACHE), rustc-hash 2.1.3 (LICENSE-APACHE), semver 1.0.28 (LICENSE-APACHE), serde 1.0.229 (LICENSE-APACHE), serde_core 1.0.229 (LICENSE-APACHE), serde_derive 1.0.229 (LICENSE-APACHE), serde_json 1.0.154 (LICENSE-APACHE), syn 2.0.119 (LICENSE-APACHE), syn 3.0.10 (LICENSE-APACHE), thiserror 1.0.69 (LICENSE-APACHE), thiserror 2.0.21 (LICENSE-APACHE), thiserror-impl 1.0.69 (LICENSE-APACHE), thiserror-impl 2.0.21 (LICENSE-APACHE), unicode-ident 1.0.27 (LICENSE-APACHE)
+Used by: anyhow 1.0.104 (LICENSE-APACHE), async-trait 0.1.92 (LICENSE-APACHE), fastbloom 0.17.0 (LICENSE-APACHE), itoa 1.0.19 (LICENSE-APACHE), libc 0.2.191 (LICENSE-APACHE), paste 1.0.15 (LICENSE-APACHE), proc-macro2 1.0.107 (LICENSE-APACHE), quote 1.0.47 (LICENSE-APACHE), rustc-hash 2.1.3 (LICENSE-APACHE), semver 1.0.28 (LICENSE-APACHE), serde 1.0.229 (LICENSE-APACHE), serde_core 1.0.229 (LICENSE-APACHE), serde_derive 1.0.229 (LICENSE-APACHE), serde_json 1.0.157 (LICENSE-APACHE), syn 2.0.119 (LICENSE-APACHE), syn 3.0.10 (LICENSE-APACHE), thiserror 1.0.69 (LICENSE-APACHE), thiserror 2.0.21 (LICENSE-APACHE), thiserror-impl 1.0.69 (LICENSE-APACHE), thiserror-impl 2.0.21 (LICENSE-APACHE), unicode-ident 1.0.27 (LICENSE-APACHE)
 
 ```text
                               Apache License
@@ -710,7 +710,7 @@ END OF TERMS AND CONDITIONS
 
 ### T4
 
-Used by: anyhow 1.0.104 (LICENSE-MIT), async-trait 0.1.92 (LICENSE-MIT), curve25519-dalek-derive 0.1.1 (LICENSE-MIT), displaydoc 0.2.7 (LICENSE-MIT), itoa 1.0.19 (LICENSE-MIT), lazy_static 1.5.1 (LICENSE-MIT), minimal-lexical 0.2.1 (LICENSE-MIT), once_cell 1.21.4 (LICENSE-MIT), paste 1.0.15 (LICENSE-MIT), pin-project 1.1.13 (LICENSE-MIT), pin-project-internal 1.1.13 (LICENSE-MIT), pin-project-lite 0.2.17 (LICENSE-MIT), portable-atomic 1.15.0 (LICENSE-MIT), proc-macro2 1.0.107 (LICENSE-MIT), quote 1.0.47 (LICENSE-MIT), rustc-hash 2.1.3 (LICENSE-MIT), semver 1.0.28 (LICENSE-MIT), serde 1.0.229 (LICENSE-MIT), serde_core 1.0.229 (LICENSE-MIT), serde_derive 1.0.229 (LICENSE-MIT), serde_json 1.0.154 (LICENSE-MIT), syn 2.0.119 (LICENSE-MIT), syn 3.0.10 (LICENSE-MIT), thiserror 1.0.69 (LICENSE-MIT), thiserror 2.0.21 (LICENSE-MIT), thiserror-impl 1.0.69 (LICENSE-MIT), thiserror-impl 2.0.21 (LICENSE-MIT), unicode-ident 1.0.27 (LICENSE-MIT), zmij 1.0.23 (LICENSE-MIT)
+Used by: anyhow 1.0.104 (LICENSE-MIT), async-trait 0.1.92 (LICENSE-MIT), curve25519-dalek-derive 0.1.1 (LICENSE-MIT), displaydoc 0.2.7 (LICENSE-MIT), itoa 1.0.19 (LICENSE-MIT), lazy_static 1.5.1 (LICENSE-MIT), minimal-lexical 0.2.1 (LICENSE-MIT), once_cell 1.21.4 (LICENSE-MIT), paste 1.0.15 (LICENSE-MIT), pin-project 1.1.13 (LICENSE-MIT), pin-project-internal 1.1.13 (LICENSE-MIT), pin-project-lite 0.2.17 (LICENSE-MIT), portable-atomic 1.15.0 (LICENSE-MIT), proc-macro2 1.0.107 (LICENSE-MIT), quote 1.0.47 (LICENSE-MIT), rustc-hash 2.1.3 (LICENSE-MIT), semver 1.0.28 (LICENSE-MIT), serde 1.0.229 (LICENSE-MIT), serde_core 1.0.229 (LICENSE-MIT), serde_derive 1.0.229 (LICENSE-MIT), serde_json 1.0.157 (LICENSE-MIT), syn 2.0.119 (LICENSE-MIT), syn 3.0.10 (LICENSE-MIT), thiserror 1.0.69 (LICENSE-MIT), thiserror 2.0.21 (LICENSE-MIT), thiserror-impl 1.0.69 (LICENSE-MIT), thiserror-impl 2.0.21 (LICENSE-MIT), unicode-ident 1.0.27 (LICENSE-MIT), zmij 1.0.23 (LICENSE-MIT)
 
 ```text
 Permission is hereby granted, free of charge, to any
@@ -805,7 +805,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### T7
 
-Used by: asn1-rs 0.7.2 (LICENSE-APACHE), asn1-rs-derive 0.6.0 (LICENSE-APACHE), autocfg 1.5.1 (LICENSE-APACHE), base64 0.22.1 (LICENSE-APACHE), bitflags 2.13.2 (LICENSE-APACHE), bs58 0.5.1 (LICENSE-APACHE), cc 1.11.1 (LICENSE-APACHE), cfg-if 1.0.5 (LICENSE-APACHE), core-foundation 0.9.4 (LICENSE-APACHE), core-foundation-sys 0.8.7 (LICENSE-APACHE), curve25519-dalek-derive 0.1.1 (LICENSE-APACHE), der-parser 10.0.0 (LICENSE-APACHE), displaydoc 0.2.7 (LICENSE-APACHE), either 1.19.0 (LICENSE-APACHE), find-msvc-tools 0.1.15 (LICENSE-APACHE), fnv 1.0.7 (LICENSE-APACHE), form_urlencoded 1.2.2 (LICENSE-APACHE), futures-timer 3.0.4 (LICENSE-APACHE), hashbrown 0.15.5 (LICENSE-APACHE), heck 0.5.0 (LICENSE-APACHE), idna 1.1.0 (LICENSE-APACHE), idna_adapter 1.2.2 (LICENSE-APACHE), itertools 0.15.0 (LICENSE-APACHE), lazy_static 1.5.1 (LICENSE-APACHE), lock_api 0.4.14 (LICENSE-APACHE), log 0.4.35 (LICENSE-APACHE), num-bigint 0.4.8 (LICENSE-APACHE), num-integer 0.1.47 (LICENSE-APACHE), num-traits 0.2.19 (LICENSE-APACHE), oid-registry 0.8.1 (LICENSE-APACHE), once_cell 1.21.4 (LICENSE-APACHE), parking_lot 0.12.5 (LICENSE-APACHE), parking_lot_core 0.9.12 (LICENSE-APACHE), percent-encoding 2.3.2 (LICENSE-APACHE), prost 0.14.5 (LICENSE), prost-derive 0.14.5 (LICENSE), rustc_version 0.4.1 (LICENSE-APACHE), rusticata-macros 4.1.0 (LICENSE-APACHE), rustls 0.23.46 (LICENSE-APACHE), scopeguard 1.2.0 (LICENSE-APACHE), smallvec 1.16.5 (LICENSE-APACHE), socket2 0.5.10 (LICENSE-APACHE), socket2 0.6.5 (LICENSE-APACHE), stable_deref_trait 1.2.1 (LICENSE-APACHE), system-configuration 0.7.0 (LICENSE-APACHE), system-configuration-sys 0.6.0 (LICENSE-APACHE), url 2.5.8 (LICENSE-APACHE), version_check 0.9.5 (LICENSE-APACHE), x509-parser 0.17.0 (LICENSE-APACHE)
+Used by: asn1-rs 0.7.2 (LICENSE-APACHE), asn1-rs-derive 0.6.0 (LICENSE-APACHE), autocfg 1.5.1 (LICENSE-APACHE), base64 0.22.1 (LICENSE-APACHE), bitflags 2.13.2 (LICENSE-APACHE), bs58 0.5.1 (LICENSE-APACHE), cc 1.11.1 (LICENSE-APACHE), cfg-if 1.0.5 (LICENSE-APACHE), core-foundation 0.9.4 (LICENSE-APACHE), core-foundation-sys 0.8.7 (LICENSE-APACHE), curve25519-dalek-derive 0.1.1 (LICENSE-APACHE), der-parser 10.0.0 (LICENSE-APACHE), displaydoc 0.2.7 (LICENSE-APACHE), either 1.19.0 (LICENSE-APACHE), find-msvc-tools 0.1.15 (LICENSE-APACHE), fnv 1.0.7 (LICENSE-APACHE), form_urlencoded 1.2.3 (LICENSE-APACHE), futures-timer 3.0.4 (LICENSE-APACHE), hashbrown 0.15.5 (LICENSE-APACHE), heck 0.5.0 (LICENSE-APACHE), idna 1.1.0 (LICENSE-APACHE), idna_adapter 1.2.2 (LICENSE-APACHE), itertools 0.15.0 (LICENSE-APACHE), lazy_static 1.5.1 (LICENSE-APACHE), lock_api 0.4.14 (LICENSE-APACHE), log 0.4.35 (LICENSE-APACHE), num-bigint 0.4.8 (LICENSE-APACHE), num-integer 0.1.47 (LICENSE-APACHE), num-traits 0.2.19 (LICENSE-APACHE), oid-registry 0.8.1 (LICENSE-APACHE), once_cell 1.21.4 (LICENSE-APACHE), parking_lot 0.12.5 (LICENSE-APACHE), parking_lot_core 0.9.12 (LICENSE-APACHE), percent-encoding 2.3.2 (LICENSE-APACHE), prost 0.14.5 (LICENSE), prost-derive 0.14.5 (LICENSE), rustc_version 0.4.1 (LICENSE-APACHE), rusticata-macros 4.1.0 (LICENSE-APACHE), rustls 0.23.46 (LICENSE-APACHE), scopeguard 1.2.0 (LICENSE-APACHE), smallvec 1.16.5 (LICENSE-APACHE), socket2 0.5.10 (LICENSE-APACHE), socket2 0.6.5 (LICENSE-APACHE), stable_deref_trait 1.2.1 (LICENSE-APACHE), system-configuration 0.7.0 (LICENSE-APACHE), system-configuration-sys 0.6.0 (LICENSE-APACHE), url 2.5.9 (LICENSE-APACHE), version_check 0.9.5 (LICENSE-APACHE), x509-parser 0.17.0 (LICENSE-APACHE)
 
 ```text
                               Apache License
@@ -1869,7 +1869,7 @@ DEALINGS IN THE SOFTWARE.
 
 ### T37
 
-Used by: curve25519-dalek 4.1.3 (LICENSE)
+Used by: curve25519-dalek 4.1.4 (LICENSE)
 
 ```text
 Copyright (c) 2016-2021 isis agora lovecruft. All rights reserved.
@@ -2847,7 +2847,7 @@ the following restrictions:
 
 ### T53
 
-Used by: form_urlencoded 1.2.2 (LICENSE-MIT)
+Used by: form_urlencoded 1.2.3 (LICENSE-MIT)
 
 ```text
 Copyright (c) 2013-2016 The rust-url developers
@@ -4115,7 +4115,7 @@ ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation a
 
 ### T70
 
-Used by: idna 1.1.0 (LICENSE-MIT), percent-encoding 2.3.2 (LICENSE-MIT), url 2.5.8 (LICENSE-MIT)
+Used by: idna 1.1.0 (LICENSE-MIT), percent-encoding 2.3.2 (LICENSE-MIT), url 2.5.9 (LICENSE-MIT)
 
 ```text
 Copyright (c) 2013-2025 The rust-url developers
