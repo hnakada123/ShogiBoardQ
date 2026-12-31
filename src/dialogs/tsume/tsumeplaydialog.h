@@ -63,6 +63,8 @@ signals:
     /// 対局中の攻め方・玉方の指し手と、手順の再生中に盤で指した玉方の応手を、盤に反映した
     /// （駒音を鳴らすため。局面送りでは出さない）
     void movePlayed();
+    /// 調べた変化の棋譜をファイルに保存した
+    void kifuSaved(const QString& filePath);
 
 protected:
     void done(int result) override;

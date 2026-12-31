@@ -66,6 +66,8 @@ public slots:
 signals:
     /// エンジン登録ダイアログを閉じた（登録エンジンの一覧が変わったかもしれない）
     void engineListChanged();
+    /// 詰将棋の画面で棋譜をファイルに保存した
+    void kifuSaved(const QString& filePath);
 
 private:
     Deps m_deps;

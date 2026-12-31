@@ -227,6 +227,12 @@ void KifuFileController::markSaved(const QString& filePath, const QString& messa
     if (!filePath.isEmpty()) emit kifuSaved(filePath);
 }
 
+void KifuFileController::announceSavedElsewhere(const QString& filePath)
+{
+    emit kifuSaved(filePath);
+    emit kifuFileUsed(filePath);
+}
+
 QString KifuFileController::defaultFileName(const QString& extension) const
 {
     // 対局情報の対局者名から作る（読み込んだ・貼り付けた棋譜も同じ。対局した棋譜は対局情報に対局者が入っている）

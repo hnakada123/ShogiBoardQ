@@ -34,6 +34,8 @@ public:
 signals:
     /// 詰将棋対局で指し手を盤に反映した（駒音を鳴らすため）
     void movePlayed();
+    /// 詰将棋対局で棋譜をファイルに保存した
+    void kifuSaved(const QString& filePath);
 
 protected:
     void done(int result) override;

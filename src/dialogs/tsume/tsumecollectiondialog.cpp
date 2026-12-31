@@ -507,6 +507,7 @@ void TsumeCollectionDialog::playFrom(const QList<int>& problems, int position)
         connect(&play, &TsumePlayDialog::previousProblemRequested, this, &TsumeCollectionDialog::playPreviousProblem);
         connect(&play, &TsumePlayDialog::nextProblemRequested, this, &TsumeCollectionDialog::playNextProblem);
         connect(&play, &TsumePlayDialog::movePlayed, this, &TsumeCollectionDialog::movePlayed);
+        connect(&play, &TsumePlayDialog::kifuSaved, this, &TsumeCollectionDialog::kifuSaved);
         playProblemAt(position, m_settings->timeoutSec());
         play.exec();
         m_settings->setTimeoutSec(play.timeoutSec());

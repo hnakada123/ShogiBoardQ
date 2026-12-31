@@ -452,6 +452,7 @@ void TsumePlayDialog::saveKifu()
     if (path.isEmpty()) return;
     m_infoUi.status->setText(
         tr("棋譜を保存しました（調べた変化: %1）: %2").arg(examined).arg(QDir::toNativeSeparators(path)));
+    emit kifuSaved(path);
 }
 
 void TsumePlayDialog::returnToGame()

@@ -124,6 +124,7 @@ void DialogLauncher::displayTsumePlayDialog()
     // 詰将棋対局の指し手でも、本譜の対局と同じ駒音を鳴らす（オフなら PieceSoundPlayer 側で鳴らない）
     if (auto* player = m_deps.pieceSoundPlayer)
         connect(&dialog, &TsumeCollectionDialog::movePlayed, player, &PieceSoundPlayer::playMoveSound);
+    connect(&dialog, &TsumeCollectionDialog::kifuSaved, this, &DialogLauncher::kifuSaved);
     dialog.exec();
 }
 

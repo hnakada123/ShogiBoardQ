@@ -14,6 +14,7 @@
 #include <QTimer>
 
 #include "appactivitystate.h"
+#include "dialoglauncher.h"
 #include "evaluationgraphpresenter.h"
 #include "evaluationseries.h"
 #include "gameinfokeys.h"
@@ -93,6 +94,15 @@ private slots:
             // 自動保存は数えない
             files->autoSaveKifu(dir.path(), QStringLiteral("kifu"));
             QCOMPARE(names(menu).size(), 3);
+            // 詰将棋の画面で保存した棋譜は並べるが、開いている棋譜の上書き保存先は変えない
+            const QString current = window.composer().record().document()->filePath();
+            QSignalSpy librarySpy(files, &KifuFileController::kifuSaved);
+            emit window.composer().shell().dialogLauncher()->kifuSaved(dir.filePath(QStringLiteral("tsume.kifu")));
+            QCOMPARE(names(menu).constFirst(), QStringLiteral("tsume.kifu"));
+            QCOMPARE(names(menu).size(), 4);
+            QCOMPARE(librarySpy.count(), 1);
+            QCOMPARE(window.composer().record().document()->filePath(), current);
+            GameSettings::recentKifuFiles.set(GameSettings::recentKifuFiles().mid(1));
         }
         MainWindow window;
         auto& record = window.composer().record();

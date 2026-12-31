@@ -68,6 +68,8 @@ public slots:
     void openSfenCollection();
     /// SFEN局面集から選択された局面を反映
     void onSfenCollectionPositionSelected(const QString& sfen);
+    /// 開いている棋譜とは別の棋譜を、利用者がほかの画面で保存した（知らせるだけで、上書き保存先は変えない）
+    void announceSavedElsewhere(const QString& filePath);
 
 public:
     /// 棋譜を saveDir へ自動保存する（対局の終局時。形式は拡張子 extension）。保存したファイルを上書き保存先にする
@@ -96,7 +98,7 @@ public:
 signals:
     /// ステータスバーに出す知らせ
     void statusMessage(const QString& message, int timeout);
-    /// 棋譜ファイルが保存（手動保存・上書き保存・自動保存）された
+    /// 棋譜ファイルが保存（手動保存・上書き保存・自動保存・詰将棋の画面での保存）された
     void kifuSaved(const QString& filePath);
     /// 棋譜ファイルを開いた、または利用者が保存した（終局の自動保存では出さない）
     void kifuFileUsed(const QString& filePath);

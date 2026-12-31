@@ -17,6 +17,7 @@
 #include "csagamecoordinator.h"
 #include "csalogpanel.h"
 #include "dialoglauncher.h"
+#include "kifufilecontroller.h"
 #include "dockregistry.h"
 #include "enginedisplaypresenter.h"
 #include "evaluationchartwidget.h"
@@ -163,6 +164,10 @@ void MainWindowComposer::wireCrossModule()
             m_analysis->kifuAnalysisComments(), &KifuAnalysisCommentController::showRecordedResults);
     connect(m_record->kifuLoader(), &KifuLoader::errorOccurred, notifications, &NotificationPresenter::displayErrorMessage);
     connect(m_record->kifuLoader(), &KifuLoader::warningOccurred, notifications, &NotificationPresenter::displayWarningMessage);
+
+    // Shell -> Record
+    connect(m_shell->dialogLauncher(), &DialogLauncher::kifuSaved,
+            m_record->kifuFileController(), &KifuFileController::announceSavedElsewhere);
 
     // Analysis <-> Shell
     connect(m_shell->dialogLauncher(), &DialogLauncher::engineListChanged,

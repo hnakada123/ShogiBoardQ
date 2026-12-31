@@ -4,12 +4,16 @@
 #include <QtTest>
 
 #include <QAction>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QLabel>
 #include <QMenu>
 #include <QPushButton>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTimer>
 
+#include "gamesettings.h"
 #include "settingscommon.h"
 #include "shogiview.h"
 #include "tsumebundledcollections.h"
@@ -254,6 +258,52 @@ private slots:
         TsumeProgressRepository after;
         QVERIFY(after.open());
         QCOMPARE(after.progress(ids.at(30)).attempts, 0);
+    }
+
+    /// 解く画面で保存した棋譜のファイルは、問題一覧を開いた側に知らせる（「最近開いた棋譜」・棋譜ライブラリ）
+    void savedKifuIsAnnounced()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
+        GameSettings::lastKifuSaveDirectory.set(dir.path());
+        TsumeCollectionDialog window;
+        QVERIFY(window.loadFile(TsumeBundledCollections::pathFor(3)));
+        window.show();
+        QSignalSpy saved(&window, &TsumeCollectionDialog::kifuSaved);
+        QTimer timer;
+        bool clicked = false;
+        connect(&timer, &QTimer::timeout, &timer, [&]() {
+            QWidget* modal = QApplication::activeModalWidget();
+            if (auto* file = qobject_cast<QFileDialog*>(modal)) {
+                QMetaObject::invokeMethod(file, "accept");
+                return;
+            }
+            auto* play = qobject_cast<TsumePlayDialog*>(modal);
+            if (!play) return;
+            if (!saved.isEmpty()) {
+                play->close();
+                return;
+            }
+            auto* save = play->findChild<QPushButton*>(QStringLiteral("tsumeSaveKifu"));
+            auto* solution = play->findChild<QPushButton*>(QStringLiteral("tsumeShowSolution"));
+            // ダイアログの間もこのタイマーが動くように、押すのは別の回にする
+            if (save->isVisible() && save->isEnabled()) {
+                if (!clicked) QTimer::singleShot(0, save, &QPushButton::click);
+                clicked = true;
+            } else if (solution->isVisible() && solution->isEnabled()) {
+                solution->click();
+            }
+        });
+        QTimer::singleShot(20000, &window, []() {
+            if (QWidget* modal = QApplication::activeModalWidget()) modal->close();
+        });
+        timer.start(20);
+        child<QPushButton>(window, "tsumeResumeProblem")->click();
+        QCOMPARE(saved.count(), 1);
+        const QString path = saved.constFirst().constFirst().toString();
+        QCOMPARE(QFileInfo(path).absolutePath(), QFileInfo(dir.path()).absoluteFilePath());
+        QVERIFY(QFile::exists(path));
     }
 
     void cleanupTestCase()
