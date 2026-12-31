@@ -36,6 +36,11 @@ int spliceTsume(const QJsonObject& params);
 int verifyTsume(const QJsonObject& params);
 /// P2P対局の証跡ファイルを検証する（P2P対局を含むビルドだけ）
 int verifyMatch(const QJsonObject& params);
+int moveEffects(const QJsonObject& params);
+int inspectPosition(const QJsonObject& params);
+int explainMove(const QJsonObject& params);
+int compareMoves(const QJsonObject& params);
+int coachingHint(const QJsonObject& params);
 
 } // namespace CliCommands
 

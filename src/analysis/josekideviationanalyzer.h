@@ -62,6 +62,8 @@ public:
     bool start(const QString& beforeSfen, const QString& playedMoveUsi);
     /// 指導対局。試す手が空なら、今の局面だけを調べる
     bool coach(const QString& sfen, const QString& trial = {});
+    /// 指導解説用。指定した1手を指した後の相手応手（refutationPv）と評価値だけを調べる
+    bool reply(const QString& sfen, const QString& move);
     /// 進行中の解析を取りやめる
     void cancel();
 
@@ -78,7 +80,8 @@ private slots:
     void onRunnerError(EngineAnalysisRunner::ErrorKind kind, const QString& message);
 
 private:
-    bool begin(const QString& beforeSfen, const QString& playedMoveUsi, bool coaching);
+    enum class Mode { Deviation, Coach, ReplyOnly };
+    bool begin(const QString& beforeSfen, const QString& playedMoveUsi, Mode mode);
     static int scoreToComparableCp(const UsiScore& score);
     void resetPendingState();
 
@@ -90,6 +93,7 @@ private:
 
     quint64 m_requestId = 0;
     quint64 m_activeRequestId = 0;
+    Mode m_mode = Mode::Deviation;
     Result m_pending;
     int m_currentPly = -1;
     QStringList m_latestPv;

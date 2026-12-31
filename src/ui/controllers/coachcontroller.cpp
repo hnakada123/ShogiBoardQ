@@ -116,3 +116,25 @@ void CoachController::showExplanation()
     m_dialog->raise();
     m_dialog->activateWindow();
 }
+
+CoachSnapshot CoachController::coachingSnapshot() const
+{
+    CoachSnapshot snap;
+    const auto caps = m_deps.policy->capabilities();
+    if (!caps.canCoach) {
+        snap.canCoach = false;
+        snap.open = false;
+        snap.state = CoachSnapshot::State::Unavailable;
+        return snap;
+    }
+    if (!m_dialog || !m_dialog->isVisible()) {
+        snap.canCoach = true;
+        snap.open = false;
+        snap.state = CoachSnapshot::State::Closed;
+        if (const auto position = m_deps.nav->currentUsiPosition()) {
+            snap.mainSfen = position->sfen();
+        }
+        return snap;
+    }
+    return m_dialog->snapshot();
+}

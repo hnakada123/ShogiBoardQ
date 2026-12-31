@@ -64,6 +64,42 @@ class AppTools:
         )
         return text, state
 
+    async def get_coaching_context(self, args: dict[str, Any]) -> Result:
+        ctx = await self.client.call("coach.context")
+        state = ctx.get("state", "unavailable")
+        if state == "unavailable":
+            return "Coaching is not available in the current game/application state.", ctx
+        if state == "closed":
+            sfen = ctx.get("main_sfen")
+            extra = f" Main board SFEN: {sfen}" if sfen else ""
+            return f"Coaching dialog is closed.{extra}", ctx
+        if state in ("waiting", "analyzing", "ready"):
+            return f"Coaching dialog is {state} (SFEN: {ctx.get('sfen', '')}).", ctx
+        if state == "hint":
+            level = ctx.get("hint_level", 0)
+            lines = [f"Coaching dialog is at hint level {level}/3 (SFEN: {ctx.get('sfen', '')})."]
+            if ctx.get("hint"):
+                lines.append(f"Hint: {ctx['hint']}")
+            if ctx.get("piece_hint"):
+                lines.append(f"Piece hint: {ctx['piece_hint']}")
+            if ctx.get("move"):
+                lines.append(f"Move: {ctx['move']}")
+            return "\n".join(lines), ctx
+        cand = ctx.get("candidate") or {}
+        alt = ctx.get("alternative") or {}
+        lines = [
+            f"Coaching dialog ({ctx.get('mode', 'practice')}, selected={ctx.get('selected', 'candidate')}) "
+            f"SFEN: {ctx.get('sfen', '')}",
+            f"Candidate: {cand.get('move', '?')} — {cand.get('title', '')}",
+        ]
+        if alt:
+            lines.append(f"Alternative: {alt.get('move', '?')} — {alt.get('title', '')}")
+        if ctx.get("defense_comparison"):
+            lines.append(f"Defense comparison: {ctx['defense_comparison']}")
+        if ctx.get("score_note"):
+            lines.append(f"Score note: {ctx['score_note']}")
+        return "\n".join(lines), ctx
+
     async def get_position(self, args: dict[str, Any]) -> Result:
         pos = await self.client.call("position.get")
         moves = pos.get("moves") or []

@@ -7,6 +7,7 @@
 #include "automationinteractions.h"
 #include "automationmethodspecs.h"
 #include "automationwidgets.h"
+#include "coachingjson.h"
 #include "kifudocument.h"
 #include "gameinfo.h"
 #include "kifufilecontroller.h"
@@ -130,6 +131,14 @@ void AutomationCommands::registerAppCommands(AutomationDispatcher& dispatcher, c
         }
         result[QStringLiteral("dialogs")] = dialogs;
         return result;
+    });
+
+    dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("coach.context")),
+                              [context](const QJsonObject&) {
+        if (context.coachSnapshot) {
+            return CoachingJson::context(context.coachSnapshot());
+        }
+        return CoachingJson::context(CoachSnapshot{});
     });
 
     dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("app.quit")),

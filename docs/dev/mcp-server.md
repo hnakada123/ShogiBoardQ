@@ -76,6 +76,11 @@ shogiboardq-cli            ShogiBoardQ --automation
 | `stop_tsume_generation` | 生成ジョブの停止 | `job_id` | stdin へ `stop` |
 | `verify_tsume` | 余詰検査（Unique / Multiple / NoMate / WrongLength / Unknown / Invalid）と主手順 | `engine`（任意・省略または `builtin` で内蔵 Shidare）、`sfen`、`target_moves`、`timeout_seconds`(1-120、既定 15)、`allow_final_move_alternatives` | `verify-tsume` |
 | `render_board_image` | SFEN から PNG を書き出し | `sfen`、`output_path`、`square_size`、`flip`、`last_move`、`overwrite` | `render-board` |
+| `get_move_effects` | 合法な 1 手の駒の利き・攻守・浮き駒・両取り・角道・飛車先受け例を取得（エンジン不要） | `sfen`、`moves`、`move` | `move-effects` |
+| `inspect_position` | 局面と任意手順の合法性を検証し、盤上駒一覧・9段見取り図・持ち駒・合法手一覧を取得（エンジン不要） | `sfen`、`moves`、`include_legal_moves` | `inspect-position` |
+| `explain_move` | 指定手の盤面効果・注目マス・取った駒集計・解説を取得（`include_engine_reply=true` で Shidare の応手補完可） | `sfen`、`moves`、`move`、`pv`、`include_engine_reply`、`engine`、`think_ms` | `explain-move` |
+| `compare_moves` | 自分の試した手とエンジン候補手を比較（評価値差・反撃筋・守りの違い） | `sfen`、`moves`、`trial_move`、`engine`、`think_ms` | `compare-moves` |
+| `get_coaching_hint` | 段階ヒント（`level: 1..3`）を未開示情報を含めずに取得 | `sfen`、`moves`、`level`、`engine`、`think_ms` | `coaching-hint` |
 | `list_jobs` / `cancel_job` | ジョブ一覧と取消（補助） | `job_id` | （ジョブ管理） |
 
 ### 段階 2（自動化 API 経由）
@@ -83,6 +88,7 @@ shogiboardq-cli            ShogiBoardQ --automation
 | ツール | 内容 | 主な引数 | JSON-RPC メソッド | 制限モード |
 |---|---|---|---|---|
 | `get_app_state` | UI 状態（`idle`・`game`・`analysis`・`consideration`・`tsume_search`・`position_edit`・`csa_connected`・`csa_game`・`p2p_connected`・`p2p_game`）、プレイモード、現在手数、棋譜ファイル名、未保存の有無、開いているダイアログ | なし | `app.state` | 使える |
+| `get_coaching_context` | 開いている指導対局ダイアログの局面・開示済みヒント段階または解説根拠（対局秘匿ポリシーとヒント段階制限に従う） | なし | `coach.context` | 使える |
 | `get_position` | 現在局面の SFEN と開始局面からの USI 手順 | なし | `position.get` | 使える |
 | `set_position` | SFEN で局面を設定 | `sfen`、`discard_unsaved` | `position.set` | 使える |
 | `load_kifu` | 棋譜ファイル（または文字列）を読み込む | `path` または `text`、`discard_unsaved` | `kifu.load` | 使える |
@@ -120,8 +126,8 @@ MCP のツールはその分類の語のエラーを返す（4 章「応答の�
 `Access::Forbidden` で、読み書きとも拒否し、部品の一覧にも出さない。
 MCPの汎用GUI操作（上の表で制限モードを「使えない」とした20個のツール）は `SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1` の明示指定が必要であり、
 有効化時にはGUI操作へのファイル制限を保証しない。専用ファイルツールの制限は常に適用する。
-制限モード（この変数を `1` にしないとき）でアプリについて使えるのは、`get_app_state`・`get_position`・`set_position`・
-`load_kifu`・`save_kifu`・`get_kifu`・`goto_ply` の7個（と CLI を使う段階 1 のツール）だけである。
+制限モード（この変数を `1` にしないとき）でアプリについて使えるのは、`get_app_state`・`get_coaching_context`・`get_position`・`set_position`・
+`load_kifu`・`save_kifu`・`get_kifu`・`goto_ply` の8個（と CLI を使う段階 1 のツール）だけである。
 2026-12-06 のセキュリティ監査（[報告書](reports/security-audit-2026-12-06.md) の A3・A4）までは、
 制限が要るのは操作の8個（`trigger_action`・`click_dialog_button`・`click_widget`・`get_clipboard`・`edit_table_cell`・
 `set_widget_value`・`click_table_cell`・`select_menu_action`）だけだった。監査で `list_actions`・`click_board_square`・
@@ -181,8 +187,9 @@ GUIの棋譜解析結果や評価値グラフへの書き込みは行わない�
 | `shogiboardq://position/current` | 現在局面の SFEN（text/plain） | `position.get` |
 | `shogiboardq://kifu/current` | 現在の棋譜（KIF テキスト） | `kifu.get` |
 | `shogiboardq://engines` | 設定済みエンジン（application/json） | `list-engines` |
+| `shogiboardq://coaching/current` | 開いている指導対局ダイアログの文脈（application/json） | `coach.context` |
 
-プロンプト（`prompts/list`）は提供しない（対応しないクライアントがあるため必須機能にしない）。
+プロンプト（`prompts/list`）は定型ワークフローとして `analyze_position_guide`、`review_game_record`、`solve_or_verify_tsume`、`convert_and_summarize_kifu`、`coach_position` を提供する（`completion/complete` による補完対応）。
 
 ## 3. CLI（shogiboardq-cli）
 
@@ -207,6 +214,11 @@ shogiboardq-cli <command> [options]
 | `grow-tsume` | `[--engine NAME] [--target-moves N] [--max-positions K] [--beam-width W] [--branch-factor B] [--max-attack-pieces A] [--max-defend-pieces D] [--max-total-board-pieces T] [--step-timeout-ms S] [--verify-query-timeout-ms V] [--verify-budget-seconds SEC] [--hash-mb MB] [--threads N] [--seed-sfen SFEN] [--seed-file PATH] [--exclude-file PATH] [--checkpoint-path PATH] [--resume] [--checkpoint-interval-seconds SEC] [--output-path PATH] [--rng-seed N] [--no-add-remaining-to-defender-hand] [--allow-final-move-alternatives] [--no-require-no-surplus] [--no-strict-min-length] [--no-exclude-similar] [--stdin-control]`（長手数向けの逆算・盤面編集・厳密証明。`--resume` では途中保存の続きから始め、`--seed-sfen`・`--seed-file` は手順付きの行を手順接合の素材にだけ使う。`--engine` 省略または `builtin` で内蔵 Shidare df-pn を使用。既定: 手数 101（1-301、奇数）、件数 1（1-1000）、ビーム幅 12（1-2000）、分岐数 24（4-200）、最終手複数解禁止・駒余り禁止・`go mate infinite` 自然終了・類似作除外。CLI 専用で MCP ツール未公開。旧名 `--max-attack`・`--max-defend`・`--checkpoint`・`--output`・`--no-remaining-to-hand`） | JSON Lines: `started` → `progress`（フェーズ・到達手数・フロンティア・証明進捗）→ `position{index,sfen,pv,plies,removed_pieces,verify_queries,elapsed_ms}` / `checkpoint{path,max_plies_reached,found,elapsed_ms}` → `finished{...,stopped}`。`--stdin-control` 時は `stop` に加え `exclude <行>`・`seed <行>` の動的投入も受け付ける |
 | `verify-tsume` | `[--engine NAME] --sfen SFEN --target-moves N [--timeout-seconds T] [--no-allow-final-move-alternatives]`（`--engine` 省略または `builtin` で内蔵 Shidare df-pn を使用。手数 1-301・奇数、`TsumeGeneratorLimits` と共通、`--timeout-seconds` 1-120 既定 15。1回の問い合わせは1秒までで、答えの出ない所が残れば、時間の残る限り上限を延ばして調べ直す。旧名 `--timeout-ms`（秒に切り上げ）・`--no-final-alternatives`） | `{ok, status: unique\|multiple\|nomate\|wrong_length\|unknown\|invalid, pv[], queries, elapsed_ms}` |
 | `render-board` | `[--sfen SFEN] --output-path PATH.png [--square-size 50] [--flip] [--last-move 7g7f] [--black-name NAME] [--white-name NAME] [--overwrite]`（`--square-size` 20-150。旧名 `--output`） | `{ok, output_path, width, height}` |
+| `move-effects` | `[--sfen SFEN] [--moves "..."] --move USI` | `{ok, sfen, after_sfen, turn, effects}` |
+| `inspect-position` | `[--sfen SFEN] [--moves "..."] [--no-include-legal-moves]` | `{ok, start_sfen, sfen, turn, move_number, in_check, hands, pieces[], board_rows[], legal_move_count, legal_moves[]?, applied_moves[]}` |
+| `explain-move` | `[--sfen SFEN] [--moves "..."] --move USI [--pv "..."] [--include-engine-reply] [--engine NAME] [--think-ms 450]` | `{ok, sfen, after_sfen?, turn, move, moves[], sfens[], effects, focus[], captures?, title, reasons[], reply?, line, engine?, score_after?}` |
+| `compare-moves` | `[--sfen SFEN] [--moves "..."] --trial-move USI [--engine NAME] [--think-ms 450]` | `{ok, sfen, turn, engine, trial_move, best_move, matches_candidate, score_before?, score_after?, score_diff_cp?, candidate, trial?, defense_comparison?}` |
+| `coaching-hint` | `[--sfen SFEN] [--moves "..."] [--level 1\|2\|3] [--engine NAME] [--think-ms 450]` | `{ok, sfen, turn, level, engine, focus[], hint, themes, ...（level に応じて piece/from_square/to_square/move を段階開示）}` |
 
 共通仕様:
 
@@ -245,6 +257,7 @@ ShogiBoardQ --automation [--automation-socket PATH] [--automation-restricted]
 | `app.ping` | - | `{pong:true}` | - |
 | `app.version` | - | `{version, qt, api:1}` | - |
 | `app.state` | - | `{ui_state, play_mode, current_ply, total_plies, sfen, kifu_file, dirty, board_flipped, dialogs:[...], engines:{black,white}, csa?:{...}}` | - |
+| `coach.context` | - | `{can_coach, open, state, main_sfen?, sfen?, turn?, mode?, playing?, hint_level?, ...（state/hint_level に応じた開示項目）}` | - |
 | `app.quit` | - | `{ok:true}`（応答後に終了。テストハーネス用で MCP ツールには出さない） | - |
 | `position.get` | - | `{sfen, start_sfen, ply, moves[]}` | - |
 | `position.set` | `{sfen, discard_unsaved?}` | `{sfen}` | `-32602` 不正 SFEN（GUI の局面の貼り付けと同じ規則 `KifuLoadParser::startPositionProblem`。駒の数・持駒の玉・玉の重複は断り、玉の無い図と手番でない側に王手がかかった図は受け付ける）、`-32004` 未保存 |
@@ -428,7 +441,7 @@ mcp/
 - ファイル引数は絶対パスのみ。`SHOGIBOARDQ_ALLOWED_DIRS`（既定: ホームの下の専用フォルダ `ShogiBoardQ-MCP`）の外は拒否する。Windows のネットワークパスは、開く前に文字列で許可ディレクトリと比べる（開くだけで接続と認証が走るため）。上書きは `overwrite: true` が無ければ拒否する。許可ディレクトリと拡張子の検査は MCP サーバー側（`paths.py`）で行う。CLI/アプリ側は、読むファイルを `InputPath::check`（絶対パス・存在・通常のファイル。CLI の `input_path` と `kifu.load`）、書き出し先を `OutputPath::check`（絶対パス・リンクやディレクトリでない・上書きの許可・置き場所。CLI の `output_path` と `kifu.save`）で確かめ、`paths.py` と同じ分類（`invalid_argument`・`not_found`・`file_exists`）で返す。
 - 許可ディレクトリより下に `.` で始まる名前があるパス（シンボリックリンクをたどった先で判定）は `not_allowed` にする。許可ディレクトリをホーム全体にしたときに、これがないと操られたエージェントが資格情報（`~/.netrc` など）を読み、起動時に実行されるファイル（シェルの起動ファイルなど）に書ける（2026-10-23 のセキュリティ監査の S1・S2）。隠しディレクトリを使うときは、そのディレクトリ自体を許可ディレクトリに入れる。
 - 拡張子は、棋譜の読み込みが `kifu_read_suffixes`、棋譜の変換の書き出しが `kifu_write_suffixes`（読むだけの `.json` を含まない）、アプリの棋譜の保存（`save_kifu`）が `kifu_save_suffixes`（アプリの「名前を付けて保存」と同じ表 `KifuFormats::saveTargets()`。局面だけの `.sfen` を含まない。アプリの `kifu.save` もこの拡張子だけを保存する）、盤面画像が `image_write_suffixes` に限り、それ以外は `invalid_argument` にする。一覧は `shogiboardq-cli environment` から読む（`paths.allowed_suffixes()`）。
-- 制限モード（`SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1` でないとき）では、アプリについては `get_app_state`・`get_position`・`set_position`・`load_kifu`・`save_kifu`・`get_kifu`・`goto_ply` だけを使える。GUI を操作するツールだけでなく、読み取りだけのツール（`get_widget_text`・`list_menu_actions`・`capture_screenshot`・`list_actions`・`list_docks`・`list_dialogs`・`get_clipboard`）も使えない。読み取りのツールからは、隠れたログ・最近使ったファイルの履歴・開いているダイアログの中身を読めたため（2026-12-06 のセキュリティ監査の A3・A4。それまで制限していたのは操作の8個だけだった）。クリップボードはほかのアプリと共有する。
+- 制限モード（`SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1` でないとき）では、アプリについては `get_app_state`・`get_coaching_context`・`get_position`・`set_position`・`load_kifu`・`save_kifu`・`get_kifu`・`goto_ply` だけを使える。GUI を操作するツールだけでなく、読み取りだけのツール（`get_widget_text`・`list_menu_actions`・`capture_screenshot`・`list_actions`・`list_docks`・`list_dialogs`・`get_clipboard`）も使えない。読み取りのツールからは、隠れたログ・最近使ったファイルの履歴・開いているダイアログの中身を読めたため（2026-12-06 のセキュリティ監査の A3・A4。それまで制限していたのは操作の8個だけだった）。クリップボードはほかのアプリと共有する。
 - エンジンは `[Engines]` に登録済みの名前だけ。実行ファイルパスは受け付けない。汎用GUI操作を許したときも、エンジン登録ダイアログの「追加…」（`addEngineButton`。選んだ実行ファイルを起動して確かめる）と「場所を指定し直す…」（`relocateButton`。次に起動する実行ファイルを決める）・エンジンへコマンドを送る欄・ファイルの置き場所の欄は `AutomationMeta::Access::Forbidden` で、読み書きとも断る（2026-10-23 のセキュリティ監査の S8・V26）。それ以外の GUI 操作（通信対局の接続先の指定など）はアプリと同じ権限で行える。
 - 自動化 API は既定で無効。`--automation` を付けたときだけ有効になり、起動時に標準出力へソケットパスを出す。
 - `trigger_action` は許可リスト方式。終了・上書き保存・Web サイトを開く動作は除外する。動的メニューは作成元が明示的に公開したものだけ操作できる。
@@ -442,7 +455,7 @@ CLI が GUI 本体と同じクラスを使えるように、`CMakeLists.txt` は
 
 | ディレクトリ | 内容 |
 |---|---|
-| `src/headless/` | CLI・自動化 API・MCP が共有する GUI 非依存の部品: 引数の表（`ParamSpec`・`AutomationMethodSpecs`）、エラーの分類の表（`ErrorKind`・`ErrorKinds`・`Failure`）、読むファイルと書き出し先の検査（`InputPath`・`OutputPath`）、自動化 API の接続先（`AutomationEndpoint`）、棋譜の変換（`KifuConversionService`）と指し手の JSON（`RecordJson`）。局面の検証は `src/core/` の `SfenValidator`。局面の列の解析 `EngineAnalysisRunner` は GUI の棋譜解析と共通なので `src/analysis/` |
+| `src/headless/` | CLI・自動化 API・MCP が共有する GUI 非依存の部品: 引数の表（`ParamSpec`・`AutomationMethodSpecs`）、エラーの分類の表（`ErrorKind`・`ErrorKinds`・`Failure`）、読むファイルと書き出し先の検査（`InputPath`・`OutputPath`）、自動化 API の接続先（`AutomationEndpoint`）、棋譜の変換（`KifuConversionService`）と指し手の JSON（`RecordJson`）、指導対局・盤面効果・局面検証の JSON（`CoachingJson`）。局面の検証は `src/core/` の `SfenValidator`。局面の列の解析 `EngineAnalysisRunner` は GUI の棋譜解析と共通なので `src/analysis/` |
 | `src/automation/` | 自動化 API（`AutomationServer` ほか） |
 | `src/cli/` | `shogiboardq-cli` のエントリーポイントとコマンド実装（`CliCommands*`）、盤面画像（`BoardImageRenderer`）、コマンドの引数の表 `CliCommandSpecs` と引数の解釈 `CliArgs`。JSON 出力と stdin の `stop` 監視。エンジンを使うコマンドのサービス（`EngineCatalog`・`MateSearchRunner`・`TsumeVerificationRunner`）、局面の検証の JSON（`SfenValidationJson`）、P2P対局の証跡の検証（`MatchVerificationService`）も CLI だけが使うのでここに置く |
 | `mcp/` | Python パッケージとテスト |

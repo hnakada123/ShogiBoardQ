@@ -109,6 +109,11 @@
                         <tr><td><strong>generate_tsume</strong> / tsume_generation_status / stop_tsume_generation</td><td>詰将棋局面の自動生成（ジョブ方式）</td></tr>
                         <tr><td><strong>verify_tsume</strong></td><td>余詰検査（唯一解 / 余詰あり / 不詰 / 手数違い / 判定不能）</td></tr>
                         <tr><td><strong>render_board_image</strong></td><td>SFEN から盤面の PNG 画像を作成</td></tr>
+                        <tr><td><strong>get_move_effects</strong></td><td>合法な 1 手の駒の利き増減・攻守・浮き駒・両取り・角道・飛車先受け例を取得（エンジン不要）</td></tr>
+                        <tr><td><strong>inspect_position</strong></td><td>局面と任意手順の合法性を検証し、盤上駒一覧・9段見取り図・持ち駒・合法手一覧を取得（エンジン不要）</td></tr>
+                        <tr><td><strong>explain_move</strong></td><td>指し手の意味を検証済みの盤面効果・注目マス・取った駒集計で解説（Shidare の応手補完にも対応）</td></tr>
+                        <tr><td><strong>compare_moves</strong></td><td>自分の試した手と候補手を比較（評価値差・反撃筋・守りの違い）</td></tr>
+                        <tr><td><strong>get_coaching_hint</strong></td><td>段階ヒント（レベル 1〜3）を、未開示の答えを含めずに取得</td></tr>
                     </tbody>
                 </table>
                 <div class="screenshot-item">
@@ -122,13 +127,14 @@
                     <span class="guide-step-number">3</span>
                     <span class="guide-step-title">起動中のアプリを操作する機能</span>
                 </div>
-                <p class="guide-step-text">ShogiBoardQ を <code>--automation</code> オプション付きで起動すると、次のツールで画面上の局面や棋譜を読み書きできます。get_app_state・get_position / set_position・load_kifu / save_kifu / get_kifu / goto_ply のほかは、画面の操作か、非表示の部分を含む画面の内容の読み取りなので、<code>SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1</code> のときだけ使えます（下の「環境変数」の表）。</p>
+                <p class="guide-step-text">ShogiBoardQ を <code>--automation</code> オプション付きで起動すると、次のツールで画面上の局面や棋譜を読み書きできます。get_app_state・get_coaching_context・get_position / set_position・load_kifu / save_kifu / get_kifu / goto_ply のほかは、画面の操作か、非表示の部分を含む画面の内容の読み取りなので、<code>SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1</code> のときだけ使えます（下の「環境変数」の表）。</p>
                 <table class="info-table">
                     <thead>
                         <tr><th>ツール</th><th>内容</th></tr>
                     </thead>
                     <tbody>
                         <tr><td><strong>get_app_state</strong></td><td>状態（待機・対局中・解析中など）、現在手数、棋譜ファイル名、未保存の有無、開いているダイアログ</td></tr>
+                        <tr><td><strong>get_coaching_context</strong></td><td>開いている<a href="coach.html">指導対局</a>ダイアログの局面・開示済みヒント段階または解説根拠（制限モードでも利用可能）</td></tr>
                         <tr><td><strong>get_position</strong> / set_position</td><td>現在局面の SFEN と手順の取得、局面の設定</td></tr>
                         <tr><td><strong>load_kifu</strong> / save_kifu / get_kifu / goto_ply</td><td>棋譜の読み込み・保存・取得（形式指定、手数範囲指定）・手数移動</td></tr>
                         <tr><td><strong>list_actions</strong> / trigger_action</td><td>メニュー動作の一覧と実行（許可リスト方式）</td></tr>
@@ -144,7 +150,7 @@
                         <tr><td><strong>list_docks</strong> / configure_dock</td><td>ドックの状態確認、切り離し、上下左右への配置、タブ化、表示・非表示、タイトルバーのドラッグ</td></tr>
                     </tbody>
                 </table>
-                <p class="guide-step-text">リソースとして、現在局面の SFEN（<code>shogiboardq://position/current</code>）、現在の棋譜の KIF テキスト（<code>shogiboardq://kifu/current</code>）、登録エンジン（<code>shogiboardq://engines</code>）も提供します。</p>
+                <p class="guide-step-text">リソースとして、現在局面の SFEN（<code>shogiboardq://position/current</code>）、現在の棋譜の KIF テキスト（<code>shogiboardq://kifu/current</code>）、登録エンジン（<code>shogiboardq://engines</code>）、指導対局の現在文脈（<code>shogiboardq://coaching/current</code>）も提供します。</p>
             </div>
         </div>
     </div>
@@ -216,7 +222,7 @@ pip install -e mcp</code></pre>
                         <tr><td><code>SHOGIBOARDQ_OUTPUT_DIR</code></td><td>スクリーンショットなどの既定の出力先。既定はサーバーごとに一時ディレクトリに作る、自分だけが開けるフォルダ（<code>shogiboardq-output-*</code>）</td></tr>
                         <tr><td><code>SHOGIBOARDQ_AUTOMATION_SOCKET</code></td><td>自動化ソケットのパス（アプリ側の <code>--automation-socket</code> と共通）</td></tr>
                         <tr><td><code>SHOGIBOARDQ_QUIT_APP_ON_EXIT</code></td><td><code>1</code> にすると、サーバーが起動したアプリをサーバー終了時に閉じます（既定は残す）</td></tr>
-                        <tr><td><code>SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI</code></td><td><code>1</code> にすると、画面を操作するツール（trigger_action・click_board_square・click_widget・set_widget_value・click_table_cell・edit_table_cell・click_dialog_button・click_branch_node・select_menu_action・menu_favorites・show_dock・configure_dock・close_dialog）と、画面の内容を読むツール（list_actions・list_dialogs・list_docks・list_menu_actions・get_widget_text・capture_screenshot）、ほかのアプリと共有するクリップボードを読む get_clipboard を使えます。既定は無効で、そのときにアプリに使えるのは get_app_state・get_position / set_position・load_kifu / save_kifu / get_kifu / goto_ply だけです（画面の内容を読むツールも、非表示のログや最近使ったファイルの履歴、開いているダイアログの中身を読めるので、2026.12.07.1 から制限の対象にしました）。GUI 経由のファイル操作やエンジン登録にはディレクトリ制限が及ばないため、アプリと同じ権限を与える設定です</td></tr>
+                        <tr><td><code>SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI</code></td><td><code>1</code> にすると、画面を操作するツール（trigger_action・click_board_square・click_widget・set_widget_value・click_table_cell・edit_table_cell・click_dialog_button・click_branch_node・select_menu_action・menu_favorites・show_dock・configure_dock・close_dialog）と、画面の内容を読むツール（list_actions・list_dialogs・list_docks・list_menu_actions・get_widget_text・capture_screenshot）、ほかのアプリと共有するクリップボードを読む get_clipboard を使えます。既定は無効で、そのときにアプリに使えるのは get_app_state・get_coaching_context・get_position / set_position・load_kifu / save_kifu / get_kifu / goto_ply だけです（画面の内容を読むツールも、非表示のログや最近使ったファイルの履歴、開いているダイアログの中身を読めるので、2026.12.07.1 から制限の対象にしました）。GUI 経由のファイル操作やエンジン登録にはディレクトリ制限が及ばないため、アプリと同じ権限を与える設定です</td></tr>
                         <tr><td><code>PYTHONPATH</code></td><td><code>pip install -e mcp</code> をしていない場合、リポジトリの <code>mcp</code> ディレクトリを指定します</td></tr>
                     </tbody>
                 </table>
@@ -422,6 +428,9 @@ PYTHONPATH = "/path/to/ShogiBoardQ/mcp"</code></pre>
                         <tr><td>「3手詰を 5 問作って。攻め駒は 3 枚まで」</td><td>generate_tsume → tsume_generation_status</td></tr>
                         <tr><td>「この 5 手詰に余詰がないか確認して」</td><td>verify_tsume</td></tr>
                         <tr><td>「この局面を画像にして ~/Pictures/board.png に保存して」</td><td>render_board_image</td></tr>
+                        <tr><td>「この局面で答えを言わずにレベル 1 のヒントを出して」</td><td>get_coaching_hint</td></tr>
+                        <tr><td>「この局面で 8c8d を指したら候補手と比べてどう違う？」</td><td>compare_moves / explain_move / get_move_effects</td></tr>
+                        <tr><td>「初期局面から 7g7f 3c3d の盤面と合法手を確認して」</td><td>inspect_position</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -476,6 +485,7 @@ PYTHONPATH = "/path/to/ShogiBoardQ/mcp"</code></pre>
                     </thead>
                     <tbody>
                         <tr><td>「今表示している局面を教えて」</td><td>get_position</td></tr>
+                        <tr><td>「今開いている指導盤の手の意味を初心者向けに詳しく教えて」</td><td>get_coaching_context</td></tr>
                         <tr><td>「~/kifu/game.kif を開いて 30 手目に移動して」</td><td>load_kifu → goto_ply</td></tr>
                         <tr><td>「表示中の棋譜を KI2 で ~/kifu/out.ki2 に保存して」</td><td>save_kifu</td></tr>
                         <tr><td>「棋譜解析ダイアログを開いて、内容を読み取ってスクリーンショットを撮って」</td><td>trigger_action → list_dialogs → get_widget_text → capture_screenshot</td></tr>

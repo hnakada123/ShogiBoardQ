@@ -109,6 +109,11 @@
                         <tr><td><strong>generate_tsume</strong> / tsume_generation_status / stop_tsume_generation</td><td>Automatic tsume shogi puzzle generation (job based)</td></tr>
                         <tr><td><strong>verify_tsume</strong></td><td>Uniqueness check (unique / multiple / nomate / wrong_length / unknown)</td></tr>
                         <tr><td><strong>render_board_image</strong></td><td>Render a SFEN as a PNG board image</td></tr>
+                        <tr><td><strong>get_move_effects</strong></td><td>Inspect verified control changes, captures, forks, exposed pieces, opened bishop diagonals and rook-defense examples of a legal move (no engine needed)</td></tr>
+                        <tr><td><strong>inspect_position</strong></td><td>Validate a SFEN and optional USI moves, returning piece placement, a 9-row board diagram, hands and legal moves (no engine needed)</td></tr>
+                        <tr><td><strong>explain_move</strong></td><td>Explain a legal move using verified board effects, focus squares and capture totals (optional short reply from Shidare)</td></tr>
+                        <tr><td><strong>compare_moves</strong></td><td>Compare your trial move with an engine candidate (evaluation difference, refutation line and defense difference)</td></tr>
+                        <tr><td><strong>get_coaching_hint</strong></td><td>Get a progressive hint (level 1–3) without leaking unrevealed details</td></tr>
                     </tbody>
                 </table>
                 <div class="screenshot-item">
@@ -122,13 +127,14 @@
                     <span class="guide-step-number">3</span>
                     <span class="guide-step-title">Tools that drive the running window</span>
                 </div>
-                <p class="guide-step-text">When ShogiBoardQ is started with <code>--automation</code>, these tools read and change what the window shows. Apart from get_app_state, get_position / set_position and load_kifu / save_kifu / get_kifu / goto_ply, they operate the window or read its contents, including hidden parts, so they work only with <code>SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1</code> (see the environment variables table below).</p>
+                <p class="guide-step-text">When ShogiBoardQ is started with <code>--automation</code>, these tools read and change what the window shows. Apart from get_app_state, get_coaching_context, get_position / set_position and load_kifu / save_kifu / get_kifu / goto_ply, they operate the window or read its contents, including hidden parts, so they work only with <code>SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1</code> (see the environment variables table below).</p>
                 <table class="info-table">
                     <thead>
                         <tr><th>Tool</th><th>What it does</th></tr>
                     </thead>
                     <tbody>
                         <tr><td><strong>get_app_state</strong></td><td>State (idle, game, analysis, ...), current ply, record file, unsaved changes, open dialogs</td></tr>
+                        <tr><td><strong>get_coaching_context</strong></td><td>Current position, revealed hint level or verified explanation from the open <a href="coach.html">coaching</a> dialog (works in restricted mode)</td></tr>
                         <tr><td><strong>get_position</strong> / set_position</td><td>SFEN and moves of the current position; set a position</td></tr>
                         <tr><td><strong>load_kifu</strong> / save_kifu / get_kifu / goto_ply</td><td>Load, save and read the record (format and ply range selectable), move to a ply</td></tr>
                         <tr><td><strong>list_actions</strong> / trigger_action</td><td>List and run menu actions (allow-list)</td></tr>
@@ -144,7 +150,7 @@
                         <tr><td><strong>list_docks</strong> / configure_dock</td><td>Inspect dock state, float, dock to any side, tabify, show/hide, and drag docked title bars</td></tr>
                     </tbody>
                 </table>
-                <p class="guide-step-text">Resources are provided for the current position (<code>shogiboardq://position/current</code>, SFEN), the current record (<code>shogiboardq://kifu/current</code>, KIF text) and the registered engines (<code>shogiboardq://engines</code>).</p>
+                <p class="guide-step-text">Resources are provided for the current position (<code>shogiboardq://position/current</code>, SFEN), the current record (<code>shogiboardq://kifu/current</code>, KIF text), the registered engines (<code>shogiboardq://engines</code>) and the current coaching context (<code>shogiboardq://coaching/current</code>).</p>
             </div>
         </div>
     </div>
@@ -216,7 +222,7 @@ pip install -e mcp</code></pre>
                         <tr><td><code>SHOGIBOARDQ_OUTPUT_DIR</code></td><td>Default folder for screenshots and other outputs. Default: a folder only you can open, created in the temp directory for each server (<code>shogiboardq-output-*</code>)</td></tr>
                         <tr><td><code>SHOGIBOARDQ_AUTOMATION_SOCKET</code></td><td>Automation socket path (shared with the app's <code>--automation-socket</code>)</td></tr>
                         <tr><td><code>SHOGIBOARDQ_QUIT_APP_ON_EXIT</code></td><td>Set to <code>1</code> to close an app the server launched when the server exits (default: keep it running)</td></tr>
-                        <tr><td><code>SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI</code></td><td>Set to <code>1</code> to enable the tools that operate the window (trigger_action, click_board_square, click_widget, set_widget_value, click_table_cell, edit_table_cell, click_dialog_button, click_branch_node, select_menu_action, menu_favorites, show_dock, configure_dock, close_dialog), the tools that read what the window shows (list_actions, list_dialogs, list_docks, list_menu_actions, get_widget_text, capture_screenshot), and get_clipboard, which reads the clipboard shared with other apps. Disabled by default; the app tools then available are only get_app_state, get_position / set_position and load_kifu / save_kifu / get_kifu / goto_ply (since 2026.12.07.1 the tools that read the window are restricted too, because they could read hidden logs, the recent-file history and the contents of open dialogs). File operations and engine registration done through the GUI are not limited to the allowed directories, so this grants the same permissions as the app itself</td></tr>
+                        <tr><td><code>SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI</code></td><td>Set to <code>1</code> to enable the tools that operate the window (trigger_action, click_board_square, click_widget, set_widget_value, click_table_cell, edit_table_cell, click_dialog_button, click_branch_node, select_menu_action, menu_favorites, show_dock, configure_dock, close_dialog), the tools that read what the window shows (list_actions, list_dialogs, list_docks, list_menu_actions, get_widget_text, capture_screenshot), and get_clipboard, which reads the clipboard shared with other apps. Disabled by default; the app tools then available are only get_app_state, get_coaching_context, get_position / set_position and load_kifu / save_kifu / get_kifu / goto_ply (since 2026.12.07.1 the tools that read the window are restricted too, because they could read hidden logs, the recent-file history and the contents of open dialogs). File operations and engine registration done through the GUI are not limited to the allowed directories, so this grants the same permissions as the app itself</td></tr>
                         <tr><td><code>PYTHONPATH</code></td><td>The repository's <code>mcp</code> directory unless you ran <code>pip install -e mcp</code></td></tr>
                     </tbody>
                 </table>
@@ -422,6 +428,9 @@ PYTHONPATH = "/path/to/ShogiBoardQ/mcp"</code></pre>
                         <tr><td>"Generate five mate-in-three puzzles with at most three attacking pieces"</td><td>generate_tsume → tsume_generation_status</td></tr>
                         <tr><td>"Verify that this mate-in-five has no cook"</td><td>verify_tsume</td></tr>
                         <tr><td>"Render this position to ~/Pictures/board.png"</td><td>render_board_image</td></tr>
+                        <tr><td>"Give me a level 1 hint for this position without spoiling the move"</td><td>get_coaching_hint</td></tr>
+                        <tr><td>"How does 8c8d compare with the candidate move in this position?"</td><td>compare_moves / explain_move / get_move_effects</td></tr>
+                        <tr><td>"Show the board pieces and legal moves after 7g7f 3c3d from startpos"</td><td>inspect_position</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -476,6 +485,7 @@ PYTHONPATH = "/path/to/ShogiBoardQ/mcp"</code></pre>
                     </thead>
                     <tbody>
                         <tr><td>"What position is shown right now?"</td><td>get_position</td></tr>
+                        <tr><td>"Explain the move currently shown in the coaching dialog for a beginner"</td><td>get_coaching_context</td></tr>
                         <tr><td>"Open ~/kifu/game.kif and go to move 30"</td><td>load_kifu → goto_ply</td></tr>
                         <tr><td>"Save the current record as KI2 to ~/kifu/out.ki2"</td><td>save_kifu</td></tr>
                         <tr><td>"Open the game analysis dialog, read it and take a screenshot"</td><td>trigger_action → list_dialogs → get_widget_text → capture_screenshot</td></tr>

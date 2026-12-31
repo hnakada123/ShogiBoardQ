@@ -26,6 +26,8 @@ public:
     void explain(const MoveLesson& candidate, const std::optional<MoveLesson>& other = {});
     void reset();
     QString position() const { return m_sfen; }
+    /// 開いている指導盤の現在状態を値型スナップショットで返す（ヒント段階では未開示の答えを含めない）
+    CoachSnapshot snapshot() const;
 
 signals:
     void startRequested(Turn human);

@@ -82,7 +82,7 @@ async def test_metadata_icons_and_cache_hints_modern(server_env):
         prompts_wire = prompts_res.model_dump(by_alias=True, exclude_none=True)
         assert prompts_wire["ttlMs"] == 300_000
         assert prompts_wire["cacheScope"] == "private"
-        assert len(prompts_res.prompts) == 4
+        assert len(prompts_res.prompts) == 5
         assert all(p.icons for p in prompts_res.prompts)
 
         read_res = await client.read_resource("shogiboardq://engines")
@@ -135,8 +135,8 @@ async def test_cursor_pagination_across_list_endpoints(server_env):
             if not res.next_cursor:
                 break
             cursor = res.next_cursor
-        assert pages >= 4
-        assert len(seen_tools) == len(set(seen_tools)) == 45
+        assert pages >= 5
+        assert len(seen_tools) == len(set(seen_tools)) == 51
 
         with pytest.raises(MCPError) as exc:
             await client.list_tools(cursor="!!!invalid-cursor!!!")
@@ -146,7 +146,9 @@ async def test_cursor_pagination_across_list_endpoints(server_env):
         p1 = await client.list_prompts()
         assert len(p1.prompts) == 2 and p1.next_cursor is not None
         p2 = await client.list_prompts(cursor=p1.next_cursor)
-        assert len(p2.prompts) == 2 and p2.next_cursor is None
+        assert len(p2.prompts) == 2 and p2.next_cursor is not None
+        p3 = await client.list_prompts(cursor=p2.next_cursor)
+        assert len(p3.prompts) == 1 and p3.next_cursor is None
 
         t1 = await client.list_resource_templates()
         assert len(t1.resource_templates) == 2 and t1.next_cursor is not None
@@ -166,6 +168,7 @@ async def test_prompts_list_and_get(server_env):
             "review_game_record",
             "solve_or_verify_tsume",
             "convert_and_summarize_kifu",
+            "coach_position",
         }
 
         res = await client.get_prompt("analyze_position_guide", {"sfen": "startpos", "engine": "TestUsi", "multipv": "3"})

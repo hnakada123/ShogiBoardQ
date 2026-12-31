@@ -35,6 +35,8 @@ public:
     void close();
     void considerationMenu(ShogiEngineThinkingModel* model, int row, QMenu* menu);
     void analysisMenu(int row, QMenu* menu);
+    /// 自動化 API（coach.context）向けの指導盤スナップショット（対局秘匿ポリシーに従う）
+    CoachSnapshot coachingSnapshot() const;
 
 private:
     CoachDialog* dialog();

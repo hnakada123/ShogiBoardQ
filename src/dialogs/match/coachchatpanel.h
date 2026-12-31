@@ -18,6 +18,7 @@ class CoachChatPanel : public QWidget
 public:
     explicit CoachChatPanel(QWidget* parent);
     void setEvidence(const QString& evidence);
+    QString evidence() const { return m_evidence; }
 
 private:
     void send();

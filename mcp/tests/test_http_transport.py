@@ -229,14 +229,14 @@ async def test_streamable_http_mcp_client_end_to_end(monkeypatch, server_env):
                 assert client.server_info is not None and client.server_info.title == "ShogiBoardQ"
 
                 tools = await client.list_tools()
-                assert len(tools.tools) == 45
+                assert len(tools.tools) == 51
 
                 res = await client.call_tool("validate_sfen", {"sfen": "startpos"})
                 assert not res.is_error
                 assert res.structured_content["legal_move_count"] == 30
 
                 prompts = await client.list_prompts()
-                assert len(prompts.prompts) == 4
+                assert len(prompts.prompts) == 5
 
                 templates = await client.list_resource_templates()
                 assert len(templates.resource_templates) == 4

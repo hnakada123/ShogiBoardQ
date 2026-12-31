@@ -89,6 +89,27 @@ ParamSpec tsumeEngine()
                                  "the built-in Shidare mate solver (no external engine required)."))
         .length(1, 256).value(QStringLiteral("name"));
 }
+ParamSpec coachingEngine()
+{
+    return string(QStringLiteral("engine"),
+                  QStringLiteral("Optional USI engine name as listed by list-engines. Omit or pass 'builtin' to use "
+                                 "the built-in Shidare engine."))
+        .length(1, 256).value(QStringLiteral("name"));
+}
+ParamSpec coachingThinkMs()
+{
+    // JosekiDeviationAnalyzer::kDefaultThinkMs と同値（clicommandspecs.cpp は sbq_analysis 非依存を保つ）
+    constexpr qint64 kDefaultCoachingThinkMs = 450;
+    return integer(QStringLiteral("think_ms"),
+                   QStringLiteral("Thinking time per position in milliseconds."),
+                   100, 5000)
+        .withDefault(kDefaultCoachingThinkMs)
+        .value(QStringLiteral("ms"));
+}
+ParamSpec requiredMove(const QString& name, const QString& description)
+{
+    return string(name, description).require().value(QStringLiteral("move")).matching(usiMovePattern());
+}
 ParamSpec sfen(bool required)
 {
     ParamSpec spec = string(QStringLiteral("sfen"),
@@ -365,6 +386,141 @@ QList<OperationSpec> buildEngineAndTsumeSpecs()
     };
 }
 
+QJsonObject moveEffectsOutputSchema()
+{
+    return outObject(
+        {{QStringLiteral("sfen"), outField(QStringLiteral("string"))},
+         {QStringLiteral("after_sfen"), outField(QStringLiteral("string"))},
+         {QStringLiteral("turn"), outEnum({QStringLiteral("b"), QStringLiteral("w")})},
+         {QStringLiteral("effects"), outField(QStringLiteral("object"))}},
+        {QStringLiteral("sfen"), QStringLiteral("after_sfen"), QStringLiteral("turn"), QStringLiteral("effects")});
+}
+
+QJsonObject inspectPositionOutputSchema()
+{
+    return outObject(
+        {{QStringLiteral("start_sfen"), outField(QStringLiteral("string"))},
+         {QStringLiteral("sfen"), outField(QStringLiteral("string"))},
+         {QStringLiteral("turn"), outEnum({QStringLiteral("b"), QStringLiteral("w")})},
+         {QStringLiteral("move_number"), outField(QStringLiteral("integer"))},
+         {QStringLiteral("in_check"), outField(QStringLiteral("boolean"))},
+         {QStringLiteral("hands"), outField(QStringLiteral("object"))},
+         {QStringLiteral("pieces"), outArray(QStringLiteral("object"))},
+         {QStringLiteral("board_rows"), outArray(QStringLiteral("string"))},
+         {QStringLiteral("legal_move_count"), outField(QStringLiteral("integer"))},
+         {QStringLiteral("legal_moves"), outArray(QStringLiteral("string"))},
+         {QStringLiteral("applied_moves"), outArray(QStringLiteral("object"))}},
+        {QStringLiteral("start_sfen"), QStringLiteral("sfen"), QStringLiteral("turn"), QStringLiteral("move_number"),
+         QStringLiteral("in_check"), QStringLiteral("hands"), QStringLiteral("pieces"), QStringLiteral("board_rows"),
+         QStringLiteral("legal_move_count"), QStringLiteral("applied_moves")});
+}
+
+QJsonObject explainMoveOutputSchema()
+{
+    return outObject(
+        {{QStringLiteral("sfen"), outField(QStringLiteral("string"))},
+         {QStringLiteral("after_sfen"), outField(QStringLiteral("string"))},
+         {QStringLiteral("turn"), outEnum({QStringLiteral("b"), QStringLiteral("w")})},
+         {QStringLiteral("move"), outField(QStringLiteral("string"))},
+         {QStringLiteral("moves"), outArray(QStringLiteral("string"))},
+         {QStringLiteral("sfens"), outArray(QStringLiteral("string"))},
+         {QStringLiteral("effects"), outField(QStringLiteral("object"))},
+         {QStringLiteral("focus"), outArray(QStringLiteral("string"))},
+         {QStringLiteral("captures"), outField(QStringLiteral("object"))},
+         {QStringLiteral("title"), outField(QStringLiteral("string"))},
+         {QStringLiteral("reasons"), outArray(QStringLiteral("string"))},
+         {QStringLiteral("reply"), outField(QStringLiteral("string"))},
+         {QStringLiteral("line"), outField(QStringLiteral("string"))},
+         {QStringLiteral("engine"), outField(QStringLiteral("string"))},
+         {QStringLiteral("score_after"), outField(QStringLiteral("object"))}},
+        {QStringLiteral("sfen"), QStringLiteral("turn"), QStringLiteral("move"), QStringLiteral("moves"),
+         QStringLiteral("sfens"), QStringLiteral("effects"), QStringLiteral("focus"), QStringLiteral("title"),
+         QStringLiteral("reasons"), QStringLiteral("line")});
+}
+
+QJsonObject compareMovesOutputSchema()
+{
+    return outObject(
+        {{QStringLiteral("sfen"), outField(QStringLiteral("string"))},
+         {QStringLiteral("turn"), outEnum({QStringLiteral("b"), QStringLiteral("w")})},
+         {QStringLiteral("engine"), outField(QStringLiteral("string"))},
+         {QStringLiteral("trial_move"), outField(QStringLiteral("string"))},
+         {QStringLiteral("best_move"), outField(QStringLiteral("string"))},
+         {QStringLiteral("matches_candidate"), outField(QStringLiteral("boolean"))},
+         {QStringLiteral("score_before"), outField(QStringLiteral("object"))},
+         {QStringLiteral("score_after"), outField(QStringLiteral("object"))},
+         {QStringLiteral("score_diff_cp"), outField(QStringLiteral("integer"))},
+         {QStringLiteral("candidate"), outField(QStringLiteral("object"))},
+         {QStringLiteral("trial"), outField(QStringLiteral("object"))},
+         {QStringLiteral("defense_comparison"), outField(QStringLiteral("string"))}},
+        {QStringLiteral("sfen"), QStringLiteral("turn"), QStringLiteral("engine"), QStringLiteral("trial_move"),
+         QStringLiteral("best_move"), QStringLiteral("matches_candidate"), QStringLiteral("candidate")});
+}
+
+QJsonObject coachingHintOutputSchema()
+{
+    return outObject(
+        {{QStringLiteral("sfen"), outField(QStringLiteral("string"))},
+         {QStringLiteral("turn"), outEnum({QStringLiteral("b"), QStringLiteral("w")})},
+         {QStringLiteral("level"), outField(QStringLiteral("integer"))},
+         {QStringLiteral("engine"), outField(QStringLiteral("string"))},
+         {QStringLiteral("focus"), outArray(QStringLiteral("string"))},
+         {QStringLiteral("hint"), outField(QStringLiteral("string"))},
+         {QStringLiteral("themes"), outField(QStringLiteral("object"))},
+         {QStringLiteral("piece_hint"), outField(QStringLiteral("string"))},
+         {QStringLiteral("is_drop"), outField(QStringLiteral("boolean"))},
+         {QStringLiteral("piece"), outField(QStringLiteral("string"))},
+         {QStringLiteral("from_square"), outField(QStringLiteral("string"))},
+         {QStringLiteral("to_square"), outField(QStringLiteral("string"))},
+         {QStringLiteral("move"), outField(QStringLiteral("string"))}},
+        {QStringLiteral("sfen"), QStringLiteral("turn"), QStringLiteral("level"), QStringLiteral("engine"),
+         QStringLiteral("focus"), QStringLiteral("hint"), QStringLiteral("themes")});
+}
+
+QList<OperationSpec> buildCoachingSpecs()
+{
+    constexpr OperationMeta kReadOnly{true, std::nullopt, std::nullopt};
+    return {
+        {QStringLiteral("move-effects"),
+         QStringLiteral("Compute verified tactical and control effects of a legal USI move without running an engine"),
+         {sfen(false), moves(),
+          requiredMove(QStringLiteral("move"), QStringLiteral("USI move to inspect (e.g. '2b3c', 'P*5e')."))},
+         moveEffectsOutputSchema(), kReadOnly},
+        {QStringLiteral("inspect-position"),
+         QStringLiteral("Validate and play optional USI moves from a SFEN, returning board pieces, hands, board diagram, and legal moves"),
+         {sfen(false), moves(),
+          boolean(QStringLiteral("include_legal_moves"),
+                  QStringLiteral("Include the sorted list of legal USI moves in the resulting position."), true)},
+         inspectPositionOutputSchema(), kReadOnly},
+        {QStringLiteral("explain-move"),
+         QStringLiteral("Explain a legal USI move with verified board effects, focus squares, captures, and an optional PV or engine reply"),
+         {sfen(false), moves(),
+          requiredMove(QStringLiteral("move"), QStringLiteral("USI move to explain (e.g. '2b3c', 'P*5e').")),
+          stringArray(QStringLiteral("pv"),
+                      QStringLiteral("Optional follow-up USI moves after 'move' (verified up to the first illegal move)."))
+              .atMost(32).withDefault(QJsonArray()).value(QStringLiteral("moves")).matching(usiMovePattern()),
+          boolean(QStringLiteral("include_engine_reply"),
+                  QStringLiteral("When 'pv' is empty, ask Shidare (or 'engine') for a short opponent reply line."), false),
+          coachingEngine(), coachingThinkMs()},
+         explainMoveOutputSchema(), kReadOnly},
+        {QStringLiteral("compare-moves"),
+         QStringLiteral("Compare a trial USI move against a short engine candidate move with evaluations, refutation line, and defense differences"),
+         {sfen(false), moves(),
+          requiredMove(QStringLiteral("trial_move"), QStringLiteral("Player's trial USI move to compare against the engine candidate.")),
+          coachingEngine(), coachingThinkMs()},
+         compareMovesOutputSchema(), kReadOnly},
+        {QStringLiteral("coaching-hint"),
+         QStringLiteral("Return a progressive coaching hint (level 1: focus, level 2: piece, level 3: destination) without leaking unrevealed details"),
+         {sfen(false), moves(),
+          integer(QStringLiteral("level"),
+                  QStringLiteral("Hint level: 1 = focus and themes only, 2 = adds moving piece/origin, 3 = adds destination and move."),
+                  1, 3)
+              .withDefault(1),
+          coachingEngine(), coachingThinkMs()},
+         coachingHintOutputSchema(), kReadOnly},
+    };
+}
+
 constexpr std::array<CliCommandMeta, CliCommandSpecs::kCommandCount> kCommandMeta = {{
     {CliCommandId::Version, "version", CliOutputMode::Json, false},
     {CliCommandId::Describe, "describe", CliOutputMode::Json, false},
@@ -383,6 +539,11 @@ constexpr std::array<CliCommandMeta, CliCommandSpecs::kCommandCount> kCommandMet
     {CliCommandId::VerifyMatch, "verify-match", CliOutputMode::Json, false},
     {CliCommandId::ValidatePieces, "validate-pieces", CliOutputMode::Json, true},
     {CliCommandId::ValidateCourses, "validate-courses", CliOutputMode::Json, false},
+    {CliCommandId::MoveEffects, "move-effects", CliOutputMode::Json, false},
+    {CliCommandId::InspectPosition, "inspect-position", CliOutputMode::Json, false},
+    {CliCommandId::ExplainMove, "explain-move", CliOutputMode::Json, false},
+    {CliCommandId::CompareMoves, "compare-moves", CliOutputMode::Json, false},
+    {CliCommandId::CoachingHint, "coaching-hint", CliOutputMode::Json, false},
 }};
 
 constexpr bool commandMetaOrderIsValid()
@@ -422,6 +583,7 @@ const QList<OperationSpec>& CliCommandSpecs::all()
     static const QList<OperationSpec> table = []() {
         QList<OperationSpec> list = buildBasicSpecs();
         list.append(buildEngineAndTsumeSpecs());
+        list.append(buildCoachingSpecs());
         Q_ASSERT(static_cast<std::size_t>(list.size()) == kCommandMeta.size());
         for (std::size_t i = 0; i < kCommandMeta.size(); ++i) {
             Q_ASSERT(list.at(static_cast<qsizetype>(i)).name == QLatin1String(kCommandMeta[i].name));

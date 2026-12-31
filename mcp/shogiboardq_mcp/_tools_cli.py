@@ -225,4 +225,52 @@ PHASE1_TOOLS: list[types.Tool] = [
         read_only=True,
     ) for name, title in (("kifu_analysis_status", "Get whole-record analysis progress"),
                           ("kifu_analysis_result", "Get whole-record analysis results"))],
+    register_tool(
+        "get_move_effects",
+        "Get tactical move effects",
+        "Inspect verified board effects of a single legal USI move without running an engine: captures, checks, "
+        "mate, check evasion, whether the moved piece can be taken, gained/lost control squares, newly attacked "
+        "pieces (with defended flags), newly guarded pieces, exposed pieces, forks (including king-rook fork), "
+        "opened bishop diagonals, and verified rook-pawn exchange defense lines.",
+        op=("command", "move-effects"),
+        idempotent=True,
+    ),
+    register_tool(
+        "inspect_position",
+        "Inspect position and legal moves",
+        "Validate a SFEN and optionally play a sequence of USI moves without running an engine. Returns the "
+        "resulting SFEN, side to move, hands, board piece list, 9-row ASCII board diagram, per-move transition "
+        "details, and (by default) the complete sorted list of legal USI moves. Use this to verify board state "
+        "and hypothetical lines instead of parsing SFEN strings mentally.",
+        op=("command", "inspect-position"),
+        idempotent=True,
+    ),
+    register_tool(
+        "explain_move",
+        "Explain move meaning",
+        "Explain a legal USI move with verified board effects, focus squares, capture totals along a verified "
+        "legal line, and concise reasons. Runs instantly without an engine when pv is provided or "
+        "include_engine_reply is false. Set include_engine_reply=true (with empty pv) to ask the built-in "
+        "Shidare engine (or a named registered engine) for a short opponent reply line.",
+        op=("command", "explain-move"),
+        idempotent=True,
+    ),
+    register_tool(
+        "compare_moves",
+        "Compare trial move with candidate",
+        "Compare a player's trial USI move against a short engine search (default: built-in Shidare) on the "
+        "same position. Returns whether the move matches the candidate, side-to-move evaluations before and "
+        "after, centipawn difference, verified lessons for both the candidate and trial (with refutation line), "
+        "and any concrete defense difference between them. Short searches may vary slightly across runs.",
+        op=("command", "compare-moves"),
+    ),
+    register_tool(
+        "get_coaching_hint",
+        "Get progressive coaching hint",
+        "Return a progressive coaching hint for a position from a short engine search (default: built-in "
+        "Shidare) while withholding unrevealed details to avoid spoiling the answer: level 1 returns only focus "
+        "squares, tactical themes, and a general hint; level 2 adds the moving piece and origin square (or drop "
+        "flag); level 3 adds the destination square and USI move.",
+        op=("command", "coaching-hint"),
+    ),
 ]

@@ -20,6 +20,16 @@ PHASE2_TOOLS: list[types.Tool] = [
         op=("method", "app.state"),
     ),
     register_tool(
+        "get_coaching_context",
+        "Get coaching dialog context",
+        "Return the current state of the ShogiBoardQ coaching dialog ('Coaching / Meaning of Move'): position SFEN, "
+        "revealed hint level, or verified candidate/alternative lessons, defense comparison, score note, and "
+        "evidence text. Available in restricted mode without SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI. Respects in-game "
+        "hiding policies (returns state='unavailable' when coaching is disallowed) and never reveals unshown "
+        "answers while the dialog is at hint level 1-3.",
+        op=("method", "coach.context"),
+    ),
+    register_tool(
         "get_position",
         "Get current position",
         "Return the position shown in ShogiBoardQ as SFEN, together with the start position and the USI moves "

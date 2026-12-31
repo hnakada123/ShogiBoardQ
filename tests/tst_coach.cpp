@@ -19,7 +19,9 @@
 #include "appcoreservices.h"
 #include "coachboard.h"
 #include "coachchat.h"
+#include "coachcontroller.h"
 #include "coachdialog.h"
+#include "coachingjson.h"
 #include "coachsettings.h"
 #include "considerationpanel.h"
 #include "enginemovevalidator.h"
@@ -28,6 +30,7 @@
 #include "kifupresentation.h"
 #include "mainwindow.h"
 #include "mainwindowcomposer.h"
+#include "matchmodule.h"
 #include "movelesson.h"
 #include "shogienginethinkingmodel.h"
 #include "shogiinforecord.h"
@@ -301,6 +304,97 @@ private slots:
         }
         QCOMPARE(answer.size(), 2);
         QCOMPARE(failure.size(), 1);
+    }
+
+    void coachingJsonAndProgressiveHints()
+    {
+        const auto play = MoveLesson::make(opening(), {QStringLiteral("2b3c")});
+        QVERIFY(play);
+
+        const QJsonObject eff = CoachingJson::effects(play->effect);
+        QCOMPARE(eff.value(QStringLiteral("move")).toString(), QStringLiteral("2b3c"));
+        QCOMPARE(eff.value(QStringLiteral("moved_piece")).toString(), QStringLiteral("b"));
+        QVERIFY(!eff.contains(QStringLiteral("captured_piece")));
+        QCOMPARE(eff.value(QStringLiteral("rook_defense")).toArray().size(), 4);
+
+        // ネタバレ防止: level 1 では駒・移動元・行き先を含めない
+        const QJsonObject h1 = CoachingJson::hint(*play, 1);
+        QVERIFY(!h1.value(QStringLiteral("hint")).toString().isEmpty());
+        QVERIFY(h1.value(QStringLiteral("themes")).toObject().value(QStringLiteral("rook_defense")).toBool());
+        QVERIFY(!h1.contains(QStringLiteral("piece")));
+        QVERIFY(!h1.contains(QStringLiteral("from_square")));
+        QVERIFY(!h1.contains(QStringLiteral("to_square")));
+        QVERIFY(!h1.contains(QStringLiteral("move")));
+
+        // level 2 では駒と移動元まで。行き先・指し手は含めない
+        const QJsonObject h2 = CoachingJson::hint(*play, 2);
+        QCOMPARE(h2.value(QStringLiteral("piece")).toString(), QStringLiteral("b"));
+        QCOMPARE(h2.value(QStringLiteral("from_square")).toString(), QStringLiteral("2b"));
+        QVERIFY(!h2.contains(QStringLiteral("to_square")));
+        QVERIFY(!h2.contains(QStringLiteral("move")));
+
+        // level 3 で行き先・指し手を開示
+        const QJsonObject h3 = CoachingJson::hint(*play, 3);
+        QCOMPARE(h3.value(QStringLiteral("to_square")).toString(), QStringLiteral("3c"));
+        QCOMPARE(h3.value(QStringLiteral("move")).toString(), QStringLiteral("2b3c"));
+
+        // inspectPosition で盤面と合法手・手順適用を検証
+        QString err;
+        const QJsonObject inspected = CoachingJson::inspectPosition(
+            Position::hirate(), {QStringLiteral("7g7f"), QStringLiteral("3c3d")}, true, &err);
+        QVERIFY2(err.isEmpty(), qPrintable(err));
+        QCOMPARE(inspected.value(QStringLiteral("turn")).toString(), QStringLiteral("b"));
+        QCOMPARE(inspected.value(QStringLiteral("board_rows")).toArray().size(), 9);
+        QCOMPARE(inspected.value(QStringLiteral("applied_moves")).toArray().size(), 2);
+        QVERIFY(inspected.value(QStringLiteral("legal_moves")).toArray().size() > 30);
+    }
+
+    void coachingContextRespectsHintLevelAndPolicy()
+    {
+        MainWindow window;
+        auto* controller = window.composer().match().coach();
+        QVERIFY(controller);
+
+        // ダイアログ未表示時は closed
+        const QJsonObject closed = CoachingJson::context(controller->coachingSnapshot());
+        QCOMPARE(closed.value(QStringLiteral("can_coach")).toBool(), true);
+        QCOMPARE(closed.value(QStringLiteral("open")).toBool(), false);
+        QCOMPARE(closed.value(QStringLiteral("state")).toString(), QStringLiteral("closed"));
+
+        // 指導盤を開いて解説表示した状態
+        const auto first = MoveLesson::make(opening(), {QStringLiteral("2b3c")});
+        const auto second = MoveLesson::make(opening(), {QStringLiteral("8c8d"), QStringLiteral("2e2d")});
+        QVERIFY(first && second);
+        auto* action = window.findChild<QAction*>(QStringLiteral("actionCoach"));
+        QVERIFY(action);
+        action->trigger();
+        auto* dialog = window.findChild<CoachDialog*>();
+        QVERIFY(dialog && dialog->isVisible());
+
+        // 初期状態（ヒント未表示）
+        QCOMPARE(CoachingJson::context(controller->coachingSnapshot()).value(QStringLiteral("state")).toString(),
+                 QStringLiteral("ready"));
+
+        // 解説表示中
+        dialog->explain(*first, second);
+        const QJsonObject explained = CoachingJson::context(controller->coachingSnapshot());
+        QCOMPARE(explained.value(QStringLiteral("open")).toBool(), true);
+        QCOMPARE(explained.value(QStringLiteral("state")).toString(), QStringLiteral("explained"));
+        QCOMPARE(explained.value(QStringLiteral("mode")).toString(), QStringLiteral("review"));
+        QCOMPARE(explained.value(QStringLiteral("candidate")).toObject().value(QStringLiteral("move")).toString(),
+                 QStringLiteral("2b3c"));
+        QCOMPARE(explained.value(QStringLiteral("alternative")).toObject().value(QStringLiteral("move")).toString(),
+                 QStringLiteral("8c8d"));
+        QVERIFY(!explained.value(QStringLiteral("defense_comparison")).toString().isEmpty());
+        QVERIFY(!explained.value(QStringLiteral("evidence")).toString().isEmpty());
+
+        // 通信対局中は can_coach=false で非開示
+        auto lease = window.composer().core().activity().begin(AppActivityState::Activity::DuringCsaConnection, this);
+        const QJsonObject unavailable = CoachingJson::context(controller->coachingSnapshot());
+        QCOMPARE(unavailable.value(QStringLiteral("can_coach")).toBool(), false);
+        QCOMPARE(unavailable.value(QStringLiteral("open")).toBool(), false);
+        QCOMPARE(unavailable.value(QStringLiteral("state")).toString(), QStringLiteral("unavailable"));
+        QVERIFY(!unavailable.contains(QStringLiteral("candidate")));
     }
 };
 

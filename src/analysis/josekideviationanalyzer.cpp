@@ -97,17 +97,23 @@ int JosekiDeviationAnalyzer::scoreToComparableCp(const UsiScore& score)
 
 bool JosekiDeviationAnalyzer::start(const QString& beforeSfen, const QString& playedMoveUsi)
 {
-    return begin(beforeSfen, playedMoveUsi, false);
+    return begin(beforeSfen, playedMoveUsi, Mode::Deviation);
 }
 
 bool JosekiDeviationAnalyzer::coach(const QString& sfen, const QString& trial)
 {
-    return begin(sfen, trial, true);
+    return begin(sfen, trial, Mode::Coach);
 }
 
-bool JosekiDeviationAnalyzer::begin(const QString& beforeSfen, const QString& playedMoveUsi, bool coaching)
+bool JosekiDeviationAnalyzer::reply(const QString& sfen, const QString& move)
+{
+    return begin(sfen, move, Mode::ReplyOnly);
+}
+
+bool JosekiDeviationAnalyzer::begin(const QString& beforeSfen, const QString& playedMoveUsi, Mode mode)
 {
     cancel();
+    const bool coaching = mode != Mode::Deviation;
 
     QString enginePath = m_enginePathOverride;
     QString engineName = m_engineNameOverride;
@@ -131,7 +137,7 @@ bool JosekiDeviationAnalyzer::begin(const QString& beforeSfen, const QString& pl
 
     const auto beforePos = UsiPosition::fromSfen(beforeSfen);
     const auto move = UsiMove::parse(playedMoveUsi);
-    const bool hintOnly = coaching && playedMoveUsi.isEmpty();
+    const bool hintOnly = mode == Mode::Coach && playedMoveUsi.isEmpty();
     if (!beforePos || (!hintOnly && !move)) {
         emit analysisFailed(tr("解析対象の局面または指し手が不正です。"));
         return false;
@@ -177,13 +183,19 @@ bool JosekiDeviationAnalyzer::begin(const QString& beforeSfen, const QString& pl
     m_pending.engineDisplayName = displayName;
 
     m_activeRequestId = ++m_requestId;
+    m_mode = mode;
 
     EngineAnalysisRunner::Request req;
     req.enginePath = enginePath;
     req.engineName = engineName;
-    req.positions = {beforePos};
-    if (afterPos) req.positions.append(afterPos);
-    req.firstPly = 0;
+    if (mode == Mode::ReplyOnly) {
+        req.positions = {afterPos};
+        req.firstPly = 1;
+    } else {
+        req.positions = {beforePos};
+        if (afterPos) req.positions.append(afterPos);
+        req.firstPly = 0;
+    }
     req.thinkMs = m_thinkMs;
     req.multiPv = 1;
     req.replyTimeoutMs = 8000;
@@ -248,7 +260,10 @@ void JosekiDeviationAnalyzer::onRunnerFinished(bool stopped)
     m_activeRequestId = 0;
     if (stopped || finishedId != m_requestId) return;
 
-    if (!m_hasBefore || (!m_pending.playedMoveUsi.isEmpty() && !m_hasAfter)) {
+    const bool ok = m_mode == Mode::ReplyOnly
+        ? m_hasAfter
+        : (m_hasBefore && (m_pending.playedMoveUsi.isEmpty() || m_hasAfter));
+    if (!ok) {
         emit analysisFailed(tr("解析結果を取得できませんでした。"));
         return;
     }

@@ -7,7 +7,14 @@ import mcp.types as types
 from .cli_backend import list_registered_engines, run_cli
 from .errors import ToolError
 from .jobs import JobManager
-from .prompts import FOCUS_CHOICES, OUTPUT_FORMAT_CHOICES, PROMPTS_BY_NAME, TARGET_MOVES_CHOICES
+from .prompts import (
+    COACH_LEVEL_CHOICES,
+    COACH_MODE_CHOICES,
+    FOCUS_CHOICES,
+    OUTPUT_FORMAT_CHOICES,
+    PROMPTS_BY_NAME,
+    TARGET_MOVES_CHOICES,
+)
 from .resources import (
     KIFU_RESOURCE_FORMATS,
     TEMPLATE_ENGINE,
@@ -68,6 +75,10 @@ async def complete_argument(params: types.CompleteRequestParams, *, jobs: JobMan
                 candidates = ["1", "3", "5", "10", "30"]
             elif arg_name == "multipv":
                 candidates = ["1", "2", "3", "5"]
+            elif arg_name == "mode" and ref.name == "coach_position":
+                candidates = list(COACH_MODE_CHOICES)
+            elif arg_name == "level" and ref.name == "coach_position":
+                candidates = list(COACH_LEVEL_CHOICES)
     elif isinstance(ref, types.ResourceTemplateReference):
         uri = ref.uri
         if uri == TEMPLATE_KIFU_FORMAT and arg_name == "format":

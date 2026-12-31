@@ -16,6 +16,7 @@
 #include "automationcommands.h"
 #include "automationcontext.h"
 #include "automationserver.h"
+#include "coachcontroller.h"
 #include "csagamecoordinator.h"
 #include "gameboard.h"
 #include "logcategories.h"
@@ -57,6 +58,9 @@ void MainWindowComposer::startAutomationServer(const QString& socketPath, bool r
     ctx.kifuFileController = m_record->kifuFileController();
     ctx.csaStatus = [csa = m_core->csaGame()]() {
         return csa ? csa->statusJson() : std::nullopt;
+    };
+    ctx.coachSnapshot = [coach = m_match->coach()]() {
+        return coach ? coach->coachingSnapshot() : CoachSnapshot{};
     };
     ctx.interactions = &server->interactions();
     ctx.selectorRegistry = &server->selectorRegistry();

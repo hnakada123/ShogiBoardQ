@@ -11,6 +11,7 @@
 #include <optional>
 
 #include "appactivitystate.h"
+#include "movelesson.h"
 
 class QMainWindow;
 class ShogiBoard;
@@ -48,6 +49,8 @@ struct AutomationContext {
     KifuFileController* kifuFileController = nullptr;
     /// 通信対局の状態 JSON（通信対局が Idle なら nullopt。network 層への直接依存を避けるフック）
     std::function<std::optional<QJsonObject>()> csaStatus;
+    /// 指導対局ダイアログのスナップショット（dialogs/ui 層への直接依存を避けるフック）
+    std::function<CoachSnapshot()> coachSnapshot;
     AutomationInteractionTracker* interactions = nullptr;     ///< サーバー所有の遅延 UI 操作トラッカー
     AutomationSelectorRegistry* selectorRegistry = nullptr;   ///< サーバー所有のセレクタレジストリ
     const DockRegistry* dockRegistry = nullptr;               ///< メインウィンドウのドック登録表（未設定時は findChildren へフォールバック）

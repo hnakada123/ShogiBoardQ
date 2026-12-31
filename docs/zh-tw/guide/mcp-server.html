@@ -109,6 +109,11 @@
                         <tr><td><strong>generate_tsume</strong> / tsume_generation_status / stop_tsume_generation</td><td>自動產生詰棋局面（工作方式）</td></tr>
                         <tr><td><strong>verify_tsume</strong></td><td>餘詰檢查（唯一解 / 有餘詰 / 不詰 / 手數不符 / 無法判定）</td></tr>
                         <tr><td><strong>render_board_image</strong></td><td>從 SFEN 產生棋盤的 PNG 圖片</td></tr>
+                        <tr><td><strong>get_move_effects</strong></td><td>取得合法著法的控制範圍變化、吃子、將軍、無保護棋子、雙重攻擊、角道與飛車前防守範例（無需引擎）</td></tr>
+                        <tr><td><strong>inspect_position</strong></td><td>驗證局面與任意手順的合法性，回傳棋盤棋子清單、9列盤面圖、持駒和合法著法清單（無需引擎）</td></tr>
+                        <tr><td><strong>explain_move</strong></td><td>依據已驗證的棋盤變化、關注格和吃子統計解說著法含義（可選用 Shidare 補充應手）</td></tr>
+                        <tr><td><strong>compare_moves</strong></td><td>將試走的著法與引擎候選著法比較（評價值差、反擊手順與防守差異）</td></tr>
+                        <tr><td><strong>get_coaching_hint</strong></td><td>按階段（1〜3 級）取得提示，不洩露尚未公開的答案</td></tr>
                     </tbody>
                 </table>
                 <div class="screenshot-item">
@@ -122,13 +127,14 @@
                     <span class="guide-step-number">3</span>
                     <span class="guide-step-title">操作執行中的應用程式的功能</span>
                 </div>
-                <p class="guide-step-text">以 <code>--automation</code> 啟動 ShogiBoardQ 後，可以用以下工具讀取和修改視窗中的局面和棋譜。除 get_app_state、get_position / set_position、load_kifu / save_kifu / get_kifu / goto_ply 之外，其他工具會操作視窗或讀取視窗的內容（包括未顯示的部分），因此只有在 <code>SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1</code> 時才能使用（見下方「環境變數」表）。</p>
+                <p class="guide-step-text">以 <code>--automation</code> 啟動 ShogiBoardQ 後，可以用以下工具讀取和修改視窗中的局面和棋譜。除 get_app_state、get_coaching_context、get_position / set_position、load_kifu / save_kifu / get_kifu / goto_ply 之外，其他工具會操作視窗或讀取視窗的內容（包括未顯示的部分），因此只有在 <code>SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1</code> 時才能使用（見下方「環境變數」表）。</p>
                 <table class="info-table">
                     <thead>
                         <tr><th>工具</th><th>功能</th></tr>
                     </thead>
                     <tbody>
                         <tr><td><strong>get_app_state</strong></td><td>狀態（待機、對局中、分析中等）、目前手數、棋譜檔名、是否有未儲存的變更、開啟的對話方塊</td></tr>
+                        <tr><td><strong>get_coaching_context</strong></td><td>取得目前開啟的<a href="coach.html">指導對局</a>對話方塊的局面、已公開提示階段或解說依據（受限模式下也可用）</td></tr>
                         <tr><td><strong>get_position</strong> / set_position</td><td>取得目前局面的 SFEN 和著法，設定局面</td></tr>
                         <tr><td><strong>load_kifu</strong> / save_kifu / get_kifu / goto_ply</td><td>讀取、儲存和取得棋譜（可指定格式和手數範圍），移動到指定手數</td></tr>
                         <tr><td><strong>list_actions</strong> / trigger_action</td><td>列出並執行選單操作（允許清單方式）</td></tr>
@@ -144,7 +150,7 @@
                         <tr><td><strong>list_docks</strong> / configure_dock</td><td>確認面板狀態，分離、停駐到上下左右、合併為分頁、顯示或隱藏，以及拖曳標題列</td></tr>
                     </tbody>
                 </table>
-                <p class="guide-step-text">還以資源形式提供目前局面（<code>shogiboardq://position/current</code>，SFEN）、目前棋譜（<code>shogiboardq://kifu/current</code>，KIF 文字）和已註冊的引擎（<code>shogiboardq://engines</code>）。</p>
+                <p class="guide-step-text">還以資源形式提供目前局面（<code>shogiboardq://position/current</code>，SFEN）、目前棋譜（<code>shogiboardq://kifu/current</code>，KIF 文字）、已註冊的引擎（<code>shogiboardq://engines</code>）與目前指導對局上下文（<code>shogiboardq://coaching/current</code>）。</p>
             </div>
         </div>
     </div>
@@ -216,7 +222,7 @@ pip install -e mcp</code></pre>
                         <tr><td><code>SHOGIBOARDQ_OUTPUT_DIR</code></td><td>截圖等的預設輸出位置。預設是每次啟動伺服器時在暫存目錄中建立、只有自己能開啟的資料夾（<code>shogiboardq-output-*</code>）</td></tr>
                         <tr><td><code>SHOGIBOARDQ_AUTOMATION_SOCKET</code></td><td>自動化通訊端的路徑（與應用程式的 <code>--automation-socket</code> 相同）</td></tr>
                         <tr><td><code>SHOGIBOARDQ_QUIT_APP_ON_EXIT</code></td><td>設為 <code>1</code> 時，伺服器結束時會關閉由伺服器啟動的應用程式（預設保留）</td></tr>
-                        <tr><td><code>SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI</code></td><td>設為 <code>1</code> 時可以使用操作視窗的工具（trigger_action、click_board_square、click_widget、set_widget_value、click_table_cell、edit_table_cell、click_dialog_button、click_branch_node、select_menu_action、menu_favorites、show_dock、configure_dock、close_dialog）、讀取視窗內容的工具（list_actions、list_dialogs、list_docks、list_menu_actions、get_widget_text、capture_screenshot），以及讀取與其他應用程式共用之剪貼簿的 get_clipboard。預設停用，此時可用於應用程式的工具只有 get_app_state、get_position / set_position、load_kifu / save_kifu / get_kifu / goto_ply（讀取視窗內容的工具可以讀取未顯示的日誌、最近使用的檔案紀錄和已開啟對話方塊的內容，因此從 2026.12.07.1 起也受到限制）。透過 GUI 進行的檔案操作和引擎註冊不受目錄限制，因此相當於授予與應用程式相同的權限</td></tr>
+                        <tr><td><code>SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI</code></td><td>設為 <code>1</code> 時可以使用操作視窗的工具（trigger_action、click_board_square、click_widget、set_widget_value、click_table_cell、edit_table_cell、click_dialog_button、click_branch_node、select_menu_action、menu_favorites、show_dock、configure_dock、close_dialog）、讀取視窗內容的工具（list_actions、list_dialogs、list_docks、list_menu_actions、get_widget_text、capture_screenshot），以及讀取與其他應用程式共用之剪貼簿的 get_clipboard。預設停用，此時可用於應用程式的工具只有 get_app_state、get_coaching_context、get_position / set_position、load_kifu / save_kifu / get_kifu / goto_ply（讀取視窗內容的工具可以讀取未顯示的日誌、最近使用的檔案紀錄和已開啟對話方塊的內容，因此從 2026.12.07.1 起也受到限制）。透過 GUI 進行的檔案操作和引擎註冊不受目錄限制，因此相當於授予與應用程式相同的權限</td></tr>
                         <tr><td><code>PYTHONPATH</code></td><td>未執行 <code>pip install -e mcp</code> 時，指定儲存庫的 <code>mcp</code> 目錄</td></tr>
                     </tbody>
                 </table>
@@ -422,6 +428,9 @@ PYTHONPATH = "/path/to/ShogiBoardQ/mcp"</code></pre>
                         <tr><td>「產生 5 道三手詰，攻方棋子最多 3 枚」</td><td>generate_tsume → tsume_generation_status</td></tr>
                         <tr><td>「確認這道五手詰沒有餘詰」</td><td>verify_tsume</td></tr>
                         <tr><td>「把這個局面做成圖片，儲存為 ~/Pictures/board.png」</td><td>render_board_image</td></tr>
+                        <tr><td>「在不劇透答案的情況下，給這個局面一個第 1 級提示」</td><td>get_coaching_hint</td></tr>
+                        <tr><td>「在這個局面走 8c8d 和候選著法相比有什麼差異？」</td><td>compare_moves / explain_move / get_move_effects</td></tr>
+                        <tr><td>「查看初始局面走 7g7f 3c3d 後的棋盤配置和全部合法著法」</td><td>inspect_position</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -476,6 +485,7 @@ PYTHONPATH = "/path/to/ShogiBoardQ/mcp"</code></pre>
                     </thead>
                     <tbody>
                         <tr><td>「告訴我現在顯示的局面」</td><td>get_position</td></tr>
+                        <tr><td>「用淺顯易懂的方式解說目前指導棋盤上顯示的那步棋」</td><td>get_coaching_context</td></tr>
                         <tr><td>「開啟 ~/kifu/game.kif 並移動到第 30 手」</td><td>load_kifu → goto_ply</td></tr>
                         <tr><td>「把顯示中的棋譜以 KI2 格式儲存為 ~/kifu/out.ki2」</td><td>save_kifu</td></tr>
                         <tr><td>「開啟棋譜分析對話方塊，讀取內容並截圖」</td><td>trigger_action → list_dialogs → get_widget_text → capture_screenshot</td></tr>

@@ -374,3 +374,42 @@ void CoachDialog::stopReplay()
     m_timer->stop();
     m_play->setText(tr("手順を再生"));
 }
+
+CoachSnapshot CoachDialog::snapshot() const
+{
+    CoachSnapshot snap;
+    snap.canCoach = true;
+    snap.open = true;
+    snap.sfen = m_sfen;
+    snap.review = m_review;
+    snap.playing = m_playing;
+
+    if (m_waiting) {
+        snap.state = CoachSnapshot::State::Waiting;
+        return snap;
+    }
+    if (m_analyzer->isRunning()) {
+        snap.state = CoachSnapshot::State::Analyzing;
+        return snap;
+    }
+    if (m_level <= 0 || !m_candidate) {
+        snap.state = CoachSnapshot::State::Ready;
+        snap.hintLevel = 0;
+        return snap;
+    }
+    if (m_level < 4) {
+        snap.state = CoachSnapshot::State::Hint;
+        snap.hintLevel = m_level;
+        snap.candidate = m_candidate;
+        return snap;
+    }
+
+    snap.state = CoachSnapshot::State::Explained;
+    snap.hintLevel = 4;
+    snap.alternativeSelected = m_alternative && m_other->isChecked();
+    snap.candidate = m_candidate;
+    snap.alternative = m_alternative;
+    snap.scoreNote = m_score;
+    snap.evidence = m_chat->evidence();
+    return snap;
+}

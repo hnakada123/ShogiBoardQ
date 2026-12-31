@@ -855,6 +855,8 @@ set(SRC_HEADLESS
     src/headless/automationendpoint.h
     src/headless/automationmethodspecs.cpp
     src/headless/automationmethodspecs.h
+    src/headless/coachingjson.cpp
+    src/headless/coachingjson.h
     src/headless/errorkinds.cpp
     src/headless/errorkinds.h
     src/headless/fieldspec.h
@@ -1646,6 +1648,7 @@ set(SRC_CLI
     src/cli/cliasyncjobloop.h
     src/cli/clicommands.h
     src/cli/clicommands_basic.cpp
+    src/cli/clicommands_coaching.cpp
     src/cli/clicommands_engine.cpp
     src/cli/clicommands_p2p.cpp
     src/cli/clicommands_splice.cpp

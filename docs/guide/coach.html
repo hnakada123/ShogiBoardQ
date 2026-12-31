@@ -50,6 +50,7 @@
             <li><a href="#start">ヒント</a></li>
             <li><a href="#compare">手の比較</a></li>
             <li><a href="#ai">AIに質問</a></li>
+            <li><a href="#mcp">MCP連携</a></li>
             <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
         </ul>
     </div>
@@ -101,10 +102,100 @@
         <p class="guide-step-text"><a href="kifu-analysis.html">棋譜解析</a>の結果や<a href="consideration.html">検討</a>の読み筋を右クリックし、「この手の意味を盤で見る…」を選びます。比較できる実戦の手がある場合は切り替えて確認できます。<a href="mistake-drill.html">復習ドリル</a>では解答後に指し手の解説が表示されます。</p>
         <p class="guide-step-text">基本の解説は生成AIなしで使えます。さらに質問する場合は、同じPCでチャット補完APIに対応したローカルAIサーバーを起動し、解説を表示してから「AI に質問」でポート（初期値1234）とモデル名を指定します。送信先は <code>http://127.0.0.1:ポート/v1/chat/completions</code> です。</p>
         <p class="guide-step-text">「送信」を押すか質問欄でEnterを押すと、局面、解説、手順、質問と直近の会話を送ります。解説の対象を変えると会話は消えます。「質問をコピー」でほかのAIにも貼り付けられます。AIの回答には誤りがあり得るため、指導盤で確かめてください。</p>
+        <p class="guide-step-text">Gemini・Claude・ChatGPT などの月額プランや無料枠を API の追加課金なしで使いたい場合は、上の「質問をコピー」を使うか、下の<a href="#mcp">MCP 連携</a>で AI クライアントから直接呼び出せます。</p>
         <div class="screenshot-gallery">
             <div class="screenshot-item">
                 <a href="../images/coach/ai.png"><img src="../images/coach/ai.png" alt="同じ局面を見ながら、角の利きと飛車の進み方について質問する例" width="980" height="630" loading="lazy"></a>
                 <p class="screenshot-caption">同じ局面を見ながら、角の利きと飛車の進み方について質問する例</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="mcp" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">契約済みのAIクライアントから使う（MCP連携）</h2>
+        <p class="section-desc">Gemini CLI・Claude・Codex・Cursor・VS Code などの月額プランや無料枠から、APIの追加課金なしで指導対局の質問ができます</p>
+
+        <div class="screenshot-gallery">
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">「AI に質問」タブとの違いと選び方</span>
+                </div>
+                <p class="guide-step-text">指導盤の「AI に質問」タブは、同じ PC 上で動くローカル AI サーバー（LM Studio や Ollama など、<code>http://127.0.0.1:ポート/v1/chat/completions</code>）へ ShogiBoardQ から接続する機能です。一方、Gemini・Claude・ChatGPT などの月額プラン（サブスクリプション）や無料枠は、通常、従量課金の API キーとは別契約になっています。</p>
+                <p class="guide-step-text">契約済みの AI を追加課金なしで使いたい場合は、お使いの環境に合わせて次のどちらかを選びます。</p>
+                <ul class="guide-step-text">
+                    <li><strong>Web 版やモバイルアプリ（設定不要ですぐ使う）</strong>：指導盤の「AI に質問」タブで<strong>「質問をコピー」</strong>を押し、普段の Gemini・ChatGPT・Claude のチャット欄にそのまま貼り付けます。局面・Shidare の検証済み解説・比較対象の手・質問がまとまってコピーされるため、どのサービスでもすぐ使えます。</li>
+                    <li><strong>MCP 対応クライアント（コピペなしで直接連携する）</strong>：Gemini CLI・Claude Desktop・Claude Code・Codex（CLI / アプリ / IDE 拡張）・Cursor・VS Code（GitHub Copilot）を使っている場合は、ShogiBoardQ の MCP サーバー（<code>shogiboardq-mcp</code>）を登録します。チャットは AI クライアント側で行い、クライアントが ShogiBoardQ の指導盤や局面を直接読み取って回答します。</li>
+                </ul>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">準備と起動</span>
+                </div>
+                <p class="guide-step-text"><a href="mcp-server.html#setup">AI クライアント連携（MCP）の準備</a>に従って <code>ShogiBoardQ</code>・<code>shogiboardq-cli</code> と Python の <code>mcp</code> パッケージを用意し、お使いのクライアントに <code>shogiboardq</code> サーバーを登録します（クライアントごとの設定例は <a href="mcp-server.html#clients">クライアント設定</a> を参照してください）。</p>
+                <p class="guide-step-text">開いている指導盤の内容を AI に読ませる場合は、ShogiBoardQ を <code>--automation</code> オプション付きで起動しておきます（クライアント設定に <code>SHOGIBOARDQ_EXECUTABLE</code> を指定していれば、AI から呼ばれたときに自動起動させることもできます）。</p>
+                <div class="build-steps">
+<pre class="bash"><code>./build/ShogiBoardQ --automation</code></pre>
+                </div>
+                <p class="guide-step-text">指導対局向けの MCP ツールは、<strong>既定の制限モードのまま</strong>すべて利用できます。画面操作を有効にする環境変数 <code>SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1</code> を設定する必要はありません。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">指導対局で使える MCP ツール・リソース・プロンプト</span>
+                </div>
+                <p class="guide-step-text">AI クライアントは質問内容に応じて次のツールを自動で選びます。いずれも ShogiBoardQ が盤面の利きと合法手で検証した事実を返すため、AI が存在しない手や反則手を創作しにくくなります。</p>
+                <table class="info-table">
+                    <thead>
+                        <tr><th>ツール / リソース</th><th>役割</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>get_coaching_context</strong><br>（リソース <code>shogiboardq://coaching/current</code>）</td><td>開いている指導盤の局面、表示中のヒント段階、候補手・試した手の検証済み解説と根拠を取得（制限モード対応）</td></tr>
+                        <tr><td><strong>get_coaching_hint</strong></td><td>Shidare（または登録エンジン）で段階ヒント（レベル 1：注目点とテーマのみ／レベル 2：動かす駒まで／レベル 3：行き先と手）を取得</td></tr>
+                        <tr><td><strong>explain_move</strong></td><td>指定した合法手の意味を、駒の利き・注目マス・取った駒の集計で解説（<code>include_engine_reply=true</code> で応手読み筋も補完）</td></tr>
+                        <tr><td><strong>compare_moves</strong></td><td>自分の試した手と候補手を比較し、評価値差・相手の反撃筋・守りの違いを取得</td></tr>
+                        <tr><td><strong>get_move_effects</strong></td><td>合法な 1 手の利き増減・駒取り・浮き駒・両取り・角道・飛車先受け例をエンジンなしで即時取得</td></tr>
+                        <tr><td><strong>inspect_position</strong></td><td>SFEN と任意手順の合法性、盤上の駒配置、9 段見取り図、持ち駒、合法手一覧をエンジンなしで即時取得</td></tr>
+                    </tbody>
+                </table>
+                <p class="guide-step-text">MCP プロンプトに対応したクライアントでは、定型プロンプト <strong><code>coach_position</code></strong>（引数：<code>mode</code> = <code>explain</code> / <code>hint</code> / <code>compare</code>、<code>sfen</code>、<code>trial_move</code>、<code>level</code>）を呼び出すと、「検証済みの盤面効果と合法手順だけを使って簡潔に教える」「ヒント段階では答えを先走らない」という指導ルールを AI に自動で伝えられます。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">4</span>
+                    <span class="guide-step-title">AI クライアントでの質問例</span>
+                </div>
+                <p class="guide-step-text">ShogiBoardQ で指導盤を開いたまま、AI クライアント側で普段の言葉で話しかけます。</p>
+                <table class="info-table">
+                    <thead>
+                        <tr><th>話しかけ方の例</th><th>主に使われるツール</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>「今、ShogiBoardQ の指導盤に表示している手の意味を初心者向けに噛み砕いて教えて」</td><td>get_coaching_context</td></tr>
+                        <tr><td>「この局面で答えは言わずに、レベル 1 のヒントだけ出して」</td><td>get_position → get_coaching_hint</td></tr>
+                        <tr><td>「代わりに△８四歩を指したら、候補手と比べて何が悪いの？」</td><td>compare_moves / explain_move</td></tr>
+                        <tr><td>「もし▲２四歩△同歩▲同飛と進んだら盤面はどうなる？　合法手も確かめて教えて」</td><td>inspect_position / get_move_effects</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">5</span>
+                    <span class="guide-step-title">ネタバレ防止・対局中の制限・注意点</span>
+                </div>
+                <ul class="guide-step-text">
+                    <li><strong>ヒント段階のネタバレ防止</strong>：指導盤がヒント 1〜3 の段階にあるとき、<code>get_coaching_context</code> は画面にすでに表示している段階までの情報だけを返し、答えの手や読み筋を含めません。<code>get_coaching_hint</code> も、レベル 1 では注目点とテーマのみ、レベル 2 では動かす駒までとサーバー側で情報を絞ります。</li>
+                    <li><strong>対局中の秘匿ポリシー</strong>：通信対局（CSA / P2P）中や「対局中は形勢と読みを隠す」をオンにした対局中など指導対局が使えない状態では、<code>get_coaching_context</code> は局面や解説を返しません（<code>state: "unavailable"</code>）。</li>
+                    <li><strong>利用規約に関する注意</strong>：月額プランの認証情報を非公式プロキシなどでローカルの <code>/v1/chat/completions</code> に変換して流す方法は、各 AI サービスの利用規約に抵触するおそれがあるため推奨しません。必ず「質問をコピー」または各社公式・対応クライアントからの MCP 連携をご利用ください。</li>
+                    <li><strong>盤上での確認</strong>：検証済みのデータをもとに回答させても AI の説明に誤りが混ざることがあります。気になる手順は指導盤で実際に動かして確かめてください。</li>
+                </ul>
             </div>
         </div>
     </div>

@@ -32,6 +32,11 @@ enum class CliCommandId {
     VerifyMatch,
     ValidatePieces,
     ValidateCourses,
+    MoveEffects,
+    InspectPosition,
+    ExplainMove,
+    CompareMoves,
+    CoachingHint,
     Count
 };
 

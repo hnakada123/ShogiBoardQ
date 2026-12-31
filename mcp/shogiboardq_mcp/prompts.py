@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+import re
 
 import mcp.types as types
 from mcp.shared.exceptions import MCPError
@@ -13,6 +14,9 @@ from .metadata import PROMPT_ICON
 FOCUS_CHOICES: tuple[str, ...] = ("all", "opening", "middlegame", "endgame", "blunders")
 OUTPUT_FORMAT_CHOICES: tuple[str, ...] = ("kif", "ki2", "csa", "jkf", "usi", "usen", "sfen")
 TARGET_MOVES_CHOICES: tuple[str, ...] = ("1", "3", "5", "7", "9", "11", "13", "15")
+COACH_MODE_CHOICES: tuple[str, ...] = ("explain", "hint", "compare")
+COACH_LEVEL_CHOICES: tuple[str, ...] = ("1", "2", "3")
+_USI_MOVE_RE = re.compile(r"^([1-9][a-i][1-9][a-i]\+?|[PLNSGBR]\*[1-9][a-i])$")
 
 MAX_SFEN_CHARS = 256
 MAX_SOURCE_CHARS = 65536
@@ -156,6 +160,38 @@ PROMPTS: list[types.Prompt] = [
         ],
         icons=[PROMPT_ICON],
     ),
+    types.Prompt(
+        name="coach_position",
+        title="Coach shogi position",
+        description="Teach a shogi position using verified ShogiBoardQ coaching tools without inventing moves or spoiling hints.",
+        arguments=[
+            types.PromptArgument(
+                name="sfen",
+                title="Position SFEN",
+                description="Optional SFEN or 'startpos'. Omit to read the active coaching dialog or main board.",
+                required=False,
+            ),
+            types.PromptArgument(
+                name="mode",
+                title="Coaching mode",
+                description="Coaching style: explain (default), hint (progressive 1-3), or compare (trial move vs candidate).",
+                required=False,
+            ),
+            types.PromptArgument(
+                name="trial_move",
+                title="Trial USI move",
+                description="Optional USI move (e.g. 2b3c or P*5e) to explain or compare.",
+                required=False,
+            ),
+            types.PromptArgument(
+                name="level",
+                title="Hint level",
+                description="Hint level 1, 2, or 3 when mode is hint (default 1).",
+                required=False,
+            ),
+        ],
+        icons=[PROMPT_ICON],
+    ),
 ]
 
 PROMPTS_BY_NAME: dict[str, types.Prompt] = {p.name: p for p in PROMPTS}
@@ -290,6 +326,59 @@ def render_prompt(name: str, arguments: Mapping[str, str] | None) -> types.GetPr
             f"1. Call `convert_kifu` with output_format='{output_format}'.\n"
             f"2. Report detected input format, total moves, whether variations or metadata were lost, "
             f"and return the converted record."
+        )
+        return types.GetPromptResult(
+            description=prompt.description,
+            messages=[types.PromptMessage(role="user", content=types.TextContent(type="text", text=text))],
+        )
+
+    if name == "coach_position":
+        sfen_raw = args.get("sfen", "").strip()
+        sfen = _validate_single_line_text(sfen_raw, name="sfen", max_chars=MAX_SFEN_CHARS) if sfen_raw else ""
+        mode = args.get("mode", "explain").strip().lower() or "explain"
+        if mode not in COACH_MODE_CHOICES:
+            raise MCPError(
+                types.INVALID_PARAMS,
+                f"Invalid mode {mode!r}; expected one of {', '.join(COACH_MODE_CHOICES)}",
+            )
+        trial_raw = args.get("trial_move", "").strip()
+        if trial_raw and not _USI_MOVE_RE.match(trial_raw):
+            raise MCPError(types.INVALID_PARAMS, f"Invalid trial_move {trial_raw!r}: expected USI move (e.g. 7g7f or P*5e)")
+        level_raw = args.get("level", "1").strip() or "1"
+        level = _parse_int_arg(level_raw, name="level", minimum=1, maximum=3)
+
+        source_step = (
+            f"Position SFEN: {fmt.untrusted(sfen)}\n"
+            f"1. Call `inspect_position` on this SFEN to verify piece placement and legal moves."
+            if sfen
+            else "1. Call `get_coaching_context` first. If the coaching dialog is closed, call `get_position` and `inspect_position`."
+        )
+        if mode == "hint":
+            action_step = (
+                f"2. Call `get_coaching_hint` with level={level}. Do not reveal any move, piece, or destination "
+                f"beyond what the tool returns for level {level}."
+            )
+        elif mode == "compare":
+            action_step = (
+                f"2. Call `compare_moves` with trial_move={fmt.untrusted(trial_raw)} to compare it against the engine candidate."
+                if trial_raw
+                else "2. Ask the user for their trial USI move (or use the alternative from `get_coaching_context`) and call `compare_moves`."
+            )
+        else:
+            action_step = (
+                f"2. Call `explain_move` on move={fmt.untrusted(trial_raw)} (set include_engine_reply=true if no PV is known)."
+                if trial_raw
+                else "2. Use the verified lesson from `get_coaching_context`, or call `explain_move` / `get_move_effects` on the move in question."
+            )
+        text = (
+            "You teach shogi to beginners using ShogiBoardQ coaching tools.\n\n"
+            f"{source_step}\n"
+            f"{action_step}\n"
+            "3. When answering follow-up 'what if' questions, verify hypothetical moves with `inspect_position`, "
+            "`get_move_effects`, or `compare_moves` before explaining them.\n"
+            "4. Rules: Reply briefly in the user's language. Use only the supplied verified board effects and legal "
+            "example lines. Example lines are not forced. Never invent moves, guaranteed gains, or an engine's motives. "
+            "If the tool output does not answer the question, say so."
         )
         return types.GetPromptResult(
             description=prompt.description,

@@ -50,6 +50,7 @@
             <li><a href="#start">提示</a></li>
             <li><a href="#compare">比较着法</a></li>
             <li><a href="#ai">向 AI 提问</a></li>
+            <li><a href="#mcp">MCP 集成</a></li>
             <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
         </ul>
     </div>
@@ -101,10 +102,100 @@
         <p class="guide-step-text">右键点击<a href="kifu-analysis.html">棋谱分析</a>结果或<a href="consideration.html">研究</a>中的预测手顺，选择“在棋盘上解说这步棋…”。如有可比较的实战着法，可以切换查看。<a href="mistake-drill.html">复习练习</a>会在解答后显示解说。</p>
         <p class="guide-step-text">基本解说无需生成式 AI。如要继续提问，请在本机启动兼容聊天补全 API 的本地 AI 服务器。显示解说后，选择“向 AI 提问”，填写端口（默认 1234）和模型名称。请求地址为 <code>http://127.0.0.1:端口/v1/chat/completions</code>。</p>
         <p class="guide-step-text">点击“发送”或在问题栏按回车键会发送局面、解说、手顺、问题和近期对话。切换解说对象后会清空对话。也可点击“复制问题”再粘贴到其他 AI 工具。AI 可能回答错误，请在棋盘上核实。</p>
+        <p class="guide-step-text">如果您想在不额外支付按量 API 费用的情况下使用已订阅的 Gemini、Claude、ChatGPT 套餐或免费额度，可以使用上面的“复制问题”，或参考下方的 <a href="#mcp">MCP 集成</a>直接从 AI 客户端调用。</p>
         <div class="screenshot-gallery">
             <div class="screenshot-item">
                 <a href="../../images/zh-cn/coach/ai.png"><img src="../../images/zh-cn/coach/ai.png" alt="对照棋盘，询问角的控制范围如何影响对方的飞车" width="980" height="630" loading="lazy"></a>
                 <p class="screenshot-caption">对照棋盘，询问角的控制范围如何影响对方的飞车</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="mcp" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">通过已订阅的 AI 客户端使用（MCP 集成）</h2>
+        <p class="section-desc">在 Gemini CLI、Claude、Codex、Cursor、VS Code 等现有套餐或免费额度内，无需额外 API 付费即可进行指导对局提问</p>
+
+        <div class="screenshot-gallery">
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">与“向 AI 提问”标签页的区别及选择方式</span>
+                </div>
+                <p class="guide-step-text">指导窗口中的“向 AI 提问”标签页，是由 ShogiBoardQ 主动连接到本机运行的本地 AI 服务器（如 LM Studio、Ollama，地址为 <code>http://127.0.0.1:端口/v1/chat/completions</code>）。而 Gemini、Claude、ChatGPT 等包月订阅套餐或免费额度通常与按量计费的 API 密钥分开计费。</p>
+                <p class="guide-step-text">如需在不额外支付 API 费用的情况下使用已订阅的 AI，可根据客户端类型选择以下两种方式：</p>
+                <ul class="guide-step-text">
+                    <li><strong>网页版或移动应用（无需配置，立即可用）</strong>：在指导窗口的“向 AI 提问”标签页点击<strong>“复制问题”</strong>，直接粘贴到 Gemini、ChatGPT 或 Claude 的聊天框中。局面、Shidare 已验证的解说、对比着法与您的问题会自动整理在一起，适用于任意聊天服务。</li>
+                    <li><strong>支持 MCP 的客户端（免复制粘贴，直接联动）</strong>：如果您使用 Gemini CLI、Claude Desktop、Claude Code、Codex（CLI / 应用 / IDE 扩展）、Cursor 或 VS Code（GitHub Copilot），注册 ShogiBoardQ 的 MCP 服务器（<code>shogiboardq-mcp</code>）后，即可在 AI 客户端中直接对话，由客户端自动读取指导窗口和棋盘局面来回答。</li>
+                </ul>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">准备与启动</span>
+                </div>
+                <p class="guide-step-text">请按 <a href="mcp-server.html#setup">AI 客户端集成（MCP）的准备步骤</a> 准备好 <code>ShogiBoardQ</code>、<code>shogiboardq-cli</code> 与 Python 的 <code>mcp</code> 包，并在客户端中注册 <code>shogiboardq</code> 服务器（各客户端配置示例见 <a href="mcp-server.html#clients">客户端配置</a>）。</p>
+                <p class="guide-step-text">若要让 AI 读取当前打开的指导窗口内容，请加上 <code>--automation</code> 参数启动 ShogiBoardQ（如已在客户端配置中设置 <code>SHOGIBOARDQ_EXECUTABLE</code>，也可由服务器自动启动）：</p>
+                <div class="build-steps">
+<pre class="bash"><code>./build/ShogiBoardQ --automation</code></pre>
+                </div>
+                <p class="guide-step-text">所有指导对局相关的 MCP 工具在<strong>默认的受限模式下</strong>即可全部使用，无需开启 <code>SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1</code>。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">指导对局可用的 MCP 工具、资源与提示词</span>
+                </div>
+                <p class="guide-step-text">AI 客户端会根据提问自动选择合适的工具。由于 ShogiBoardQ 返回的都是经由棋子控制范围与合法着法校验过的事实，可显著减少 AI 编造不存在着法或违规手的情况。</p>
+                <table class="info-table">
+                    <thead>
+                        <tr><th>工具 / 资源</th><th>用途</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>get_coaching_context</strong><br>（资源 <code>shogiboardq://coaching/current</code>）</td><td>获取当前打开的指导窗口的局面、已公开提示等级，或候选着法与试走着法的已验证解说与依据（受限模式可用）</td></tr>
+                        <tr><td><strong>get_coaching_hint</strong></td><td>通过 Shidare（或已注册引擎）获取分阶段提示（1 级：仅关注格与主题；2 级：增加棋子与起点；3 级：增加落点与着法）</td></tr>
+                        <tr><td><strong>explain_move</strong></td><td>依据已验证的棋盘变化、关注格和吃子统计解说合法着法（设置 <code>include_engine_reply=true</code> 可补充引擎应手）</td></tr>
+                        <tr><td><strong>compare_moves</strong></td><td>对比试走着法与候选着法，返回评价值差、反击手顺和防守差异</td></tr>
+                        <tr><td><strong>get_move_effects</strong></td><td>无需启动引擎，即时计算合法着法的控制范围增减、吃子、无保护棋子、双重攻击、角道与飞车前防守示例</td></tr>
+                        <tr><td><strong>inspect_position</strong></td><td>无需启动引擎，验证 SFEN 与任意假设手顺的合法性，返回棋盘棋子列表、9 行盘面图、持驹与全部合法着法</td></tr>
+                    </tbody>
+                </table>
+                <p class="guide-step-text">支持 MCP 提示词（Prompts）的客户端还可以调用内置提示词 <strong><code>coach_position</code></strong>（参数：<code>mode</code> = <code>explain</code> / <code>hint</code> / <code>compare</code>、<code>sfen</code>、<code>trial_move</code>、<code>level</code>），自动向 AI 传达指导规则：仅依据已验证的棋盘事实与合法手顺简洁讲解、不编造着法、在提示阶段不剧透答案。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">4</span>
+                    <span class="guide-step-title">在 AI 客户端中的提问示例</span>
+                </div>
+                <p class="guide-step-text">保持 ShogiBoardQ 的指导窗口打开，在 AI 客户端中用自然语言提问即可：</p>
+                <table class="info-table">
+                    <thead>
+                        <tr><th>提问示例</th><th>主要调用的工具</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>“请用适合初学者的方式，详细解说 ShogiBoardQ 指导窗口里现在显示的那步棋”</td><td>get_coaching_context</td></tr>
+                        <tr><td>“不要剧透答案，只给当前局面一个第 1 级提示”</td><td>get_position → get_coaching_hint</td></tr>
+                        <tr><td>“如果我改走 △8四步，和候选着法相比差在哪里？”</td><td>compare_moves / explain_move</td></tr>
+                        <tr><td>“如果接着走 ▲2四步 △同步 ▲同飞，盘面会变成什么样？请顺便核对合法着法”</td><td>inspect_position / get_move_effects</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">5</span>
+                    <span class="guide-step-title">防剧透、对局中的限制与注意事项</span>
+                </div>
+                <ul class="guide-step-text">
+                    <li><strong>提示阶段防剧透</strong>：当指导窗口停留在 1〜3 级提示时，<code>get_coaching_context</code> 只返回界面已公开的层级内容，不会泄露答案着法或完整读筋。<code>get_coaching_hint</code> 也会在服务端严格按等级过滤尚未公开的棋子与落点。</li>
+                    <li><strong>对局隐藏策略</strong>：在网络对局（CSA / P2P）中或开启“对局中隐藏形势与思考”导致指导功能不可用时，<code>get_coaching_context</code> 仅返回 <code>state: "unavailable"</code>，不会输出局面或解说。</li>
+                    <li><strong>服务条款提醒</strong>：不建议使用非官方代理将包月订阅会话转换为本机 <code>/v1/chat/completions</code> 接口，这可能违反相关 AI 服务的使用条款。请始终使用“复制问题”或官方支持客户端的 MCP 集成。</li>
+                    <li><strong>在棋盘上核实</strong>：即使有已验证的数据作为依据，AI 的文字解说仍可能出错，请在指导棋盘上实际摆出确认。</li>
+                </ul>
             </div>
         </div>
     </div>

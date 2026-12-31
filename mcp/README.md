@@ -55,6 +55,11 @@ ShogiBoardQ の機能を [Model Context Protocol (MCP)](https://modelcontextprot
 | `generate_tsume` / `tsume_generation_status` / `stop_tsume_generation` | 詰将棋局面の自動生成（ジョブ方式） |
 | `verify_tsume` | 余詰検査（unique / multiple / nomate / wrong_length / unknown） |
 | `render_board_image` | SFEN から盤面 PNG を生成 |
+| `get_move_effects` | 合法な 1 手の駒の利き増減・攻守・浮き駒・両取り・角道・飛車先受け例を取得（エンジン不要） |
+| `inspect_position` | 局面と任意手順の合法性を検証し、盤上駒一覧・9段見取り図・持ち駒・合法手一覧を取得（エンジン不要） |
+| `explain_move` | 指定手の盤面効果・注目点・取った駒集計・解説を取得（`include_engine_reply=true` で Shidare の応手補完可） |
+| `compare_moves` | 自分の手と候補手を比較（評価値差・反撃筋・守りの違い） |
+| `get_coaching_hint` | 段階ヒント（`level: 1..3`）を未開示情報を含めずに取得 |
 | `list_jobs` / `cancel_job` | ジョブの一覧と取消 |
 
 起動中のアプリ（`ShogiBoardQ --automation`）を操作するもの:
@@ -62,6 +67,7 @@ ShogiBoardQ の機能を [Model Context Protocol (MCP)](https://modelcontextprot
 | ツール | 内容 |
 |---|---|
 | `get_app_state` | UI 状態・現在手数・棋譜ファイル・未保存・開いているダイアログ。CSAは接続状態・手番・サーバー確認済みの残時間も取得 |
+| `get_coaching_context` | 開いている指導対局ダイアログの局面・開示済みヒントまたは解説根拠を取得（制限モードでも利用可） |
 | `get_position` / `set_position` | 現在局面の取得と設定 |
 | `load_kifu` / `save_kifu` / `get_kifu` / `goto_ply` | 棋譜の読み込み・保存・取得・手数移動 |
 | `list_actions` / `trigger_action` | メニュー動作の一覧と実行（許可リスト方式） |
@@ -81,11 +87,11 @@ ShogiBoardQ の機能を [Model Context Protocol (MCP)](https://modelcontextprot
 操作するウィンドウ・ダイアログは、どのツールも `target`（objectName・selector・タイトルの一部）で指定します。
 `click_dialog_button` と `close_dialog` では必須で、ほかのツールでは省略するとメインウィンドウ（`main`）を指します。
 
-リソース: `shogiboardq://position/current`（SFEN）、`shogiboardq://kifu/current`（KIF）、`shogiboardq://engines`（JSON）。
+リソース: `shogiboardq://position/current`（SFEN）、`shogiboardq://kifu/current`（KIF）、`shogiboardq://engines`（JSON）、`shogiboardq://coaching/current`（指導対局の現在文脈 JSON）。
 
 リソーステンプレート（RFC 6570）: `shogiboardq://kifu/current/{format}`、`shogiboardq://jobs/{job_id}`、`shogiboardq://engines/{name}`、`shogiboardq://tools/{name}/schema`。
 
-プロンプト: `analyze_position_guide`、`review_game_record`、`solve_or_verify_tsume`、`convert_and_summarize_kifu`（`completion/complete` による引数補完に対応）。
+プロンプト: `analyze_position_guide`、`review_game_record`、`solve_or_verify_tsume`、`convert_and_summarize_kifu`、`coach_position`（`completion/complete` による引数補完に対応）。
 
 その他 MCP 2026-07-28 機能:
 - **Subscriptions**: 2026-07-28 の `subscriptions/listen` と従来の `resources/subscribe` / `unsubscribe`（局面・棋譜・ジョブ状態の変化を通知）。
@@ -119,7 +125,7 @@ CSA待機画面の「通信ログ」を開いた後、次の操作でコマン�
 クリップボードを読む `get_clipboard` は、起動環境で
 `SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1` を指定した場合だけ使えます。画面の内容を読むツールは、非表示のログや
 最近使ったファイルの履歴、開いているダイアログの中身を読めるので、2026.12.07.1 から制限の対象にしました。
-制限されているときにアプリに使えるのは `get_app_state`・`get_position`・`set_position`・`load_kifu`・`save_kifu`・
+制限されているときにアプリに使えるのは `get_app_state`・`get_coaching_context`・`get_position`・`set_position`・`load_kifu`・`save_kifu`・
 `get_kifu`・`goto_ply` です。通常の棋譜読み書きは `load_kifu` / `save_kifu` を使ってください。この設定をツール呼び出しで変更することはできません。
 CSAパスワードは表示状態に関係なく読み取り時に伏せ字となり、APIから表示を切り替える操作も拒否します。
 入力は `set_widget_value` で直接指定でき、応答には値を含めません。利用者が手動でパスワードを表示中は

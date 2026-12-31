@@ -31,7 +31,8 @@ async def test_list_tools_and_resources(server_env):
             assert tool.annotations is not None
         resources = await session.list_resources()
         assert {str(r.uri) for r in resources.resources} == {
-            "shogiboardq://position/current", "shogiboardq://kifu/current", "shogiboardq://engines"}
+            "shogiboardq://position/current", "shogiboardq://kifu/current",
+            "shogiboardq://engines", "shogiboardq://coaching/current"}
 
 
 async def test_validate_sfen(server_env):

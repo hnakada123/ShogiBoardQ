@@ -68,6 +68,7 @@ public:
     MatchRecordSession* recordSession() const { return m_recordSession.get(); }
     MatchCommandController* commands() const { return m_commands.get(); }
     LocalGameUiController* localGameUi() const { return m_localGameUi.get(); }
+    CoachController* coach() const { return m_coach.get(); }
     CsaGameUiController* csaUi() const { return m_csaUi.get(); }
     P2pGameUiController* p2pUi() const;
     SessionResetCoordinator* sessionReset() const { return m_sessionReset.get(); }

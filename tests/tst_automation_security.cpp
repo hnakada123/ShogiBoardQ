@@ -480,7 +480,7 @@ private slots:
         else qputenv(AutomationActionPolicy::kP2pDocsLabVariable, saved);
     }
 
-    /// 制限モードの自動化 API は app / position / kifu のみを公開する（監査 2026-12-06 M15）
+    /// 制限モードの自動化 API は app / position / kifu / coach.context のみを公開する（監査 2026-12-06 M15）
     void restrictedRegistrationExposesOnlySafeNamespaces()
     {
         AutomationContext context;
@@ -488,6 +488,7 @@ private slots:
         AutomationCommands::registerRestricted(dispatcher, context);
         const QStringList methods = dispatcher.methodNames();
         QVERIFY(methods.contains(QStringLiteral("app.state")));
+        QVERIFY(methods.contains(QStringLiteral("coach.context")));
         QVERIFY(methods.contains(QStringLiteral("position.get")));
         QVERIFY(methods.contains(QStringLiteral("kifu.load")));
         QVERIFY(!methods.contains(QStringLiteral("action.trigger")));
@@ -497,7 +498,13 @@ private slots:
         QVERIFY(!methods.contains(QStringLiteral("dialog.list")));
         QVERIFY(!methods.contains(QStringLiteral("screenshot.capture")));
         QVERIFY(!methods.contains(QStringLiteral("ui.interaction")));
-        QCOMPARE(methods.size(), 10);
+        QCOMPARE(methods.size(), 11);
+
+        // coachSnapshot フック未設定時は unavailable を返す
+        const QJsonObject coachRes = call(dispatcher, QStringLiteral("coach.context"), {}).value(QStringLiteral("result")).toObject();
+        QCOMPARE(coachRes.value(QStringLiteral("can_coach")).toBool(), false);
+        QCOMPARE(coachRes.value(QStringLiteral("open")).toBool(), false);
+        QCOMPARE(coachRes.value(QStringLiteral("state")).toString(), QStringLiteral("unavailable"));
     }
 
     /// describeWidgets と menu.items は別ウィンドウ所属のウィジェットを返さない（監査 2026-12-06 A4）

@@ -124,6 +124,93 @@
    ],
    "type": "object"
   },
+  "coaching-hint": {
+   "additionalProperties": false,
+   "properties": {
+    "engine": {
+     "description": "Optional USI engine name as listed by list-engines. Omit or pass 'builtin' to use the built-in Shidare engine.",
+     "maxLength": 256,
+     "minLength": 1,
+     "type": "string"
+    },
+    "level": {
+     "default": 1,
+     "description": "Hint level: 1 = focus and themes only, 2 = adds moving piece/origin, 3 = adds destination and move.",
+     "maximum": 3,
+     "minimum": 1,
+     "type": "integer"
+    },
+    "moves": {
+     "default": [],
+     "description": "USI moves played after the start position, e.g. [\"7g7f\", \"3c3d\"] (space separated on the command line). Drops use 'P*5e'.",
+     "items": {
+      "pattern": "^(?:[1-9][a-i][1-9][a-i]\\+?|[PLNSGBR]\\*[1-9][a-i])$",
+      "type": "string"
+     },
+     "maxItems": 1000,
+     "type": "array"
+    },
+    "sfen": {
+     "default": "startpos",
+     "description": "Position in SFEN (board, side to move b/w, hands, move number), or 'startpos' for the initial position. A leading 'position sfen ' is accepted.",
+     "maxLength": 512,
+     "minLength": 1,
+     "type": "string"
+    },
+    "think_ms": {
+     "default": 450,
+     "description": "Thinking time per position in milliseconds.",
+     "maximum": 5000,
+     "minimum": 100,
+     "type": "integer"
+    }
+   },
+   "type": "object"
+  },
+  "compare-moves": {
+   "additionalProperties": false,
+   "properties": {
+    "engine": {
+     "description": "Optional USI engine name as listed by list-engines. Omit or pass 'builtin' to use the built-in Shidare engine.",
+     "maxLength": 256,
+     "minLength": 1,
+     "type": "string"
+    },
+    "moves": {
+     "default": [],
+     "description": "USI moves played after the start position, e.g. [\"7g7f\", \"3c3d\"] (space separated on the command line). Drops use 'P*5e'.",
+     "items": {
+      "pattern": "^(?:[1-9][a-i][1-9][a-i]\\+?|[PLNSGBR]\\*[1-9][a-i])$",
+      "type": "string"
+     },
+     "maxItems": 1000,
+     "type": "array"
+    },
+    "sfen": {
+     "default": "startpos",
+     "description": "Position in SFEN (board, side to move b/w, hands, move number), or 'startpos' for the initial position. A leading 'position sfen ' is accepted.",
+     "maxLength": 512,
+     "minLength": 1,
+     "type": "string"
+    },
+    "think_ms": {
+     "default": 450,
+     "description": "Thinking time per position in milliseconds.",
+     "maximum": 5000,
+     "minimum": 100,
+     "type": "integer"
+    },
+    "trial_move": {
+     "description": "Player's trial USI move to compare against the engine candidate.",
+     "pattern": "^(?:[1-9][a-i][1-9][a-i]\\+?|[PLNSGBR]\\*[1-9][a-i])$",
+     "type": "string"
+    }
+   },
+   "required": [
+    "trial_move"
+   ],
+   "type": "object"
+  },
   "convert-kifu": {
    "additionalProperties": false,
    "properties": {
@@ -191,6 +278,65 @@
   "environment": {
    "additionalProperties": false,
    "properties": {},
+   "type": "object"
+  },
+  "explain-move": {
+   "additionalProperties": false,
+   "properties": {
+    "engine": {
+     "description": "Optional USI engine name as listed by list-engines. Omit or pass 'builtin' to use the built-in Shidare engine.",
+     "maxLength": 256,
+     "minLength": 1,
+     "type": "string"
+    },
+    "include_engine_reply": {
+     "default": false,
+     "description": "When 'pv' is empty, ask Shidare (or 'engine') for a short opponent reply line.",
+     "type": "boolean"
+    },
+    "move": {
+     "description": "USI move to explain (e.g. '2b3c', 'P*5e').",
+     "pattern": "^(?:[1-9][a-i][1-9][a-i]\\+?|[PLNSGBR]\\*[1-9][a-i])$",
+     "type": "string"
+    },
+    "moves": {
+     "default": [],
+     "description": "USI moves played after the start position, e.g. [\"7g7f\", \"3c3d\"] (space separated on the command line). Drops use 'P*5e'.",
+     "items": {
+      "pattern": "^(?:[1-9][a-i][1-9][a-i]\\+?|[PLNSGBR]\\*[1-9][a-i])$",
+      "type": "string"
+     },
+     "maxItems": 1000,
+     "type": "array"
+    },
+    "pv": {
+     "default": [],
+     "description": "Optional follow-up USI moves after 'move' (verified up to the first illegal move).",
+     "items": {
+      "pattern": "^(?:[1-9][a-i][1-9][a-i]\\+?|[PLNSGBR]\\*[1-9][a-i])$",
+      "type": "string"
+     },
+     "maxItems": 32,
+     "type": "array"
+    },
+    "sfen": {
+     "default": "startpos",
+     "description": "Position in SFEN (board, side to move b/w, hands, move number), or 'startpos' for the initial position. A leading 'position sfen ' is accepted.",
+     "maxLength": 512,
+     "minLength": 1,
+     "type": "string"
+    },
+    "think_ms": {
+     "default": 450,
+     "description": "Thinking time per position in milliseconds.",
+     "maximum": 5000,
+     "minimum": 100,
+     "type": "integer"
+    }
+   },
+   "required": [
+    "move"
+   ],
    "type": "object"
   },
   "generate-tsume": {
@@ -262,6 +408,34 @@
    },
    "type": "object"
   },
+  "inspect-position": {
+   "additionalProperties": false,
+   "properties": {
+    "include_legal_moves": {
+     "default": true,
+     "description": "Include the sorted list of legal USI moves in the resulting position.",
+     "type": "boolean"
+    },
+    "moves": {
+     "default": [],
+     "description": "USI moves played after the start position, e.g. [\"7g7f\", \"3c3d\"] (space separated on the command line). Drops use 'P*5e'.",
+     "items": {
+      "pattern": "^(?:[1-9][a-i][1-9][a-i]\\+?|[PLNSGBR]\\*[1-9][a-i])$",
+      "type": "string"
+     },
+     "maxItems": 1000,
+     "type": "array"
+    },
+    "sfen": {
+     "default": "startpos",
+     "description": "Position in SFEN (board, side to move b/w, hands, move number), or 'startpos' for the initial position. A leading 'position sfen ' is accepted.",
+     "maxLength": 512,
+     "minLength": 1,
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
   "list-engines": {
    "additionalProperties": false,
    "properties": {},
@@ -307,6 +481,37 @@
    },
    "required": [
     "sfen"
+   ],
+   "type": "object"
+  },
+  "move-effects": {
+   "additionalProperties": false,
+   "properties": {
+    "move": {
+     "description": "USI move to inspect (e.g. '2b3c', 'P*5e').",
+     "pattern": "^(?:[1-9][a-i][1-9][a-i]\\+?|[PLNSGBR]\\*[1-9][a-i])$",
+     "type": "string"
+    },
+    "moves": {
+     "default": [],
+     "description": "USI moves played after the start position, e.g. [\"7g7f\", \"3c3d\"] (space separated on the command line). Drops use 'P*5e'.",
+     "items": {
+      "pattern": "^(?:[1-9][a-i][1-9][a-i]\\+?|[PLNSGBR]\\*[1-9][a-i])$",
+      "type": "string"
+     },
+     "maxItems": 1000,
+     "type": "array"
+    },
+    "sfen": {
+     "default": "startpos",
+     "description": "Position in SFEN (board, side to move b/w, hands, move number), or 'startpos' for the initial position. A leading 'position sfen ' is accepted.",
+     "maxLength": 512,
+     "minLength": 1,
+     "type": "string"
+    }
+   },
+   "required": [
+    "move"
    ],
    "type": "object"
   },
@@ -434,7 +639,22 @@
  },
  "meta": {
   "command": {
+   "coaching-hint": {
+    "read_only": true
+   },
+   "compare-moves": {
+    "read_only": true
+   },
+   "explain-move": {
+    "read_only": true
+   },
+   "inspect-position": {
+    "read_only": true
+   },
    "list-engines": {
+    "read_only": true
+   },
+   "move-effects": {
     "read_only": true
    },
    "validate-sfen": {
@@ -467,6 +687,9 @@
    "clipboard.get": {
     "read_only": true,
     "unrestricted": true
+   },
+   "coach.context": {
+    "read_only": true
    },
    "dialog.clickButton": {
     "queued": true,
@@ -655,6 +878,11 @@
      "type": "integer"
     }
    },
+   "type": "object"
+  },
+  "coach.context": {
+   "additionalProperties": false,
+   "properties": {},
    "type": "object"
   },
   "dialog.clickButton": {
@@ -1225,6 +1453,120 @@
  },
  "output": {
   "command": {
+   "coaching-hint": {
+    "properties": {
+     "engine": {
+      "type": "string"
+     },
+     "focus": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "from_square": {
+      "type": "string"
+     },
+     "hint": {
+      "type": "string"
+     },
+     "is_drop": {
+      "type": "boolean"
+     },
+     "level": {
+      "type": "integer"
+     },
+     "move": {
+      "type": "string"
+     },
+     "piece": {
+      "type": "string"
+     },
+     "piece_hint": {
+      "type": "string"
+     },
+     "sfen": {
+      "type": "string"
+     },
+     "themes": {
+      "type": "object"
+     },
+     "to_square": {
+      "type": "string"
+     },
+     "turn": {
+      "enum": [
+       "b",
+       "w"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "sfen",
+     "turn",
+     "level",
+     "engine",
+     "focus",
+     "hint",
+     "themes"
+    ],
+    "type": "object"
+   },
+   "compare-moves": {
+    "properties": {
+     "best_move": {
+      "type": "string"
+     },
+     "candidate": {
+      "type": "object"
+     },
+     "defense_comparison": {
+      "type": "string"
+     },
+     "engine": {
+      "type": "string"
+     },
+     "matches_candidate": {
+      "type": "boolean"
+     },
+     "score_after": {
+      "type": "object"
+     },
+     "score_before": {
+      "type": "object"
+     },
+     "score_diff_cp": {
+      "type": "integer"
+     },
+     "sfen": {
+      "type": "string"
+     },
+     "trial": {
+      "type": "object"
+     },
+     "trial_move": {
+      "type": "string"
+     },
+     "turn": {
+      "enum": [
+       "b",
+       "w"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "sfen",
+     "turn",
+     "engine",
+     "trial_move",
+     "best_move",
+     "matches_candidate",
+     "candidate"
+    ],
+    "type": "object"
+   },
    "convert-kifu": {
     "properties": {
      "game_info": {
@@ -1309,6 +1651,150 @@
     ],
     "type": "object"
    },
+   "explain-move": {
+    "properties": {
+     "after_sfen": {
+      "type": "string"
+     },
+     "captures": {
+      "type": "object"
+     },
+     "effects": {
+      "type": "object"
+     },
+     "engine": {
+      "type": "string"
+     },
+     "focus": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "line": {
+      "type": "string"
+     },
+     "move": {
+      "type": "string"
+     },
+     "moves": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "reply": {
+      "type": "string"
+     },
+     "score_after": {
+      "type": "object"
+     },
+     "sfen": {
+      "type": "string"
+     },
+     "sfens": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "title": {
+      "type": "string"
+     },
+     "turn": {
+      "enum": [
+       "b",
+       "w"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "sfen",
+     "turn",
+     "move",
+     "moves",
+     "sfens",
+     "effects",
+     "focus",
+     "title",
+     "reasons",
+     "line"
+    ],
+    "type": "object"
+   },
+   "inspect-position": {
+    "properties": {
+     "applied_moves": {
+      "items": {
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "board_rows": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "hands": {
+      "type": "object"
+     },
+     "in_check": {
+      "type": "boolean"
+     },
+     "legal_move_count": {
+      "type": "integer"
+     },
+     "legal_moves": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "move_number": {
+      "type": "integer"
+     },
+     "pieces": {
+      "items": {
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "sfen": {
+      "type": "string"
+     },
+     "start_sfen": {
+      "type": "string"
+     },
+     "turn": {
+      "enum": [
+       "b",
+       "w"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "start_sfen",
+     "sfen",
+     "turn",
+     "move_number",
+     "in_check",
+     "hands",
+     "pieces",
+     "board_rows",
+     "legal_move_count",
+     "applied_moves"
+    ],
+    "type": "object"
+   },
    "list-engines": {
     "properties": {
      "engines": {
@@ -1320,6 +1806,33 @@
     },
     "required": [
      "engines"
+    ],
+    "type": "object"
+   },
+   "move-effects": {
+    "properties": {
+     "after_sfen": {
+      "type": "string"
+     },
+     "effects": {
+      "type": "object"
+     },
+     "sfen": {
+      "type": "string"
+     },
+     "turn": {
+      "enum": [
+       "b",
+       "w"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "sfen",
+     "after_sfen",
+     "turn",
+     "effects"
     ],
     "type": "object"
    },
@@ -1583,6 +2096,112 @@
      "has_image",
      "image_width",
      "image_height"
+    ],
+    "type": "object"
+   },
+   "coach.context": {
+    "properties": {
+     "alternative": {
+      "type": "object"
+     },
+     "can_coach": {
+      "type": "boolean"
+     },
+     "candidate": {
+      "type": "object"
+     },
+     "defense_comparison": {
+      "type": "string"
+     },
+     "evidence": {
+      "type": "string"
+     },
+     "focus": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "from_square": {
+      "type": "string"
+     },
+     "hint": {
+      "type": "string"
+     },
+     "hint_level": {
+      "type": "integer"
+     },
+     "is_drop": {
+      "type": "boolean"
+     },
+     "main_sfen": {
+      "type": "string"
+     },
+     "mode": {
+      "enum": [
+       "practice",
+       "review"
+      ],
+      "type": "string"
+     },
+     "move": {
+      "type": "string"
+     },
+     "open": {
+      "type": "boolean"
+     },
+     "piece": {
+      "type": "string"
+     },
+     "piece_hint": {
+      "type": "string"
+     },
+     "playing": {
+      "type": "boolean"
+     },
+     "score_note": {
+      "type": "string"
+     },
+     "selected": {
+      "enum": [
+       "candidate",
+       "alternative"
+      ],
+      "type": "string"
+     },
+     "sfen": {
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "unavailable",
+       "closed",
+       "waiting",
+       "analyzing",
+       "ready",
+       "hint",
+       "explained"
+      ],
+      "type": "string"
+     },
+     "themes": {
+      "type": "object"
+     },
+     "to_square": {
+      "type": "string"
+     },
+     "turn": {
+      "enum": [
+       "b",
+       "w"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "can_coach",
+     "open",
+     "state"
     ],
     "type": "object"
    },

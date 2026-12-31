@@ -420,3 +420,124 @@ class CliTools:
 
     async def kifu_analysis_result(self, args: dict[str, Any]) -> Result:
         return self._kifu_analysis_status(args)
+
+    # ------------------------------------------------------------------ coaching & inspection tools
+    @staticmethod
+    def _format_score(score: dict[str, Any] | None) -> str:
+        if not score:
+            return ""
+        if "score_mate" in score:
+            mate = score["score_mate"]
+            if score.get("mate_plies_known", True):
+                return f"mate {mate:+d}" if mate != 0 else ("mate +" if score.get("mate_win") else "mate -")
+            return "mate +" if score.get("mate_win") else "mate -"
+        if "score_cp" in score:
+            bound = f" ({score['bound']})" if score.get("bound") else ""
+            return f"{score['score_cp']:+d} cp{bound}"
+        return ""
+
+    async def get_move_effects(self, args: dict[str, Any]) -> Result:
+        result = await run_cli(self.command("move-effects", args))
+        structured = {k: v for k, v in result.items() if k != "ok"}
+        eff = structured["effects"]
+        tags: list[str] = []
+        if eff.get("evasion"):
+            tags.append("evades check")
+        if eff.get("mate"):
+            tags.append("checkmate")
+        elif eff.get("check"):
+            tags.append("check")
+        if eff.get("captured_piece"):
+            tags.append(f"captures {eff['captured_piece']}")
+        if eff.get("king_rook_fork"):
+            tags.append("king-rook fork")
+        elif eff.get("fork"):
+            tags.append(f"fork ({', '.join(eff['fork'])})")
+        if eff.get("rook_defense"):
+            tags.append(f"rook defense ({' '.join(eff['rook_defense'])})")
+        if eff.get("opened_bishop"):
+            tags.append(f"opens bishop at {eff['opened_bishop']}")
+        if eff.get("exposed"):
+            tags.append(f"exposes {', '.join(item['square'] for item in eff['exposed'])}")
+        if eff.get("can_take_moved_piece"):
+            tags.append("moved piece can be captured")
+        summary = ", ".join(tags) if tags else f"gained control on {len(eff.get('gained_control', []))} squares"
+        text = f"Effects of {eff['move']} ({eff['moved_piece']}): {summary}."
+        return text, structured
+
+    async def inspect_position(self, args: dict[str, Any]) -> Result:
+        result = await run_cli(self.command("inspect-position", args))
+        structured = {k: v for k, v in result.items() if k != "ok"}
+        turn_label = "Black" if structured["turn"] == "b" else "White"
+        hands = []
+        for side in ("black", "white"):
+            counts = structured.get("hands", {}).get(side, {})
+            hands.append(f"{side}: " + (" ".join(f"{p}{n if n > 1 else ''}" for p, n in counts.items()) or "none"))
+        lines = [
+            f"{turn_label} to move (ply {structured['move_number']})"
+            + (" [in check]" if structured.get("in_check") else "")
+            + f", {structured['legal_move_count']} legal moves.",
+            f"SFEN: {structured['sfen']}",
+            f"Hands — {'; '.join(hands)}",
+            "    9  8  7  6  5  4  3  2  1",
+            *structured.get("board_rows", []),
+        ]
+        if structured.get("applied_moves"):
+            lines.append("Played: " + " ".join(step["move"] for step in structured["applied_moves"]))
+        return "\n".join(lines), structured
+
+    async def explain_move(self, args: dict[str, Any]) -> Result:
+        timeout = max(30.0, int(args.get("think_ms", 450)) / 1000.0 + 30.0)
+        result = await run_cli(self.command("explain-move", args), timeout=timeout)
+        structured = {k: v for k, v in result.items() if k != "ok"}
+        lines = [f"Move {structured['move']} ({structured.get('title', '')}):"]
+        for reason in structured.get("reasons", []):
+            lines.append(f"  - {reason}")
+        if structured.get("reply"):
+            lines.append(f"Reply: {structured['reply']}")
+        if len(structured.get("moves", [])) > 1:
+            lines.append(f"Example line (USI): {' '.join(structured['moves'])}")
+        score_text = self._format_score(structured.get("score_after"))
+        if score_text:
+            lines.append(f"Evaluation after move (mover view): {score_text}")
+        return "\n".join(lines), structured
+
+    async def compare_moves(self, args: dict[str, Any]) -> Result:
+        timeout = max(30.0, int(args.get("think_ms", 450)) / 1000.0 * 2.0 + 30.0)
+        result = await run_cli(self.command("compare-moves", args), timeout=timeout)
+        structured = {k: v for k, v in result.items() if k != "ok"}
+        lines = [
+            f"Engine {structured['engine']}: candidate {structured['best_move']} vs trial {structured['trial_move']} "
+            + ("(matches candidate)." if structured["matches_candidate"] else "(differs from candidate).")
+        ]
+        before = self._format_score(structured.get("score_before"))
+        after = self._format_score(structured.get("score_after"))
+        if before or after:
+            diff = f", diff {structured['score_diff_cp']:+d} cp" if "score_diff_cp" in structured else ""
+            lines.append(f"Evaluation (mover view): candidate {before or '?'} / trial {after or '?'}{diff}.")
+        if structured.get("defense_comparison"):
+            lines.append(f"Defense difference: {structured['defense_comparison']}")
+        cand_moves = structured.get("candidate", {}).get("moves", [])
+        if cand_moves:
+            lines.append(f"Candidate line: {' '.join(cand_moves)}")
+        trial_moves = structured.get("trial", {}).get("moves", [])
+        if trial_moves:
+            lines.append(f"Trial refutation line: {' '.join(trial_moves)}")
+        return "\n".join(lines), structured
+
+    async def get_coaching_hint(self, args: dict[str, Any]) -> Result:
+        timeout = max(30.0, int(args.get("think_ms", 450)) / 1000.0 + 30.0)
+        result = await run_cli(self.command("coaching-hint", args), timeout=timeout)
+        structured = {k: v for k, v in result.items() if k != "ok"}
+        level = structured["level"]
+        lines = [f"Hint level {level}/3 ({structured['engine']}): {structured['hint']}"]
+        if structured.get("focus"):
+            lines.append(f"Focus squares: {', '.join(structured['focus'])}")
+        if level >= 2 and structured.get("piece_hint"):
+            origin = f" from {structured['from_square']}" if structured.get("from_square") else (
+                " (drop)" if structured.get("is_drop") else ""
+            )
+            lines.append(f"Piece: {structured.get('piece', '?')}{origin} — {structured['piece_hint']}")
+        if level >= 3 and structured.get("move"):
+            lines.append(f"Destination: {structured.get('to_square', '?')} (move {structured['move']})")
+        return "\n".join(lines), structured

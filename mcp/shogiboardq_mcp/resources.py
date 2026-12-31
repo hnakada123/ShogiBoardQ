@@ -50,6 +50,15 @@ RESOURCES: list[types.Resource] = [
         icons=[RESOURCE_ICON],
         annotations=_READ_ANNOTATIONS,
     ),
+    types.Resource(
+        uri="shogiboardq://coaching/current",  # type: ignore[arg-type]
+        name="Current coaching context",
+        title="Current coaching dialog context (JSON)",
+        description="Position, revealed hint, or verified move lesson shown in the ShogiBoardQ coaching dialog.",
+        mimeType="application/json",
+        icons=[RESOURCE_ICON],
+        annotations=_READ_ANNOTATIONS,
+    ),
 ]
 
 TEMPLATE_KIFU_FORMAT = "shogiboardq://kifu/current/{format}"
@@ -108,6 +117,7 @@ STATIC_RESOURCE_URIS: frozenset[str] = frozenset({
     "shogiboardq://position/current",
     "shogiboardq://kifu/current",
     "shogiboardq://engines",
+    "shogiboardq://coaching/current",
 })
 MAX_JOB_RESOURCE_BYTES = 65536
 _JOB_FREE_TEXT_BUDGET = 8000
@@ -183,6 +193,9 @@ async def read_text_resource(uri: str, *, client: AppClient, jobs: JobManager) -
             return fmt.untrusted(shown), "text/plain"
         if uri == "shogiboardq://engines":
             return json.dumps(await _engines_list(), ensure_ascii=False, indent=2), "application/json"
+        if uri == "shogiboardq://coaching/current":
+            ctx = await client.call("coach.context")
+            return json.dumps(ctx, ensure_ascii=False, indent=2), "application/json"
 
         matched = _PARSED_KIFU_FORMAT.match(uri)
         if matched is not None:

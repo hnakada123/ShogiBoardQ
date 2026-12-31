@@ -33,4 +33,23 @@ private:
     void explain(const Position& before, const Position& after);
 };
 
+/// 指導対局ダイアログの現在状態スナップショット（GUI・自動化 API 間で JSON 変換を介さず受け渡す値型）
+struct CoachSnapshot {
+    enum class State { Unavailable, Closed, Waiting, Analyzing, Ready, Hint, Explained };
+
+    bool canCoach = false;
+    bool open = false;
+    State state = State::Unavailable;
+    QString mainSfen;
+    QString sfen;
+    bool review = false;
+    bool playing = false;
+    int hintLevel = 0;
+    bool alternativeSelected = false;
+    std::optional<MoveLesson> candidate;
+    std::optional<MoveLesson> alternative;
+    QString scoreNote;
+    QString evidence;
+};
+
 #endif // MOVELESSON_H
