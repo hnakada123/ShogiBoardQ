@@ -85,14 +85,20 @@ static bool isUnsafeHeaderKey(const QString& key)
     const QString heading = (colon >= 0 ? key.left(colon) : key).trimmed();
     if (heading.isEmpty()) return true;
     const QChar first = heading.front();
-    // 指し手の行（KIF の手数の後ろに空白が続く行・KI2 の手番の印）
-    static const QRegularExpression moveNumber(QStringLiteral("^[0-9０-９]+\\s"));
-    if (moveNumber.match(heading).hasMatch() || ShogiNotation::isTurnMark(first)) return true;
+    // 指し手の行（KIF の手数で始まる行・KI2 の手番の印）
+    if (KifLexer::startsWithMoveNumber(heading) || ShogiNotation::isTurnMark(first)) return true;
     if (KifuParseCommon::isAnnotationLine(heading) || first == QLatin1Char('#') || first == QChar(u'＃')) return true;
     if (KifuParseCommon::isBoardHeaderOrFrame(heading) || KifLexer::sideToMoveLine(heading)) return true;
     if (KifuParseCommon::isBodHandsLine(heading + QStringLiteral("：")) || heading.endsWith(QStringLiteral("の持駒"))) return true;
     static const QRegularExpression positionHeading(QStringLiteral("^(手合割?|配置|手数|変化)(\\s|[=＝]|$)"));
     return heading.endsWith(QStringLiteral("配置")) || positionHeading.match(heading).hasMatch();
+}
+
+// ヘルパ関数: 対局情報の見出し key の行を先頭に書くか（手合割は見出しの値でなく開始局面から書く）
+static bool writesHeaderKey(const QString& key, KifExporter::HeaderOptions options)
+{
+    if (key.isEmpty() || (!options.consumedTime && key == GameInfoKeys::kConsumedTime)) return false;
+    return key == GameInfoKeys::kHandicap || !isUnsafeHeaderKey(key);
 }
 
 // ヘルパ関数: KIF形式の指し手行を生成
@@ -216,8 +222,7 @@ bool KifExporter::appendHeaderLines(const KifuExportMetadata& ctx, QStringList& 
     for (const auto& it : std::as_const(header)) {
         const QString key = it.key.trimmed();
         const QString value = it.value.trimmed();
-        if (key.isEmpty()) continue;
-        if (!options.consumedTime && key == GameInfoKeys::kConsumedTime) continue;
+        if (!writesHeaderKey(key, options)) continue;
         if (key == GameInfoKeys::kHandicap) {
             // 手合割は見出しの値でなく開始局面から書く（値が開始局面と違うと、読み直したときに別の局面になる）
             hasHandicap = true;
@@ -226,7 +231,6 @@ bool KifExporter::appendHeaderLines(const KifuExportMetadata& ctx, QStringList& 
             out << fwColonLine(key, handicap ? Handicaps::labelOf(*handicap) : GameInfoKeys::kHandicapOther);
             continue;
         }
-        if (isUnsafeHeaderKey(key)) continue;
         out << fwColonLine(key, value);
     }
 
@@ -237,6 +241,12 @@ bool KifExporter::appendHeaderLines(const KifuExportMetadata& ctx, QStringList& 
         out << fwColonLine(GameInfoKeys::kHandicap, Handicaps::labelOf(Handicaps::kHirate));
     }
     return handicapNames;
+}
+
+QStringList KifExporter::lostGameInfo(const QList<KifGameInfoItem>& gameInfo, HeaderOptions options)
+{
+    return KifuExportCommon::lostGameInfoKeys(
+        gameInfo, [options](const KifGameInfoItem& item) { return writesHeaderKey(item.key, options); });
 }
 
 // ========================================

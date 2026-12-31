@@ -6,6 +6,8 @@
 
 #include <QPointer>
 #include <QWidget>
+#include <functional>
+#include <utility>
 
 #include "p2plobbyservice.h"
 
@@ -38,6 +40,8 @@ public:
 
     void loadSettings();
     void saveSettings();
+    /// 招待を作る・招待で接続する前の確認（false なら始めない。未保存の棋譜の確認など、ダイアログを出してよい）
+    void setStartGuard(std::function<bool()> guard) { m_startGuard = std::move(guard); }
     /// 登録エンジンの一覧を読み直す（選んでいたエンジンが削除されていれば「人間」に戻す。別のエンジンに替えない）
     void reloadEngines();
     /// 今の設定で作る招待に何が入るか（「接続」タブの設定から決まる文。注意の欄に出す）
@@ -63,6 +67,12 @@ private slots:
     void onConnectInvite();
 
 private:
+    /// 接続していて、交渉・対局をしていないか（招待を作る・受けるを始められる）
+    bool canStart() const;
+    /// 始める前の確認を済ませて、まだ始められるか（確認の間に接続が切れた・交渉が始まったら false）
+    bool passStartGuard() const;
+
+    std::function<bool()> m_startGuard;
     QPointer<P2pLobbyService> m_lobby;
     QPointer<P2pGameCoordinator> m_game;
     P2pConditionsBox* m_conditions = nullptr;   ///< 名乗る名前と対局の条件

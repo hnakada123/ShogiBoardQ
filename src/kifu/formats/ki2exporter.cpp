@@ -143,14 +143,20 @@ static Ki2Written appendKi2Moves(const QList<KifuBranchNode*>& nodes, const QStr
 // エクスポート
 // ========================================
 
+/// 対局情報の「消費時間」は KI2 では書かない
+static constexpr KifExporter::HeaderOptions kHeaderOptions{/*consumedTime=*/false};
+
+QStringList Ki2Exporter::lostGameInfo(const QList<KifGameInfoItem>& gameInfo)
+{
+    return KifExporter::lostGameInfo(gameInfo, kHeaderOptions);
+}
+
 QStringList Ki2Exporter::exportLines(const KifuBranchTree& recordTree, const KifuExportMetadata& ctx)
 {
     QStringList out;
 
     // 0〜1) 文字コード宣言・対局情報（消費時間は KI2 では省く）・平手でない開始局面の盤面図
-    KifExporter::HeaderOptions headerOptions;
-    headerOptions.consumedTime = false;
-    const bool handicapNames = KifExporter::appendHeaderLines(ctx, out, headerOptions);
+    const bool handicapNames = KifExporter::appendHeaderLines(ctx, out, kHeaderOptions);
 
     // 2) 本譜の手順（分岐ツリーの各ノードの最初の子をたどる）。開始局面のしおり・コメントを先に書く
     const QList<KifuBranchNode*> mainNodes = recordTree.mainLine();

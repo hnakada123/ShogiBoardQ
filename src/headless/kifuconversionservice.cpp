@@ -63,7 +63,7 @@ KifuConversionService::Result KifuConversionService::convert(const Request& requ
         return result;
     }
 
-    result.loss = KifuExport::lossIn(tree, request.outputFormat);
+    result.loss = KifuExport::lossIn(tree, loaded.gameInfo, request.outputFormat);
     result.initialSfen = tree.root() ? tree.root()->sfen() : loaded.startSfen();
     result.sfens = tree.sfenListForLine(0);
     result.mainline = tree.exportLine(0);

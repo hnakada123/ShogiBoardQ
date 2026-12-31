@@ -140,5 +140,5 @@ QStringList TsumeKifuExport::Record::lines(KifuFormat format, KifuEncoding encod
 
 KifuExport::Loss TsumeKifuExport::Record::lossIn(KifuFormat format) const
 {
-    return KifuExport::lossIn(*m_tree, format);
+    return KifuExport::lossIn(*m_tree, m_metadata.gameInfoItems, format);
 }

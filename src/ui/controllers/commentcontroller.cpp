@@ -9,6 +9,7 @@
 #include "kifubranchnode.h"
 #include "kifubranchtree.h"
 #include "kifunavigationstate.h"
+#include "operationpolicy.h"
 #include "unsavedchangesprompt.h"
 
 #include <QInputDialog>
@@ -106,6 +107,12 @@ void CommentController::onBookmarkEditRequested()
     if (dialog.exec() != QDialog::Accepted) return;
     node = m_deps.document->tree()->nodeAt(nodeId);
     if (!node) return;
+    if (m_deps.policy && !m_deps.policy->canAnnotateRecord()) {
+        // 開いている間に対局が終わり、次の対局を待っている。書いても次の対局が始まると消える
+        if (m_deps.statusBar)
+            m_deps.statusBar->showMessage(tr("通信対局の次の対局を待つ間は、しおりを変えられません"), 5000);
+        return;
+    }
 
     const QString newBookmark = dialog.textValue();
     m_deps.document->setBookmark(node, newBookmark);

@@ -189,6 +189,11 @@ bool P2pWindow::confirmDisplayName()
 
 // ---------------------------------------------------------------- 表示
 
+void P2pWindow::setStartGuard(std::function<bool()> guard)
+{
+    m_invite->setStartGuard(std::move(guard));
+}
+
 void P2pWindow::showGameTab()
 {
     m_tabs->setCurrentWidget(m_gameTab);

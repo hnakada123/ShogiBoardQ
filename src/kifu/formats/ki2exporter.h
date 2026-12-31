@@ -27,6 +27,8 @@ public:
      * @return KI2形式の行リスト
      */
     static QStringList exportLines(const KifuBranchTree& recordTree, const KifuExportMetadata& ctx);
+    /// KI2 の先頭の行に書けない対局情報の見出し
+    static QStringList lostGameInfo(const QList<KifGameInfoItem>& gameInfo);
 };
 
 #endif // KI2EXPORTER_H

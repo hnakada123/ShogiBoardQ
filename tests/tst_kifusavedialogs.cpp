@@ -15,6 +15,13 @@
 #include "dialogutils.h"
 #include "unsavedchangesprompt.h"
 
+#include "appactivitystate.h"
+#include "kifubranchnode.h"
+#include "kifubranchtree.h"
+#include "kifudocument.h"
+#include "kifufilecontroller.h"
+#include "kifuloader.h"
+#include "kifuloadparser.h"
 #include "kifufilefilter.h"
 #include "kifusavedialogs.h"
 #include "kifusavefile.h"
@@ -45,6 +52,56 @@ public slots:
             box->button(answer)->click();
         }
     }
+};
+
+/// document を、平手から usiMove だけを指した未保存の棋譜にする
+void openRecord(KifuDocument& document, const QString& blackName, const QString& usiMove)
+{
+    const KifuLoadResult loaded = KifuLoadParser::parseText(QStringLiteral("position startpos moves ") + usiMove);
+    QVERIFY(document.replaceWithRecord(loaded.record, {{QStringLiteral("先手"), blackName}}));
+    document.markUnsavedContent();
+}
+
+/// ダイアログを出している間に、文書を次の対局の棋譜に替えてから答える（通信対局の次の局が始まったとき）
+class ReplacingResponder : public SaveDialogResponder
+{
+    Q_OBJECT
+public:
+    KifuDocument* document = nullptr;
+    int dialogs = 0;
+public slots:
+    void replaceAndRespond()
+    {
+        if (!QApplication::activeModalWidget()) return;
+        if (++dialogs == 1) {
+            openRecord(*document, QStringLiteral("次局の先手"), QStringLiteral("2g2f"));
+        }
+        respond();
+    }
+};
+
+/// 1手指した未保存の棋譜と、そのファイルの部品
+struct RecordHarness {
+    RecordHarness()
+        : loader(&document)
+        , controller({&window, &document, &loader, &activity, nullptr, nullptr})
+    {
+        openRecord(document, QStringLiteral("前局の先手"), QStringLiteral("7g7f"));
+        responder.document = &document;
+        poll.setInterval(10);
+        QObject::connect(&poll, &QTimer::timeout, &responder, &ReplacingResponder::replaceAndRespond);
+        poll.start();
+    }
+
+    QStringList moves() const { return document.tree()->mainRecordLine().usiMoves(); }
+
+    QWidget window;
+    KifuDocument document;
+    KifuLoader loader;
+    AppActivityState activity;
+    KifuFileController controller;
+    ReplacingResponder responder;
+    QTimer poll;
 };
 
 class TestKifuSaveDialogs : public QObject
@@ -162,7 +219,7 @@ private slots:
     void asksOnlyWhenTheChosenFormatLosesSomething_data()
     {
         QTest::addColumn<QString>("suffix");
-        QTest::addColumn<QString>("lost");      // v=変化 t=消費時間 c=コメント b=しおり x=詰み（lossOf が返すもの）
+        QTest::addColumn<QString>("lost");      // v=変化 t=消費時間 c=コメント b=しおり x=詰み i・I=対局情報（lossOf が返すもの）
         QTest::addColumn<QStringList>("shown");  // 確認の文に出る語
         QTest::newRow("nothing") << QStringLiteral("usen") << QString() << QStringList();
         QTest::newRow("usen-comments") << QStringLiteral("usen") << QStringLiteral("cb")
@@ -173,6 +230,11 @@ private slots:
                                  << QStringList{QStringLiteral("USI"), QStringLiteral("分岐、消費時間、コメント、しおり")};
         QTest::newRow("jkf-bookmarks") << QStringLiteral("jkf") << QStringLiteral("b")
                                        << QStringList{QStringLiteral("JKF"), QStringLiteral("しおり")};
+        // 書けない対局情報は見出しを並べる。多ければ残りの数にする（監査 2027-01-01）
+        QTest::newRow("csa-game-info") << QStringLiteral("csa") << QStringLiteral("i")
+                                       << QStringList{QStringLiteral("CSA"), QStringLiteral("対局情報（表題・対局ID）")};
+        QTest::newRow("usi-many-game-info") << QStringLiteral("usi") << QStringLiteral("I")
+                                            << QStringList{QStringLiteral("項目8・ほか2件）")};
     }
 
     void asksOnlyWhenTheChosenFormatLosesSomething()
@@ -203,6 +265,10 @@ private slots:
             loss.comments = lost.contains(QLatin1Char('c'));
             loss.bookmarks = lost.contains(QLatin1Char('b'));
             if (lost.contains(QLatin1Char('x'))) loss.terminals = {TerminalType::Checkmate};
+            if (lost.contains(QLatin1Char('i'))) loss.gameInfo = {QStringLiteral("表題"), QStringLiteral("対局ID")};
+            if (lost.contains(QLatin1Char('I'))) {
+                for (int i = 1; i <= 10; ++i) loss.gameInfo.append(QStringLiteral("項目%1").arg(i));
+            }
             return loss;
         };
         int generated = 0;
@@ -253,6 +319,85 @@ private slots:
         QCOMPARE(accepted, proceed);
         QCOMPARE(saves, dirty && answer == int(QMessageBox::Save) ? 1 : 0);
         if (saves && !writeFails) QCOMPARE(readAllNormalized(path), QByteArray("unsaved record\n"));
+    }
+
+    /// 確かめている間に別の棋譜に替わったら、答えは前の棋譜についてのものなので操作をやめる（「新規」で答えを待つ間に
+    /// 通信対局の次の局が始まると、「破棄」で始まったばかりの対局を投了していた。監査 2027-01-01）
+    void unsavedChangesGuard_recordReplacedWhileAsking_data()
+    {
+        QTest::addColumn<int>("answer");
+        QTest::newRow("discard") << int(QMessageBox::Discard);
+        QTest::newRow("save") << int(QMessageBox::Save);
+        QTest::newRow("cancel") << int(QMessageBox::Cancel);
+    }
+
+    void unsavedChangesGuard_recordReplacedWhileAsking()
+    {
+        QFETCH(int, answer);
+        QTemporaryDir dir;
+        GameSettings::lastKifuSaveDirectory.set(dir.path());
+        RecordHarness harness;
+        harness.responder.answer = static_cast<QMessageBox::StandardButton>(answer);
+        harness.responder.filePath = dir.filePath(QStringLiteral("previous.kifu"));
+        QVERIFY(!harness.controller.confirmDiscardUnsaved());
+        QCOMPARE(harness.moves(), QStringList{QStringLiteral("2g2f")});
+        // 「保存」で書くのは、確認を出したときの棋譜
+        QCOMPARE(QFile::exists(harness.responder.filePath), answer == int(QMessageBox::Save));
+        if (answer == int(QMessageBox::Save)) {
+            const KifuLoadResult file = KifuLoadParser::parseFile(harness.responder.filePath);
+            QCOMPARE(file.record.mainline.usiMoves(), QStringList{QStringLiteral("7g7f")});
+        }
+        QVERIFY(harness.document.isModified());
+    }
+
+    /// 開く・貼り付けも同じ確認を通り、確かめている間に始まった対局の棋譜を置き換えない
+    void replacingARecord_recordReplacedWhileAsking()
+    {
+        RecordHarness harness;
+        harness.responder.answer = QMessageBox::Discard;
+        QSignalSpy replaced(&harness.document, &KifuDocument::replaced);
+        harness.controller.onKifuPasteImportRequested(QStringLiteral("position startpos moves 5g5f"));
+        QCOMPARE(harness.responder.dialogs, 1);
+        QTest::qWait(300);
+        QCOMPARE(replaced.count(), 1);   // 次の対局の1回だけ
+        QCOMPARE(harness.moves(), QStringList{QStringLiteral("2g2f")});
+    }
+
+    /// 保存先を選んでいる間に次の対局の棋譜に替わっても、保存を始めたときの棋譜を書く。次の対局の棋譜は保存済みにしない
+    /// （前の対局の名前のファイルに、始まったばかりの対局が入っていた。監査 2027-01-01）
+    void saveWritesTheRecordItStartedWith()
+    {
+        QTemporaryDir dir;
+        GameSettings::lastKifuSaveDirectory.set(dir.path());
+        RecordHarness harness;
+        harness.responder.filePath = dir.filePath(QStringLiteral("previous.kifu"));
+        QSignalSpy saved(&harness.controller, &KifuFileController::kifuSaved);
+        harness.controller.saveKifuToFile();
+        QCOMPARE(saved.count(), 1);
+
+        const KifuLoadResult file = KifuLoadParser::parseFile(harness.responder.filePath);
+        QVERIFY2(file.success, qPrintable(file.error));
+        QCOMPARE(file.record.mainline.usiMoves(), QStringList{QStringLiteral("7g7f")});
+        QVERIFY(file.gameInfo.contains(KifGameInfoItem{QStringLiteral("先手"), QStringLiteral("前局の先手")}));
+        QCOMPARE(harness.moves(), QStringList{QStringLiteral("2g2f")});
+        QVERIFY(harness.document.isModified());
+        QVERIFY(harness.document.filePath().isEmpty());
+    }
+
+    /// 上書き保存で形式の確認に答えている間も同じ
+    void overwriteWritesTheRecordItStartedWith()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("previous.usi"));
+        RecordHarness harness;
+        harness.document.markSaved(path);
+        harness.document.setComment(harness.document.tree()->mainLine().at(1), QStringLiteral("コメント"));
+        harness.responder.answer = QMessageBox::Ok;
+        harness.controller.overwriteKifuFile();
+        QCOMPARE(harness.responder.dialogs, 1);
+        QCOMPARE(readAllNormalized(path), QByteArray("position startpos moves 7g7f\n"));
+        QVERIFY(harness.document.isModified());
+        QVERIFY(harness.document.filePath().isEmpty());
     }
 
     void unsavedChangesGuard_saveAsCanceled()

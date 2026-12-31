@@ -345,7 +345,7 @@ std::optional<PieceStyleCatalog::Entry> loadCustomPackEntry(const QString& packI
     entry.license = validation.metadata.license;
     entry.description = validation.metadata.description;
     entry.isCustom = true;
-    entry.hasGeneratorRecipe = validation.metadata.hasGeneratorRecipe;
+    entry.hasGeneratorRecipe = validation.metadata.generator.has_value();
     assetsOut = validation.assets;
     return entry;
 }

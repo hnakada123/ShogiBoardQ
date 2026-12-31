@@ -600,6 +600,8 @@ set(SRC_KIFU
     src/kifu/kifudocument.h
     src/kifu/kifuexport.cpp
     src/kifu/kifuexport.h
+    src/kifu/kifurecordsnapshot.cpp
+    src/kifu/kifurecordsnapshot.h
     src/kifu/kifufilefilter.cpp
     src/kifu/kifufilefilter.h
     src/kifu/kifuformat.cpp

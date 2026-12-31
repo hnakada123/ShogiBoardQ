@@ -62,7 +62,8 @@ PHASE2_TOOLS: list[types.Tool] = [
         "Save kifu",
         "Save the record shown in ShogiBoardQ to a file. The format follows the extension (.kifu .kif .ki2u .ki2 "
         ".csa .jkf .usen .usi; .kif and .ki2 are Shift_JIS). Existing files are only replaced with overwrite=true. "
-        "lost lists what the format could not hold (variations, times, comments, bookmarks, terminals). "
+        "lost lists what the format could not hold (variations, times, comments, bookmarks, terminals, "
+        "game_info). "
         "Like the application's Save, this fails with invalid_state during a game, analysis or position editing.",
         op=("method", "kifu.save"),
         drop=("export_only",),

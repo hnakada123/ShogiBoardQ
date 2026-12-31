@@ -83,11 +83,9 @@ void CommentEditorPanel::buildCommentEdit()
 {
     m_comment = new QTextEdit(this);
     m_comment->setObjectName(QStringLiteral("kifuCommentEdit"));
-    m_comment->setReadOnly(false);
     m_comment->setAcceptRichText(false);
-    m_comment->setPlaceholderText(tr("この局面のコメントを入力できます"));
-    m_comment->setToolTip(tr("リンクは Ctrl+クリックで開きます"));
     m_comment->document()->setDocumentMargin(10);
+    updateReadOnly();
 }
 
 CommentEditorPanel::~CommentEditorPanel()
@@ -131,11 +129,11 @@ qsizetype shownCommentLength(const QString& text)
 void CommentEditorPanel::setCommentText(const QString& text)
 {
     const qsizetype shownLength = shownCommentLength(text);
-    const bool truncated = shownLength < text.size();
     // 省略した本文を編集して確定すると、残りが消えてしまうので、省略したときは編集させない
-    m_comment->setReadOnly(truncated);
+    m_truncated = shownLength < text.size();
+    updateReadOnly();
     QString shown = text;
-    if (truncated) {
+    if (m_truncated) {
         shown = text.left(shownLength) + QStringLiteral("\n\n")
             + tr("（長いコメントなので、先頭の %1 文字だけを表示しています。ここでは編集できません）").arg(shownLength);
     }
@@ -210,6 +208,24 @@ void CommentEditorPanel::setCurrentMoveIndex(int index)
     m_positionLabel->setText(index < 0 ? QString()
         : index == 0 ? tr("開始局面") : tr("%1手目").arg(index));
     updateEditingIndicator();
+}
+
+void CommentEditorPanel::setEditingEnabled(bool enabled)
+{
+    if (m_editingEnabled == enabled) return;
+    if (!enabled) commitPendingComment();
+    m_editingEnabled = enabled;
+    // 「元に戻す」は読み取り専用でも本文を変えるので、履歴を消す
+    if (!enabled) m_comment->document()->clearUndoRedoStacks();
+    updateReadOnly();
+}
+
+void CommentEditorPanel::updateReadOnly()
+{
+    m_comment->setReadOnly(!m_editingEnabled || m_truncated);
+    m_comment->setPlaceholderText(m_editingEnabled ? tr("この局面のコメントを入力できます") : QString());
+    m_comment->setToolTip(m_editingEnabled ? tr("リンクは Ctrl+クリックで開きます")
+                                           : tr("通信対局の次の対局を待つ間は、コメントを書けません（次の対局が始まると、新しい棋譜になります）"));
 }
 
 void CommentEditorPanel::discardPendingComment()

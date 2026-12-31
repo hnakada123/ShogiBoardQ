@@ -47,13 +47,19 @@ struct Loss {
     bool comments = false;
     bool bookmarks = false;
     QList<TerminalType> terminals;  ///< 書けない終局の行の種類（出てきた順、重複なし）
+    QStringList gameInfo;           ///< 書けない対局情報の見出し（書かれた順、重複なし。値の無い項目は数えない）
 
-    bool isEmpty() const { return !variations && !times && !comments && !bookmarks && terminals.isEmpty(); }
+    bool isEmpty() const
+    {
+        return !variations && !times && !comments && !bookmarks && terminals.isEmpty() && gameInfo.isEmpty();
+    }
 };
 
-/// tree を format で書くと失うもの（保存の確認と、コピーの知らせで使う）。変化を書けない形式は本譜だけを書くので、
-/// 本譜の手だけを見る（変化の中の消費時間・コメントなどは、変化を失うことに含める）
-Loss lossIn(const KifuBranchTree& tree, KifuFormat format);
+/// 棋譜（分岐ツリーと対局情報）を format で書くと失うもの（保存の確認と、コピーの知らせで使う）。変化を書けない形式は
+/// 本譜だけを書くので、本譜の手だけを見る（変化の中の消費時間・コメントなどは、変化を失うことに含める）
+Loss lossIn(const KifuBranchTree& tree, const QList<KifGameInfoItem>& gameInfo, KifuFormat format);
+/// 文書を format で書くと失うもの
+Loss lossIn(const KifuDocument& document, KifuFormat format);
 
 } // namespace KifuExport
 

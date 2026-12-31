@@ -57,6 +57,16 @@ private slots:
         QVERIFY(edit.isPositionEditing);
     }
 
+    /// コメント・しおりは、通信対局の局と局の間だけ書けない（次の局が始まると、確認なしに新しい棋譜になる）
+    void annotationsStopOnlyWhileWaitingForTheNextCsaGame()
+    {
+        for (const A activity : {A::Idle, A::DuringGame, A::DuringAnalysis, A::DuringConsideration, A::DuringTsumeSearch,
+                                 A::DuringCsaGame, A::DuringPositionEdit, A::DuringP2pConnection, A::DuringP2pGame}) {
+            QVERIFY(AppCapabilities::compute(activity).canAnnotateRecord);
+        }
+        QVERIFY(!AppCapabilities::compute(A::DuringCsaConnection).canAnnotateRecord);
+    }
+
     void activeMatchesUseActiveNamesAndRespectContextFlags()
     {
         // ローカル対局（人間参加）

@@ -27,6 +27,8 @@ public:
      * @return JKF形式の行リスト（1要素のJSONテキスト）
      */
     static QStringList exportLines(const KifuBranchTree& recordTree, const KifuExportMetadata& ctx);
+    /// JKF の header に書けない対局情報の見出し（同じ見出しの項目が2つあるとき）
+    static QStringList lostGameInfo(const QList<KifGameInfoItem>& gameInfo);
 };
 
 #endif // JKFEXPORTER_H

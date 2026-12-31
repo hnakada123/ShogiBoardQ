@@ -89,6 +89,7 @@ public:
         WidgetNavigation,         ///< 棋譜を移る操作（局面送り・棋譜欄・分岐ツリー・評価値グラフ・定跡ウィンドウ）
         WidgetConsiderationStart, ///< 検討ドック「検討開始」ボタン
         WidgetJosekiExpand,       ///< 定跡ウィンドウ「棋譜に展開...」ボタン
+        WidgetRecordAnnotation,   ///< コメント欄・しおりの編集
 
         Count  ///< 要素数（番兵）
     };
@@ -121,6 +122,8 @@ signals:
     void considerationStartEnabledChanged(bool enabled);
     /// 棋譜編集を伴う操作（定跡ウィンドウ「棋譜に展開...」等）の有効・無効が変わった
     void recordEditEnabledChanged(bool enabled);
+    /// コメント・しおりの編集の有効・無効が変わった
+    void recordAnnotationEnabledChanged(bool enabled);
 
 public slots:
     /// 再開できるかが変わった（「再開」の有効・無効を問い合わせ直す）

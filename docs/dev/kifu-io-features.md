@@ -153,7 +153,7 @@ CSA・JKF・USI・USEN には付けない（CSA は1行目の `'CSA encoding=UTF
 | JKF | 棋譜全体をJKF形式でコピー | `KifuClipboardController::copyJkfToClipboard()` |
 | USEN | 棋譜全体をUSEN形式でコピー | `KifuClipboardController::copyUsenToClipboard()` |
 
-棋譜のコピー（`KifuClipboardController::copyRecord()`）は、入力中のコメントなどを確定してから（`PendingDocumentEditors::commitAll()`）、保存と同じ `KifuExport::lines(document, format)` で行を作り、クリップボードに書く。その形式で失うもの（変化・コメントなど）は保存の確認と同じ `KifuExport::lossIn()` で決め、ステータスバーの知らせに添える。
+棋譜のコピー（`KifuClipboardController::copyRecord()`）は、入力中のコメントなどを確定してから（`PendingDocumentEditors::commitAll()`）、保存と同じ `KifuExport::lines(document, format)` で行を作り、クリップボードに書く。その形式で失うもの（変化・コメント・対局情報など）は保存の確認と同じ `KifuExport::lossIn()` で決め、ステータスバーの知らせに添える。
 
 ### 局面コピー
 

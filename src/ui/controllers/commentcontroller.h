@@ -10,6 +10,7 @@
 class CommentEditorPanel;
 class KifuDocument;
 class KifuNavigationState;
+class OperationPolicy;
 class QStatusBar;
 class QWidget;
 
@@ -31,6 +32,7 @@ public:
         KifuDocument* document = nullptr;            ///< ノードへの書き込み（必須）
         QWidget* parentWidget = nullptr;             ///< しおりの入力・未更新の確認のダイアログの親
         QStatusBar* statusBar = nullptr;             ///< 書き込んだ知らせ
+        const OperationPolicy* policy = nullptr;     ///< しおりを書いてよいか（無ければいつも書ける）
     };
 
     explicit CommentController(const Deps& deps, QObject* parent = nullptr);

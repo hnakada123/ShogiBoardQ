@@ -333,14 +333,14 @@ bool copyValidatedPackFiles(const CustomPiecePack::ValidationResult& validation,
             }
             return false;
         }
-        if (sanitized.hasGeneratorRecipe && sanitized.generator.value(QStringLiteral("font")).isObject()) {
-            QJsonObject fontObj = sanitized.generator.value(QStringLiteral("font")).toObject();
+        if (sanitized.generator && sanitized.generator->value(QStringLiteral("font")).isObject()) {
+            QJsonObject fontObj = sanitized.generator->value(QStringLiteral("font")).toObject();
             if (fontObj.contains(QStringLiteral("filePath"))) {
                 fontObj.remove(QStringLiteral("filePath"));
                 if (fontObj.value(QStringLiteral("source")).toString() == QLatin1String("file")) {
                     fontObj[QStringLiteral("source")] = QStringLiteral("system");
                 }
-                sanitized.generator[QStringLiteral("font")] = fontObj;
+                sanitized.generator->insert(QStringLiteral("font"), fontObj);
             }
         }
         const QByteArray bytes = SafePackStorage::serializeManifest(sanitized);
@@ -476,7 +476,7 @@ QJsonObject CustomPiecePack::validationToJson(const ValidationResult& result)
     obj[QStringLiteral("author")] = result.metadata.author;
     obj[QStringLiteral("license")] = result.metadata.license;
     obj[QStringLiteral("description")] = result.metadata.description;
-    obj[QStringLiteral("has_generator_recipe")] = result.metadata.hasGeneratorRecipe;
+    obj[QStringLiteral("has_generator_recipe")] = result.metadata.generator.has_value();
     obj[QStringLiteral("file_count")] = result.fileCount;
     obj[QStringLiteral("total_bytes")] = static_cast<double>(result.totalBytes);
     obj[QStringLiteral("auto_rotated_gote")] = result.autoRotatedGote;
@@ -550,11 +550,8 @@ bool CustomPiecePack::updateMetadata(const QString& styleId, const Metadata& met
     }
     if (!SafePackStorage::validateMetadata(merged, errorOut)) return false;
 
-    const ValidationResult current = validateDirectory(packDir, false);
-    if (current.metadata.hasGeneratorRecipe && !merged.hasGeneratorRecipe) {
-        merged.hasGeneratorRecipe = true;
-        merged.generator = current.metadata.generator;
-    }
+    // レシピはここでは変えない（変えるのは「オリジナル駒を制作」の保存だけ）。渡された値のものは使わずに、今のものを残す
+    merged.generator = validateDirectory(packDir, false).metadata.generator;
 
     if (!SafePackStorage::writeBytesAtomically(QDir(packDir).filePath(QStringLiteral("manifest.json")),
                                                SafePackStorage::serializeManifest(merged), errorOut)) {

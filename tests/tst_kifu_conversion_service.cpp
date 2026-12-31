@@ -12,6 +12,7 @@
 #include "kifuconversionservice.h"
 #include "kifubranchnode.h"
 #include "kifuexport.h"
+#include "kifuexportmetadata.h"
 #include "sfenutils.h"
 #include "kifuloadparser.h"
 
@@ -106,6 +107,27 @@ private slots:
             const auto invalid = KifuLoadParser::parseText(QStringLiteral("{\"moves\":[{}, {\"special\":%1}]}").arg(value));
             QVERIFY(invalid.success);
             QCOMPARE(invalid.record.mainline.entries.last().terminal, TerminalType::Error);
+        }
+    }
+
+    /// 数字で始まる見出しの対局情報（JKF の header・CSA の $キー）を KIF・KI2 に書いても、指し手は消えない（監査 2027-01-01）
+    void headerKeyStartingWithDigitsKeepsTheMoves()
+    {
+        const QString source = QStringLiteral(
+            "{\"header\":{\"2日目\":\"東京\",\"30秒\":\"将棋\",\"1 ７六歩(77)\":\"x\"},"
+            "\"moves\":[{},{\"move\":{\"color\":0,\"from\":{\"x\":7,\"y\":7},\"to\":{\"x\":7,\"y\":6},\"piece\":\"FU\"}}]}");
+        for (const Format format : {Format::Kif, Format::Ki2}) {
+            KifuConversionService::Request request;
+            request.text = source;
+            request.outputFormat = format;
+            const auto saved = KifuConversionService::convert(request);
+            QVERIFY2(saved.ok, qPrintable(saved.failure.message));
+            const auto reread = KifuLoadParser::parseText(saved.lines.join(QLatin1Char('\n')));
+            QVERIFY2(reread.success, qPrintable(reread.error));
+            QVERIFY2(reread.warning.isEmpty(), qPrintable(reread.warning));
+            QCOMPARE(reread.record.mainline.usiMoves(), QStringList({"7g7f"}));
+            QVERIFY(reread.gameInfo.contains(KifGameInfoItem{QStringLiteral("2日目"), QStringLiteral("東京")}));
+            QVERIFY(reread.gameInfo.contains(KifGameInfoItem{QStringLiteral("30秒"), QStringLiteral("将棋")}));
         }
     }
 
@@ -781,7 +803,7 @@ private slots:
         QVERIFY(KifuBranchTreeBuilder::buildFromKifParseResult(&tree, loaded.record));
         QCOMPARE(tree.lineCount(), 2);
 
-        const KifuExport::Loss loss = KifuExport::lossIn(tree, output);
+        const KifuExport::Loss loss = KifuExport::lossIn(tree, {}, output);
         QCOMPARE(loss.variations, expected.contains(QLatin1Char('v')));
         QCOMPARE(loss.times, expected.contains(QLatin1Char('t')));
         QCOMPARE(loss.comments, expected.contains(QLatin1Char('c')));
@@ -789,6 +811,72 @@ private slots:
         QCOMPARE(loss.terminals, expected.contains(QLatin1Char('x')) ? QList<TerminalType>{TerminalType::Checkmate}
                                                                       : QList<TerminalType>{});
         QCOMPARE(loss.isEmpty(), expected.isEmpty());
+    }
+
+    /// 形式に書けない対局情報も失うものに数える（監査 2027-01-01）。値の無い項目と、開始局面から決まる手合割は数えない
+    void lossReportsTheGameInfoTheFormatCannotHold_data()
+    {
+        QTest::addColumn<QList<KifGameInfoItem>>("extra");   // 共通の対局情報に足す項目
+        QTest::addColumn<Format>("output");
+        QTest::addColumn<QStringList>("lost");
+        const QStringList common = {QStringLiteral("開始日時"), QStringLiteral("先手"), QStringLiteral("後手"),
+                                    QStringLiteral("持ち時間"), QStringLiteral("棋戦"), QStringLiteral("備考")};
+        QTest::newRow("kif") << QList<KifGameInfoItem>{} << Format::Kif << QStringList{};
+        QTest::newRow("ki2") << QList<KifGameInfoItem>{} << Format::Ki2 << QStringList{};
+        QTest::newRow("jkf") << QList<KifGameInfoItem>{} << Format::Jkf << QStringList{};
+        QTest::newRow("csa") << QList<KifGameInfoItem>{} << Format::Csa << QStringList{};
+        QTest::newRow("usi") << QList<KifGameInfoItem>{} << Format::Usi << common;
+        QTest::newRow("usen") << QList<KifGameInfoItem>{} << Format::Usen << common;
+
+        // CSA の棋譜情報に無い見出し。対局日は、同じ日の開始日時があれば失わない
+        const KifGameInfoItem title{QStringLiteral("表題"), QStringLiteral("名局集")};
+        const KifGameInfoItem sameDay{QStringLiteral("対局日"), QStringLiteral("2024年05月05日")};
+        const KifGameInfoItem otherDay{QStringLiteral("対局日"), QStringLiteral("2024年05月06日")};
+        QTest::newRow("csa title") << QList<KifGameInfoItem>{title, sameDay} << Format::Csa << QStringList{QStringLiteral("表題")};
+        QTest::newRow("csa date") << QList<KifGameInfoItem>{otherDay} << Format::Csa << QStringList{QStringLiteral("対局日")};
+        QTest::newRow("kif title") << QList<KifGameInfoItem>{title, otherDay} << Format::Kif << QStringList{};
+        // KI2 は消費時間を書かない。KIF・KI2 は指し手の行に見える見出しを書かない
+        const KifGameInfoItem consumed{QStringLiteral("消費時間"), QStringLiteral("9時間")};
+        const KifGameInfoItem moveLike{QStringLiteral("1 ７六歩(77)"), QStringLiteral("x")};
+        QTest::newRow("ki2 consumed time") << QList<KifGameInfoItem>{consumed} << Format::Ki2 << QStringList{QStringLiteral("消費時間")};
+        QTest::newRow("kif move-like key") << QList<KifGameInfoItem>{moveLike} << Format::Kif << QStringList{moveLike.key};
+        // JKF の header は同じ見出しを1つしか持てない
+        const KifGameInfoItem secondNote{QStringLiteral("備考"), QStringLiteral("別の備考")};
+        QTest::newRow("jkf duplicate") << QList<KifGameInfoItem>{secondNote} << Format::Jkf << QStringList{QStringLiteral("備考")};
+    }
+
+    void lossReportsTheGameInfoTheFormatCannotHold()
+    {
+        QFETCH(QList<KifGameInfoItem>, extra);
+        QFETCH(Format, output);
+        QFETCH(QStringList, lost);
+        const QList<KifGameInfoItem> info = QList<KifGameInfoItem>{
+            {QStringLiteral("開始日時"), QStringLiteral("2024/05/05 10:00:00")},
+            {QStringLiteral("先手"), QStringLiteral("先手太郎")},
+            {QStringLiteral("後手"), QStringLiteral("後手花子")},
+            {QStringLiteral("手合割"), QStringLiteral("平手")},
+            {QStringLiteral("持ち時間"), QStringLiteral("10:00+30")},
+            {QStringLiteral("棋戦"), QStringLiteral("検証戦")},
+            {QStringLiteral("場所"), QString()},
+            {QStringLiteral("備考"), QStringLiteral("最初の備考")}} + extra;
+        KifuBranchTree tree;
+        tree.setRootSfen(SfenUtils::hirateSfen());
+        const KifuExport::Loss loss = KifuExport::lossIn(tree, info, output);
+        QCOMPARE(loss.gameInfo, lost);
+        QCOMPARE(loss.isEmpty(), lost.isEmpty());
+
+        // 失うと知らせた値は書いた行に無く、知らせない値はある（形の変わる持ち時間・日付は除く）
+        KifuExportMetadata metadata;
+        metadata.gameInfoItems = info;
+        metadata.startSfen = SfenUtils::hirateSfen();
+        const QString text = KifuExport::lines(tree, metadata, output).join(QLatin1Char('\n'));
+        for (const KifGameInfoItem& item : info) {
+            if (item.value.size() < 2 || item.key == QStringLiteral("手合割") || item.key == QStringLiteral("持ち時間")
+                || item.key == QStringLiteral("対局日") || (output == Format::Jkf && lost.contains(item.key))) {
+                continue;
+            }
+            QVERIFY2(text.contains(item.value) != lost.contains(item.key), qPrintable(item.key + QLatin1Char('\n') + text));
+        }
     }
 
     /// 終局の行を書けるか（CSA・USI・USEN は符号の表。KIF・KI2・JKF は終局語で書ける）
@@ -853,7 +941,7 @@ private slots:
         KifuBranchNode* current = tree.root();
         for (int i = 0; i < 200000; ++i)
             current = tree.addRecord(current, RecordEntry::played({}, QStringLiteral("m"), QStringLiteral("s")));
-        QVERIFY(KifuExport::lossIn(tree, KifuFormat::Kif).isEmpty());
+        QVERIFY(KifuExport::lossIn(tree, {}, KifuFormat::Kif).isEmpty());
     }
 };
 

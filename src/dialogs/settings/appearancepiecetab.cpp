@@ -311,7 +311,6 @@ void AppearancePieceTab::editCustomPieceMetadata()
     initial.author = entry->author;
     initial.license = entry->license;
     initial.description = entry->description;
-    initial.hasGeneratorRecipe = entry->hasGeneratorRecipe;
 
     CustomPieceMetadataDialog dialog(initial, window());
     if (dialog.exec() != QDialog::Accepted) return;

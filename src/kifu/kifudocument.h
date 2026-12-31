@@ -53,6 +53,9 @@ public:
     /// 局面だけの棋譜にする（SFEN・BOD の読み込み）。対局情報は空
     void replaceWithPosition(const QString& sfen);
 
+    /// 棋譜を置き換えるたびに増える値。ダイアログなどで待つ前と後で比べて、別の棋譜に替わったかを確かめる
+    quint64 generation() const { return m_generation; }
+
     // --- 対局 ---
 
     /**
@@ -151,6 +154,7 @@ private:
     quint64 m_annotationRevision = 0;   ///< コメント・しおりの変更の回数
     SavedState m_saved;
     bool m_unsavedContent = false;      ///< ファイルにない内容を読み込んだ
+    quint64 m_generation = 0;           ///< 棋譜を置き換えた回数
 };
 
 #endif // KIFUDOCUMENT_H

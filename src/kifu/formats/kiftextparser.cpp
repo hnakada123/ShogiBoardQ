@@ -54,12 +54,41 @@ bool isCustomTerminal(QStringView text)
         && !text.contains(u"パス") && !KifMoveGrammar::parseMoveText(text);
 }
 
-/// 指し手の行か。局面図の筋の見出しは手数で始まる行に見えるので、呼ぶ前に除く
-bool isMoveLine(const QString& line, Dialect dialect)
+/// 指し手か終局語か（形の壊れた指し手とパスを含む。独自の終局語・対局情報の文は含まない）
+bool isMoveOrEndingWord(QStringView text)
 {
-    if (dialect == Dialect::Ki2) return Ki2Lexer::isKi2MoveLine(line);
-    static const QRegularExpression kMoveNumber(QStringLiteral("^\\s*[0-9０-９]+\\s"));
-    return kMoveNumber.match(line).hasMatch();
+    text = text.trimmed();
+    if (!text.isEmpty() && ShogiNotation::isTurnMark(text.front())) text = text.mid(1).trimmed();
+    if (text.isEmpty()) return false;
+    if (TerminalTypes::fromWord(text) != TerminalType::None) return true;
+    return !text.contains(QChar(u'：')) && !isCustomTerminal(text);
+}
+
+/**
+ * @brief 最初の指し手（1手も指さずに終わった棋譜では終局）の行の番号。なければ lines.size()
+ *
+ * 対局情報・開始局面と手順の境目はここだけで決める。対局情報にも、指し手の行に見える行（「1 回戦：A 対 B」
+ * 「▲先手：A」）がある。そのまま独自の終局と読むと、後ろの指し手が全部消える。独自の終局語は、指し手の見出し
+ * （「手数----指手---------消費時間--」）か最初の指し手の後でだけ認める
+ */
+qsizetype firstMoveLine(const QStringList& lines)
+{
+    bool afterHeading = false;
+    for (qsizetype n = 0; n < lines.size(); ++n) {
+        const QString line = lines.at(n).trimmed();
+        // 局面図の筋の数字の行は、手数で始まる指し手の行に見える
+        if (KifuParseCommon::isAnnotationLine(line) || KifuParseCommon::isBoardHeaderOrFrame(line)) continue;
+        if (KifLexer::isMoveTableHeading(line)) {
+            afterHeading = true;
+        } else if (KifLexer::startsWithMoveNumber(line)) {
+            const QList<KifLexer::NumberedMove> moves = KifLexer::readNumberedMoves(line, 1);
+            if (!moves.isEmpty() && (afterHeading || isMoveOrEndingWord(moves.first().text))) return n;
+        } else if (Ki2Lexer::isKi2MoveLine(line)) {
+            const QStringList moves = Ki2Lexer::splitMovesLine(line, 1).moves;
+            if (!moves.isEmpty() && (afterHeading || isMoveOrEndingWord(moves.first()))) return n;
+        }
+    }
+    return lines.size();
 }
 
 /**
@@ -67,13 +96,11 @@ bool isMoveLine(const QString& line, Dialect dialect)
  *
  * 全行を読むと、コメントに書いた語（「配置：」「後手番」「手数＝30」）や局面図で開始局面が変わる
  */
-QStringList startPositionLines(const QStringList& lines, Dialect dialect)
+QStringList startPositionLines(const QStringList& headerLines)
 {
     QStringList result;
-    for (const QString& line : lines) {
-        if (KifuParseCommon::isAnnotationLine(line)) continue;
-        if (!KifuParseCommon::isBoardHeaderOrFrame(line) && isMoveLine(line, dialect)) break;
-        result.append(line);
+    for (const QString& line : headerLines) {
+        if (!KifuParseCommon::isAnnotationLine(line)) result.append(line);
     }
     return result;
 }
@@ -143,8 +170,9 @@ public:
     /// 本譜の1手目が手番でない側の手なら、開始局面の手番を直して読む（本譜だけ。変化の開始局面は本譜から決まる）
     void allowStartTurnCorrection() { m_startTurnCorrectable = true; }
 
-    /// lines[begin, end) を読む。棋譜全体を読めなかったことにしたら false
-    bool read(const QStringList& lines, qsizetype begin, qsizetype end)
+    /// lines[begin, end) を読む（firstMove より前は対局情報と開始局面の行で、コメント・しおり・結果の行だけを読む）。
+    /// 棋譜全体を読めなかったことにしたら false
+    bool read(const QStringList& lines, qsizetype begin, qsizetype end, qsizetype firstMove)
     {
         for (qsizetype n = begin; n < end && !m_report.failed(); ++n) {
             if (m_report.isCanceled()) return false;
@@ -171,6 +199,7 @@ public:
                 continue;
             }
             if (m_dialect == Dialect::Ki2 && readResultLine(line)) continue;
+            if (n < firstMove) continue;
             // 局面図の筋の数字の行は、手数で始まる指し手の行に見える
             if (KifuParseCommon::isBoardHeaderOrFrame(line)) continue;
             // 指し手の行は、行内コメントに対局情報の語（「*第1図」「*場所…」）があっても読む。
@@ -313,11 +342,6 @@ private:
     bool m_startTurnCorrectable = false;  ///< 1手目で開始局面の手番を直してよいか（本譜の1手目の前だけ true）
 };
 
-QList<KifGameInfoItem> gameInfoOf(const QStringList& lines, Dialect dialect)
-{
-    return KifuParseCommon::extractHeaderGameInfo(lines, [dialect](const QString& t) { return isMoveLine(t, dialect); });
-}
-
 } // namespace
 
 namespace KifTextParser {
@@ -336,9 +360,12 @@ KifuParseOutcome parse(QStringView text, Dialect dialect, const ParseOptions& op
     }
     boundaries.append(lines.size());
 
+    const qsizetype firstMove = firstMoveLine(lines);
+    const QStringList headerLines = lines.first(firstMove);
+
     KifParseResult& record = outcome.record;
     {
-        const Position start = initialPosition(startPositionLines(lines, dialect), &outcome.startKind, tag, report);
+        const Position start = initialPosition(startPositionLines(headerLines), &outcome.startKind, tag, report);
         if (report.failed()) {
             outcome.warning = report.warnings();
             return outcome;
@@ -346,7 +373,7 @@ KifuParseOutcome parse(QStringView text, Dialect dialect, const ParseOptions& op
         KifLineBuilder main(start, 1, std::nullopt, KifLineBuilder::LineKind::Mainline, report.context());
         BlockReader reader(dialect, report, main);
         reader.allowStartTurnCorrection();
-        if (!reader.read(lines, 0, boundaries.first())) {
+        if (!reader.read(lines, 0, boundaries.first(), firstMove)) {
             outcome.warning = report.warnings();
             return outcome;
         }
@@ -368,7 +395,8 @@ KifuParseOutcome parse(QStringView text, Dialect dialect, const ParseOptions& op
             continue;
         }
         KifLineBuilder line(*start, startPly, base->previousMove, KifLineBuilder::LineKind::Variation, report.context());
-        if (!BlockReader(dialect, report, line).read(lines, boundaries.at(b) + 1, boundaries.at(b + 1))) {
+        const qsizetype begin = boundaries.at(b) + 1;
+        if (!BlockReader(dialect, report, line).read(lines, begin, boundaries.at(b + 1), begin)) {
             outcome.warning = report.warnings();
             outcome.record = {};
             return outcome;
@@ -379,7 +407,7 @@ KifuParseOutcome parse(QStringView text, Dialect dialect, const ParseOptions& op
     qCDebug(lcKifu).noquote() << tag << "parsed: mainline moves =" << record.mainline.moveCount()
                               << "variations =" << record.variations.size();
     outcome.success = true;
-    outcome.gameInfo = gameInfoOf(lines, dialect);
+    outcome.gameInfo = KifuParseCommon::extractHeaderGameInfo(headerLines);
     outcome.warning = report.warnings();
     return outcome;
 }
@@ -388,7 +416,8 @@ KifuParseOutcome parseBod(QStringView text)
 {
     KifuParseOutcome outcome;
     Position position;
-    if (KifLexer::readBodPosition(startPositionLines(KifuTextDecoder::splitLines(text.toString()), Dialect::Kif), position)
+    const QStringList lines = KifuTextDecoder::splitLines(text.toString());
+    if (KifLexer::readBodPosition(startPositionLines(lines.first(firstMoveLine(lines))), position)
         != KifLexer::BodRead::Read) {
         outcome.warning = QStringLiteral("BOD: the board diagram could not be read.\n");
         return outcome;

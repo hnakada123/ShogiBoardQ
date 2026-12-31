@@ -6,6 +6,7 @@
 
 #include "appdialog.h"
 #include <QPointer>
+#include <functional>
 
 #include "p2plobbyservice.h"
 
@@ -51,6 +52,8 @@ public:
     bool relayOnly() const;
     bool hideUnknownNames() const;
 
+    /// 招待を作る・招待で接続する前の確認（false なら始めない）
+    void setStartGuard(std::function<bool()> guard);
     /// 対局中のタブを出す
     void showGameTab();
     /// 「対局記録」パネル（P2pRecordsController が接続する）

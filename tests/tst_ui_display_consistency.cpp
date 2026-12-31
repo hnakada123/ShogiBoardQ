@@ -613,6 +613,41 @@ private slots:
         QCOMPARE(tree->root()->bookmark(), QString());
     }
 
+    /// しおりの入力の間に通信対局の対局が終わり、次の対局を待っていれば書かない（書いても次の対局の開始で消える）
+    void bookmarkDialog_gameEndedWhileOpen()
+    {
+        KifuBranchTree tree;
+        KifuDocument document(&tree);
+        buildScenarioTree(tree);
+        KifuNavigationState state(&tree);
+        state.resetToNode(tree.root()->childAt(0));
+        CommentEditorPanel editor;
+        AppActivityState activity;
+        const OperationPolicy policy({&activity, nullptr, nullptr, nullptr});
+        CommentController::Deps deps;
+        deps.editor = &editor;
+        deps.navState = &state;
+        deps.document = &document;
+        deps.policy = &policy;
+        CommentController controller(deps);
+
+        ActivityLease lease = activity.begin(AppActivityState::Activity::DuringCsaGame, this);
+        const auto answer = [&](bool endGame) {
+            QTimer::singleShot(0, this, [&, endGame]() {
+                auto* dialog = qobject_cast<QInputDialog*>(QApplication::activeModalWidget());
+                QVERIFY(dialog);
+                dialog->setTextValue(QStringLiteral("x"));
+                if (endGame) lease = activity.begin(AppActivityState::Activity::DuringCsaConnection, this);
+                dialog->accept();
+            });
+            controller.onBookmarkEditRequested();
+            return tree.root()->childAt(0)->bookmark();
+        };
+        QCOMPARE(answer(true), QString());
+        lease = activity.begin(AppActivityState::Activity::DuringCsaGame, this);
+        QCOMPARE(answer(false), QStringLiteral("x"));
+    }
+
     /// 移る前の確認（未更新のコメントの破棄）でやめたときは、ボタン・分岐候補・分岐ツリーの
     /// どの操作でも移らず、クリックで変わった強調も表示中の手に戻す
     void leaveGuard_cancelKeepsPositionAndHighlights()

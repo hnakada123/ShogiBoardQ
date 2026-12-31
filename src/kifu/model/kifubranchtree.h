@@ -66,6 +66,9 @@ public:
      */
     void setRootSfen(const QString& sfen);
 
+    /// 同じ手・分岐の並び・コメント・しおりの別のツリーを作る（ノードの ID は写さない。シグナルは出さない）
+    std::unique_ptr<KifuBranchTree> clone() const;
+
     /**
      * @brief 手を parent の子の末尾に足す（nodeAppended を知らせる）
      * @return 作成されたノード（parent が無いか終局の行なら nullptr）

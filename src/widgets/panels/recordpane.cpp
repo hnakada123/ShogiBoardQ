@@ -419,6 +419,11 @@ void RecordPane::setModels(KifuRecordListModel* recModel, KifuBranchListModel* b
 QTableView* RecordPane::kifuView() const { return m_kifu; }
 QTableView* RecordPane::branchView() const { return m_branch; }
 
+void RecordPane::setBookmarkEditEnabled(bool on)
+{
+    m_btnBookmarkEdit->setEnabled(on);
+}
+
 void RecordPane::setNavigationEnabled(bool on)
 {
     qCDebug(lcUi) << "setNavigationEnabled called, on=" << on;

@@ -773,6 +773,18 @@ private slots:
         QCOMPARE(entry->license, QStringLiteral("CC-BY-4.0"));
         QCOMPARE(entry->description, QStringLiteral("Updated description"));
         QVERIFY(entry->hasGeneratorRecipe);
+        const auto recipeOf = [&styleId]() {
+            const QString dir = QDir(PieceStyleCatalog::customPiecesDirectory()).filePath(styleId.section(QLatin1Char(':'), 1));
+            return CustomPiecePack::validateDirectory(dir, false).metadata.generator;
+        };
+        const QJsonObject recipe{{QStringLiteral("version"), 1}, {QStringLiteral("font"), QStringLiteral("Test")}};
+        QCOMPARE(recipeOf(), std::optional<QJsonObject>(recipe));
+
+        // 渡した値がレシピを持っていても、名前などだけを書き換えて今のレシピを残す（空のレシピで書き換えると、
+        // オリジナル駒を再編集できなくなる。監査 2027-01-01）
+        updated.generator = QJsonObject();
+        QVERIFY2(CustomPiecePack::updateMetadata(styleId, updated, &error), qPrintable(error));
+        QCOMPARE(recipeOf(), std::optional<QJsonObject>(recipe));
 
         // 書き出し先が有効なカスタム駒パックとして再検証できる
         QVERIFY2(CustomPiecePack::exportToDirectory(styleId, exportDir.path(), &error), qPrintable(error));
@@ -1048,7 +1060,7 @@ private slots:
         QVERIFY2(validation.valid, qPrintable(validation.errors.isEmpty() ? QString() : validation.errors.first().message));
         QVERIFY(!validation.autoRotatedGote);
         QVERIFY(!validation.gyokuFallsBackToOu);
-        QVERIFY(validation.metadata.hasGeneratorRecipe);
+        QVERIFY(validation.metadata.generator.has_value());
 
         auto& provider = PieceImageProvider::instance();
         const QImage beforePawn = provider.iconForStyle(Piece::BlackPawn, styleId).pixmap(90).toImage();

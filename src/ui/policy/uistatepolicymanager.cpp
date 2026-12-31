@@ -74,6 +74,7 @@ constexpr Projection kProjections[] = {
     {E::WidgetNavigation,        &Cap::canBrowseRecord,           Off::Disable},
     {E::WidgetConsiderationStart,&Cap::canStartConsideration,     Off::Disable},
     {E::WidgetJosekiExpand,      &Cap::canEditRecord,             Off::Disable},
+    {E::WidgetRecordAnnotation,  &Cap::canAnnotateRecord,         Off::Disable},
 };
 
 constexpr bool projectionsFollowDeclarationOrder()
@@ -238,6 +239,9 @@ void UiStatePolicyManager::applyPolicy(UiElement element, Policy policy)
         break;
     case UiElement::WidgetJosekiExpand:
         emit recordEditEnabledChanged(enabled);
+        break;
+    case UiElement::WidgetRecordAnnotation:
+        emit recordAnnotationEnabledChanged(enabled);
         break;
     default:
         break;

@@ -7,6 +7,7 @@
 #include "kifuexportcommon.h"
 #include "gameinfo.h"
 #include "gameinfokeys.h"
+#include "gamedatetext.h"
 #include "handicaps.h"
 #include "kifuexportmetadata.h"
 #include "kifubranchnode.h"
@@ -26,9 +27,37 @@ static void appendCsaComments(const QString& comment, QStringList& out)
     for (const QString& line : lines) out << (QStringLiteral("'*") + line);
 }
 
+// header の item が、exportLines の書く行に入るか
+static bool isWrittenToCsa(const QList<KifGameInfoItem>& header, const KifGameInfoItem& item)
+{
+    // 対局者は1人に1行（N+・N-）。省略名は対局者名が無いときに使う
+    if (const std::optional<Turn> side = GameInfo::playerSide(item.key))
+        return GameInfo::playerName(header, *side) == item.value;
+    if (item.key == GameInfoKeys::kBlackShortName) return GameInfo::playerName(header, Turn::Black) == item.value;
+    if (item.key == GameInfoKeys::kWhiteShortName) return GameInfo::playerName(header, Turn::White) == item.value;
+    if (item.key == GameInfoKeys::kGameDate) {
+        // 対局日の項目は無いが、同じ日の開始日時を書けば失わない
+        const QString date = GameDateText::isoDate(item.value);
+        for (const KifGameInfoItem& other : header) {
+            if (other.key.trimmed() == GameInfoKeys::kStartDateTime && !date.isEmpty()
+                && GameDateText::isoDate(other.value) == date) {
+                return true;
+            }
+        }
+        return false;
+    }
+    return !CsaFormatter::csaKeyFromGameInfo(item.key).isEmpty();
+}
+
 // ========================================
 // CsaExporter 本体
 // ========================================
+
+QStringList CsaExporter::lostGameInfo(const QList<KifGameInfoItem>& gameInfo)
+{
+    return KifuExportCommon::lostGameInfoKeys(
+        gameInfo, [&gameInfo](const KifGameInfoItem& item) { return isWrittenToCsa(gameInfo, item); });
+}
 
 QStringList CsaExporter::exportLines(const KifuBranchTree& recordTree, const KifuExportMetadata& ctx)
 {

@@ -3,6 +3,8 @@
 #include <QTemporaryDir>
 #include <QMessageBox>
 #include <QTimer>
+#include <QPushButton>
+#include <QTextEdit>
 #include "mainwindow.h"
 #include "mainwindowactions.h"
 #include "mainwindowappearancecontroller.h"
@@ -33,6 +35,9 @@
 #include "kifunavigationcontroller.h"
 #include "kifunavigationstate.h"
 #include "josekiwindowcontroller.h"
+#include "gameinfoeditmodel.h"
+#include "gameinfopane.h"
+#include "kifubranchnode.h"
 
 class TestWiringContracts : public QObject {
     Q_OBJECT
@@ -180,6 +185,44 @@ private slots:
                               p.analysis().evalGraph()));
         QVERIFY(connectedOnce(csa, QMetaMethod::fromSignal(&CsaGameCoordinator::csaCommLogAppended), p.analysis().csaLog()));
         QVERIFY(connectedOnce(p.analysis().csaLog(), QMetaMethod::fromSignal(&CsaLogPanel::csaRawCommandRequested), csa));
+    }
+
+    /// 通信対局の局と局の間は、次の局が始まると確認なしに新しい棋譜になる。書いたものが消えないよう、コメントと
+    /// しおりを書けなくする。対局の間に書きかけた分は、書けなくする前に棋譜に入れる（監査 2027-01-01）。
+    /// 対局情報は書ける（棋戦・場所・備考は次の局の棋譜に引き継ぐ）
+    void csaConnectionStopsAnnotatingTheRecord()
+    {
+        MainWindow window;
+        auto& p = window.composer();
+        KifuDocument* document = p.record().document();
+        p.shell().actions()->startNewRecord();
+        auto* comment = window.findChild<QTextEdit*>(QStringLiteral("kifuCommentEdit"));
+        auto* bookmark = window.findChild<QPushButton*>(QStringLiteral("kifuBookmarkEdit"));
+        GameInfoPane* info = p.record().gameInfoPane();
+        QVERIFY(comment && bookmark && info && info->model()->rowCount() > 0);
+        QVERIFY(!comment->isReadOnly());
+        QVERIFY(bookmark->isEnabled());
+
+        QObject owner;
+        ActivityLease game = p.activity().begin(AppActivityState::Activity::DuringCsaGame, &owner);
+        QVERIFY(!comment->isReadOnly());
+        comment->setPlainText(QStringLiteral("対局中に書いた"));
+        ActivityLease waiting = p.activity().begin(AppActivityState::Activity::DuringCsaConnection, &owner);
+        QCOMPARE(document->tree()->root()->comment(), QStringLiteral("対局中に書いた"));
+        QVERIFY(comment->isReadOnly());
+        QVERIFY(!comment->document()->isUndoAvailable());
+        QVERIFY(!bookmark->isEnabled());
+        QVERIFY(info->model()->index(0, GameInfoEditModel::ValueColumn).flags() & Qt::ItemIsEditable);
+        // 棋譜を移っても書けないまま
+        document->setComment(document->tree()->root(), QStringLiteral("別のコメント"));
+        QCOMPARE(comment->toPlainText(), QStringLiteral("別のコメント"));
+        QVERIFY(comment->isReadOnly());
+
+        waiting.reset();
+        game.reset();
+        QVERIFY(!comment->isReadOnly());
+        QVERIFY(bookmark->isEnabled());
+        document->markSaved(QString());
     }
 
     void consecutiveSettingsReachController()

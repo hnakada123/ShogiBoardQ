@@ -113,44 +113,11 @@ QList<OperationSpec> buildCoreMethodSpecs()
          {QStringLiteral("truncated"), outField(QStringLiteral("boolean"))}},
         {QStringLiteral("format"), QStringLiteral("total_plies")});
 
-    const QJsonObject coachContextOut = outObject(
-        {{QStringLiteral("can_coach"), outField(QStringLiteral("boolean"))},
-         {QStringLiteral("open"), outField(QStringLiteral("boolean"))},
-         {QStringLiteral("state"),
-          outEnum({QStringLiteral("unavailable"), QStringLiteral("closed"), QStringLiteral("waiting"),
-                   QStringLiteral("analyzing"), QStringLiteral("ready"), QStringLiteral("hint"),
-                   QStringLiteral("explained")})},
-         {QStringLiteral("main_sfen"), outField(QStringLiteral("string"))},
-         {QStringLiteral("sfen"), outField(QStringLiteral("string"))},
-         {QStringLiteral("turn"), outEnum({QStringLiteral("b"), QStringLiteral("w")})},
-         {QStringLiteral("mode"), outEnum({QStringLiteral("practice"), QStringLiteral("review")})},
-         {QStringLiteral("playing"), outField(QStringLiteral("boolean"))},
-         {QStringLiteral("hint_level"), outField(QStringLiteral("integer"))},
-         {QStringLiteral("focus"), outArray(QStringLiteral("string"))},
-         {QStringLiteral("hint"), outField(QStringLiteral("string"))},
-         {QStringLiteral("themes"), outField(QStringLiteral("object"))},
-         {QStringLiteral("piece_hint"), outField(QStringLiteral("string"))},
-         {QStringLiteral("is_drop"), outField(QStringLiteral("boolean"))},
-         {QStringLiteral("piece"), outField(QStringLiteral("string"))},
-         {QStringLiteral("from_square"), outField(QStringLiteral("string"))},
-         {QStringLiteral("to_square"), outField(QStringLiteral("string"))},
-         {QStringLiteral("move"), outField(QStringLiteral("string"))},
-         {QStringLiteral("selected"), outEnum({QStringLiteral("candidate"), QStringLiteral("alternative")})},
-         {QStringLiteral("candidate"), outField(QStringLiteral("object"))},
-         {QStringLiteral("alternative"), outField(QStringLiteral("object"))},
-         {QStringLiteral("defense_comparison"), outField(QStringLiteral("string"))},
-         {QStringLiteral("score_note"), outField(QStringLiteral("string"))},
-         {QStringLiteral("evidence"), outField(QStringLiteral("string"))}},
-        {QStringLiteral("can_coach"), QStringLiteral("open"), QStringLiteral("state")});
-
     return {
         {QStringLiteral("app.ping"), QStringLiteral("Check that the application responds."), {}, {}, {}},
         {QStringLiteral("app.version"), QStringLiteral("Application version and method names."), {}, {}, {}},
         {QStringLiteral("app.state"), QStringLiteral("UI state, play mode, plies, file, dialogs, engines and CSA state."),
          {}, appStateOut, kReadOnly},
-        {QStringLiteral("coach.context"),
-         QStringLiteral("Current coaching dialog position, revealed hint or verified lesson context (respects in-game hiding policy)."),
-         {}, coachContextOut, kReadOnly},
         {QStringLiteral("app.quit"), QStringLiteral("Quit without the unsaved-changes prompt."), {}, {}, {}},
         {QStringLiteral("position.get"), QStringLiteral("Current position, start position and moves."),
          {}, posGetOut, kReadOnly},
@@ -201,6 +168,46 @@ QList<OperationSpec> buildCoreMethodSpecs()
                     {QStringLiteral("sfen"), outField(QStringLiteral("string"))}},
                    {QStringLiteral("ply")}),
          {}},
+    };
+}
+
+/// 指導対局のメソッド
+QList<OperationSpec> buildCoachMethodSpecs()
+{
+    const QJsonObject coachContextOut = outObject(
+        {{QStringLiteral("can_coach"), outField(QStringLiteral("boolean"))},
+         {QStringLiteral("open"), outField(QStringLiteral("boolean"))},
+         {QStringLiteral("state"),
+          outEnum({QStringLiteral("unavailable"), QStringLiteral("closed"), QStringLiteral("waiting"),
+                   QStringLiteral("analyzing"), QStringLiteral("ready"), QStringLiteral("hint"),
+                   QStringLiteral("explained")})},
+         {QStringLiteral("main_sfen"), outField(QStringLiteral("string"))},
+         {QStringLiteral("sfen"), outField(QStringLiteral("string"))},
+         {QStringLiteral("turn"), outEnum({QStringLiteral("b"), QStringLiteral("w")})},
+         {QStringLiteral("mode"), outEnum({QStringLiteral("practice"), QStringLiteral("review")})},
+         {QStringLiteral("playing"), outField(QStringLiteral("boolean"))},
+         {QStringLiteral("hint_level"), outField(QStringLiteral("integer"))},
+         {QStringLiteral("focus"), outArray(QStringLiteral("string"))},
+         {QStringLiteral("hint"), outField(QStringLiteral("string"))},
+         {QStringLiteral("themes"), outField(QStringLiteral("object"))},
+         {QStringLiteral("piece_hint"), outField(QStringLiteral("string"))},
+         {QStringLiteral("is_drop"), outField(QStringLiteral("boolean"))},
+         {QStringLiteral("piece"), outField(QStringLiteral("string"))},
+         {QStringLiteral("from_square"), outField(QStringLiteral("string"))},
+         {QStringLiteral("to_square"), outField(QStringLiteral("string"))},
+         {QStringLiteral("move"), outField(QStringLiteral("string"))},
+         {QStringLiteral("selected"), outEnum({QStringLiteral("candidate"), QStringLiteral("alternative")})},
+         {QStringLiteral("candidate"), outField(QStringLiteral("object"))},
+         {QStringLiteral("alternative"), outField(QStringLiteral("object"))},
+         {QStringLiteral("defense_comparison"), outField(QStringLiteral("string"))},
+         {QStringLiteral("score_note"), outField(QStringLiteral("string"))},
+         {QStringLiteral("evidence"), outField(QStringLiteral("string"))}},
+        {QStringLiteral("can_coach"), QStringLiteral("open"), QStringLiteral("state")});
+
+    return {
+        {QStringLiteral("coach.context"),
+         QStringLiteral("Current coaching dialog position, revealed hint or verified lesson context (respects in-game hiding policy)."),
+         {}, coachContextOut, kReadOnly},
     };
 }
 
@@ -350,6 +357,7 @@ const QList<OperationSpec>& AutomationMethodSpecs::all()
 {
     static const QList<OperationSpec> table = []() {
         QList<OperationSpec> specs = buildCoreMethodSpecs();
+        specs.append(buildCoachMethodSpecs());
         specs.append(buildUiMethodSpecs());
         return specs;
     }();

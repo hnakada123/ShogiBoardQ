@@ -55,6 +55,33 @@ std::unique_ptr<KifuBranchNode> KifuBranchTree::createNode()
     return node;
 }
 
+std::unique_ptr<KifuBranchTree> KifuBranchTree::clone() const
+{
+    auto copy = std::make_unique<KifuBranchTree>();
+    if (!m_root) return copy;
+
+    const auto copyNode = [&copy](const KifuBranchNode& from) {
+        std::unique_ptr<KifuBranchNode> to = copy->createNode();
+        to->m_move = from.m_move;
+        to->m_time = from.m_time;
+        to->m_displayText = from.m_displayText;
+        to->m_terminal = from.m_terminal;
+        to->m_mover = from.m_mover;
+        if (from.m_annotations) to->m_annotations = std::make_unique<KifuBranchNode::NodeAnnotations>(*from.m_annotations);
+        if (from.m_checkpointPos) to->m_checkpointPos = std::make_unique<Position>(*from.m_checkpointPos);
+        return to;
+    };
+    copy->m_root = copyNode(*m_root);
+    // 手数の深さまで再帰しないように明示のスタックでたどる
+    QList<std::pair<const KifuBranchNode*, KifuBranchNode*>> pending{{m_root.get(), copy->m_root.get()}};
+    while (!pending.isEmpty()) {
+        const auto [from, to] = pending.takeLast();
+        for (const auto& child : from->m_children)
+            pending.emplaceBack(child.get(), to->appendChild(copyNode(*child)));
+    }
+    return copy;
+}
+
 KifuBranchNode* KifuBranchTree::addRecord(KifuBranchNode* parent, const RecordEntry& entry)
 {
     if (!parent || parent->isTerminal() || nodeAt(parent->nodeId()) != parent) return nullptr;

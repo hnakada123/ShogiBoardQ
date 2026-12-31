@@ -6,7 +6,9 @@
 #include "kifubranchtree.h"
 #include "branchtree_test_util.h"
 #include "kifubranchnode.h"
+#include "moverecord.h"
 #include "shogimove.h"
+#include "usimove.h"
 
 static const QString kHirateSfen =
     QStringLiteral("lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1");
@@ -84,6 +86,53 @@ private slots:
         QVERIFY(tree.nodeAt(thirdId) == nullptr);
         QCOMPARE(tree.nodeCount(), 2);
         QCOMPARE(first->childCount(), 0);
+    }
+
+    /// 写しは同じ手・分岐の並び・注釈・終局・局面を持ち、元のツリーを変えても変わらない
+    void clone_copiesTheWholeTree()
+    {
+        KifuBranchTree tree;
+        tree.setRootSfen(kHirateSfen);
+        TestTree::setComment(tree.root(), QStringLiteral("開始局面のコメント"));
+        const auto play = [&tree](KifuBranchNode* parent, const QString& usi) {
+            Position position = *Position::fromSfen(parent->sfen());
+            return tree.addRecord(parent, *MoveRecord::play(position, UsiMove::fromString(usi), {}));
+        };
+        // チェックポイントの間隔より長い手順と、途中から分かれる変化（終局つき）
+        KifuBranchNode* node = tree.root();
+        const QStringList shuffle = {QStringLiteral("2h3h"), QStringLiteral("8b7b"), QStringLiteral("3h2h"), QStringLiteral("7b8b")};
+        for (int i = 0; i < 80; ++i) node = play(node, shuffle.at(i % 4));
+        KifuBranchNode* branch = play(tree.mainLine().at(70), QStringLiteral("7g7f"));
+        TestTree::setBookmark(branch, QStringLiteral("変化のしおり"));
+        tree.addRecord(branch, RecordEntry::ending(TerminalType::Resign, Turn::White));
+
+        const auto linesOf = [](const KifuBranchTree& source) {
+            QList<QList<RecordEntry>> lines;
+            for (int i = 0; i < source.lineCount(); ++i) lines.append(source.exportLine(i).entries);
+            return lines;
+        };
+        const std::unique_ptr<KifuBranchTree> copy = tree.clone();
+        QCOMPARE(copy->nodeCount(), tree.nodeCount());
+        QCOMPARE(copy->lineCount(), 2);
+        QCOMPARE(copy->root()->comment(), QStringLiteral("開始局面のコメント"));
+        const auto original = linesOf(tree);
+        const auto copied = linesOf(*copy);
+        for (qsizetype line = 0; line < original.size(); ++line) {
+            QCOMPARE(copied.at(line).size(), original.at(line).size());
+            for (qsizetype i = 0; i < original.at(line).size(); ++i) {
+                const RecordEntry& a = copied.at(line).at(i);
+                const RecordEntry& b = original.at(line).at(i);
+                QCOMPARE(a.sfen, b.sfen);
+                QCOMPARE(a.move.move, b.move.move);
+                QCOMPARE(a.displayText, b.displayText);
+                QCOMPARE(a.bookmark, b.bookmark);
+                QCOMPARE(a.terminal, b.terminal);
+            }
+        }
+
+        tree.setRootSfen(kHirateSfen);
+        QCOMPARE(copy->lineCount(), 2);
+        QCOMPARE(copy->mainLine().size(), 81);
     }
 
     void moveChild_reordersLinesAndReportsParent()

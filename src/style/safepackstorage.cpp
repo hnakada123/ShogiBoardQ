@@ -288,7 +288,6 @@ bool parseManifestFile(const QString& manifestPath, Manifest& out, QList<Manifes
 
     if (obj.contains(QStringLiteral("generator")) && !obj.value(QStringLiteral("generator")).isNull()) {
         if (obj.value(QStringLiteral("generator")).isObject()) {
-            out.hasGeneratorRecipe = true;
             out.generator = obj.value(QStringLiteral("generator")).toObject();
         } else {
             errorsOut.append({QStringLiteral("invalid_manifest"),
@@ -306,7 +305,7 @@ QByteArray serializeManifest(const Manifest& metadata)
     if (!metadata.author.trimmed().isEmpty()) obj[QStringLiteral("author")] = metadata.author.trimmed();
     if (!metadata.license.trimmed().isEmpty()) obj[QStringLiteral("license")] = metadata.license.trimmed();
     if (!metadata.description.trimmed().isEmpty()) obj[QStringLiteral("description")] = metadata.description.trimmed();
-    if (metadata.hasGeneratorRecipe) obj[QStringLiteral("generator")] = metadata.generator;
+    if (metadata.generator) obj[QStringLiteral("generator")] = *metadata.generator;
     return QJsonDocument(obj).toJson(QJsonDocument::Indented);
 }
 

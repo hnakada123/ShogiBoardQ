@@ -70,6 +70,11 @@ P2pConfirmDialog::P2pConfirmDialog(const P2pGameCoordinator* game, const P2pKnow
     contentLayout->addWidget(buildConditionBox(content));
     contentLayout->addStretch();
 
+    m_unsavedNotice = selectableLabel(this);
+    m_unsavedNotice->setObjectName(QStringLiteral("p2pConfirmUnsavedRecord"));
+    AppTheme::setRole(m_unsavedNotice, AppTheme::Role::ErrorText);
+    m_unsavedNotice->hide();
+    layout->addWidget(m_unsavedNotice);
     m_remaining = selectableLabel(this);
     layout->addWidget(m_remaining);
 
@@ -264,6 +269,24 @@ void P2pConfirmDialog::refresh()
     m_start->setText(vm.startButtonText);
 }
 
+void P2pConfirmDialog::setUnsavedRecordCheck(std::function<bool()> hasUnsavedRecord)
+{
+    m_hasUnsavedRecord = std::move(hasUnsavedRecord);
+    updateUnsavedNotice();
+}
+
+void P2pConfirmDialog::updateUnsavedNotice()
+{
+    const bool unsaved = m_hasUnsavedRecord && m_hasUnsavedRecord();
+    if (unsaved != m_unsavedNotice->isHidden()) return;
+    DialogUtils::setWrappedText(m_unsavedNotice,
+                                unsaved ? tr("開いている棋譜は保存されていません。対局が始まると、新しい対局の棋譜に替わって消えます。"
+                                             "残すときは、「開始」を押す前に、本体の「ファイル」から保存してください。")
+                                        : QString());
+    m_unsavedNotice->setVisible(unsaved);
+    DialogUtils::fitWrappedLabels(this);
+}
+
 void P2pConfirmDialog::armStart()
 {
     m_startArmed = true;
@@ -277,6 +300,7 @@ void P2pConfirmDialog::onTick()
         QDialog::reject();
         return;
     }
+    updateUnsavedNotice();
     showRemaining();
 }
 

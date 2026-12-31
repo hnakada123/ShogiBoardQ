@@ -99,7 +99,7 @@ public:
     static QString importFromDirectory(const QString& sourceDir, QStringList* uiErrorsOut = nullptr,
                                        QString* displayNameOut = nullptr);
 
-    /// 既存カスタム駒の manifest.json のメタデータを更新する（既存の generator レシピは維持）
+    /// 既存カスタム駒の表示名・作者・ライセンス・説明を更新する（レシピ generator は metadata の値によらず今のまま残す）
     static bool updateMetadata(const QString& styleId, const Metadata& metadata, QString* errorOut = nullptr);
 
     /// カスタム駒を外部ディレクトリへ書き出す（配るためのものなので、画像の駒の元画像は入れない）

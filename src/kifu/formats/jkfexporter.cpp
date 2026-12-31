@@ -5,6 +5,7 @@
 #include "jkfformatter.h"
 #include "terminalcodes.h"
 #include "jkfcodec.h"
+#include "kifuexportcommon.h"
 #include "kifuexportmetadata.h"
 #include "kifparsetypes.h"
 #include "kifubranchnode.h"
@@ -51,6 +52,16 @@ static QJsonObject buildJkfHeader(const KifuExportMetadata& ctx)
     }
 
     return header;
+}
+
+QStringList JkfExporter::lostGameInfo(const QList<KifGameInfoItem>& gameInfo)
+{
+    // header は見出しをキーにした JSON のオブジェクトなので、同じ見出しの項目は最後の1つだけが残る
+    return KifuExportCommon::lostGameInfoKeys(gameInfo, [&gameInfo](const KifGameInfoItem& item) {
+        for (auto last = gameInfo.crbegin(); last != gameInfo.crend(); ++last)
+            if (last->key.trimmed() == item.key) return last->value.trimmed() == item.value;
+        return false;
+    });
 }
 
 // JKF形式の初期局面部分を構築

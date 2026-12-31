@@ -104,21 +104,16 @@ bool isBodHandsLine(QStringView line)
     return bodHandsSide(line).has_value();
 }
 
-QList<KifGameInfoItem> extractHeaderGameInfo(
-    const QStringList& lines,
-    const std::function<bool(const QString&)>& isMoveLine)
+QList<KifGameInfoItem> extractHeaderGameInfo(const QStringList& headerLines)
 {
     QList<KifGameInfoItem> ordered;
 
-    for (const QString& rawLine : std::as_const(lines)) {
+    for (const QString& rawLine : headerLines) {
         const QString t = rawLine.trimmed();
         if (t.isEmpty()) continue;
         if (isAnnotationLine(t)) continue;
-        // 局面図の筋の見出し「９ ８ ７ …」は手数で始まる指し手の行に見えるので、先に読み飛ばす。
-        // 局面図の後ろに対局情報を書くソフト（ShogiGUI）がある
+        // 局面図の行は対局情報ではない（局面図の後ろに対局情報を書くソフト（ShogiGUI）がある）
         if (isBoardHeaderOrFrame(t)) continue;
-        if (isMoveLine(t)) break;
-        if (isBodHandsLine(t)) continue;
 
         // 正規表現のバックトラッキング（ReDoS）を避け、最初のコロン位置で線形分割する
         const qsizetype fullColon = t.indexOf(u'：');

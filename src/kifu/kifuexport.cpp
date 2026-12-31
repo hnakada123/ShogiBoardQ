@@ -59,11 +59,12 @@ bool writesTerminal(KifuFormat format, TerminalType type)
     return KifuFormatRegistry::codecFor(format).writesTerminal(type);
 }
 
-Loss lossIn(const KifuBranchTree& tree, KifuFormat format)
+Loss lossIn(const KifuBranchTree& tree, const QList<KifGameInfoItem>& gameInfo, KifuFormat format)
 {
     const Capabilities can = capabilities(format);
     Loss loss;
     loss.variations = !can.variations && tree.lineCount() > 1;
+    loss.gameInfo = KifuFormatRegistry::codecFor(format).lostGameInfo(gameInfo);
 
     const QList<KifuBranchNode*> nodes = can.variations ? subtreeOf(tree.root()) : tree.mainLine();
     for (const KifuBranchNode* node : std::as_const(nodes)) {
@@ -76,6 +77,11 @@ Loss lossIn(const KifuBranchTree& tree, KifuFormat format)
         }
     }
     return loss;
+}
+
+Loss lossIn(const KifuDocument& document, KifuFormat format)
+{
+    return lossIn(*document.tree(), document.header(), format);
 }
 
 } // namespace KifuExport

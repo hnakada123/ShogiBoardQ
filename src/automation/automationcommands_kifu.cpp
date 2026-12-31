@@ -137,7 +137,7 @@ QJsonObject handleKifuSave(const AutomationContext& context, const QJsonObject& 
     result[QStringLiteral("format")] = KifuFormats::name(saveFormat);
     result[QStringLiteral("lost")] =
         (context.document && context.document->tree())
-            ? RecordJson::lost(KifuExport::lossIn(*context.document->tree(), saveFormat))
+            ? RecordJson::lost(KifuExport::lossIn(*context.document, saveFormat))
             : QJsonArray();
     return result;
 }

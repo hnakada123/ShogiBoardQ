@@ -46,7 +46,7 @@ public:
         AppActivityState* activity = nullptr;
         QWidget* parentWidget = nullptr;
         MainWindowAppearanceController* appearance = nullptr;  ///< 後手のとき盤を反転する（通信対局と同じ）
-        KifuFileController* kifuFiles = nullptr;   ///< 始める前の未保存の棋譜の確認
+        KifuFileController* kifuFiles = nullptr;   ///< 未保存の棋譜の確認（招待・申し込みの前と、条件確認画面の注意）
     };
 
     explicit P2pGameUiController(const Deps& deps, QObject* parent = nullptr);
@@ -92,6 +92,8 @@ private slots:
 
 private:
     bool ensureLobby();
+    /// 対局が始まると棋譜を作り直すので、招待を作る・招待で接続する・友だちに申し込む前に、未保存の棋譜を確かめる
+    bool confirmDiscardRecord();
     /// ネットワークに参加する（プレイヤー鍵は読み込み済み）
     void beginNetwork();
     /// P2P対局のウィンドウの操作から出すダイアログの親（ウィンドウを閉じていれば本体）

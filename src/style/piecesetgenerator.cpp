@@ -356,11 +356,11 @@ std::optional<PieceSetRecipe> PieceSetGenerator::loadRecipeFromPack(const QStrin
     if (packDir.isEmpty()) return std::nullopt;
 
     const CustomPiecePack::ValidationResult validation = CustomPiecePack::validateDirectory(packDir, false);
-    if (!validation.metadata.hasGeneratorRecipe) {
+    if (!validation.metadata.generator) {
         if (errorOut) *errorOut = tr("このカスタム駒には再編集用のレシピ情報が含まれていません。");
         return std::nullopt;
     }
-    auto recipe = PieceSetRecipe::fromGeneratorJson(validation.metadata.generator, validation.metadata);
+    auto recipe = PieceSetRecipe::fromGeneratorJson(*validation.metadata.generator, validation.metadata);
     if (!recipe) {
         if (errorOut) *errorOut = tr("このカスタム駒のレシピ形式には対応していません。");
         return std::nullopt;

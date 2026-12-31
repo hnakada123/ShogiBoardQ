@@ -34,6 +34,9 @@
 #include "engineprofilestore.h"
 #include "engineslots.h"
 #include "gameboard.h"
+#include "kifudocument.h"
+#include "kifufilecontroller.h"
+#include "kifuloader.h"
 #include "mainwindowappearancecontroller.h"
 #include "networksettings.h"
 #include "notificationpresenter.h"
@@ -58,6 +61,7 @@
 #include "p2ptransport.h"
 #include "p2pwindow.h"
 #include "p2pwindowtext.h"
+#include "sfenutils.h"
 #include "shogiclock.h"
 #include "shogiview.h"
 #include "mock_engine_path.h"
@@ -383,6 +387,42 @@ private slots:
         QCOMPARE(createRequested.count(), 1);
         QVERIFY(inviteOut->toPlainText().isEmpty());
         QVERIFY(codeOut->text().isEmpty());
+    }
+
+    /// 招待を作る・招待で接続する前に、未保存の棋譜を確かめる。やめたら何も始めず、入力した招待も前の招待も残す。
+    /// 確かめている間に接続が切れたときも始めない（監査 2027-01-01。前は「接続」のときだけ確かめていて、
+    /// 同じ接続の2局目が、1局目の未保存の棋譜を確認なしに捨てていた）
+    void startGuardRunsBeforeInvites()
+    {
+        AppActivityState activity;
+        GameBoard board;
+        ShogiClock clock;
+        P2pGameCoordinator game(P2pGameCoordinator::Deps{&board, &clock, &activity});
+        P2pPlayerProfile profile(m_dir.filePath(QStringLiteral("start-guard")));
+        QVERIFY(profile.open());
+        P2pLobbyService lobby(P2pLobbyService::Deps{&activity, &game}, &profile);
+        P2pWindow window(&lobby, &game);
+        auto* panel = window.findChild<P2pInvitePanel*>();
+        auto* input = window.findChild<QPlainTextEdit*>(QStringLiteral("p2pInviteIn"));
+        auto* inviteOut = window.findChild<QPlainTextEdit*>(QStringLiteral("p2pInviteOut"));
+        QVERIFY(panel && input && inviteOut);
+        window.findChild<QLineEdit*>(QStringLiteral("p2pDisplayName"))->setText(QStringLiteral("試験"));
+        input->setPlainText(QStringLiteral("sbqinv1.AAAA.00000000"));
+        inviteOut->setPlainText(QStringLiteral("sbqinv1.previous"));
+        QSignalSpy created(&window, &P2pWindow::createInviteRequested);
+        QSignalSpy connected(&window, &P2pWindow::connectInviteRequested);
+
+        int asked = 0;
+        for (const bool answer : {false, true}) {   // 接続していないので、true でも始めない
+            window.setStartGuard([&asked, answer]() { ++asked; return answer; });
+            QVERIFY(QMetaObject::invokeMethod(panel, "onCreateInvite"));
+            QVERIFY(QMetaObject::invokeMethod(panel, "onConnectInvite"));
+        }
+        QCOMPARE(asked, 4);
+        QCOMPARE(created.count(), 0);
+        QCOMPARE(connected.count(), 0);
+        QCOMPARE(input->toPlainText(), QStringLiteral("sbqinv1.AAAA.00000000"));
+        QCOMPARE(inviteOut->toPlainText(), QStringLiteral("sbqinv1.previous"));
     }
 
     /// 「招待を受ける」の欄は、合言葉と招待文字列のどちらも受ける。合言葉は、全角・小文字・区切りを直して渡し、
@@ -762,6 +802,51 @@ private slots:
         if (kMessageHasTitle) QCOMPARE(secondBox->windowTitle(), QStringLiteral("対局の申し込み"));
         QCOMPARE(secondBox->text(), QStringLiteral("申込拒否テスト"));
         secondBox->close();
+        ui.shutdown();
+        if (savedData.isNull()) qunsetenv("SHOGIBOARDQ_DATA_HOME");
+        else qputenv("SHOGIBOARDQ_DATA_HOME", savedData);
+    }
+
+    /// 招待を作る操作は、未保存の棋譜を確かめてから始める（「接続」だけでは棋譜は変わらないので聞かない）
+    void invitesAskAboutTheUnsavedRecord()
+    {
+        const QByteArray savedData = qgetenv("SHOGIBOARDQ_DATA_HOME");
+        qputenv("SHOGIBOARDQ_DATA_HOME", m_dir.filePath(QStringLiteral("unsaved-data")).toUtf8());
+        AppActivityState activity;
+        GameBoard board;
+        ShogiClock clock;
+        P2pGameCoordinator game(P2pGameCoordinator::Deps{&board, &clock, &activity});
+        KifuDocument document;
+        document.startNew(SfenUtils::hirateSfen());
+        document.markUnsavedContent();
+        KifuLoader loader(&document);
+        QMainWindow main;
+        KifuFileController files({&main, &document, &loader, &activity, nullptr, nullptr});
+        P2pGameUiController::Deps deps;
+        deps.game = &game;
+        deps.activity = &activity;
+        deps.parentWidget = &main;
+        deps.kifuFiles = &files;
+        P2pGameUiController ui(deps);
+        ui.openWindow();
+        auto* window = main.findChild<P2pWindow*>();
+        QVERIFY(window);
+        window->findChild<QLineEdit*>(QStringLiteral("p2pDisplayName"))->setText(QStringLiteral("試験"));
+        QSignalSpy created(window, &P2pWindow::createInviteRequested);
+        int asked = 0;
+        QTimer closer;
+        closer.setInterval(10);
+        connect(&closer, &QTimer::timeout, this, [&asked]() {
+            if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
+                ++asked;
+                box->button(QMessageBox::Cancel)->click();
+            }
+        });
+        closer.start();
+        QVERIFY(QMetaObject::invokeMethod(window->findChild<P2pInvitePanel*>(), "onCreateInvite"));
+        QCOMPARE(asked, 1);
+        QCOMPARE(created.count(), 0);
+        QVERIFY(document.isModified());
         ui.shutdown();
         if (savedData.isNull()) qunsetenv("SHOGIBOARDQ_DATA_HOME");
         else qputenv("SHOGIBOARDQ_DATA_HOME", savedData);
@@ -1377,6 +1462,19 @@ private slots:
         QVERIFY(quoted);
         QVERIFY(unverified);
         saveShot(&dialog, QStringLiteral("p2p-confirm"));
+
+        // 開いている棋譜が未保存の間は、対局が始まると消えることを出す。保存したら消す（監査 2027-01-01）
+        auto* notice = dialog.findChild<QLabel*>(QStringLiteral("p2pConfirmUnsavedRecord"));
+        QVERIFY(notice);
+        QVERIFY(!notice->isVisible());
+        bool unsaved = true;
+        dialog.setUnsavedRecordCheck([&unsaved]() { return unsaved; });
+        QVERIFY(notice->isVisible());
+        QVERIFY2(notice->text().contains(QStringLiteral("保存されていません")), qPrintable(notice->text()));
+        QVERIFY2(labelLayoutProblem(&dialog).isEmpty(), qPrintable(labelLayoutProblem(&dialog)));
+        saveShot(&dialog, QStringLiteral("p2p-confirm-unsaved"));
+        unsaved = false;
+        QTRY_VERIFY(!notice->isVisible());
         // 閉じると交渉を取りやめる
         dialog.reject();
         QTRY_VERIFY(applicant.phase() == P2pGameCoordinator::Phase::Idle);

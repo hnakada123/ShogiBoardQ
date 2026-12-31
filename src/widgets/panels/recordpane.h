@@ -36,6 +36,8 @@ public:
     /// 棋譜欄と分岐候補欄の行のクリック（分岐候補欄の右クリックの編集も）を有効・無効にする
     /// （局面送りのボタンは KifuNavigationController の QAction に従う）
     void setNavigationEnabled(bool on);
+    /// 「しおりを編集」を押せるか
+    void setBookmarkEditEnabled(bool on);
     bool isNavigationDisabled() const { return !m_appearance.navigationEnabled; }
 
     /// 棋譜欄・分岐候補欄の表のスタイルシート（見出しの文字の大きさと選択の色）

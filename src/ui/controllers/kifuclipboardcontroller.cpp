@@ -47,7 +47,7 @@ bool KifuClipboardController::copyRecord(KifuFormat format)
         return false;
     }
     // 書き出しで確定した入力中のコメントも数える。失うものは保存の確認と同じ表（KifuExport::lossIn）で決める
-    const KifuExport::Loss loss = KifuExport::lossIn(*m_deps.document->tree(), format);
+    const KifuExport::Loss loss = KifuExport::lossIn(*m_deps.document, format);
     return setClipboardText(lines.join(QStringLiteral("\n")),
                             loss.isEmpty() ? tr("%1形式の棋譜をクリップボードにコピーしました").arg(name)
                                            : tr("%1形式の棋譜をクリップボードにコピーしました（%1形式は%2に対応していないため、含みません）")

@@ -15,6 +15,8 @@
 #include "appsettings.h"
 #include "dialogfontscale.h"
 #include "gamesettings.h"
+#include "kifupresentation.h"
+#include "texttruncate.h"
 
 bool KifuSaveDialogs::confirmUtf8Fallback(QWidget* parent, const QString& characters)
 {
@@ -52,6 +54,18 @@ QString KifuSaveDialogs::lostItemsText(const KifuExport::Loss& loss)
             terminals << (label.isEmpty() ? tr("独自の終局理由") : label);
         }
         items << tr("終局理由（%1）").arg(terminals.join(tr("・")));
+    }
+    if (!loss.gameInfo.isEmpty()) {
+        // 見出しは棋譜に書いてある語（ほかの人の棋譜の長い語・多くの項目もある）なので、数と長さを抑える
+        constexpr qsizetype kMaxListedKeys = 8;
+        constexpr qsizetype kMaxKeyChars = 20;
+        QStringList keys;
+        const QStringList listed = loss.gameInfo.first(qMin(loss.gameInfo.size(), kMaxListedKeys));
+        for (const QString& key : listed)
+            keys << TextTruncate::truncateWithEllipsis(KifuPresentation::infoKey(key), kMaxKeyChars);
+        const qsizetype rest = loss.gameInfo.size() - listed.size();
+        if (rest > 0) keys << tr("ほか%1件").arg(rest);
+        items << tr("対局情報（%1）").arg(keys.join(tr("・")));
     }
     return items.join(tr("、"));
 }

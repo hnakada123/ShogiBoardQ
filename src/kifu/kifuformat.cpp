@@ -2,6 +2,7 @@
 /// @brief 棋譜の形式の判定の実装
 
 #include "kifuformat.h"
+#include "kiflexer.h"
 #include "logcategories.h"
 #include "parsecommon.h"
 #include "usencodec.h"
@@ -118,7 +119,7 @@ DetectFeatures scanDetectFeatures(QStringView content)
         ++nonCommentLines;
 
         const QString lineStr = line.toString();
-        if (line.contains(u"手数----")) f.hasKifTableHeader = true;
+        if (KifLexer::isMoveTableHeading(line)) f.hasKifTableHeader = true;
         if (isKifMetaHeader(line)) f.hasKifMetaHeader = true;
         if (!f.hasKifMove && kifMoveRe.match(lineStr).hasMatch()) f.hasKifMove = true;
         if (!f.hasKi2Move && ki2MoveRe.match(lineStr).hasMatch()) f.hasKi2Move = true;

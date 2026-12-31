@@ -66,6 +66,7 @@ RecordModule::RecordModule(QMainWindow& window, QStatusBar* statusBar, AppCoreSe
     cd.document = document;
     cd.parentWidget = &window;
     cd.statusBar = statusBar;
+    cd.policy = policy;
     m_commentController = std::make_unique<CommentController>(cd);
 
     m_kifuLoader = std::make_unique<KifuLoader>(document);

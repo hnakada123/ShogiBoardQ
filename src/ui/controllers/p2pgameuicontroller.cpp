@@ -7,6 +7,7 @@
 #include <QMessageBox>
 #include <QStringList>
 #include <QWidget>
+#include <functional>
 
 #include "apppaths.h"
 #include "dialogutils.h"
@@ -128,6 +129,11 @@ bool P2pGameUiController::ensureLobby()
     return true;
 }
 
+bool P2pGameUiController::confirmDiscardRecord()
+{
+    return !m_deps.kifuFiles || m_deps.kifuFiles->confirmDiscardUnsaved();
+}
+
 void P2pGameUiController::openWindow()
 {
     if (m_automationDisabled) {
@@ -140,6 +146,7 @@ void P2pGameUiController::openWindow()
     if (!m_window) {
         m_window = new P2pWindow(m_lobby, m_deps.game, m_deps.parentWidget);
         m_window->setAttribute(Qt::WA_DeleteOnClose, false);
+        m_window->setStartGuard(std::bind(&P2pGameUiController::confirmDiscardRecord, this));
         connect(m_window, &P2pWindow::startRequested, this, &P2pGameUiController::onStartRequested);
         connect(m_window, &P2pWindow::stopRequested, this, &P2pGameUiController::onStopRequested);
         connect(m_window, &P2pWindow::recreateIdentityRequested, this, &P2pGameUiController::onRecreateIdentity);
@@ -180,10 +187,6 @@ void P2pGameUiController::onStartRequested()
         onPeerFailed(PeerProcess::Failure::UnsupportedOs, QString());
         return;
     }
-    // 対局が始まると棋譜を作り直すので、未保存の棋譜を先に確かめる（ほかの対局の始め方と同じ。通信プロセスを動かす
-    // 前に聞き、交渉の途中にはモーダルを出さない）
-    if (m_deps.kifuFiles && !m_deps.kifuFiles->confirmDiscardUnsaved()) return;
-    if (!m_lobby || !m_window || !m_profile) return;
     P2pIdentityStore* identity = m_profile->identity();
     if (identity->isUnlocked()) {
         beginNetwork();
@@ -283,7 +286,8 @@ void P2pGameUiController::onConnectInviteRequested(const QString& invite, P2pLob
 
 void P2pGameUiController::onApplyToFriendRequested(const QByteArray& playerKey)
 {
-    if (!m_presence || !m_window || !m_window->confirmDisplayName()) return;
+    if (!m_presence || !m_window || !m_window->confirmDisplayName() || !confirmDiscardRecord()) return;
+    if (!m_presence || !m_window) return;
     QString text;
     switch (m_presence->apply(playerKey, m_window->conditions())) {
     case P2pFriendPresence::ApplyResult::Started:
@@ -350,6 +354,9 @@ void P2pGameUiController::onNegotiationChanged()
     m_confirm = new P2pConfirmDialog(m_deps.game, m_profile->knownPeers(), NetworkSettings::p2pHideUnknownNames(),
                                      noticeParent());
     m_confirm->setAttribute(Qt::WA_DeleteOnClose);
+    if (m_deps.kifuFiles) {
+        m_confirm->setUnsavedRecordCheck(std::bind(&KifuFileController::hasUnsavedChanges, m_deps.kifuFiles));
+    }
     connect(m_confirm, &P2pConfirmDialog::confirmStartRequested, m_deps.game, &P2pGameCoordinator::confirmStart);
     connect(m_confirm, &P2pConfirmDialog::cancelNegotiationRequested, this, &P2pGameUiController::onConfirmCancelled);
     // 友だちからの申し込みは、利用者が待っていないときに届く。出してもフォーカスを取らない（使っているウィンドウの

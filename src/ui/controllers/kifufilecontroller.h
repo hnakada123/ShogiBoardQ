@@ -8,7 +8,7 @@
 #include <QPointer>
 #include <QString>
 #include <QStringList>
-#include <optional>
+#include <memory>
 
 #include "kifuformat.h"
 
@@ -16,6 +16,7 @@ class AppActivityState;
 class KifuDocument;
 class KifuLoader;
 class KifuPasteDialog;
+class KifuRecordSnapshot;
 class OperationPolicy;
 class PendingDocumentEditors;
 class QProgressDialog;
@@ -48,7 +49,8 @@ public:
 
     explicit KifuFileController(const Deps& deps, QObject* parent = nullptr);
 
-    /// 未保存変更の確認。保存失敗・キャンセル時は呼び出し元の操作を中止する
+    /// 未保存変更の確認。保存失敗・キャンセルのほか、確かめている間に別の棋譜に替わった（通信対局の次の局が
+    /// 始まったなど）ときも、答えは前の棋譜についてのものなので、呼び出し元の操作を中止する（false）
     [[nodiscard]] bool confirmDiscardUnsaved();
 
 public slots:
@@ -109,6 +111,8 @@ private slots:
 private:
     /// 棋譜を置き換えられない状態なら知らせて true
     bool refuseReplacingRecord();
+    /// 棋譜を置き換えてよい状態で、未保存の棋譜の確認も済んだか（ダイアログの後に状態も確かめ直す）
+    [[nodiscard]] bool prepareToReplaceRecord();
 
     /// 読み込んだものの出どころ（読み込みの後始末が違う）
     enum class Source {
@@ -123,9 +127,33 @@ private:
     void startAsyncLoad(const QString& input, Source source);
     /// 読み込みの後始末（画面・自動化 API のどちらの読み込みでも同じ）
     void finishLoad(bool success, Source source, const QString& path);
-    /// path に保存する（形式は拡張子）。dialogParent があれば Shift_JIS で表せない文字を確認する
-    bool writeToPath(const QString& filePath, QWidget* dialogParent, QString* errorText);
+
+    /**
+     * @brief 保存を始めたときの棋譜と、その保存先
+     *
+     * 保存先・形式を聞いている間にも、通信対局の次の局が始まって文書は別の棋譜に替わる。聞く前に写しを取り、
+     * 最後までそれを書く
+     */
+    struct SavingRecord {
+        std::unique_ptr<const KifuRecordSnapshot> record;
+        quint64 generation = 0;     ///< KifuDocument::generation（保存の後、別の棋譜に替わっていないかを見る）
+        QString filePath;           ///< 上書き保存先（なければ空）
+        QString defaultFileName;    ///< 名前を付けて保存の既定のファイル名
+        bool modified = false;      ///< 未保存の変更があるか
+    };
+    /// 入力中の編集を確定して、今の棋譜の写しを取る
+    SavingRecord beginSaving() const;
+    /// 今の棋譜の写し（入力中の編集は確定しない）
+    SavingRecord currentRecord() const;
+    /// 名前を付けて保存する（保存したら true）
+    bool saveWithDialog(const SavingRecord& saving);
+    /// 上書き保存する（保存先がなければ名前を付けて保存する。保存したら true）
+    bool saveInPlace(const SavingRecord& saving);
+    /// path に保存する（形式は拡張子）。dialogParent があれば、失うものと Shift_JIS で表せない文字を確認する
+    bool writeToPath(const SavingRecord& saving, const QString& filePath, QWidget* dialogParent, QString* errorText);
     void markSaved(const QString& filePath, const QString& message);
+    /// 保存を終える。保存を始めたときから別の棋譜に替わっていれば、今の棋譜は保存済みにせず、上書き保存先にもしない
+    void finishSaving(const SavingRecord& saving, const QString& filePath, const QString& message);
 
     Deps m_deps;
     QPointer<KifuPasteDialog> m_kifuPasteDialog;

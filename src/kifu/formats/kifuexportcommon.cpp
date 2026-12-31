@@ -3,6 +3,7 @@
 
 #include "kifuexportcommon.h"
 
+#include "gameinfokeys.h"
 #include "kifutextdecoder.h"
 #include "shoginotation.h"
 
@@ -26,6 +27,19 @@ QStringList splitLines(const QString& text)
 QString fwColonLine(const QString& key, const QString& value)
 {
     return QStringLiteral("%1：%2").arg(singleLine(key), singleLine(value));
+}
+
+QStringList lostGameInfoKeys(const QList<KifGameInfoItem>& gameInfo,
+                             const std::function<bool(const KifGameInfoItem&)>& isWritten)
+{
+    QStringList lost;
+    for (const KifGameInfoItem& item : gameInfo) {
+        const QString key = item.key.trimmed();
+        if (key.isEmpty() || item.value.trimmed().isEmpty() || lost.contains(key)) continue;
+        if (key == GameInfoKeys::kHandicap || key == GameInfoKeys::kCsaVersion) continue;
+        if (!isWritten({key, item.value.trimmed()})) lost.append(key);
+    }
+    return lost;
 }
 
 QString removeTurnMarker(const QString& move)

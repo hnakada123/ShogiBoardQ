@@ -51,14 +51,23 @@ void P2pInvitePanel::reloadEngines() { m_conditions->reloadEngines(); }
 
 // ---------------------------------------------------------------- 表示
 
+bool P2pInvitePanel::canStart() const
+{
+    return m_lobby && m_lobby->status() == P2pLobbyService::Status::Online && !(m_game && m_game->isBusy());
+}
+
+bool P2pInvitePanel::passStartGuard() const
+{
+    return !m_startGuard || (m_startGuard() && canStart());
+}
+
 void P2pInvitePanel::refresh()
 {
-    const bool online = m_lobby && m_lobby->status() == P2pLobbyService::Status::Online;
     const bool busy = m_game && m_game->isBusy();
     // 交渉・対局の間は、相手に伝えた対局者を変えられない
     m_conditions->setPlayerSelectable(!busy);
-    m_create->setCreateEnabled(online && !busy);
-    m_accept->setAvailable(online && !busy);
+    m_create->setCreateEnabled(canStart());
+    m_accept->setAvailable(canStart());
 }
 
 void P2pInvitePanel::setInviteContentsText(const QString& text) { m_create->setInviteContentsText(text); }
@@ -69,7 +78,7 @@ void P2pInvitePanel::clearConnectProgress() { m_accept->clearConnectProgress(); 
 
 void P2pInvitePanel::onCreateInvite()
 {
-    if (!m_lobby || !checkDisplayName() || !conditions().terms.isValid()) return;
+    if (!m_lobby || !checkDisplayName() || !conditions().terms.isValid() || !passStartGuard()) return;
     saveSettings();
     m_create->clearInvite();
     emit createInviteRequested();
@@ -77,7 +86,7 @@ void P2pInvitePanel::onCreateInvite()
 
 void P2pInvitePanel::onConnectInvite()
 {
-    if (!m_lobby || !checkDisplayName()) return;
+    if (!m_lobby || !checkDisplayName() || !passStartGuard()) return;
     saveSettings();
     m_accept->startConnect();
 }

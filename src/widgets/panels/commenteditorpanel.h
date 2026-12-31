@@ -48,6 +48,10 @@ public:
     /// 「コメント更新」と同じく、未更新の本文を commentUpdated で知らせる（未更新の本文がなければ何もしない）
     void commitPendingComment();
 
+public slots:
+    /// コメントを書けるか。書けなくする前に、未更新の本文は更新する
+    void setEditingEnabled(bool enabled);
+
 signals:
     /// コメント更新シグナル
     void commentUpdated(const QString& newComment);
@@ -71,6 +75,8 @@ private:
     void buildCommentToolbar(QWidget* parentWidget);
     void buildCommentEdit();
     void updateEditingIndicator();
+    /// 本文を書けるか（書けない状態か、長くて省略した本文なら読み取り専用）と、その説明を合わせる
+    void updateReadOnly();
     void fixPositionLabelSize();
     bool showsAppliedHtml(const QString& html) const;
 
@@ -90,6 +96,8 @@ private:
     int m_currentMoveIndex = -1;
     QString m_originalComment;
     bool m_isCommentDirty = false;
+    bool m_editingEnabled = true;
+    bool m_truncated = false;           ///< 長いコメントの先頭だけを表示している
     QString m_appliedHtml;              ///< 最後に setHtml で表示した文書
     bool m_appliedHtmlIntact = false;   ///< その後、文書の中身が変わっていないか（textChanged が来ていない）
     QString m_pressedAnchor;

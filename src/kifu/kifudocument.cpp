@@ -141,6 +141,7 @@ void KifuDocument::finishReplacement(const QList<KifGameInfoItem>& header, bool 
     m_filePath.clear();
     m_unsavedContent = false;
     m_saved = {m_tree->revision(), m_annotationRevision, m_header};
+    ++m_generation;
     emit replaced();
     emit headerReset(m_header, beforeMatchStart);
     emit playersChanged();

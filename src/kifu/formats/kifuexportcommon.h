@@ -4,8 +4,11 @@
 /// @file kifuexportcommon.h
 /// @brief 棋譜エクスポータ（KIF/KI2/CSA/USI/USEN）で共通の文字列処理
 
+#include <QList>
 #include <QString>
 #include <QStringList>
+#include <functional>
+#include "kifparsetypes.h"
 #include "kifubranchtree.h"
 #include "terminaltype.h"
 #include "shogitypes.h"
@@ -25,6 +28,16 @@ QStringList splitLines(const QString& text);
 
 /// 「キー：値」の対局情報行（全角コロン。キーと値は singleLine で1行にする）
 QString fwColonLine(const QString& key, const QString& value);
+
+/**
+ * @brief 書き出しで失う対局情報の見出し（書かれた順、重複なし）
+ * @param isWritten その形式の書き出しが項目を書くか
+ *
+ * 値の無い項目と、棋譜のほかの部分から決まる項目（手合割は開始局面、「バージョン」は読み込んだファイルの形式の版）は
+ * 書かなくても失わないので数えない。
+ */
+QStringList lostGameInfoKeys(const QList<KifGameInfoItem>& gameInfo,
+                             const std::function<bool(const KifGameInfoItem&)>& isWritten);
 
 /// 指し手の先頭の手番記号（▲△）を除く
 QString removeTurnMarker(const QString& move);

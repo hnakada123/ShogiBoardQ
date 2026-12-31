@@ -57,6 +57,11 @@ bool OperationPolicy::canEditRecord() const
     return capabilities().canEditRecord;
 }
 
+bool OperationPolicy::canAnnotateRecord() const
+{
+    return capabilities().canAnnotateRecord;
+}
+
 bool OperationPolicy::canReplaceRecord() const
 {
     return capabilities().canReplaceRecord;

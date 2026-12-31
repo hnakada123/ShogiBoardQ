@@ -522,7 +522,6 @@ CustomPiecePack::Metadata PieceSetRecipe::toMetadata() const
     meta.author = author.trimmed();
     meta.license = license.trimmed();
     meta.description = description.trimmed();
-    meta.hasGeneratorRecipe = true;
     meta.generator = toGeneratorJson();
     return meta;
 }

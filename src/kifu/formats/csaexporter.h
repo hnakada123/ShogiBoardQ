@@ -26,6 +26,8 @@ public:
      * @return CSA形式の行リスト
      */
     static QStringList exportLines(const KifuBranchTree& recordTree, const KifuExportMetadata& ctx);
+    /// CSA の棋譜情報に書けない対局情報の見出し
+    static QStringList lostGameInfo(const QList<KifGameInfoItem>& gameInfo);
 };
 
 #endif // CSAEXPORTER_H

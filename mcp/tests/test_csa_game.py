@@ -1115,6 +1115,62 @@ async def test_games_continue_on_the_same_connection(csa_env, tmp_path):
             await peer.close()
 
 
+async def test_dialogs_opened_between_games_leave_the_next_game_alone(csa_env, tmp_path):
+    """A prompt or save dialog opened after one game answers for that game, even if the next one starts meanwhile."""
+    async with FakeServer() as server, mcp_session(csa_env) as session:
+        ui = CsaUI(session)
+        await ui.connect(server.port, options={"radioButtonGamesUnlimited": True})
+        peer = await server.login()
+
+        async def start(game_id):
+            await peer.send(fake_summary(game_id=game_id))
+            await peer.until(f"AGREE {game_id}")
+            await peer.send(f"START:{game_id}")
+            await ui.wait_state(ui_state="csa_game", total_plies=0)
+
+        async def play_and_win(usi, csa):
+            await ui.move(usi)
+            await peer.until(csa)
+            await peer.send(f"{csa},T2")
+            await ui.wait_state(total_plies=1)
+            await peer.send("%TORYO,T1\n#RESIGN\n#WIN")
+            await ui.dismiss_end(ui_state="csa_connected", play_mode="csa_network")
+
+        try:
+            await start("first")
+            await play_and_win("7g7f", "+7776FU")
+            # Notes written now would vanish with the next game, so the comment box is read-only.
+            await ui.call("show_dock", widget="CommentDock")
+            text, _, error = result_data(await session.call_tool(
+                "set_widget_value", {"widget": "kifuCommentEdit", "value": "between games"}))
+            assert error and "read-only" in text
+
+            # "New" asks about the first record. Discarding it must not resign the game that started meanwhile.
+            await ui.call("trigger_action", name="actionNewGame")
+            prompt = await ui.dialog("QMessageBox")
+            await start("second")
+            received = len(peer.lines)
+            await ui.call("click_dialog_button", target=prompt, text="破棄")
+            await play_and_win("2g2f", "+2726FU")
+            assert peer.lines[received:] == ["+2726FU"]
+
+            # "Save as" writes the record it was opened for and leaves the new game unsaved.
+            await ui.call("trigger_action", name="actionSaveAs")
+            dialog = await ui.dialog("QFileDialog")
+            await start("third")
+            saved = tmp_path / "second.kifu"
+            await ui.call("set_widget_value", target=dialog, widget="fileNameEdit", value=str(saved))
+            await ui.call("click_dialog_button", target=dialog, text="保存(&S)")
+            async with asyncio.timeout(8):
+                while not saved.exists():
+                    await asyncio.sleep(0.05)
+            assert "２六歩(27)" in saved.read_text(encoding="utf-8")
+            state = await ui.wait_state(ui_state="csa_game", total_plies=0)
+            assert not state["kifu_file"]
+        finally:
+            await peer.close()
+
+
 async def test_cancel_before_agree_sends_reject_then_logout(csa_env, tmp_path):
     """3.3: declining a proposal is REJECT, and leaving the server is LOGOUT."""
     engine = write_python_program(

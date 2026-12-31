@@ -37,5 +37,6 @@ QJsonArray RecordJson::lost(const KifuExport::Loss& loss)
     if (loss.comments) names.append(QStringLiteral("comments"));
     if (loss.bookmarks) names.append(QStringLiteral("bookmarks"));
     if (!loss.terminals.isEmpty()) names.append(QStringLiteral("terminals"));
+    if (!loss.gameInfo.isEmpty()) names.append(QStringLiteral("game_info"));
     return names;
 }

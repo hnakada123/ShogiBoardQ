@@ -8,11 +8,11 @@
 #include "kifufilefilter.h"
 #include "appcapabilities.h"
 #include "gamesettings.h"
-#include "kifubranchtree.h"
 #include "kifudocument.h"
 #include "kifuexport.h"
 #include "kifuloader.h"
 #include "kifupastedialog.h"
+#include "kifurecordsnapshot.h"
 #include "kifusavedialogs.h"
 #include "logcategories.h"
 #include "operationpolicy.h"
@@ -56,12 +56,24 @@ bool KifuFileController::refuseReplacingRecord()
     return true;
 }
 
+bool KifuFileController::prepareToReplaceRecord()
+{
+    return !refuseReplacingRecord() && confirmDiscardUnsaved() && !refuseReplacingRecord();
+}
+
 bool KifuFileController::confirmDiscardUnsaved()
 {
-    return KifuSaveDialogs::confirmDiscardUnsaved(m_deps.parentWidget, hasUnsavedChanges(), [this]() {
-        overwriteKifuFile();
-        return !hasUnsavedChanges();
+    if (!hasUnsavedChanges()) return true;
+    // 「保存」で書くのは、確認を出したときの棋譜。入力中の編集は「保存」を選んでから確定する（やめたら入力中のまま残す）
+    const SavingRecord asked = currentRecord();
+    const bool confirmed = KifuSaveDialogs::confirmDiscardUnsaved(m_deps.parentWidget, true, [this, &asked]() {
+        if (m_deps.document->generation() != asked.generation) return saveInPlace(asked);
+        return saveInPlace(beginSaving());
     });
+    if (m_deps.document->generation() == asked.generation) return confirmed;
+    // 答えは前の棋譜についてのもの。続けると、確かめていない棋譜（始まったばかりの対局）を捨てる
+    emit statusMessage(tr("確認している間に新しい棋譜に替わったため、操作を取りやめました"), 5000);
+    return false;
 }
 
 QStringList KifuFileController::exportLines(KifuFormat format, KifuEncoding encoding) const
@@ -79,7 +91,7 @@ void KifuFileController::chooseAndLoadKifuFile()
     if (refuseReplacingRecord()) return;
     const QString filePath = QFileDialog::getOpenFileName(
         m_deps.parentWidget, tr("棋譜ファイルを開く"), GameSettings::lastKifuDirectory(), KifuFileFilter::forOpening());
-    if (filePath.isEmpty() || !confirmDiscardUnsaved()) return;
+    if (filePath.isEmpty() || !prepareToReplaceRecord()) return;
 
     // 選択したファイルのディレクトリを保存
     GameSettings::lastKifuDirectory.set(QFileInfo(filePath).absolutePath());
@@ -88,7 +100,7 @@ void KifuFileController::chooseAndLoadKifuFile()
 
 void KifuFileController::openKifuFromPath(const QString& filePath)
 {
-    if (filePath.isEmpty() || refuseReplacingRecord() || !confirmDiscardUnsaved()) return;
+    if (filePath.isEmpty() || !prepareToReplaceRecord()) return;
     GameSettings::lastKifuDirectory.set(QFileInfo(filePath).absolutePath());
     startAsyncLoad(filePath, Source::File);
 }
@@ -111,7 +123,7 @@ void KifuFileController::pasteKifuFromClipboard()
 void KifuFileController::onKifuPasteImportRequested(const QString& content)
 {
     qCDebug(lcApp) << "onKifuPasteImportRequested: content length =" << content.size();
-    if (refuseReplacingRecord() || !confirmDiscardUnsaved()) return;
+    if (!prepareToReplaceRecord()) return;
     startAsyncLoad(content, Source::Text);
 }
 
@@ -132,7 +144,7 @@ void KifuFileController::openSfenCollection()
 
 void KifuFileController::onSfenCollectionPositionSelected(const QString& sfen)
 {
-    if (refuseReplacingRecord() || !confirmDiscardUnsaved()) return;
+    if (!prepareToReplaceRecord()) return;
     finishLoad(m_deps.loader->loadPositionFromSfen(sfen), Source::Collection, QString());
 }
 
@@ -227,6 +239,17 @@ void KifuFileController::markSaved(const QString& filePath, const QString& messa
     if (!filePath.isEmpty()) emit kifuSaved(filePath);
 }
 
+void KifuFileController::finishSaving(const SavingRecord& saving, const QString& filePath, const QString& message)
+{
+    if (m_deps.document->generation() == saving.generation) {
+        markSaved(filePath, message);
+    } else {
+        emit statusMessage(tr("新しい棋譜に替わる前の棋譜を保存しました: %1").arg(filePath), 5000);
+        emit kifuSaved(filePath);
+    }
+    emit kifuFileUsed(filePath);
+}
+
 void KifuFileController::announceSavedElsewhere(const QString& filePath)
 {
     emit kifuSaved(filePath);
@@ -242,40 +265,57 @@ QString KifuFileController::defaultFileName(const QString& extension) const
                                                  QDateTime::currentDateTime(), extension);
 }
 
+KifuFileController::SavingRecord KifuFileController::beginSaving() const
+{
+    // 入力中のコメントも書き、選んだ形式で失うものに数える
+    if (m_deps.pendingEditors) m_deps.pendingEditors->commitAll();
+    return currentRecord();
+}
+
+KifuFileController::SavingRecord KifuFileController::currentRecord() const
+{
+    const KifuDocument& document = *m_deps.document;
+    return {std::make_unique<KifuRecordSnapshot>(document), document.generation(), document.filePath(),
+            defaultFileName(QStringLiteral("kifu")), hasUnsavedChanges()};
+}
+
 void KifuFileController::saveKifuToFile()
 {
-    // 入力中のコメントも、選んだ形式で失うものに数える
-    if (m_deps.pendingEditors) m_deps.pendingEditors->commitAll();
-    const KifuBranchTree* tree = m_deps.document->tree();
-
-    QString error;
-    const QString path = KifuSaveDialogs::saveViaDialog(
-        m_deps.parentWidget,
-        std::bind(&KifuFileController::exportLines, this, std::placeholders::_1, std::placeholders::_2),
-        defaultFileName(QStringLiteral("kifu")), std::bind(&KifuExport::lossIn, std::cref(*tree), std::placeholders::_1),
-        &error);
-    if (!error.isEmpty()) NotificationPresenter::warning(m_deps.parentWidget, tr("KIF Save Error"), error);
-    if (path.isEmpty()) return;
-    markSaved(path, tr("棋譜を保存しました: %1").arg(path));
-    emit kifuFileUsed(path);
+    (void)saveWithDialog(beginSaving());
 }
 
 void KifuFileController::overwriteKifuFile()
 {
-    const QString filePath = m_deps.document->filePath();
-    if (filePath.isEmpty()) {
-        saveKifuToFile();
-        return;
-    }
+    (void)saveInPlace(beginSaving());
+}
+
+bool KifuFileController::saveWithDialog(const SavingRecord& saving)
+{
     QString error;
+    const QString path = KifuSaveDialogs::saveViaDialog(
+        m_deps.parentWidget,
+        std::bind(&KifuRecordSnapshot::lines, saving.record.get(), std::placeholders::_1, std::placeholders::_2),
+        saving.defaultFileName, std::bind(&KifuRecordSnapshot::lossIn, saving.record.get(), std::placeholders::_1),
+        &error);
+    if (!error.isEmpty()) NotificationPresenter::warning(m_deps.parentWidget, tr("KIF Save Error"), error);
+    if (path.isEmpty()) return false;
+    finishSaving(saving, path, tr("棋譜を保存しました: %1").arg(path));
+    return true;
+}
+
+bool KifuFileController::saveInPlace(const SavingRecord& saving)
+{
+    if (saving.filePath.isEmpty()) return saveWithDialog(saving);
+    QString error;
+    if (writeToPath(saving, saving.filePath, m_deps.parentWidget, &error)) return true;
     // 確認ダイアログでキャンセルした場合は error が空
-    if (!writeToPath(filePath, m_deps.parentWidget, &error) && !error.isEmpty())
-        NotificationPresenter::warning(m_deps.parentWidget, tr("KIF Save Error"), error);
+    if (!error.isEmpty()) NotificationPresenter::warning(m_deps.parentWidget, tr("KIF Save Error"), error);
+    return false;
 }
 
 bool KifuFileController::saveKifuToPath(const QString& filePath, QString* errorText)
 {
-    return writeToPath(filePath, nullptr, errorText);
+    return writeToPath(beginSaving(), filePath, nullptr, errorText);
 }
 
 bool KifuFileController::exportKifuToPath(const QString& filePath, QString* errorText)
@@ -287,29 +327,26 @@ bool KifuFileController::exportKifuToPath(const QString& filePath, QString* erro
         std::bind(&KifuFileController::exportLines, this, std::placeholders::_1, std::placeholders::_2), errorText);
 }
 
-bool KifuFileController::writeToPath(const QString& filePath, QWidget* dialogParent, QString* errorText)
+bool KifuFileController::writeToPath(const SavingRecord& saving, const QString& filePath, QWidget* dialogParent,
+                                     QString* errorText)
 {
     if (errorText) errorText->clear();
     if (filePath.isEmpty()) return false;
     // 利用者の保存は「名前を付けて保存」と同じく、形式に書けないものがあれば確かめる
     // （書けないものが消えたまま未保存の印まで消えないように。自動化 API は確認を出さない）。
     // 変更が無ければ失うものは増えないので、形式を選んで保存した後の上書き保存では聞かない
-    if (dialogParent) {
-        if (m_deps.pendingEditors) m_deps.pendingEditors->commitAll();
-        if (hasUnsavedChanges()) {
-            const KifuFormat format = KifuSaveFile::saveFormatForPath(filePath);
-            const KifuExport::Loss loss = KifuExport::lossIn(*m_deps.document->tree(), format);
-            if (!loss.isEmpty() && !KifuSaveDialogs::confirmLossySave(dialogParent, format, loss)) return false;
-        }
+    if (dialogParent && saving.modified) {
+        const KifuFormat format = KifuSaveFile::saveFormatForPath(filePath);
+        const KifuExport::Loss loss = saving.record->lossIn(format);
+        if (!loss.isEmpty() && !KifuSaveDialogs::confirmLossySave(dialogParent, format, loss)) return false;
     }
     // 名前を付けて保存と同じ基準（拡張子）で保存形式と文字コードを決める。
     // KIF 固定で書くと .csa などに保存したファイルが KIF 内容で上書きされてしまう
     const bool ok = KifuSaveDialogs::overwriteExisting(
         dialogParent, filePath,
-        std::bind(&KifuFileController::exportLines, this, std::placeholders::_1, std::placeholders::_2), errorText);
+        std::bind(&KifuRecordSnapshot::lines, saving.record.get(), std::placeholders::_1, std::placeholders::_2), errorText);
     if (!ok) return false;
-    markSaved(filePath, tr("棋譜を上書き保存しました: %1").arg(filePath));
-    emit kifuFileUsed(filePath);
+    finishSaving(saving, filePath, tr("棋譜を上書き保存しました: %1").arg(filePath));
     return true;
 }
 

@@ -52,6 +52,9 @@ public:
     /// 棋譜（分岐ツリー）を変えてよいか
     bool canEditRecord() const;
 
+    /// 棋譜のコメント・しおりを書いてよいか
+    bool canAnnotateRecord() const;
+
     /// 開いている棋譜を新しい棋譜（開く・貼り付け・局面集）で置き換えてよいか
     bool canReplaceRecord() const;
 

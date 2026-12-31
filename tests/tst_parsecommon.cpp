@@ -391,8 +391,7 @@ void TestParseCommon::extractHeaderGameInfo_noColonLongLineIsLinear()
     const QString pathological = QStringLiteral("a ").repeated(2000);
     QElapsedTimer timer;
     timer.start();
-    const auto items = KifuParseCommon::extractHeaderGameInfo(
-        {pathological, QStringLiteral("先手：羽生")}, [](const QString&) { return false; });
+    const auto items = KifuParseCommon::extractHeaderGameInfo({pathological, QStringLiteral("先手：羽生")});
     QVERIFY(timer.elapsed() < 200);
     QCOMPARE(items.size(), 1);
     QCOMPARE(items.first().key, QStringLiteral("先手"));

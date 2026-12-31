@@ -11,6 +11,7 @@
 #include <QList>
 #include <QString>
 #include <QtGlobal>
+#include <optional>
 
 namespace SafePackStorage {
 
@@ -26,8 +27,7 @@ struct Manifest {
     QString author;
     QString license;
     QString description;
-    bool hasGeneratorRecipe = false;
-    QJsonObject generator;
+    std::optional<QJsonObject> generator;   ///< 再編集用のレシピ（「オリジナル駒を制作」で作った駒セットだけが持つ）
 };
 
 struct ManifestIssue {

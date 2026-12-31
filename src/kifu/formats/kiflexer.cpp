@@ -26,21 +26,23 @@ namespace KifLexer {
 
 std::optional<int> startsWithMoveNumber(QStringView line)
 {
-    int i = 0, digits = 0;
-    while (i < line.size()) {
-        const QChar ch = line.at(i);
-        const ushort u = ch.unicode();
+    int digits = 0;
+    while (digits < line.size()) {
+        const ushort u = line.at(digits).unicode();
         const bool ascii = (u >= '0' && u <= '9');
         const bool zenk  = (u >= 0xFF10 && u <= 0xFF19);
-        if (ascii || zenk) { ++i; ++digits; }
-        else break;
+        if (!ascii && !zenk) break;
+        ++digits;
     }
-    if (digits == 0) return std::nullopt;
-    if (i < line.size()) {
-        QChar next = line.at(i);
-        if (next == QChar(u'手') || next == QChar(u'＝')) return std::nullopt;
-    }
+    if (digits == 0 || digits >= line.size()) return std::nullopt;
+    const QChar next = line.at(digits);
+    if (!next.isSpace() && !ShogiNotation::isTurnMark(next)) return std::nullopt;
     return digits;
+}
+
+bool isMoveTableHeading(QStringView line)
+{
+    return line.contains(u"手数----");
 }
 
 namespace {

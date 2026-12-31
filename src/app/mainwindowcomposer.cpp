@@ -13,6 +13,7 @@
 #include "branchtreeeditcontroller.h"
 #include "branchtreeview.h"
 #include "candidatearrowpresenter.h"
+#include "commenteditorpanel.h"
 #include "considerationpanel.h"
 #include "csagamecoordinator.h"
 #include "csalogpanel.h"
@@ -144,6 +145,11 @@ void MainWindowComposer::wireUiPolicyProjections()
             josekiWindow, &JosekiWindow::setExpandEnabled);
     connect(uiPolicy, &UiStatePolicyManager::recordEditEnabledChanged,
             m_analysis->analysisResults(), &AnalysisResultsPanel::setRecordAllowed);
+
+    connect(uiPolicy, &UiStatePolicyManager::recordAnnotationEnabledChanged,
+            m_record->commentEditor(), &CommentEditorPanel::setEditingEnabled);
+    connect(uiPolicy, &UiStatePolicyManager::recordAnnotationEnabledChanged,
+            recordPane, &RecordPane::setBookmarkEditEnabled);
 
     uiPolicy->syncWidgetPolicies();
 }

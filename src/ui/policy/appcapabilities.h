@@ -74,6 +74,9 @@ struct AppCapabilities {
     // --- 棋譜・検討・表示ルール ---
     bool canBrowseRecord = false;
     bool canEditRecord = false;
+    /// コメント・しおりを書いてよいか。通信対局（CSA）の接続中で対局していない間は、次の局が始まると確認なしに
+    /// 新しい棋譜になり、書いたものが消えるので書けない（対局情報の棋戦・場所・備考は次の局に引き継ぐので書ける）
+    bool canAnnotateRecord = false;
     bool canStartConsideration = false;
     bool allowsMoveAdvice = false;       ///< 定跡手・定跡矢印などの助言を表示してよいか（P2P 対局中は不可）
     bool showsMatchArrows = false;       ///< 対局中エンジンの候補手・先読み矢印を出すか（ローカル対局中のみ）
@@ -148,6 +151,7 @@ struct AppCapabilities {
         // 棋譜解析は手順の写しを解析するので、解析中も棋譜を移って済んだ局面を見られる（変える・保存するのは終わってから）
         c.canBrowseRecord = browsing || activity == Activity::DuringAnalysis;
         c.canEditRecord = browsing && !ctx.liveSessionActive && !csaConnection && !p2pConnection;
+        c.canAnnotateRecord = !csaConnection;
         c.canStartConsideration = !playing && !editing && !csaConnection && !p2p;
         c.allowsMoveAdvice = !playingP2p;
         c.showsMatchArrows = playingLocal;

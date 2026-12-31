@@ -47,6 +47,9 @@ public:
      * @return 駒落ちの呼び方（下手・上手）で書くか（終局行・盤面図に使う）
      */
     static bool appendHeaderLines(const KifuExportMetadata& ctx, QStringList& out, HeaderOptions options);
+
+    /// 先頭の行に書けない対局情報の見出し（指し手の行・局面図などに見える見出しと、options で省くもの）
+    static QStringList lostGameInfo(const QList<KifGameInfoItem>& gameInfo, HeaderOptions options);
 };
 
 #endif // KIFEXPORTER_H

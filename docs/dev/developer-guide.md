@@ -246,6 +246,7 @@
 | 2026-12-30 | 棋譜解析の結果を棋譜のコメントに残し、開いたときに結果の表と評価値グラフに戻すようにしたのに合わせて第1章・§9.6・§9.8・第10章・§14.2・第18章・付録と [kifu-analysis-judgment.md](kifu-analysis-judgment.md) を更新（コメントの行と値の対応 `AnalysisComment`、書き込む・消す・戻す `KifuAnalysisCommentController`、棋譜を読み込み終えた知らせ `KifuDocument::recordOpened()`） |
 | 2026-12-31 | 画面の使い勝手の見直しに合わせて第1章・§6.4・§6.5・§9.8・§10.5・§11・§13.6・第18章・付録を更新（終局の結果をダイアログでなく棋譜欄の上の帯 `GameResultPanel` に出す（`GameResultPresenter`・`LocalGameResultText`）、強さの提案 `StrengthAdvisor`、エンジンが指すまでの間 `EngineMoveDelay`、対局中に形勢と読みを隠す `ThinkingConcealPresenter`、内蔵エンジンの最初の設定 `BuiltinEngineDefaults`、棋譜解析の判定を指した側の勝率の下がり幅にする（`UsiScore::winRatePercent()`）・グラフの判定の印 `EvaluationSeries::MoveMark`・解析中も棋譜を移れる、低い画面の配置 `DockRegistry::Arrangement::Compact` とウィンドウに収まる盤の大きさ、過去の悪手の復習帳 `MistakeDeck`・`MistakeReviewController`、詰将棋の問題一覧の部品（`TsumeCollectionHomeBar` など。[tsume-play.md](tsume-play.md)）、「最近開いた棋譜」`RecentKifuController`、ショートカットの一覧 `ShortcutListDialog`、画面の配色 `AppTheme::shade()`・`AppTheme::icon()`） |
 | 2026-12-31 | 責務の分け方の監査に合わせて §6・§14・第18章を更新（対局の棋譜を始める・続ける・やめるのは `MatchRecordSession` の `beginRecordFrom()`・`resumeRecord()`・`abandonRecord()` だけにし、`LocalGameUiController` はライブ対局のセッションに触れない。P2P対局のエンジンは `P2pGameCoordinator` が `NetworkEnginePlayer` を直接持つ） |
+| 2027-01-01 | 責務の分け方の監査（棋譜・設定・対局が失われる経路）に合わせて §1.5・§3.4・§8.8・§8.9・第18章を更新（保存は始めたときの写し `KifuRecordSnapshot` から書く、別の棋譜に替わったかの `KifuDocument::generation()`、通信対局の局と局の間はコメント・しおりを書けない `AppCapabilities::canAnnotateRecord`、形式で失うものに対局情報を足した `KifuExport::Loss::gameInfo`） |
 
 <!-- chapter-0-end -->
 
@@ -516,6 +517,7 @@ src/
 │   ├── kifuloader.cpp/.h           #   棋譜ファイル・貼り付け・局面を読み（KifuLoadParser をワーカーで）、文書を置き換える
 │   ├── kifusavefile.cpp/.h         #   保存形式と文字コード（拡張子から）・ファイルへの書き出し・既定のファイル名
 │   ├── kifuexport.cpp/.h           #   形式ごとの書き出しの表（KifuExport::lines。GUI と CLI で共通）
+│   ├── kifurecordsnapshot.cpp/.h   #   保存を始めたときの棋譜の写し（分岐ツリーと対局情報）
 │   ├── kifupresentation.cpp/.h     #   画面に出す棋譜の表記（指し手・読み筋・終局語。表示言語と表記の設定 NotationStyle に合わせる）
 │   ├── positioncollectionfile.cpp/.h # 局面集ファイル（1行1局面）の規則（局面集ビューアと詰将棋問題一覧で共有）
 │   ├── model/                      #   文書・分岐ツリー・手順の値型（text・formats・joseki が使う土台）
@@ -1606,7 +1608,9 @@ graph LR
 | `DuringAnalysis` | 可（解析は始めたときの手順の写しで行う。盤と棋譜欄は、「解析を追う」がオンの間だけ解析中の局面を追い、利用者が移るとオフになる） | 不可 |
 | `DuringGame`・`DuringCsaGame`・`DuringP2pGame`・`DuringPositionEdit` | 不可 | 不可 |
 
-どちらも `AppCapabilities` の値（`canBrowseRecord`・`canEditRecord`）で、`UiStatePolicyManager` の `WidgetNavigation` の行もこの値を映す（別に持たない）。盤で指した手を記録するのは待機中だけ（上の表）。
+コメント・しおりを書いてよいかは `canAnnotateRecord()` で、`DuringCsaConnection`（局と局の間）だけ不可にする。次の局が始まると、確認なしに新しい棋譜になって、書いたものが消えるため（対局の間は書ける。対局情報の棋戦・場所・備考は次の局の棋譜に引き継ぐので書ける）。`UiStatePolicyManager::recordAnnotationEnabledChanged` を、合成ルートがコメント欄（`CommentEditorPanel::setEditingEnabled`。書きかけの本文は、書けなくする前に確定する）と棋譜欄のしおりのボタン（`RecordPane::setBookmarkEditEnabled`）につなぐ。しおりのダイアログを開いている間に局が終わることもあるので、`CommentController` は閉じた後に確かめ直す。
+
+どれも `AppCapabilities` の値（`canBrowseRecord`・`canEditRecord`・`canAnnotateRecord`）で、`UiStatePolicyManager` の `WidgetNavigation` の行もこの値を映す（別に持たない）。盤で指した手を記録するのは待機中だけ（上の表）。
 
 **2. エンジンの使用**
 
@@ -4889,8 +4893,8 @@ onLoadFinished() → applyLoadResult(result)            ← メインスレッ�
 
 | 関数 | 説明 |
 |------|------|
-| `saveViaDialog(parent, generateLines, defaultFileName, lossOf, outError)` | 保存ダイアログを出し、KIF（UTF-8 `.kifu`・Shift_JIS `.kif`）・KI2（`.ki2u`・`.ki2`）・CSA・JKF・USEN・USI のどれかで保存する。絞り込みは拡張子の表から作る（`KifuFileFilter::forSaving()`。拡張子を書かなければ選んだ絞り込みの拡張子を付ける `pathForSaving()`）。形式と文字コードは選んだパスの拡張子で決まり、決まってから `generateLines(format, encoding)` でその形式の行だけを作る。選んだ形式で失うもの（`lossOf(format)`。`KifuFileController` は `KifuExport::lossIn` を渡す）があれば、失うものを並べて続けるか確認する |
-| `lostItemsText(loss)` / `formatName(format)` | 失うものの一覧の文（「分岐、消費時間、コメント、しおり、終局理由（詰み）」）と、知らせに書く形式の名前（"KI2" など）。保存の確認とコピーの知らせで共通 |
+| `saveViaDialog(parent, generateLines, defaultFileName, lossOf, outError)` | 保存ダイアログを出し、KIF（UTF-8 `.kifu`・Shift_JIS `.kif`）・KI2（`.ki2u`・`.ki2`）・CSA・JKF・USEN・USI のどれかで保存する。絞り込みは拡張子の表から作る（`KifuFileFilter::forSaving()`。拡張子を書かなければ選んだ絞り込みの拡張子を付ける `pathForSaving()`）。形式と文字コードは選んだパスの拡張子で決まり、決まってから `generateLines(format, encoding)` でその形式の行だけを作る。選んだ形式で失うもの（`lossOf(format)`。`KifuFileController` は写しの `KifuRecordSnapshot::lossIn` を渡す）があれば、失うものを並べて続けるか確認する |
+| `lostItemsText(loss)` / `formatName(format)` | 失うものの一覧の文（「分岐、消費時間、コメント、しおり、終局理由（詰み）、対局情報（棋戦・備考）」。対局情報の見出しは8つまでで、残りは件数）と、知らせに書く形式の名前（"KI2" など）。保存の確認とコピーの知らせで共通 |
 | `overwriteExisting(parent, path, generateLines, outError)` | 既存ファイルへの上書き保存（行の作り方は `saveViaDialog` と同じ） |
 | `confirmDiscardUnsaved(parent, isDirty, save)` | 未保存の変更があるとき、保存・破棄・キャンセルを確認する（`isDirty` には `KifuDocument::isModified()` を渡す） |
 
@@ -4921,7 +4925,7 @@ onLoadFinished() → applyLoadResult(result)            ← メインスレッ�
 | `lines(tree, metadata, format)` | `format` の行。表の関数を呼ぶ。KIF・KI2・CSA の先頭行の文字コードの宣言は `metadata.encoding` |
 | `lines(document, format, encoding)` | 文書を `format` の行にする（`encoding` は既定で UTF-8。保存では保存先の文字コードを渡す） |
 | `capabilities(format)` / `writesVariations(format)` / `writesTerminal(format, type)` | 形式の書き出しが書けるもの（`Capabilities`（`KifuFormats::ExportCapabilities` の別名）：変化・消費時間・コメント・しおり）と、終局の行を書けるか（CSA・USI・USEN は符号の表 `TerminalCodes`、KIF・KI2・JKF は全部。USEN は投了 `r`・時間切れ `t`・中断 `p`・持将棋 `j` だけで、千日手・連続王手の千日手・反則は書けない）。形式ごとに書けるものの知識はここだけ |
-| `lossIn(tree, format)` | 棋譜を `format` で書くと失うもの（`Loss`）。変化を書けない形式は本譜だけを見る。消費時間は `RecordTime::isRecorded()`（0 秒は消費時間のない形式を読んだ手の埋め草なので数えない）。保存の確認（`KifuSaveDialogs::saveViaDialog`）とコピーの知らせ（`KifuFileController::copyRecord`）が使う |
+| `lossIn(tree, gameInfo, format)` / `lossIn(document, format)` | 棋譜を `format` で書くと失うもの（`Loss`）。対局情報は、値のある項目のうち形式に書く場所のないもの（各 Exporter の `lostGameInfo`。書き出しと同じ表で決める）。変化を書けない形式は本譜だけを見る。消費時間は `RecordTime::isRecorded()`（0 秒は消費時間のない形式を読んだ手の埋め草なので数えない）。保存の確認（`KifuSaveDialogs::saveViaDialog`）とコピーの知らせ（`KifuClipboardController::copyRecord`）・CLI と自動化 API の `lost` が使う |
 
 表の関数は各 Exporter（`src/kifu/formats/`）の `static QStringList exportLines(const KifuBranchTree&, const KifuExportMetadata&)`。
 
@@ -5005,6 +5009,10 @@ struct Deps {
 | クリップボード | `copyKifToClipboard()` / `copyKi2ToClipboard()` / `copyCsaToClipboard()` / `copyJkfToClipboard()` / `copyUsenToClipboard()` / `copyUsiToClipboard()` | 棋譜全体を各形式でコピー（CSA・USI は本譜のみ） |
 | クリップボード | `copyUsiCurrentToClipboard()` | USI形式（表示中の手順の現在の手まで）でコピー |
 | クリップボード | `copySfenToClipboard()` / `copyBodToClipboard()` | 盤の局面を SFEN・BOD でコピー（BOD の下手・上手は `KifuDocument::usesHandicapNames()`） |
+
+保存は、始めたときの棋譜の写し `KifuRecordSnapshot`（`src/kifu/kifurecordsnapshot.h/.cpp`。分岐ツリーの写し `KifuBranchTree::clone()` と対局情報。`lines()`・`lossIn()`）から書く。保存先・失うものの確認を出している間もイベントは進み、通信対局の次の局が始まると文書は新しい対局の棋譜に替わるため。替わったかは、置き換えのたびに増える `KifuDocument::generation()` を比べて決め、替わっていれば、保存した印を新しい棋譜に付けない（保存したことだけを知らせる）。
+
+別の棋譜に替える入口（開く・貼り付け・局面集・最近開いた棋譜）は `prepareToReplaceRecord()` を通り、確認の前と後の2回、替えてよい状態か（`OperationPolicy::canReplaceRecord()`）を確かめる。`confirmDiscardUnsaved()` は、確認の間に別の棋譜に替わっていれば、答えによらず false を返す（「破棄」は前の棋譜についての答えで、始まったばかりの対局を捨ててよいという意味ではない）。
 
 保存の形式はどれも拡張子で決める（`KifuSaveFile::saveFormatForPath()`）。保存に成功すると `KifuDocument::markSaved(path)` で今の内容を保存した時点にする。
 
@@ -9834,6 +9842,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | KifuDisplayPresenter | C | ui/presenters | 棋譜欄・分岐候補欄・分岐ツリーに、表示中の手と手順を映す | 第10章 |
 | KifuDocument | C | kifu | 開いている棋譜の文書（分岐ツリー・対局情報・対局の記録・上書き保存先。未保存は保存した時点との比較で求める） | 第8章 |
 | KifuExport | NS | kifu | 形式ごとの書き出しの表（GUI の保存・コピーと CLI の変換で共通） | 第8章 |
+| KifuRecordSnapshot | C | kifu | 保存を始めたときの棋譜の写し（分岐ツリーと対局情報。確認の間に文書が替わっても、始めたときの棋譜を書く） | 第8章 |
 | KifuFileController | C | ui/controllers | 棋譜の開く・保存・上書き・自動保存・貼り付けと局面集ビューア（コピーは `KifuClipboardController`） | 第3章, 第8章 |
 | KifuFormats | NS | kifu | 棋譜の形式（読み込み・保存・変換で共通の enum）と判定 | 第8章 |
 | KifuLoader | C | kifu | 棋譜ファイル・貼り付け・局面を読み、棋譜の文書（`KifuDocument`）を置き換える（読み込みの実体は `KifuLoadParser`） | 第8章, 第15章 |
@@ -10081,6 +10090,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 |---------|--------|------|
 | kifudocument | 第8章 | 開いている棋譜の文書（分岐ツリー・対局情報・対局の記録・上書き保存先・未保存の判定） |
 | kifuexport | 第8章 | 形式ごとの書き出しの表 |
+| kifurecordsnapshot | 第8章 | 保存を始めたときの棋譜の写し |
 | kifubranchtree | 第8章 | 分岐ツリー |
 | kifubranchnode | 第8章 | 分岐ノード |
 | kifubranchtreebuilder | 第8章 | ツリー構築 |

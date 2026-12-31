@@ -1076,6 +1076,66 @@ private slots:
         QVERIFY2(outcome.warning.contains(QStringLiteral("3 ２六歩(27)")), qPrintable(outcome.warning));
     }
 
+    // 数字や手番の印で始まる対局情報を指し手の行（独自の終局）と読んで、後ろの指し手を全部捨てない（監査 2027-01-01）
+    void headerLinesStartingWithDigits_keepTheMoves_data()
+    {
+        QTest::addColumn<QString>("header");
+        QTest::addColumn<bool>("heading");
+        for (const bool heading : {true, false}) {
+            const char* suffix = heading ? "" : " (no heading)";
+            const auto row = [&](const char* name, const QString& header) {
+                QTest::addRow("%s%s", name, suffix) << header << heading;
+            };
+            row("30秒将棋", QStringLiteral("30秒将棋"));
+            row("date", QStringLiteral("2024/05/05 第1局"));
+            row("2日目：東京", QStringLiteral("2日目：東京"));
+            row("zenkaku", QStringLiteral("３番勝負：第１局"));
+            row("digit and space", QStringLiteral("1 回戦：A 対 B"));
+            row("digit and space without colon", QStringLiteral("30 秒将棋"));
+            row("turn mark", QStringLiteral("▲先手：検証"));
+        }
+    }
+
+    void headerLinesStartingWithDigits_keepTheMoves()
+    {
+        QFETCH(QString, header);
+        QFETCH(bool, heading);
+        const QString text = QStringLiteral("%1\n場所：東京\n手合割：平手\n%2   1 ７六歩(77)\n   2 ３四歩(33)\n   3 投了\n")
+                                 .arg(header, heading ? QStringLiteral("手数----指手---------消費時間--\n") : QString());
+        for (const auto dialect : {KifTextParser::Dialect::Kif, KifTextParser::Dialect::Ki2}) {
+            const KifuParseOutcome outcome = KifTextParser::parse(text, dialect, {});
+            QVERIFY2(outcome.success, qPrintable(outcome.warning));
+            QVERIFY2(outcome.warning.isEmpty(), qPrintable(outcome.warning));
+            const RecordLine& line = outcome.record.mainline;
+            QCOMPARE(line.usiMoves(), QStringList({"7g7f", "3c3d"}));
+            QCOMPARE(line.entries.last().terminal, TerminalType::Resign);
+            QVERIFY(outcome.gameInfo.contains(KifGameInfoItem{QStringLiteral("場所"), QStringLiteral("東京")}));
+            if (const qsizetype colon = header.indexOf(QChar(u'：')); colon >= 0)
+                QVERIFY(outcome.gameInfo.contains(KifGameInfoItem{header.left(colon), header.mid(colon + 1)}));
+        }
+    }
+
+    // 局面図より前に数字で始まる対局情報があっても、開始局面を読む
+    void headerLineStartingWithDigits_keepsTheStartPosition()
+    {
+        const KifuParseOutcome outcome = KifTextParser::parseKif(QStringLiteral(
+            "1 回戦：A 対 B\n手合割：二枚落ち\n手数----指手---------消費時間--\n   1 ６二銀(71)\n"));
+        QVERIFY2(outcome.success, qPrintable(outcome.warning));
+        QCOMPARE(outcome.record.mainline.startSfen,
+                 QStringLiteral("lnsgkgsnl/9/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL w - 1"));
+        QCOMPARE(outcome.record.mainline.usiMoves(), QStringList({"7a6b"}));
+    }
+
+    // 1手も指さずに独自の終局で終わった棋譜は、指し手の見出しの後の行として読む
+    void customEndingWithoutMoves_isRead()
+    {
+        const KifuParseOutcome outcome = KifTextParser::parseKif(QStringLiteral(
+            "手合割：平手\n手数----指手---------消費時間--\n   1 独自の終局\n"));
+        QVERIFY2(outcome.success, qPrintable(outcome.warning));
+        QCOMPARE(outcome.record.mainline.entries.size(), 1);
+        QCOMPARE(outcome.record.mainline.entries.last().terminalLabel(), QStringLiteral("独自の終局"));
+    }
+
     // 局面図の後ろに書いた対局情報も読む。筋の見出し「９ ８ ７ …」を指し手の行と取り違えて、
     // そこで対局情報を読むのをやめない（ShogiGUI は局面図の後に先手・後手を書く。相互読み込みの検証）
     void gameInfoAfterBoardDiagram_isRead()

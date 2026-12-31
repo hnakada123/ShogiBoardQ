@@ -6,7 +6,6 @@
 #include <QString>
 #include <QStringList>
 #include <QStringView>
-#include <functional>
 #include <optional>
 #include "kifparsetypes.h"
 #include "shogitypes.h"
@@ -35,11 +34,8 @@ std::optional<Turn> bodHandsSide(QStringView line);
 // KIF/KI2共通：BOD持駒行判定
 bool isBodHandsLine(QStringView line);
 
-// KIF/KI2共通：ヘッダ行から対局情報を抽出
-// isMoveLine: 指し手行を検出したら true を返す（形式により判定方法が異なる）
-QList<KifGameInfoItem> extractHeaderGameInfo(
-    const QStringList& lines,
-    const std::function<bool(const QString&)>& isMoveLine);
+// KIF/KI2共通：最初の指し手より前の行から対局情報（「見出し：値」）を抽出
+QList<KifGameInfoItem> extractHeaderGameInfo(const QStringList& headerLines);
 
 } // namespace KifuParseCommon
 
