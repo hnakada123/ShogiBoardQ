@@ -269,6 +269,8 @@ QString P2pWindowText::connectFailureText(const P2pLobbyService::ConnectFailure&
             // 友だちは、対局中・交渉中の間と、在席の知らせを取り消した後は、申し込みを何も返さずに閉じる
             return tr("相手は、今は申し込みを受けられません。対局中か、在席の知らせが古くなっています。"
                       "少し待ってから、もう一度お試しください。");
+        case Stage::Cancelled:
+            break;
         }
         return QString();
     }
@@ -282,6 +284,7 @@ QString P2pWindowText::connectFailureText(const P2pLobbyService::ConnectFailure&
                          "もう使われています。相手に新しい招待を作ってもらってください。")
                     : tr("相手につながりましたが、招待文字列が受け付けられませんでした。もう使われたか、取り消されています。"
                          "相手に新しい招待を作ってもらってください。");
+    case Stage::Cancelled: return QString();
     case Stage::NotOpened: break;
     }
     if (failure.reason == PeerIpc::CloseReason::NoRelayRoute) {

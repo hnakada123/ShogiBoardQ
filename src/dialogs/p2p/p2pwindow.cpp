@@ -376,6 +376,11 @@ void P2pWindow::onConnectAttemptFailed(const P2pLobbyService::ConnectFailure& fa
 {
     using Stage = P2pLobbyService::ConnectFailure::Stage;
     const bool friendAttempt = failure.attempt == P2pLobbyService::ConnectAttempt::Friend;
+    // 切断した・通信プロセスが止まったなど、こちらでやめた試みは、途中の表示を消すだけにする
+    if (failure.stage == Stage::Cancelled) {
+        if (!friendAttempt) m_invite->clearConnectProgress();
+        return;
+    }
     const QString text = P2pWindowText::connectFailureText(failure, m_lobby && m_lobby->isLocalProfile());
     // 招待の欄で確かめた・使った文字列が受け付けられなかったときは、欄の下に出す
     if (!friendAttempt && failure.stage != Stage::NotOpened) {

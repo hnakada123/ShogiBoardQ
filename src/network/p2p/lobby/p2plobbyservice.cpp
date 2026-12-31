@@ -5,6 +5,7 @@
 
 #include <QPointer>
 
+#include <utility>
 #include <variant>
 
 #include "logcategories.h"
@@ -118,6 +119,7 @@ void P2pLobbyService::end()
     m_lease.reset();
     if (m_profile) m_profile->close();
     emit statusChanged();
+    cancelAttempts();
 }
 
 void P2pLobbyService::waitForExit(int msecs)
@@ -195,6 +197,7 @@ void P2pLobbyService::onPeerFailed(PeerProcess::Failure failure, const QString& 
     resetTransientState();
     emit peerFailed(failure, detail);
     emit statusChanged();
+    cancelAttempts();
 }
 
 void P2pLobbyService::onPeerStopped()
@@ -280,8 +283,10 @@ void P2pLobbyService::handleNotification(const PeerIpc::ConnectionOpened& opened
         pending.request.viaRelay = opened.viaRelay;
         if (!m_deps.game->startNegotiation(pending.request)) {
             closeConnection(connection);
+            failAttempt(pending.attempt, ConnectFailure::Stage::Cancelled);
             return;
         }
+        m_openAttempts.removeOne(pending.attempt);
         m_negotiatingAttempt = pending.attempt;
         return;
     }
@@ -369,7 +374,9 @@ void P2pLobbyService::connectInvite(const QString& invite, ConnectAttempt attemp
     PendingConnect pending;
     pending.attempt = attempt;
     pending.request.mine = mine;
-    startConnect(PeerIpc::Requests::connectInvite(invite, allowPrivate), pending);
+    if (!startConnect(PeerIpc::Requests::connectInvite(invite, allowPrivate), pending)) {
+        failAttempt(attempt, ConnectFailure::Stage::Cancelled);
+    }
 }
 
 // ---------------------------------------------------------------- 友だち一覧
@@ -441,27 +448,32 @@ bool P2pLobbyService::startConnect(const PeerIpc::Request& ipcRequest, const Pen
     const QPointer<P2pLobbyService> self(this);
     const PeerIpc::Method method = ipcRequest.method;
     const ConnectAttempt attempt = applicant.attempt;
-    return m_peer->requestTyped<PeerIpc::ConnectionStarted>(
-               ipcRequest,
-               [self, applicant = std::move(applicant)](const PeerIpc::ConnectionStarted& connecting) mutable {
-                   if (!self) return;
-                   applicant.request.connection = connecting.connection;
-                   self->m_pendingConnections.insert(connecting.connection, std::move(applicant));
-               },
-               [self, method, attempt](const QString& errorCode) {
-                   if (!self) return;
-                   if (const std::optional<PeerIpc::InviteRejection> rejection =
-                           PeerIpc::inviteRejection(method, errorCode)) {
-                       self->failAttempt(attempt, ConnectFailure::Stage::Rejected, *rejection,
-                                         PeerIpc::CloseReason::Closed);
-                   }
-               })
-           != 0;
+    const bool sent = m_peer->requestTyped<PeerIpc::ConnectionStarted>(
+                          ipcRequest,
+                          [self, applicant = std::move(applicant)](const PeerIpc::ConnectionStarted& connecting) mutable {
+                              if (!self) return;
+                              applicant.request.connection = connecting.connection;
+                              self->m_pendingConnections.insert(connecting.connection, std::move(applicant));
+                          },
+                          [self, method, attempt](const QString& errorCode) {
+                              if (!self) return;
+                              if (const std::optional<PeerIpc::InviteRejection> rejection =
+                                      PeerIpc::inviteRejection(method, errorCode)) {
+                                  self->failAttempt(attempt, ConnectFailure::Stage::Rejected, *rejection);
+                              } else {
+                                  // 招待の中身とは関係なく断られた（接続の数の上限など）: 開かなかったものとして知らせる
+                                  self->failAttempt(attempt, ConnectFailure::Stage::NotOpened);
+                              }
+                          })
+                      != 0;
+    if (sent) m_openAttempts.append(attempt);
+    return sent;
 }
 
 void P2pLobbyService::failAttempt(ConnectAttempt attempt, ConnectFailure::Stage stage, PeerIpc::InviteRejection rejection,
                                   PeerIpc::CloseReason reason)
 {
+    m_openAttempts.removeOne(attempt);
     ConnectFailure failure;
     failure.attempt = attempt;
     failure.stage = stage;
@@ -470,12 +482,18 @@ void P2pLobbyService::failAttempt(ConnectAttempt attempt, ConnectFailure::Stage 
     emit connectAttemptFailed(failure);
 }
 
+void P2pLobbyService::cancelAttempts()
+{
+    const QList<ConnectAttempt> attempts = std::exchange(m_openAttempts, {});
+    for (const ConnectAttempt attempt : attempts) failAttempt(attempt, ConnectFailure::Stage::Cancelled);
+}
+
 void P2pLobbyService::onInviteRefused()
 {
     if (!m_negotiatingAttempt) return;
     const ConnectAttempt attempt = *m_negotiatingAttempt;
     m_negotiatingAttempt.reset();
-    failAttempt(attempt, ConnectFailure::Stage::Refused, PeerIpc::InviteRejection::Unreadable, PeerIpc::CloseReason::Closed);
+    failAttempt(attempt, ConnectFailure::Stage::Refused);
 }
 
 // ---------------------------------------------------------------- P2pTransport

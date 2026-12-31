@@ -148,7 +148,8 @@ void P2pAcceptInviteBox::startConnect()
     const Attempt attempt = P2pWindowText::isInviteString(input) ? Attempt::InviteString
                             : m_inspectedKind == PeerIpc::InviteKind::LanCode ? Attempt::LanCode
                                                                               : Attempt::NodeCode;
-    emit connectRequested(P2pWindowText::inviteInput(input), attempt, m_allowPrivate->isChecked());
+    const QString invite = P2pWindowText::inviteInput(input);
+    const bool allowPrivate = m_allowPrivate->isChecked();
     // 招待文字列・合言葉はもう使わない（ログ・設定に残さない）
     m_inspectedKind.reset();
     m_inspectingCode = false;
@@ -161,4 +162,6 @@ void P2pAcceptInviteBox::startConnect()
     setInfoText(tr("接続しています…"));
     m_connecting = true;
     emit contentResized();
+    // 途中の表示を出してから頼む（すぐに断られたときも、終わりの知らせで表示が替わる）
+    emit connectRequested(invite, attempt, allowPrivate);
 }

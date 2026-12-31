@@ -75,6 +75,7 @@ public:
             Rejected,   ///< 通信プロセスが要求を断った（読めない・期限切れ・自分の招待など。rejection）
             NotOpened,  ///< 接続が開かなかった（reason）
             Refused,    ///< 開いたが、相手が何も返さずに閉じた（招待のトークンが合わない・友だちが今は受けられない）
+            Cancelled,  ///< こちらの都合でやめた（切断した・通信プロセスが止まった・要求を送れなかった。理由の文は出さない）
         };
         ConnectAttempt attempt = ConnectAttempt::InviteString;
         Stage stage = Stage::Rejected;
@@ -158,7 +159,8 @@ signals:
     void inviteInspected(const P2pLobbyService::InviteInfo& info);
     /// 招待文字列・合言葉の確認（inspectInvite）を、通信プロセスが断った
     void inspectRejected(PeerIpc::InviteRejection rejection);
-    /// 招待・友だちへの申し込みでつなぐ試みが、交渉を始める前に終わった（断られた・開かなかった・相手が閉じた）
+    /// 招待・友だちへの申し込みでつなぐ試みが、交渉を始める前に終わった（断られた・開かなかった・相手が閉じた・
+    /// こちらがやめた）。始めた試みは、交渉を始めるか、これを1回知らせるかのどちらかで終わる
     void connectAttemptFailed(const P2pLobbyService::ConnectFailure& failure);
     /// 通信プロセスが使えなくなった
     void peerFailed(PeerProcess::Failure failure, const QString& detail);
@@ -194,8 +196,11 @@ private:
     void rejectConnection(quint64 connection, P2p::ErrorCode code);
     /// 自分から接続を始める（友だちへの申し込みと招待で共通。送れなければ false）
     bool startConnect(const PeerIpc::Request& ipcRequest, const PendingConnect& pending);
-    void failAttempt(ConnectAttempt attempt, ConnectFailure::Stage stage, PeerIpc::InviteRejection rejection,
-                     PeerIpc::CloseReason reason);
+    void failAttempt(ConnectAttempt attempt, ConnectFailure::Stage stage,
+                     PeerIpc::InviteRejection rejection = PeerIpc::InviteRejection::Unreadable,
+                     PeerIpc::CloseReason reason = PeerIpc::CloseReason::Closed);
+    /// 交渉を始めていない試みをすべてやめ、終わったことを知らせる（切断・通信プロセスの停止）
+    void cancelAttempts();
 
     Deps m_deps;
     QPointer<P2pPlayerProfile> m_profile;     ///< 非所有
@@ -224,6 +229,8 @@ private:
     bool m_inviteActive = false;
     // 開こうとしている接続（接続の番号 → 試み）
     QHash<quint64, PendingConnect> m_pendingConnections;
+    /// 始めた試みのうち、交渉を始めていないもの（通信プロセスの返事を待つ間も含む）
+    QList<ConnectAttempt> m_openAttempts;
     /// 自分がつないだ接続で、司令塔が交渉している試み（相手が何も返さずに閉じたときに、どの試みかを知らせる）
     std::optional<ConnectAttempt> m_negotiatingAttempt;
 };

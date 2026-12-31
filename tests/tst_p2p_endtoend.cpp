@@ -724,6 +724,43 @@ private slots:
         guest.lobby.end();
     }
 
+    /// つながる前に切断した・接続していないのに頼んだ試みも、やめたことを1回だけ知らせる（画面の「接続しています…」を
+    /// 残さない）
+    void disconnectingEndsTheConnectAttempt()
+    {
+        App host(m_dir.filePath(QStringLiteral("cancel-host")));
+        App guest(m_dir.filePath(QStringLiteral("cancel-guest")));
+        QVERIFY(createIdentity(host));
+        QVERIFY(createIdentity(guest));
+        QCOMPARE(host.lobby.begin(QStringLiteral("sbq-local-1"), {}, false), P2pLobbyService::StartFailure::None);
+        QCOMPARE(guest.lobby.begin(QStringLiteral("sbq-local-1"), {}, false), P2pLobbyService::StartFailure::None);
+        QTRY_COMPARE_WITH_TIMEOUT(host.lobby.status(), P2pLobbyService::Status::Online, 15000);
+        QTRY_COMPARE_WITH_TIMEOUT(guest.lobby.status(), P2pLobbyService::Status::Online, 15000);
+        QSignalSpy created(&host.lobby, &P2pLobbyService::inviteCreated);
+        host.lobby.createInvite(conditions(QStringLiteral("招待した側")));
+        QTRY_COMPARE_WITH_TIMEOUT(created.count(), 1, 10000);
+        const QString invite = created.first().at(0).toString();
+
+        using Attempt = P2pLobbyService::ConnectAttempt;
+        QSignalSpy failed(&guest.lobby, &P2pLobbyService::connectAttemptFailed);
+        guest.lobby.connectInvite(invite, Attempt::InviteString, true, conditions(QStringLiteral("招待された側")));
+        QCOMPARE(failed.count(), 0);
+        guest.lobby.end();
+        QCOMPARE(failed.count(), 1);
+        auto failure = failed.last().at(0).value<P2pLobbyService::ConnectFailure>();
+        QCOMPARE(failure.attempt, Attempt::InviteString);
+        QCOMPARE(failure.stage, P2pLobbyService::ConnectFailure::Stage::Cancelled);
+
+        guest.lobby.connectInvite(invite, Attempt::NodeCode, true, conditions(QStringLiteral("招待された側")));
+        QCOMPARE(failed.count(), 2);
+        failure = failed.last().at(0).value<P2pLobbyService::ConnectFailure>();
+        QCOMPARE(failure.attempt, Attempt::NodeCode);
+        QCOMPARE(failure.stage, P2pLobbyService::ConnectFailure::Stage::Cancelled);
+        host.lobby.end();
+        QTRY_VERIFY_WITH_TIMEOUT(guest.lobby.status() == P2pLobbyService::Status::Off, 10000);
+        QCOMPARE(failed.count(), 2);
+    }
+
     void codeInviteStartsAGame()
     {
         App host(m_dir.filePath(QStringLiteral("code-host")));

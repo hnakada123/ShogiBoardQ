@@ -542,6 +542,13 @@ private slots:
         const QString timedOutText = connectNotice.last().at(2).toString();
         QVERIFY2(timedOutText.contains(QStringLiteral("時間切れ")) && timedOutText.contains(QStringLiteral("合言葉が正しいか")),
                  qPrintable(timedOutText));
+        // 切断などでこちらがやめたときは、途中の文を消すだけで、知らせは出さない
+        input->setPlainText(QStringLiteral("sbqinv1.AAAA.00000000"));
+        QVERIFY(QMetaObject::invokeMethod(panel, "onConnectInvite"));
+        QCOMPARE(result->text(), QStringLiteral("接続しています…"));
+        emit lobby.connectAttemptFailed(failure(Attempt::InviteString, Stage::Cancelled));
+        QVERIFY(result->text().isEmpty());
+        QCOMPARE(connectNotice.count(), 1);
         // 友だちへの申し込みの結果は、招待の欄に触れずに、知らせの要求シグナルを出す
         emit lobby.inviteInspected(info);
         const QString inspected = result->text();
