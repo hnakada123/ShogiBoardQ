@@ -76,4 +76,14 @@ std::optional<Advice> advice(const EngineStrengthPreset::Capability& cap)
     return Advice{next, won ? Advice::Reason::Winning : Advice::Reason::Losing, played, streak};
 }
 
+QString adviseAfterGame(const QString& preset, bool humanWon, bool counted,
+                        const EngineStrengthPreset::Capability& cap)
+{
+    if (counted) addResult(preset, humanWon);
+    if (humanWon) return stronger(preset, cap);
+    if (!counted) return {};
+    const std::optional<Advice> next = advice(cap);
+    return next && next->reason == Advice::Reason::Losing ? next->preset : QString();
+}
+
 } // namespace StrengthAdvisor

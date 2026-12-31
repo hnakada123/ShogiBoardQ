@@ -114,6 +114,25 @@ private slots:
         QVERIFY(!StrengthAdvisor::advice(cap));
     }
 
+    /// 数えない対局（駒落ち・すぐに終わった対局）で負けても、前に指した別の強さの連敗をもとに勧めない
+    void uncountedLossDoesNotUseEarlierResults()
+    {
+        const auto cap = shidareRange();
+        const QString five = QStringLiteral("5k");
+        const QString ten = QStringLiteral("10k");
+        QVERIFY(StrengthAdvisor::adviseAfterGame(five, false, true, cap).isEmpty());
+        QCOMPARE(StrengthAdvisor::adviseAfterGame(five, false, true, cap), QStringLiteral("6k"));
+
+        QVERIFY(StrengthAdvisor::adviseAfterGame(ten, false, false, cap).isEmpty());
+        QCOMPARE(GameSettings::strengthResults().size(), 2);
+        // 勝ったときは、数えない対局でも今の強さの1つ上
+        QCOMPARE(StrengthAdvisor::adviseAfterGame(ten, true, false, cap), QStringLiteral("9k"));
+        QCOMPARE(GameSettings::strengthResults().size(), 2);
+        // 数える対局の1局目の負けでは、まだ下げない
+        QVERIFY(StrengthAdvisor::adviseAfterGame(ten, false, true, cap).isEmpty());
+        QCOMPARE(StrengthAdvisor::adviseAfterGame(ten, true, true, cap), QStringLiteral("9k"));
+    }
+
     // ------------------------------------------------------------
     // 結果の文と帯
     // ------------------------------------------------------------

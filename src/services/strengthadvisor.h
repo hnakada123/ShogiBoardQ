@@ -35,6 +35,15 @@ void addResult(const QString& preset, bool humanWon);
 /// 今の記録から勧める強さ（続けて勝っても負けてもいなければ nullopt）
 std::optional<Advice> advice(const EngineStrengthPreset::Capability& cap);
 
+/**
+ * @brief 終えた対局の後に、次に指すよう勧める強さ（勧めなければ空）
+ *
+ * counted（数える対局。平手の初期局面から kMinimumPlies 手以上）なら勝敗を覚える。勝てば1つ上を、負けが続いたときだけ
+ * 1つ下を勧める。数えない対局の負けでは、前の対局の勝敗をもとに勧めない。
+ */
+QString adviseAfterGame(const QString& preset, bool humanWon, bool counted,
+                        const EngineStrengthPreset::Capability& cap);
+
 /// 1つ上・1つ下の強さ（段級位でない・範囲の端なら空）
 QString stronger(const QString& preset, const EngineStrengthPreset::Capability& cap);
 QString weaker(const QString& preset, const EngineStrengthPreset::Capability& cap);

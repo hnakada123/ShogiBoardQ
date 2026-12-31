@@ -220,17 +220,9 @@ void LocalGameUiController::updateStrengthSuggestion(const MatchCoordinator::Gam
     if (!EngineStrengthPreset::parseDanKyuValue(choice.strengthPreset, cap)) return;
 
     const bool humanWon = (info.loser == Turn::Black) == (engine == 0);
-    if (data.startingHandicap == &Handicaps::kAll[0]
-        && m_deps.navState->currentRecordLine().moveCount() >= StrengthAdvisor::kMinimumPlies) {
-        StrengthAdvisor::addResult(choice.strengthPreset, humanWon);
-    }
-    // 勝てば1つ上を、負けが続いたときだけ1つ下を勧める
-    if (humanWon) {
-        m_suggestedStrength = StrengthAdvisor::stronger(choice.strengthPreset, cap);
-    } else if (const auto advice = StrengthAdvisor::advice(cap);
-               advice && advice->reason == StrengthAdvisor::Advice::Reason::Losing) {
-        m_suggestedStrength = advice->preset;
-    }
+    const bool counted = data.startingHandicap == &Handicaps::kAll[0]
+        && m_deps.navState->currentRecordLine().moveCount() >= StrengthAdvisor::kMinimumPlies;
+    m_suggestedStrength = StrengthAdvisor::adviseAfterGame(choice.strengthPreset, humanWon, counted, cap);
 }
 
 void LocalGameUiController::presentResult(const MatchCoordinator::GameEndInfo& info)
