@@ -73,12 +73,6 @@ void AsyncMateQueryDriver::run(MateQuerySource* source)
     m_stepTimer.start(0);
 }
 
-void AsyncMateQueryDriver::pause()
-{
-    m_paused = true;
-    m_stepTimer.stop();
-}
-
 void AsyncMateQueryDriver::resume()
 {
     if (!m_paused) return;

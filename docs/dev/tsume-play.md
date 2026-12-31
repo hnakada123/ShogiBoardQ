@@ -453,7 +453,7 @@ KomoringHeights（`MinLength`・`go mate infinite` の自然終了）で最短�
     （問題を替えると忘れる）。判定時間内に確かめられなかった応手は「未確認」とし、判定時間を延ばしたら確かめ直す。
   - 確かめるのは一覧を開いている間だけで、閉じたらやめる（覚えた結果は残す）。開くのは1つだけで、盤を隠さないよう解く画面の右
     （入らなければ左）に置く。「対局に戻る」（対局中は手順を見せない）・問題の切り替え・解き直し・画面を閉じると閉じる。
-  - 「応手の一覧」は、対局中は空のページを出す場所（`TsumePlayDialog::addReviewSlot`。「詰み手順を見る」と同じ）に置く。
+  - 「応手の一覧」は、対局中は空のページを出す場所（`TsumePlayDialog::addReviewWidget`。「詰み手順を見る」と同じ）に置く。
     再生の操作欄（「元の手順に戻る」の右）に置くと、その行が画面でいちばん広い行になり、最小の幅が4言語とも広がった
     （英語の文字の大きさ10で 730 → 815）。盤の上の操作列は余白があるので変わらない（`tst_tsume_play_gui` の
     `reviewButtonsKeepMinimumWidth` が、ボタンの幅を0にした画面と4言語・文字の大きさ10と24で比べる。ボタンを隠すと、
@@ -635,7 +635,7 @@ SHA-256が変わるため通常の解析に戻る。ファイル名や外部のJ
 - `TsumeBundledCollections`（`src/tsume/play/tsumebundledcollections.{h,cpp}`）: 付属の問題集のフォルダ・手数ごとの一覧と、設定に覚える名前。
 - `TsumeCollectionSession`（`src/tsume/play/tsumecollectionsession.{h,cpp}`）: 開いている局面集（問題と局面の識別子・手数の判定結果）と、挑戦・正答の履歴 `TsumeProgressRepository`・解析キャッシュ `TsumeEvaluationCache` の持ち主。手数の判定は頼まれた問題を待ち行列に積み、1問ずつ判定する（画面は扱わない）。
 - `TsumePositionPreview`（views）: 表示中のページにのみ作る、軽量な盤面・持駒表示。
-- `TsumePlayDialog`（dialogs）: 入力、成りの確認（`PromoteDialog::ask()`）、挑戦履歴の表示と、部品の有効・無効の反映（`applyControlStates()`）。盤で指した手は、対局中は `TsumeGameSession::play`、手順の再生中は `TsumeLineReplay::playReply` に渡す。手順の帯・案内の文・棋譜の組み立ての覚えは `TsumeReplayPresenter`（dialogs）。
+- `TsumePlayDialog`（dialogs）: 入力、成りの確認（`PromoteDialog::ask()`）、挑戦履歴の表示と、部品の有効・無効の反映（`applyControlStates()`）。盤で指した手は、対局中は `TsumeGameSession::play`、手順の再生中は `TsumeLineReplay::playReply` に渡す。手順の帯・案内の文・棋譜の組み立ての覚えは `TsumeReplayPresenter`（dialogs）。再生の操作欄は `TsumeReplayControls`、棋譜のコピー・保存は `TsumeKifuExportBar`、別のウィンドウ（詰み手順の読み筋盤・応手の一覧・この駒の働き）と駒の右クリックのメニューは `TsumeReviewWindows`（どれも dialogs/tsume）が受け持つ。
 - `TsumePlayCoordinator`（`src/tsume/play/tsumeplaycoordinator.{h,cpp}`）: 解く画面の子として、対局 `TsumeGameSession`・手順の再生 `TsumeLineReplay`・応手の一覧の調べ `TsumeReplySurvey`・ヒント `TsumeHint`・駒の働き `TsumePieceRole` の5つを持ち、画面の動作（`Mode { Playing, Reviewing }`）と、部品の有効・無効の表（`controlStates()`）を1か所で決める。問題を替えるのは `configureProblem()`。
 - `TsumeGameSession`（play）: 対局状態、応手選択（分かっている手順の上では手順の応手、外れた手は探索）、保留・待った、挑戦・正答の記録（`TsumeProgressRepository`）。外部エンジンの応手の判定は、応手の後の局面を `TsumeReplyBatchEvaluator`（play。1手の判定時間を全部の応手で分け合う `BudgetMode::TotalTurn`）で順に判定する。
 - `TsumeDefenseSearch`（solver）: 内蔵の判定（攻方が指した後の局面の、玉方の応手と詰みまでの手数）。Shidare の `shogi::solve_tsume_defense` を `TsumeComputeScheduler` のワーカーで非同期実行し、反復深化探索と並列 df-pn 探索の結論を1つにする。止めた探索は終わるのを待たずに捨てる。

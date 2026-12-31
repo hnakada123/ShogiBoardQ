@@ -9,6 +9,7 @@
 
 #include "matchautosave.h"
 #include "matchrecordsink.h"
+#include "startoptions.h"
 
 class KifuDocument;
 class KifuFileController;
@@ -23,6 +24,9 @@ class SessionResetCoordinator;
  * 指し手・終局行の追記（appendRecord）、待ったの巻き戻し（undoRecords）、
  * 終局時の棋譜確定・終了時刻記録・自動保存（finishRecord）を担当する。
  *
+ * 対局の種類ごとに違うのは始め方だけで、通信対局は新しい棋譜（beginRecord）、ローカル対局は表示中の局面から
+ * 続ける場合（beginRecordFrom）と中断した対局の再開（resumeRecord）もある。どれもここだけが棋譜に書く。
+ *
  * 投了・中断・即指し・入玉宣言などのチャネル経由ユーザー操作は MatchCommandController が担当し、
  * ローカル対局固有の開始ダイアログ・連続対局・中断再開・待った UI は LocalGameUiController が担当する。
  */
@@ -32,7 +36,7 @@ class MatchRecordSession : public QObject, public MatchRecordSink
 
 public:
     struct Deps {
-        SessionResetCoordinator* reset = nullptr;           ///< 棋譜と表示の作り直し（beginRecord で使用）
+        SessionResetCoordinator* reset = nullptr;           ///< 棋譜と表示の作り直し（対局の記録を始めるときに使う）
         LiveGameSession* liveSession = nullptr;             ///< 対局の手順の書き先（必須）
         KifuDocument* document = nullptr;                   ///< 棋譜の文書（必須）
         KifuFileController* kifuFileController = nullptr;   ///< 終局時の自動保存
@@ -51,9 +55,14 @@ public:
     void finishRecord(bool autoSave) override;
     bool usesHandicapNames() const override;
 
-    /// ローカル対局の開始時に、文書へ対局者・持ち時間・開始日時を記録し自動保存先を覚える
-    void beginMatchRecord(const MatchPlayers& players, const TimeControl& timeControl,
-                          bool continuesRecord, const MatchAutoSave& autoSave);
+    // --- ローカル対局だけの始め方（表示中の局面から続ける・中断した対局を再開する） ---
+    /// 棋譜を preparation の局面に整えて、対局の記録を始める（start.startSfen は使わない）。
+    /// 始める局面のノードがもう無ければ、何も変えずに false
+    bool beginRecordFrom(const GameStartPreparation& preparation, const MatchRecordStart& start);
+    /// 中断の行 terminalNodeId を消して、記録を続ける。その行がもう無ければ、何も変えずに false
+    bool resumeRecord(int terminalNodeId);
+    /// 始めた記録をやめる（書いた手は棋譜に残る）
+    void abandonRecord();
 
 signals:
     /// 対局（ローカル・通信・P2P）で指された手を棋譜に書いた（sfen は指す前の局面）

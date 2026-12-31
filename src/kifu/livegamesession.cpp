@@ -55,6 +55,18 @@ bool LiveGameSession::canStartFrom(const KifuBranchNode* node)
     return node == nullptr || !node->isTerminal();
 }
 
+bool LiveGameSession::resumeFromTerminal(int terminalNodeId)
+{
+    KifuBranchNode* terminal = m_tree->nodeAt(terminalNodeId);
+    if (!terminal || !terminal->isTerminal() || !terminal->parent()) return false;
+    KifuBranchNode* last = terminal->parent();
+    m_navState->resetToNode(last);
+    discard();
+    m_tree->removeLeaf(terminal);
+    startFromNode(last);
+    return true;
+}
+
 KifuBranchNode* LiveGameSession::branchPoint() const
 {
     return m_branchPointId >= 0 ? m_tree->nodeAt(m_branchPointId) : nullptr;

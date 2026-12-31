@@ -19,14 +19,12 @@
 #include "kifudocument.h"
 #include "kifufilecontroller.h"
 #include "kifunavigationstate.h"
-#include "livegamesession.h"
 #include "localgameresulttext.h"
 #include "logcategories.h"
 #include "matchending.h"
 #include "mainwindowappearancecontroller.h"
 #include "matchrecordsession.h"
 #include "notificationpresenter.h"
-#include "sessionresetcoordinator.h"
 #include "shogiview.h"
 #include "startgamedialog.h"
 #include "strengthadvisor.h"
@@ -45,9 +43,8 @@ LocalGameUiController::LocalGameUiController(const Deps& deps, QObject* parent)
     : QObject(parent)
     , m_deps(deps)
 {
-    Q_ASSERT(m_deps.match && m_deps.recordSession && m_deps.consecutive && m_deps.reset
-             && m_deps.navState && m_deps.liveSession && m_deps.document
-             && m_deps.timePresenter && m_deps.kifuFileController && m_deps.shogiView && m_deps.appearance
+    Q_ASSERT(m_deps.match && m_deps.recordSession && m_deps.consecutive && m_deps.navState
+             && m_deps.document && m_deps.timePresenter && m_deps.kifuFileController && m_deps.shogiView && m_deps.appearance
              && m_deps.result);
 
     // 棋譜を変えたら、中断した対局は再開できない
@@ -110,7 +107,7 @@ bool LocalGameUiController::startRequested(GameStartRequest request)
     if (!plan) {
         if (!error.isEmpty()) {
             NotificationPresenter::warning(m_deps.shogiView ? m_deps.shogiView->window() : nullptr,
-                                           QCoreApplication::translate("GameSession", "対局開始"), error);
+                                           QCoreApplication::translate("LocalGameUiController", "対局開始"), error);
         }
         return false;
     }
@@ -152,23 +149,23 @@ QString LocalGameUiController::josekiBookName() const
 {
     if (!m_deps.josekiBook || m_deps.josekiBook->isEmpty()) return QString();
     const QString path = m_deps.josekiBook->filePath();
-    return path.isEmpty() ? QCoreApplication::translate("GameSession", "保存していない定跡")
+    return path.isEmpty() ? QCoreApplication::translate("LocalGameUiController", "保存していない定跡")
                           : QFileInfo(path).fileName();
 }
 
 bool LocalGameUiController::startGame(const GameStartPlan& plan, bool beginSeries)
 {
-    if (!m_deps.reset->prepareGameStart(plan.preparation)) {
+    MatchRecordStart record;
+    record.players = plan.options.players;
+    record.timeControl = plan.options.time.rules;
+    record.autoSave = plan.options.autoSave;
+    if (!m_deps.recordSession->beginRecordFrom(plan.preparation, record)) {
         qCWarning(lcApp) << "startGame: the start node no longer exists";
         return false;
     }
     m_deps.result->clear();
     if (plan.flipBoard) m_deps.appearance->flipBoard();
     if (beginSeries) m_deps.consecutive->beginSeries(plan);
-
-    const bool continuesRecord = m_deps.liveSession->isActive() && m_deps.liveSession->anchorPly() > 0;
-    m_deps.recordSession->beginMatchRecord(plan.options.players, plan.options.time.rules,
-                                           continuesRecord, plan.options.autoSave);
 
     m_deps.match->start(plan.options);
     m_deps.timePresenter->showClock();
@@ -273,23 +270,15 @@ void LocalGameUiController::discardInterruptedGame()
 void LocalGameUiController::resumeInterruptedGame()
 {
     if (!m_deps.match->canResumeInterruptedGame()) return;
-    KifuBranchTree* tree = m_deps.navState->tree();
-    KifuBranchNode* terminal = tree->nodeAt(m_deps.match->interruptedGame()->terminalNodeId);
-    if (!terminal || !terminal->isTerminal() || !terminal->parent()) {
-        discardInterruptedGame();
+    const int terminalNodeId = m_deps.match->interruptedGame()->terminalNodeId;
+    // 中断の行を消す知らせ（discardInterruptedGame）で捨てられないように、先に棋譜との結び付けを外す
+    m_deps.match->attachInterruptedRecord(-1);
+    if (!m_deps.recordSession->resumeRecord(terminalNodeId)) {
+        m_deps.match->discardInterruptedGame();
         return;
     }
-    KifuBranchNode* node = terminal->parent();
-    m_deps.match->attachInterruptedRecord(-1);
-
-    m_deps.navState->resetToNode(node);
-    m_deps.liveSession->discard();
-    tree->removeLeaf(terminal);
-    m_deps.liveSession->startFromNode(node);
-
-    m_deps.document->clearMatchEnd();
     if (!m_deps.match->resumeInterruptedGame()) {
-        m_deps.liveSession->discard();
+        m_deps.recordSession->abandonRecord();
         return;
     }
     m_deps.match->beginPlay();

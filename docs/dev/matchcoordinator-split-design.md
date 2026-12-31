@@ -129,7 +129,7 @@ Strategy は手番ごとに誰が指すかだけを決め、一手の確定と�
 
 | `MatchRecordSink` | 内容 |
 |------|------|
-| `beginRecord(start)` | 司令塔が始める対局の新しい棋譜を作る（`MatchRecordStart`：開始局面・対局者・持ち時間・自動保存・対局情報に足す項目。通信対局・P2P対局が使う。ローカル対局の棋譜は `LocalGameUiController::startGame()` が `SessionResetCoordinator::prepareGameStart()` と `MatchRecordSession::beginMatchRecord()` で作る） |
+| `beginRecord(start)` | 司令塔が始める対局の新しい棋譜を作る（`MatchRecordStart`：開始局面・対局者・持ち時間・自動保存・対局情報に足す項目。通信対局・P2P対局が使う。ローカル対局の棋譜は `LocalGameUiController::startGame()` が `MatchRecordSession::beginRecordFrom()` で作る） |
 | `canAppendRecord()` | 行を追記できるか（対局のセッションが終わっていれば `false`。司令塔はその手を指さない） |
 | `appendRecord(entry)` | 確定した手・終局の行を追記する |
 | `canUndoRecords(count)`・`undoRecords(count)` | 待ったで末尾の行を取り消す |

@@ -58,7 +58,6 @@ public:
     MainWindowAppearanceController* appearance() const { return m_appearance.get(); }
     BoardInteractionController* boardController() const { return m_boardController.get(); }
     BoardMoveController* boardMoves() const { return m_boardMoves.get(); }
-    BoardSyncController* boardSync() const { return m_boardSync.get(); }
     PositionEditSession* positionEdit() const { return m_positionEdit.get(); }
     TimeDisplayPresenter* timePresenter() const { return m_timePresenter.get(); }
     BoardArrowActions* boardArrows() const { return m_boardArrows.get(); }

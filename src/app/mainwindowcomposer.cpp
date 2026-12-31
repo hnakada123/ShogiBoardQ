@@ -73,7 +73,7 @@ void MainWindowComposer::compose()
     wireModules();
 
     m_record->initializeDisplay();
-    m_shell->finalizeUi(m_window);
+    m_shell->finalizeUi();
 }
 
 void MainWindowComposer::buildModules()
@@ -235,7 +235,7 @@ void MainWindowComposer::shutdown()
 {
     if (m_shutdownDone) return;
     m_shutdownDone = true;
-    if (m_shell) m_shell->saveState(m_window);
+    if (m_shell) m_shell->saveState();
     if (m_match) m_match->shutdown();
     // 終了の確認は済んだ（自動化からの終了では確認しない）。この後 Qt が切り離したドックを閉じるときに、
     // 定跡の未保存の確認をもう一度出して終了を止めないようにする

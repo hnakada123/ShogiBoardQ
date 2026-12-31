@@ -80,14 +80,11 @@ public:
 
     /// source の駆動を開始する（非所有。finished / unsupported / timedOut / cancel() まで生存させること）
     void run(MateQuerySource* source);
-    /// 次の問い合わせ発行を一時停止する（タイムアウト復旧待機用）
-    void pause();
-    /// 一時停止を解除し、実行中なら次のステップを再開する
+    /// 時間切れで止めた駆動（TimeoutPolicy::PauseForRecovery）を、エンジンが使えるようになった後で続ける
     void resume();
     /// 駆動を停止する
     void cancel();
     bool isRunning() const { return m_source != nullptr; }
-    bool isPaused() const { return m_paused; }
 
 signals:
     void queryStarted(const MateQuery& query);

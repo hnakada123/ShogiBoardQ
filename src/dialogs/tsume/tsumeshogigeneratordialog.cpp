@@ -303,11 +303,6 @@ void TsumeshogiGeneratorDialog::applySpliceProgress(const TsumeSpliceRunner::Sta
     if (isRunning()) setStatusText(formatted.status);
 }
 
-QString TsumeshogiGeneratorDialog::formatRetroPhase(const TsumeRetrogradeGenerator::Progress& progress) const
-{
-    return TsumeGeneratorProgressFormatter::formatRetroPhase(progress);
-}
-
 void TsumeshogiGeneratorDialog::onSaveToFile()
 {
     const QList<Result>& results = m_resultsUi.model->results();
@@ -461,11 +456,6 @@ void TsumeshogiGeneratorDialog::setStatusText(const QString& status)
 QString TsumeshogiGeneratorDialog::exportLine(const Result& result) const
 {
     return TsumeCollectionWriter::line(result.sfen, result.pv, m_resultsUi.includePv->isChecked());
-}
-
-QString TsumeshogiGeneratorDialog::formatElapsedTime(qint64 ms) const
-{
-    return TsumeGeneratorProgressFormatter::formatElapsedTime(ms);
 }
 
 // ============================================================

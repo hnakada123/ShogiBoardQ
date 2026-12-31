@@ -27,8 +27,8 @@ void MatchCommandController::resign()
     if (!channel->canResign()) {
         NotificationPresenter::information(
             m_deps.parentWidget,
-            QCoreApplication::translate("GameSession", "投了"),
-            QCoreApplication::translate("GameSession", "投了は自分の手番で行います。"));
+            QCoreApplication::translate("MatchCommandController", "投了"),
+            QCoreApplication::translate("MatchCommandController", "投了は自分の手番で行います。"));
         return;
     }
     channel->resign();

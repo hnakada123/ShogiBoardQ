@@ -60,8 +60,6 @@ public:
     JosekiTreeWindowController* treeController() const { return m_treeController.get(); }
     JosekiRegistrationController* registration() const { return m_registration.get(); }
     JosekiStudyUiController* studyController() const { return m_studyController.get(); }
-    MistakeReviewController* mistakeReview() const { return m_mistakeReview.get(); }
-    KifuMistakeDrillController* mistakeDrill() const { return m_mistakeDrill.get(); }
 
 private:
     AppCoreServices& m_core;

@@ -165,8 +165,8 @@ void JosekiTreeWindowController::onUndoRequested()
     if (!m_deps.book->undo()) return;
     if (m_deps.statusBar) {
         const QString msg = desc.isEmpty()
-            ? QCoreApplication::translate("JosekiFileController", "直前の定跡の変更を元に戻しました")
-            : QCoreApplication::translate("JosekiFileController", "元に戻しました: %1").arg(desc);
+            ? QCoreApplication::translate("JosekiTreeWindowController", "直前の定跡の変更を元に戻しました")
+            : QCoreApplication::translate("JosekiTreeWindowController", "元に戻しました: %1").arg(desc);
         m_deps.statusBar->showMessage(msg, 3000);
     }
 }

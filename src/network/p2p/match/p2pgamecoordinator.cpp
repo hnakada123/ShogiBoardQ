@@ -12,11 +12,13 @@
 #include "matchending.h"
 #include "matchrecordsink.h"
 #include "p2pdisplayname.h"
-#include "p2penginecontroller.h"
+#include "p2penginetiming.h"
 #include "p2pknownpeers.h"
 #include "p2precordstore.h"
 #include "p2ptransport.h"
 #include "shogiclock.h"
+
+#include <utility>
 
 namespace {
 
@@ -35,27 +37,13 @@ P2pGameCoordinator::P2pGameCoordinator(const Deps& deps, QObject* parent)
     : QObject(parent)
     , m_driver({deps.gameBoard, deps.clock, deps.activity, this})
     , m_clockMonitor(new P2pClockMonitor(this))
+    , m_engine(deps.engines, this)
 {
-    P2pEngineController::Hooks engineHooks;
-    engineHooks.isNegotiating = [this]() { return m_phase == Phase::Negotiating; };
-    engineHooks.isPlaying = [this]() { return m_phase == Phase::Playing; };
-    engineHooks.hasNegotiation = [this]() { return m_negotiation != nullptr; };
-    engineHooks.isPlayingWithEngine = [this]() { return m_player.isEngine(); };
-    engineHooks.isRecordFinished = [this]() { return m_driver.isRecordFinished(); };
-    engineHooks.isMyMoveExpected = [this]() { return isMyMoveExpected(); };
-    engineHooks.match = [this]() { return m_match.get(); };
-    engineHooks.usiPosition = [this]() { return m_driver.usiPosition(); };
-    engineHooks.cancelNegotiation = [this]() { cancelNegotiation(); };
-    engineHooks.flushMatch = [this]() { flushMatch(); };
-    engineHooks.onMoveSent = [this](bool notifySound) { onMoveSent(notifySound); };
-    m_engineController = std::make_unique<P2pEngineController>(deps.engines, std::move(engineHooks));
-
-    connect(m_engineController.get(), &P2pEngineController::engineStarting, this, &P2pGameCoordinator::engineStarting);
-    connect(m_engineController.get(), &P2pEngineController::negotiationChanged, this, &P2pGameCoordinator::negotiationChanged);
-    connect(m_engineController.get(), &P2pEngineController::engineMovePlayed, this, &P2pGameCoordinator::engineMovePlayed);
-    connect(m_engineController.get(), &P2pEngineController::statusChanged, this, &P2pGameCoordinator::statusChanged);
-    connect(m_engineController.get(), &P2pEngineController::engineNotice,
-            this, &P2pGameCoordinator::onEngineControllerNotice);
+    connect(&m_engine, &NetworkEnginePlayer::initialized, this, &P2pGameCoordinator::onEngineInitialized);
+    connect(&m_engine, &NetworkEnginePlayer::errorOccurred, this, &P2pGameCoordinator::onEngineError);
+    connect(&m_engine, &NetworkEnginePlayer::moveReady, this, &P2pGameCoordinator::onEngineMoveReady);
+    connect(&m_engine, &NetworkEnginePlayer::resigned, this, &P2pGameCoordinator::onEngineResigned);
+    connect(&m_engine, &NetworkEnginePlayer::declaredWin, this, &P2pGameCoordinator::onEngineDeclaredWin);
     connect(m_clockMonitor, &P2pClockMonitor::deadlineReached, this, &P2pGameCoordinator::onDeadline);
     connect(m_clockMonitor, &P2pClockMonitor::clockDiscontinuityDetected,
             this, &P2pGameCoordinator::onClockDiscontinuity);
@@ -106,7 +94,7 @@ bool P2pGameCoordinator::startNegotiation(const NegotiationRequest& request)
     if (isBusy() || !m_transport || !m_playerKey || !m_playerKey->isValid() || request.connection == 0) return false;
     // エンジンで指すなら、エンジンの枠と、登録エンジンの場所が要る
     const PlayerSetup& player = request.mine.player;
-    if (player.isEngine() && (!m_engineController->hasEngineSlots() || player.enginePath.isEmpty())) return false;
+    if (player.isEngine() && (!m_engine.hasEngineSlots() || player.enginePath.isEmpty())) return false;
     resetMatch();
     P2p::NegotiationConfig config;
     config.role = request.role;
@@ -136,7 +124,7 @@ bool P2pGameCoordinator::startNegotiation(const NegotiationRequest& request)
     m_player = player;
     m_confirmationDeadline = now() + kConfirmationMs;
     m_phase = Phase::Negotiating;
-    m_engineController->resetForNegotiation();
+    m_engineLaunched = false;
     armNextDeadline();
     m_negotiation->begin();
     flushNegotiation();
@@ -156,9 +144,7 @@ void P2pGameCoordinator::flushNegotiation()
         endNegotiation(false);
         return;
     default:
-        if (m_negotiation->opponent()) {
-            m_engineController->launch(m_player.isEngine(), m_player.engineName, m_player.enginePath);
-        }
+        if (m_negotiation->opponent()) launchEngine();
         emit negotiationChanged();
         return;
     }
@@ -199,7 +185,7 @@ void P2pGameCoordinator::endNegotiation(bool started)
     m_phase = Phase::Idle;
     stopTimers();
     // 対局は始まらないので、起動したエンジンを手放す
-    m_engineController->release();
+    releaseEngine();
     emit negotiationEnded(false, code, byPeer);
 }
 
@@ -217,7 +203,8 @@ void P2pGameCoordinator::startMatch()
     m_match = std::make_unique<P2p::Match>(setup, n.takeSessionKey(), m_playerKey, [this]() { return now(); }, persist);
     m_negotiation.reset();
     m_phase = Phase::Playing;
-    m_engineController->resetForMatch();
+    m_engine.resetMoveTracking();
+    m_heldAnswer.reset();
     if (m_transport) m_transport->setGamePeer(m_opponentPeerId);
 
     // 相手の開始署名を確かめたので、プレイヤーID を既知の相手として数える
@@ -403,7 +390,7 @@ void P2pGameCoordinator::handleMatchEvent(const P2p::MatchEvent& event)
         syncClock();
         emit statusChanged();
         // 先手のエンジンは、初手の計時が始まったここから考える
-        m_engineController->requestMove();
+        requestEngineMove();
         return;
     case P2p::MatchEvent::Type::MoveCommitted:
         applyCommittedMove(event);
@@ -433,7 +420,7 @@ void P2pGameCoordinator::handleMatchEvent(const P2p::MatchEvent& event)
     case P2p::MatchEvent::Type::Resumed:
         emit statusChanged();
         // 切れている間に自分のエンジンが投了などを答えていたら、ここで相手に送る
-        m_engineController->onMatchResumed();
+        settleHeldEngineAnswer();
         return;
     case P2p::MatchEvent::Type::Finished: {
         finishMatchRuntime(nullptr);
@@ -482,7 +469,7 @@ void P2pGameCoordinator::applyCommittedMove(const P2p::MatchEvent& event)
     }
     emit statusChanged();
     // 相手の手を盤に指したら、自分のエンジンに次の手を頼む
-    m_engineController->requestMove();
+    requestEngineMove();
 }
 
 void P2pGameCoordinator::syncClock()
@@ -505,7 +492,8 @@ void P2pGameCoordinator::finishMatchRuntime(const P2p::FinalResult* result)
         result ? P2p::GameRules::endInfo(*result) : MatchGameEndInfo{MatchCause::BreakOff, Turn::Black};
     m_driver.appendEndingRecord(endInfo, P2p::GameRules::sideToMove(ply),
                                 /*commitClock=*/false, /*requireCanAppend=*/false);
-    m_engineController->finishMatch(result);
+    m_heldAnswer.reset();
+    m_engine.finishMatch(endInfo, mySide(), /*releaseSeat=*/true);
     m_driver.completeFinish(/*autoSave=*/false, /*releaseActivity=*/true);
 }
 
@@ -526,7 +514,7 @@ void P2pGameCoordinator::saveEvidence()
 void P2pGameCoordinator::resetMatch()
 {
     stopTimers();
-    m_engineController->release();
+    releaseEngine();
     m_clockMonitor->resetWatchBaseline();
     m_match.reset();
     m_negotiation.reset();
@@ -574,7 +562,8 @@ void P2pGameCoordinator::resign()
 {
     if (!m_match || !m_match->resign()) return;
     // エンジンに指させている対局で人が投了したら、考えているエンジンの指し手はもう受けない（投了を送った後に指さない）
-    m_engineController->cancelThinking();
+    m_engine.cancelThinking();
+    m_heldAnswer.reset();
     flushMatch();
 }
 
@@ -660,30 +649,144 @@ std::optional<P2p::PlayerKind> P2pGameCoordinator::opponentKind() const
 
 const MatchTimeSource* P2pGameCoordinator::engineTimeSource() const
 {
-    return m_engineController->timeSource();
+    return m_engine.timeSource();
 }
 
 bool P2pGameCoordinator::isEngineStarting() const
 {
-    return m_phase == Phase::Negotiating && m_player.isEngine() && !m_engineController->isReady();
+    return m_phase == Phase::Negotiating && m_player.isEngine() && !m_engine.isReady();
+}
+
+void P2pGameCoordinator::launchEngine()
+{
+    // エンジンは、相手の HELLO を受け入れてから（名乗った ID・ブロック・友だちの照合の後）起動し、利用者が条件を
+    // 確かめている間に初期化を済ませる（readyok まで開始署名を送らない。起動の失敗は戻った後に届く）。接続を開いた
+    // だけの相手に、エンジンを起動させない（監査 2026-11-21 S9）
+    if (!m_player.isEngine() || m_engineLaunched) return;
+    m_engineLaunched = true;
+    NetworkEnginePlayer::LaunchConfig config;
+    config.enginePath = m_player.enginePath;
+    config.engineName = m_player.engineName;
+    config.role = QStringLiteral("P2P");
+    config.timingSnapshot = [this](Turn side, bool pondering) {
+        return P2pEngineTiming::snapshot(m_match.get(), side, pondering);
+    };
+    emit engineStarting();
+    m_engine.start(config);
+}
+
+void P2pGameCoordinator::releaseEngine()
+{
+    m_heldAnswer.reset();
+    m_engine.release();
+}
+
+void P2pGameCoordinator::requestEngineMove()
+{
+    if (!m_engine.isReady() || !isEngineMoveExpected()) return;
+    const std::optional<UsiPosition> position = m_driver.usiPosition();
+    if (!position || position->isEmpty()) return;
+    m_engine.requestMoveForPly(static_cast<qint64>(m_match->lastState().ply), *position);
 }
 
 void P2pGameCoordinator::forceImmediateMove()
 {
-    m_engineController->moveNow();
+    if (isEngineMoveExpected()) m_engine.moveNow();
 }
 
-void P2pGameCoordinator::onEngineControllerNotice(P2pEngineController::NoticeKind kind, const QString& detail)
+void P2pGameCoordinator::onEngineInitialized()
 {
-    EngineNoticeKind mapped = EngineNoticeKind::StartFailed;
-    switch (kind) {
-    case P2pEngineController::NoticeKind::StartFailed: mapped = EngineNoticeKind::StartFailed; break;
-    case P2pEngineController::NoticeKind::TurnTimedOut: mapped = EngineNoticeKind::TurnTimedOut; break;
-    case P2pEngineController::NoticeKind::StoppedInGame: mapped = EngineNoticeKind::StoppedInGame; break;
-    case P2pEngineController::NoticeKind::IllegalMove: mapped = EngineNoticeKind::IllegalMove; break;
-    case P2pEngineController::NoticeKind::DeclaredWin: mapped = EngineNoticeKind::DeclaredWin; break;
+    // 条件確認画面の「開始」を押せるようにする
+    if (m_phase == Phase::Negotiating) emit negotiationChanged();
+}
+
+void P2pGameCoordinator::onEngineError(const QString& message)
+{
+    releaseEngine();
+    if (m_phase == Phase::Negotiating && m_negotiation) {
+        // エンジンが指せないので、対局を始めない
+        cancelNegotiation();
+        emit engineNotice(EngineNoticeKind::StartFailed, message);
+        return;
     }
-    emit engineNotice(mapped, detail);
+    if (!isInProgress()) return;
+    // 持ち時間の間に指し手が返らなかったときは、対局の状態機械が時間切れとして相手に知らせる
+    if (isMyMoveExpected() && m_match->hasMyTurnRunOutOfTime()) {
+        emit engineNotice(EngineNoticeKind::TurnTimedOut, QString());
+        return;
+    }
+    // エンジンが指せなくなったら、対局を中断する（結果未確定。通信対局と同じ）
+    leaveGame();
+    emit engineNotice(EngineNoticeKind::StoppedInGame, message);
+}
+
+void P2pGameCoordinator::onEngineMoveReady(const UsiMatchMove& result)
+{
+    if (!isEngineMoveExpected()) return;
+    const quint32 ply = m_match->lastState().ply;
+    const P2p::Match::MoveError error =
+        result.move.isValid() ? m_match->playMove(result.move) : P2p::Match::MoveError::Illegal;
+    if (error == P2p::Match::MoveError::Illegal) {
+        // 指せない手は相手に送らない（相手は不正な手として対局を止める）。反則は負けなので、投了にする
+        settleEngineAnswer({EngineAnswer::Kind::IllegalMove, ply, result.move.toString()});
+        return;
+    }
+    if (error == P2p::Match::MoveError::None) {
+        onMoveSent(/*notifySound=*/false);
+        emit engineMovePlayed(mySide(), static_cast<int>(ply) + 1, result.score);
+    }
+    // 時間切れ（TimeUp）は、対局の状態機械が相手に知らせる
+    flushMatch();
+    emit statusChanged();
+}
+
+void P2pGameCoordinator::onEngineResigned(Turn /*side*/)
+{
+    if (m_match) settleEngineAnswer({EngineAnswer::Kind::Resign, m_match->lastState().ply, {}});
+}
+
+void P2pGameCoordinator::onEngineDeclaredWin(Turn /*side*/)
+{
+    if (m_match) settleEngineAnswer({EngineAnswer::Kind::DeclareWin, m_match->lastState().ply, {}});
+}
+
+void P2pGameCoordinator::settleEngineAnswer(const EngineAnswer& answer)
+{
+    if (!isEngineMoveExpected() || m_match->lastState().ply != answer.ply) return;
+    // 回線が切れている間は、手は作れる（つなぎ直すと届く）が、投了・申し出は受け付けられない。エンジンは同じ手番で
+    // 2度は答えないので、捨てずに持っておき、つなぎ直したときに送る（知らせも、送ったときに出す）
+    if (m_match->phase() == P2p::Match::Phase::Reconnecting) {
+        m_heldAnswer = answer;
+        return;
+    }
+    std::optional<EngineNoticeKind> notice;
+    switch (answer.kind) {
+    case EngineAnswer::Kind::Resign:
+        if (!m_match->resign()) return;
+        break;
+    case EngineAnswer::Kind::IllegalMove:
+        if (!m_match->resign()) return;
+        notice = EngineNoticeKind::IllegalMove;
+        break;
+    case EngineAnswer::Kind::DeclareWin:
+        // P2P対局は入玉宣言を扱わない（実装仕様 1.1節。双方の合意による引き分けはできる）
+        // 申し出たことは知らせに書くので、申し出の知らせ（offerPending）は重ねて出さない
+        if (m_match->offer(Cause::AgreedDraw) == P2p::Match::OfferResult::Unavailable) return;
+        notice = EngineNoticeKind::DeclaredWin;
+        break;
+    }
+    flushMatch();
+    emit statusChanged();
+    if (notice) emit engineNotice(*notice, answer.detail);
+}
+
+void P2pGameCoordinator::settleHeldEngineAnswer()
+{
+    const std::optional<EngineAnswer> held = std::exchange(m_heldAnswer, std::nullopt);
+    // 切れている間に持ち時間を使い切っていたら、時間切れは対局の状態機械が双方で同じ結果にする。投了を重ねて送ると、
+    // 相手の時間切れの主張と行き違い、双方の結果が食い違う
+    if (!held || !m_match || m_match->hasMyTurnRunOutOfTime()) return;
+    settleEngineAnswer(*held);
 }
 
 Turn P2pGameCoordinator::sideToMove() const

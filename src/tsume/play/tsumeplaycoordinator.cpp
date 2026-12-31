@@ -74,7 +74,7 @@ void TsumePlayCoordinator::restartProblem()
     emit reviewWindowsShouldClose();
     // 指せない問題（判定器が読めない局面）は、問題の局面を見せるだけにする（前の問題の盤を残さない）。
     // 局面を先に見せてから始める（始められなかった知らせを、局面の入れ替えで消さない）
-    if (!TsumeGameSession::readProblem(m_problem.sfen)) emit boardPositionChanged(m_problem.sfen, {}, false);
+    if (!TsumeGameSession::readProblem(m_problem.sfen)) emit boardPositionChanged(m_problem.sfen, {});
     m_session->start(m_problem.sfen);
     emit stateChanged();
 }
@@ -136,7 +136,7 @@ void TsumePlayCoordinator::returnToGame()
     m_survey->cancel();
     m_pieceRole->cancel();
     emit reviewWindowsShouldClose();
-    emit boardPositionChanged(m_session->sfen(), {}, false);
+    emit boardPositionChanged(m_session->sfen(), {});
     emit stateChanged();
 }
 
@@ -164,7 +164,9 @@ bool TsumePlayCoordinator::submitMove(const QString& usiMove)
 {
     if (reviewing()) {
         const auto known = m_survey->result(m_replay->positionAt(m_replay->currentPly()), usiMove);
-        return m_replay->playReply(usiMove, m_timeLimitMs, known) != TsumeLineReplay::Reply::Rejected;
+        if (m_replay->playReply(usiMove, m_timeLimitMs, known) == TsumeLineReplay::Reply::Rejected) return false;
+        emit movePlayed();
+        return true;
     }
     return m_session->play(usiMove);
 }
@@ -192,16 +194,26 @@ void TsumePlayCoordinator::clearHint()
     m_hint->clear();
 }
 
-void TsumePlayCoordinator::surveyCurrentReplies(bool listWindowOpen)
+void TsumePlayCoordinator::undo()
 {
-    if (!listWindowOpen) return;
+    m_session->undo();
+}
+
+bool TsumePlayCoordinator::surveyCurrentReplies()
+{
     const int ply = reviewing() ? m_replay->choicePly() : -1;
     if (ply < 0) {
         m_survey->cancel();
-        return;
+        return false;
     }
     m_survey->survey(m_replay->positionAt(ply), m_timeLimitMs,
                      m_replay->moves().value(ply), m_replay->lineResult(ply));
+    return true;
+}
+
+void TsumePlayCoordinator::cancelSurvey()
+{
+    m_survey->cancel();
 }
 
 TsumePlayCoordinator::PieceRoleCheck TsumePlayCoordinator::pieceRoleCheck(BoardSquare square, BoardSquare* origin) const
@@ -310,7 +322,8 @@ void TsumePlayCoordinator::onSessionPositionChanged(const QString& sfen, const Q
 {
     m_hint->clear();
     m_moveRejected = false;
-    emit boardPositionChanged(sfen, move, !move.isEmpty());
+    emit boardPositionChanged(sfen, move);
+    if (!move.isEmpty()) emit movePlayed();
 }
 
 void TsumePlayCoordinator::onSessionStateChanged()
@@ -344,7 +357,7 @@ void TsumePlayCoordinator::onSessionMoveRejected()
 
 void TsumePlayCoordinator::onReplayPositionChanged(const QString& sfen, const QString& move)
 {
-    emit boardPositionChanged(sfen, move, false);
+    emit boardPositionChanged(sfen, move);
 }
 
 void TsumePlayCoordinator::onReplayStateChanged()

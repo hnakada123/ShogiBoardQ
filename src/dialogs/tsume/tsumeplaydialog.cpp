@@ -5,23 +5,18 @@
 
 #include "boardinteractioncontroller.h"
 #include "boardviewerwidget.h"
-#include "dialogutils.h"
-#include "kifusavedialogs.h"
-#include "pvboarddialog.h"
 #include "pvmovestrip.h"
-#include "pvtext.h"
 #include "sfenutils.h"
 #include "shogiboard.h"
 #include "shogiview.h"
 #include "shogiviewhighlighting.h"
 #include "tsumehintcontrol.h"
-#include "tsumekifuexport.h"
+#include "tsumekifuexportbar.h"
 #include "tsumelinereplay.h"
-#include "tsumepiecerolewindow.h"
 #include "tsumeplaycoordinator.h"
 #include "tsumeplaystatuspresenter.h"
-#include "tsumereplylistwindow.h"
-#include "tsumereplysurvey.h"
+#include "tsumereplaycontrols.h"
+#include "tsumereviewwindows.h"
 #include "tsumeshogisettings.h"
 #include "tsumestatusbar.h"
 #include "usimove.h"
@@ -29,17 +24,11 @@
 #include <QAction>
 #include <QApplication>
 #include <QClipboard>
-#include <QCursor>
-#include <QDir>
 #include <QLabel>
-#include <QMenu>
 #include <QPushButton>
-#include <QScreen>
 #include <QSignalBlocker>
 #include <QSpinBox>
 #include <QStackedWidget>
-#include <algorithm>
-#include <limits>
 
 namespace {
 /// 対局の状態に合う、盤の下の案内の見た目
@@ -88,8 +77,7 @@ TsumePlayDialog::TsumePlayDialog(TsumeAnalysisService* sharedService, QWidget* p
             this, &TsumePlayDialog::onBoardPositionChanged);
     connect(m_coordinator, &TsumePlayCoordinator::hintHighlightsChanged,
             this, &TsumePlayDialog::onHintHighlightsChanged);
-    connect(m_coordinator, &TsumePlayCoordinator::reviewWindowsShouldClose,
-            this, &TsumePlayDialog::closeReviewWindows);
+    connect(m_coordinator, &TsumePlayCoordinator::movePlayed, this, &TsumePlayDialog::movePlayed);
     connect(m_hintControl, &TsumeHintControl::requestHint, m_coordinator, &TsumePlayCoordinator::requestHint);
     connect(m_hintControl, &TsumeHintControl::clearHint, m_coordinator, &TsumePlayCoordinator::clearHint);
     updateState();
@@ -104,7 +92,7 @@ TsumePlayDialog::~TsumePlayDialog()
 
 void TsumePlayDialog::done(int result)
 {
-    closeReviewWindows();
+    m_windows->closeAll();
     m_coordinator->cancelAll();
     savePlayPreferences();
     m_prefsSaved = true;
@@ -164,8 +152,8 @@ void TsumePlayDialog::selectProblem()
 void TsumePlayDialog::syncBoardChrome()
 {
     applyBoardOrientation();
-    m_view->chrome()->card(Turn::Black)->setName(playerName(Turn::Black));
-    m_view->chrome()->card(Turn::White)->setName(playerName(Turn::White));
+    m_view->chrome()->card(Turn::Black)->setName(TsumePlayStatusPresenter::playerName(*m_coordinator, Turn::Black));
+    m_view->chrome()->card(Turn::White)->setName(TsumePlayStatusPresenter::playerName(*m_coordinator, Turn::White));
 }
 
 void TsumePlayDialog::cancelBoardSelection()
@@ -183,12 +171,6 @@ void TsumePlayDialog::onFlipToggled(bool flipped)
     m_boardRotated = flipped != !m_coordinator->session()->attackerIsBlack();
 }
 
-QString TsumePlayDialog::playerName(Turn side) const
-{
-    const bool attacker = (side == Turn::Black) == m_coordinator->session()->attackerIsBlack();
-    return attacker ? tr("あなた") : tr("コンピューター");
-}
-
 bool TsumePlayDialog::acceptsInput() const
 {
     return m_coordinator->acceptsBoardInput();
@@ -197,22 +179,15 @@ bool TsumePlayDialog::acceptsInput() const
 void TsumePlayDialog::submit(const BoardLocation& from, const BoardLocation& to)
 {
     const std::optional<UsiMove> move = m_interaction->moveFromClick(from, to);
-    bool accepted = false;
-    if (move) {
-        const bool wasReviewing = m_coordinator->reviewing();
-        accepted = m_coordinator->submitMove(move->toString());
-        if (wasReviewing && accepted) emit movePlayed();
-    }
-    m_interaction->onMoveApplied(from, to, accepted);
+    m_interaction->onMoveApplied(from, to, move && m_coordinator->submitMove(move->toString()));
 }
 
-void TsumePlayDialog::onBoardPositionChanged(const QString& sfen, const QString& move, bool playSound)
+void TsumePlayDialog::onBoardPositionChanged(const QString& sfen, const QString& move)
 {
     m_view->endDrag();
     m_interaction->cancelPendingClick();
     m_board->setSfen(sfen);
     m_interaction->showLastMove(move);
-    if (playSound) emit movePlayed();
 }
 
 void TsumePlayDialog::onHintHighlightsChanged(const QList<BoardLocation>& locations)
@@ -235,183 +210,20 @@ void TsumePlayDialog::updateState()
     }
     applyControlStates();
     updateReplayInfo();
-    surveyReplies();
+    m_windows->refreshReplyList();
 }
 
 void TsumePlayDialog::updateTimeLimit()
 {
     m_coordinator->setTimeLimitMs(timeoutMs());
-    surveyReplies();
-}
-
-void TsumePlayDialog::openSolution()
-{
-    m_coordinator->enterSolutionReview();
-}
-
-void TsumePlayDialog::examineReplies()
-{
-    m_coordinator->enterGameReview();
-}
-
-void TsumePlayDialog::seekReplay(int ply)
-{
-    if (!m_coordinator->reviewing()) return;
-    m_coordinator->seekReplay(ply);
-}
-
-void TsumePlayDialog::replayFirst() { seekReplay(0); }
-void TsumePlayDialog::replayPrevious() { seekReplay(m_coordinator->replay()->currentPly() - 1); }
-void TsumePlayDialog::replayNext() { seekReplay(m_coordinator->replay()->currentPly() + 1); }
-void TsumePlayDialog::replayLast() { seekReplay(std::numeric_limits<int>::max()); }
-
-void TsumePlayDialog::leaveVariation()
-{
-    m_coordinator->leaveVariation();
-}
-
-void TsumePlayDialog::openMateLine()
-{
-    const TsumeLineReplay* replay = m_coordinator->replay();
-    const std::optional<TsumeLineReplay::ReplyMate> mate = replay->replyMate();
-    if (!m_coordinator->reviewing() || !mate) return;
-
-    const std::optional<UsiMove> reply = UsiMove::parse(mate->reply);
-    auto* window = new PvBoardDialog(PvText::play(mate->sfen, mate->moves, reply ? reply->to : BoardSquare{}), this);
-    window->setObjectName(QStringLiteral("tsumeMateLineWindow"));
-    window->setWindowTitle(
-        tr("%1 の後の詰み手順").arg(m_presenter.lineLabels().value(replay->variation()->replyPly + 1)));
-    window->setPlayerNames(playerName(Turn::Black), playerName(Turn::White));
-    window->setLastMove(mate->reply);
-    window->setFlipMode(m_viewer->isFlipped());
-    window->setSquareSize(m_view->squareSize());
-    window->setAttribute(Qt::WA_DeleteOnClose);
-    if (m_mateLineWindow) {
-        window->move(m_mateLineWindow->pos());
-        m_mateLineWindow->close();
-    }
-    m_mateLineWindow = window;
-    DialogUtils::showWindow(window);
-}
-
-void TsumePlayDialog::openReplyList()
-{
-    if (!m_coordinator->reviewing()) return;
-    if (!m_replyListWindow) {
-        auto* window = new TsumeReplyListWindow(m_coordinator->replay(), m_coordinator->survey(), this);
-        window->setAttribute(Qt::WA_DeleteOnClose);
-        connect(window, &TsumeReplyListWindow::replyChosen, this, &TsumePlayDialog::chooseReply);
-        connect(window, &QDialog::finished, this, &TsumePlayDialog::replyListClosed);
-        placeBesideDialog(window);
-        m_replyListWindow = window;
-    }
-    surveyReplies();
-    DialogUtils::showWindow(m_replyListWindow);
-    m_replyListWindow->raise();
-    m_replyListWindow->activateWindow();
-}
-
-void TsumePlayDialog::placeBesideDialog(QWidget* window) const
-{
-    const QScreen* currentScreen = this->screen();
-    if (!currentScreen) return;
-    const QRect frame = frameGeometry();
-    const QRect screenRect = currentScreen->availableGeometry();
-    const int width = window->width() + frame.width() - this->width();
-    int x = frame.right() + 1;
-    if (x + width > screenRect.right()) x = frame.left() - width;
-    if (x >= screenRect.left()) window->move(x, frame.top());
-}
-
-void TsumePlayDialog::replyListClosed()
-{
-    // 閉じた窓は削除されるまで残るので、ここで手放す。残すと、その間に局面が替わったとき、
-    // 見せる先の無い応手の調査を始めて、共有の判定器を占めてしまう
-    m_coordinator->survey()->cancel();
-    m_replyListWindow = nullptr;
-}
-
-void TsumePlayDialog::chooseReply(int ply, const QString& move)
-{
-    m_coordinator->chooseReply(ply, move);
+    m_windows->refreshReplyList();
 }
 
 void TsumePlayDialog::onBoardRightClicked(const BoardLocation& loc)
 {
     // つまんだ駒を放す右クリックは、盤の操作（BoardInteractionController）に任せる
     if (m_interaction->hasPendingInput() || !loc.isBoard()) return;
-    const BoardSquare target = loc.square;
-    using Check = TsumePlayCoordinator::PieceRoleCheck;
-    const Check check = m_coordinator->pieceRoleCheck(target);
-    if (check == Check::NoPiece) return;
-    QMenu menu(this);
-    menu.setObjectName(QStringLiteral("tsumePieceMenu"));
-    QAction* examine = menu.addAction(tr("この駒の働きを調べる"));
-    examine->setObjectName(QStringLiteral("tsumeExaminePiece"));
-    QString reason;
-    switch (check) {
-    case Check::NotOnSolution: reason = tr("「正解手順」で手順を再生している間に調べられます"); break;
-    case Check::Loading: reason = tr("正解手順を確かめ終えてから調べられます"); break;
-    case Check::NotInStart: reason = tr("問題の局面に無い駒（打った駒）は調べられません"); break;
-    case Check::DefenderKing: reason = tr("玉方の玉は調べられません"); break;
-    case Check::Available:
-    case Check::NoPiece: break;
-    }
-    if (!reason.isEmpty()) {
-        examine->setEnabled(false);
-        menu.addAction(reason)->setEnabled(false);
-    }
-    // メニューを開いている間に局面が替わることがあるので、調べるときに確かめ直す（openPieceRole）
-    if (menu.exec(QCursor::pos()) != examine) return;
-    openPieceRole(target);
-}
-
-void TsumePlayDialog::openPieceRole(BoardSquare square)
-{
-    if (!m_coordinator->examinePiece(square)) return;
-    if (!m_pieceRoleWindow) {
-        auto* window = new TsumePieceRoleWindow(m_coordinator->pieceRole(), this);
-        window->setAttribute(Qt::WA_DeleteOnClose);
-        connect(window, &TsumePieceRoleWindow::findingChosen, this, &TsumePlayDialog::choosePieceRoleFinding);
-        connect(window, &QDialog::finished, this, &TsumePlayDialog::pieceRoleClosed);
-        placeBesideDialog(window);
-        m_pieceRoleWindow = window;
-    }
-    m_pieceRoleWindow->refresh();
-    DialogUtils::showWindow(m_pieceRoleWindow);
-    m_pieceRoleWindow->raise();
-    m_pieceRoleWindow->activateWindow();
-}
-
-void TsumePlayDialog::pieceRoleClosed()
-{
-    // 見せる先の無い調査で、共有の判定器を占めない
-    m_coordinator->cancelPieceRole();
-    m_pieceRoleWindow = nullptr;
-}
-
-void TsumePlayDialog::choosePieceRoleFinding(int ply, const QString& move)
-{
-    m_coordinator->choosePieceRoleFinding(ply, move);
-}
-
-void TsumePlayDialog::surveyReplies()
-{
-    if (!m_replyListWindow) return;
-    if (m_coordinator->reviewing() && m_coordinator->replay()->choicePly() >= 0) {
-        // TsumeReplySurvey::survey() が changed() を1回発火し、TsumeReplyListWindow::refresh() が呼ばれる
-        m_coordinator->surveyCurrentReplies(true);
-        return;
-    }
-    m_coordinator->survey()->cancel();
-    m_replyListWindow->refresh();
-}
-
-void TsumePlayDialog::closeReviewWindows()
-{
-    if (m_mateLineWindow) m_mateLineWindow->close();
-    if (m_replyListWindow) m_replyListWindow->close();
-    if (m_pieceRoleWindow) m_pieceRoleWindow->close();
+    m_windows->showPieceMenu(loc.square);
 }
 
 void TsumePlayDialog::copyLine()
@@ -421,53 +233,9 @@ void TsumePlayDialog::copyLine()
     QApplication::clipboard()->setText(m_presenter.copyLineText(m_coordinator->problem().sfen, *replay));
 }
 
-void TsumePlayDialog::copyKifu()
+void TsumePlayDialog::showNotice(const QString& text)
 {
-    const TsumeLineReplay* replay = m_coordinator->replay();
-    if (!m_coordinator->reviewing() || !replay->available()) return;
-    const TsumeKifuExport::Record record = m_presenter.buildExaminedRecord(
-        m_coordinator->problem().sfen, m_coordinator->problemNumber(), m_coordinator->totalPlies(),
-        m_coordinator->session()->attackerIsBlack(), *replay);
-    QApplication::clipboard()->setText(record.lines(KifuFormat::Kif).join(QLatin1Char('\n')));
-    m_infoUi.status->setText(tr("棋譜をコピーしました（調べた変化: %1）。詰将棋の画面と問題一覧を閉じてから、"
-                                "本体の「編集」→「棋譜貼り付け…」で開けます。")
-                                 .arg(replay->examinedLines().size()));
-}
-
-void TsumePlayDialog::saveKifu()
-{
-    const TsumeLineReplay* replay = m_coordinator->replay();
-    if (!m_coordinator->reviewing() || !replay->available()) return;
-    const TsumeKifuExport::Record record = m_presenter.buildExaminedRecord(
-        m_coordinator->problem().sfen, m_coordinator->problemNumber(), m_coordinator->totalPlies(),
-        m_coordinator->session()->attackerIsBlack(), *replay);
-    const qsizetype examined = replay->examinedLines().size();
-    QString error;
-    const QString path = KifuSaveDialogs::saveViaDialog(
-        this, std::bind(&TsumeKifuExport::Record::lines, &record, std::placeholders::_1, std::placeholders::_2),
-        tr("詰将棋_第%1問_%2手詰").arg(m_coordinator->problemNumber()).arg(m_coordinator->totalPlies())
-            + QStringLiteral(".kifu"),
-        std::bind(&TsumeKifuExport::Record::lossIn, &record, std::placeholders::_1), &error);
-    if (!error.isEmpty()) DialogUtils::warning(this, tr("棋譜の保存"), error);
-    if (path.isEmpty()) return;
-    m_infoUi.status->setText(
-        tr("棋譜を保存しました（調べた変化: %1）: %2").arg(examined).arg(QDir::toNativeSeparators(path)));
-    emit kifuSaved(path);
-}
-
-void TsumePlayDialog::returnToGame()
-{
-    m_coordinator->returnToGame();
-}
-
-void TsumePlayDialog::stopSearch()
-{
-    m_coordinator->stopSearch();
-}
-
-void TsumePlayDialog::retrySearch()
-{
-    m_coordinator->retrySearch();
+    m_infoUi.status->setText(text);
 }
 
 void TsumePlayDialog::applyControlStates()
@@ -487,11 +255,7 @@ void TsumePlayDialog::applyControlStates()
     }
 
     m_replayUi.showSolution->setEnabled(controls.showSolution);
-    m_replayUi.first->setEnabled(controls.replayBack);
-    m_replayUi.previous->setEnabled(controls.replayBack);
-    m_replayUi.next->setEnabled(controls.replayForward);
-    m_replayUi.last->setEnabled(controls.replayForward);
-    m_replayUi.leaveVariation->setEnabled(controls.leaveVariation);
+    m_replayUi.controls->applyStates(controls);
     m_replayUi.mateLine->setEnabled(controls.mateLine);
     m_replayUi.replyList->setEnabled(controls.replyList);
     m_replayUi.replyListSlot->setCurrentWidget(
@@ -499,16 +263,14 @@ void TsumePlayDialog::applyControlStates()
     m_hintControl->setAvailable(controls.hint);
     m_hintControl->setShowingClear(m_coordinator->hintShowingClear());
 
-    m_replayUi.copyKifu->setEnabled(controls.copyKifu);
-    m_replayUi.copyKifu->setVisible(reviewing);
-    m_replayUi.saveKifu->setEnabled(controls.copyKifu);
-    m_replayUi.saveKifu->setVisible(reviewing);
+    m_replayUi.kifu->setExportEnabled(controls.copyKifu);
+    m_replayUi.kifu->setVisible(reviewing);
     m_replayUi.mateLine->setVisible(controls.mateLine);
     m_replayUi.returnToGame->setEnabled(controls.returnToGame);
 
     m_replayUi.modeButton->setCurrentWidget(reviewing ? m_replayUi.returnToGame : m_replayUi.showSolution);
     m_infoUi.stack->setCurrentIndex(reviewing ? 1 : 0);
-    m_actionUi.stack->setCurrentWidget(reviewing ? m_replayUi.row : m_actionUi.game);
+    m_actionUi.stack->setCurrentWidget(reviewing ? static_cast<QWidget*>(m_replayUi.controls) : m_actionUi.game);
 }
 
 void TsumePlayDialog::updateReplayInfo()

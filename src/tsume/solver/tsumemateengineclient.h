@@ -140,7 +140,6 @@ public:
     const Config& config() const { return m_config; }
     const QString& lastQuerySfen() const { return m_lastQuerySfen; }
     bool lastQueryWasStrict() const { return m_lastQueryWasStrict; }
-    qint64 lastQueryElapsedMs() const { return m_queryTimer.isValid() ? m_queryTimer.elapsed() : 0; }
 
 signals:
     void ready();

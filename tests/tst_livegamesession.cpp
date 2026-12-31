@@ -50,6 +50,39 @@ class TestLiveGameSession : public QObject
     Q_OBJECT
 
 private slots:
+    /// 中断した行から続ける: 行を消し、直前の手の次から足せる。続けられない番号では棋譜を変えない
+    void resumeFromTerminalContinuesAfterLastMove()
+    {
+        KifuBranchTree tree;
+        tree.setRootSfen(kHirateSfen);
+        KifuNavigationState nav(&tree);
+        LiveGameSession session(&tree, &nav);
+        session.startFromRoot();
+        session.appendRecord(playedEntry(QStringLiteral("▲７六歩(77)"), QStringLiteral("sfen-1")));
+        const int moveId = session.liveNode()->nodeId();
+        session.appendRecord(RecordEntry::ending(TerminalType::Interrupt, Turn::White));
+        const int terminalId = session.liveNode()->nodeId();
+        session.commit();
+
+        QSignalSpy removed(&tree, &KifuBranchTree::subtreeRemoved);
+        for (const int id : {-1, terminalId + 100, moveId, tree.root()->nodeId()}) {
+            QVERIFY(!session.resumeFromTerminal(id));
+        }
+        QVERIFY(removed.isEmpty());
+        QVERIFY(!session.isActive());
+        QCOMPARE(nav.currentNode()->nodeId(), terminalId);
+
+        QVERIFY(session.resumeFromTerminal(terminalId));
+        QCOMPARE(removed.size(), 1);
+        QVERIFY(!tree.nodeAt(terminalId));
+        QVERIFY(session.isActive() && session.canAddMove());
+        QCOMPARE(nav.currentNode()->nodeId(), moveId);
+        QCOMPARE(session.liveNode()->nodeId(), moveId);
+        session.appendRecord(playedEntry(QStringLiteral("△３四歩(33)"), QStringLiteral("sfen-2")));
+        QCOMPARE(session.liveNode()->ply(), 2);
+        QCOMPARE(session.liveNode()->parent()->nodeId(), moveId);
+    }
+
     void typedRecordsAreAtomicAndIndependentOfLabel()
     {
         KifuBranchTree tree;

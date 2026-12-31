@@ -13,7 +13,7 @@
  * @brief エンジン同士の連続対局の局数と、次局の開始の計画を受け持つ
  *
  * 対局が終わるたびに残りの局数を数え、次局の計画（手番を入れ替えるならエンジンと持ち時間も入れ替える）を
- * 作って nextGameReady で知らせる。次局を始めるのは受け手（GameSession）。
+ * 作って nextGameReady で知らせる。次局を始めるのは受け手（LocalGameUiController）。
  */
 class ConsecutiveGameSeries : public QObject
 {

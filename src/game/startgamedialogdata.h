@@ -33,7 +33,7 @@ struct PlayerChoice {
  * @brief 対局開始ダイアログで選んだ対局の条件
  *
  * dialogs/ 層の StartGameDialog への依存を game/ 層から排除するため、ダイアログの入力値を値として持つ。
- * 変換は app/ 層（GameSession）でのみ行い、game/ 層はこの値だけを受け取る。
+ * 対局の条件への変換は GameStartOptionsBuilder が行う。
  */
 struct StartGameDialogData {
     /// 対局者。[0] が先手／下手、[1] が後手／上手（「後手に異なる時間」がなければ時間は先手と同じ）

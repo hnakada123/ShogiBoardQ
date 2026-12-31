@@ -518,7 +518,7 @@ void TsumeRetrogradeGenerator::onEngineUnsupported()
 void TsumeRetrogradeGenerator::onShortestMateUnsupported()
 {
     if (!m_running) return;
-    failRun(QCoreApplication::translate("TsumeMateEngine",
+    failRun(QCoreApplication::translate("TsumeRetrogradeGenerator",
                                         "最短手数を確認できるKomoringHeightsを選択してください。"));
 }
 

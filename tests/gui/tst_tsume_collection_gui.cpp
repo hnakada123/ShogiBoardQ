@@ -20,6 +20,7 @@
 #include "tsumecollection.h"
 #include "tsumecollectiondialog.h"
 #include "tsumeprogressrepository.h"
+#include "tsumegamesession.h"
 #include "tsumeplaydialog.h"
 #include "tsumepositionpreview.h"
 #include "tsumeprogressfilterbar.h"

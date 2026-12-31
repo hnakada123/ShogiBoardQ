@@ -37,7 +37,7 @@
 
 **重点確認ポイント:**
 - 対局者の組 `MatchPlayers`（`MatchCoordinator::players()`）が人間同士（`blackIsEngine`・`whiteIsEngine` とも false）になっているか
-- 対局者の記録（`LocalGameUiController::startGame()` → `MatchRecordSession::beginMatchRecord()` → `KifuDocument::beginMatch()`。`KifuDocument::players()`）と盤への表示（文書と動作状態の知らせを受ける `PlayerInfoPresenter`）と、動作状態（`AppActivityState::activity()`） が `DuringGame` になるか（`MatchCoordinator::start()`）
+- 対局者の記録（`LocalGameUiController::startGame()` → `MatchRecordSession::beginRecordFrom()` → `KifuDocument::beginMatch()`。`KifuDocument::players()`）と盤への表示（文書と動作状態の知らせを受ける `PlayerInfoPresenter`）と、動作状態（`AppActivityState::activity()`） が `DuringGame` になるか（`MatchCoordinator::start()`）
 - `UiStatePolicyManager` の状態遷移（`Idle` → `DuringGame`）
 - 時計表示の初期化（持ち時間設定がある場合。`TimeDisplayPresenter::showClock()`。以後は `ShogiClock::timeUpdated` を直接受けて更新）
 

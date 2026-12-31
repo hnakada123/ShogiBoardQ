@@ -71,9 +71,7 @@ MatchModule::MatchModule(QMainWindow& window, QStatusBar* statusBar, AppCoreServ
     lgd.match = m_core.coordinator();
     lgd.recordSession = m_recordSession.get();
     lgd.consecutive = m_core.consecutiveGames();
-    lgd.reset = m_sessionReset.get();
     lgd.navState = m_core.navState();
-    lgd.liveSession = m_core.liveGameSession();
     lgd.document = m_core.document();
     lgd.timePresenter = board.timePresenter();
     lgd.kifuFileController = record.kifuFileController();

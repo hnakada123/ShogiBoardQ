@@ -17,11 +17,9 @@ class JosekiBookSession;
 class KifuDocument;
 class KifuFileController;
 class KifuNavigationState;
-class LiveGameSession;
 class MainWindowAppearanceController;
 class MatchRecordSession;
 class QMessageBox;
-class SessionResetCoordinator;
 class ShogiView;
 class TimeDisplayPresenter;
 
@@ -41,9 +39,7 @@ public:
         MatchCoordinator* match = nullptr;                    ///< ローカル対局の司令塔（必須）
         MatchRecordSession* recordSession = nullptr;          ///< 全対局共通の棋譜セッション（必須）
         ConsecutiveGameSeries* consecutive = nullptr;         ///< 連続対局（必須）
-        SessionResetCoordinator* reset = nullptr;             ///< 棋譜と表示の作り直し（必須）
         KifuNavigationState* navState = nullptr;              ///< 表示中の手（必須）
-        LiveGameSession* liveSession = nullptr;               ///< 対局の手順の書き先（必須）
         KifuDocument* document = nullptr;                     ///< 棋譜の文書（必須）
         TimeDisplayPresenter* timePresenter = nullptr;        ///< 時計の表示（必須）
         KifuFileController* kifuFileController = nullptr;     ///< 未保存の棋譜の確認（必須）

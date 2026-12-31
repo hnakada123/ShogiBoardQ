@@ -4,6 +4,7 @@
 /// @file tsumeplaystatuspresenter.h
 /// @brief 詰将棋対局画面（TsumePlayDialog）向けの表示文言整形プレゼンタ
 
+#include "shogitypes.h"
 #include "tsumegamesession.h"
 
 #include <QString>
@@ -18,6 +19,8 @@ class TsumePlayCoordinator;
 namespace TsumePlayStatusPresenter {
 
 QString headerText(const TsumePlayCoordinator& coordinator);
+/// side の側の対局者の呼び名（攻め方は「あなた」、玉方は「コンピューター」）
+QString playerName(const TsumePlayCoordinator& coordinator, Turn side);
 QString historyText(const TsumePlayCoordinator& coordinator);
 QString hintStatusText(const TsumePlayCoordinator& coordinator);
 QString gameStatusText(const TsumePlayCoordinator& coordinator);

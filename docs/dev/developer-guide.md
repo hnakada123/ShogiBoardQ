@@ -245,6 +245,7 @@
 | 2026-12-30 | エンジンの読み筋を棋譜の変化として足せるようにしたのに合わせて第1章・第10章・§14.2・§14.5.3・第18章・付録を更新（`PvVariationController`。思考・検討の表と棋譜解析の結果の表の右クリックの「読み筋を棋譜に追加」。`AnalysisModule` が `RecordModule` の `BranchTreeEditController` を受け取って作る。表示中の手が同じまま棋譜に手を足したときに書きかけのコメントが消えていたのも直した: `CommentController::onNavigationChanged()`） |
 | 2026-12-30 | 棋譜解析の結果を棋譜のコメントに残し、開いたときに結果の表と評価値グラフに戻すようにしたのに合わせて第1章・§9.6・§9.8・第10章・§14.2・第18章・付録と [kifu-analysis-judgment.md](kifu-analysis-judgment.md) を更新（コメントの行と値の対応 `AnalysisComment`、書き込む・消す・戻す `KifuAnalysisCommentController`、棋譜を読み込み終えた知らせ `KifuDocument::recordOpened()`） |
 | 2026-12-31 | 画面の使い勝手の見直しに合わせて第1章・§6.4・§6.5・§9.8・§10.5・§11・§13.6・第18章・付録を更新（終局の結果をダイアログでなく棋譜欄の上の帯 `GameResultPanel` に出す（`GameResultPresenter`・`LocalGameResultText`）、強さの提案 `StrengthAdvisor`、エンジンが指すまでの間 `EngineMoveDelay`、対局中に形勢と読みを隠す `ThinkingConcealPresenter`、内蔵エンジンの最初の設定 `BuiltinEngineDefaults`、棋譜解析の判定を指した側の勝率の下がり幅にする（`UsiScore::winRatePercent()`）・グラフの判定の印 `EvaluationSeries::MoveMark`・解析中も棋譜を移れる、低い画面の配置 `DockRegistry::Arrangement::Compact` とウィンドウに収まる盤の大きさ、過去の悪手の復習帳 `MistakeDeck`・`MistakeReviewController`、詰将棋の問題一覧の部品（`TsumeCollectionHomeBar` など。[tsume-play.md](tsume-play.md)）、「最近開いた棋譜」`RecentKifuController`、ショートカットの一覧 `ShortcutListDialog`、画面の配色 `AppTheme::shade()`・`AppTheme::icon()`） |
+| 2026-12-31 | 責務の分け方の監査に合わせて §6・§14・第18章を更新（対局の棋譜を始める・続ける・やめるのは `MatchRecordSession` の `beginRecordFrom()`・`resumeRecord()`・`abandonRecord()` だけにし、`LocalGameUiController` はライブ対局のセッションに触れない。P2P対局のエンジンは `P2pGameCoordinator` が `NetworkEnginePlayer` を直接持つ） |
 
 <!-- chapter-0-end -->
 
@@ -1619,7 +1620,7 @@ graph LR
 | 検討・詰み探索（`AnalysisSession`） | 解析用 | — |
 | 棋譜解析（`KifuAnalysisSession`） | 解析用 | — |
 | CSA 通信対局（`NetworkEnginePlayer` の `MatchEngineSeat`） | 対局用 | — |
-| P2P対局でエンジンが指すとき（`P2pEngineController` が持つ `NetworkEnginePlayer` の `MatchEngineSeat`） | 対局用 | — |
+| P2P対局でエンジンが指すとき（`P2pGameCoordinator` が持つ `NetworkEnginePlayer` の `MatchEngineSeat`） | 対局用 | — |
 
 どの用途も、エンジンは `EngineSlots::acquire(owner, slot, name)` で枠に作り、使う側は返された move-only の `EngineLease` を持っている間だけエンジンを使う（`engine()`。手放す `reset()`・破棄で枠を空け、持ち主には知らせない）。ほかの持ち主が同じ枠を取った・`destroyEngines()` で全部の枠を破棄したときは、前の持ち主に `engineRevoked(owner)` で知らせ、そのリースは空になる（枠に入っているかは `holds(engine)`）。リースを持つのは `AnalysisSession`・`KifuAnalysisSession`・`MatchEngineSeat`（対局で指すエンジン。`HumanVsEngineStrategy`・`EngineVsEngineStrategy`・`NetworkEnginePlayer` が持つ）。枠の部品は手番や時計を知らず、エンジンの知らせも中継しない。思考情報と通信ログの表示は `EngineDisplayPresenter` が枠のエンジンに結ぶ。
 
@@ -3008,7 +3009,7 @@ public:
 };
 ```
 
-受け手は `MatchRecordSession` で、`MatchModule`（`src/app/modules/matchmodule.cpp`）が作った直後に `GameChannels::setRecordSinkAll()` で3つの司令塔に渡す（司令塔は値メンバの `LiveMatchDriver` に持たせる）。`MatchRecordSession` は行をライブ対局のセッション（`LiveGameSession`、分岐ツリー）に追記する。ローカル対局の棋譜は `LocalGameUiController::startGame()` が `MatchRecordSession::beginMatchRecord()` で始め、CSA・P2P の対局は司令塔が `LiveMatchDriver::beginMatch()` の中で `beginRecord()` を呼ぶ。
+受け手は `MatchRecordSession` で、`MatchModule`（`src/app/modules/matchmodule.cpp`）が作った直後に `GameChannels::setRecordSinkAll()` で3つの司令塔に渡す（司令塔は値メンバの `LiveMatchDriver` に持たせる）。`MatchRecordSession` は行をライブ対局のセッション（`LiveGameSession`、分岐ツリー）に追記する。ローカル対局の棋譜は `LocalGameUiController::startGame()` が `MatchRecordSession::beginRecordFrom()` で始め、CSA・P2P の対局は司令塔が `LiveMatchDriver::beginMatch()` の中で `beginRecord()` を呼ぶ（中で同じ `beginRecordFrom()` を通る）。
 
 Strategy から司令塔への依頼は `MatchStrategyHost`（`src/game/gamemodestrategy.h`）を通す。司令塔はこのインターフェースを private に実装し、`strategyHost()` で Strategy に渡す。
 
@@ -3103,13 +3104,13 @@ sequenceDiagram
     GS->>GSB: plan(request, &error)
     GSB-->>GS: GameStartPlan（開始局面の玉を検証済み）
     GS->>GS: startGame(plan, beginSeries=true)
-    GS->>SRC: prepareGameStart(plan.preparation)
+    GS->>RS: beginRecordFrom(plan.preparation, 対局者・持ち時間・自動保存)
+    RS->>SRC: prepareGameStart(preparation)
     Note over SRC: 分岐ツリーを開始局面に整え、<br/>ログ・思考情報・評価値グラフを消し、<br/>LiveGameSession::startFromNode(node)
-    GS->>GS: 盤の反転, ConsecutiveGameSeries::beginSeries(plan)
-    GS->>RS: beginMatchRecord(players, time, continuesRecord, autoSave)
     RS->>DOC: beginMatch(players, time, continuesRecord)
     Note over DOC: 対局者・持ち時間・開始日時を記録し、<br/>対局情報を作り直す（headerReset）
     Note over GS: 盤の対局者名は PlayerInfoPresenter が<br/>文書と動作状態の知らせで出す
+    GS->>GS: 盤の反転, ConsecutiveGameSeries::beginSeries(plan)
     GS->>MC: start(plan.options)
 
     MC->>MC: clearGameEnd(), MatchSessionState::begin()
@@ -3131,7 +3132,7 @@ sequenceDiagram
     Note over MC: 初手がエンジン手番なら思考を依頼
 ```
 
-対局の開始は、対局ダイアログからの開始（`startGameFromDialog()` → `startGame(plan, true)`）・連続対局の次局（`startNextGame(plan)` → `startGame(plan, false)`）のどちらも `LocalGameUiController::startGame()` を通る。中断した対局の再開だけは `LocalGameUiController::resumeInterruptedGame()` から `MatchCoordinator::resumeInterruptedGame()` → `beginPlay()` へ進む（6.9節）。`startGame()` は「棋譜を整える → 棋譜の記録を始める（`MatchRecordSession::beginMatchRecord()`） → `MatchCoordinator::start()`（通信ログを消す知らせ `engineStarting` を出し、時計の決まりもここで入れる） → `beginPlay()`」の順に1つの関数で行う。
+対局の開始は、対局ダイアログからの開始（`startGameFromDialog()` → `startGame(plan, true)`）・連続対局の次局（`startNextGame(plan)` → `startGame(plan, false)`）のどちらも `LocalGameUiController::startGame()` を通る。中断した対局の再開だけは `LocalGameUiController::resumeInterruptedGame()` から `MatchCoordinator::resumeInterruptedGame()` → `beginPlay()` へ進む（6.9節）。`startGame()` は「棋譜を整えて記録を始める（`MatchRecordSession::beginRecordFrom()`） → `MatchCoordinator::start()`（通信ログを消す知らせ `engineStarting` を出し、時計の決まりもここで入れる） → `beginPlay()`」の順に1つの関数で行う。
 
 ### 6.4 GameStartOptionsBuilder — 対局開始の計画
 
@@ -3378,7 +3379,7 @@ public:
 
 対局の流れの UI 側は、`src/ui/controllers/` の3つのクラスに分かれる（2026-12-06 までは1つの `GameSession` だった）。
 
-- `MatchRecordSession` は、ローカル・CSA・P2P のどの対局でも使う部分を受け持つ。対局の棋譜の受け手（`MatchRecordSink`）で、3つの司令塔の棋譜を開始から終局・自動保存まで同じ1本の流れ（開始は `beginRecord()`・`beginMatchRecord()`、行は `appendRecord()`、終局は `finishRecord()`）で扱う。
+- `MatchRecordSession` は、ローカル・CSA・P2P のどの対局でも使う部分を受け持つ。対局の棋譜の受け手（`MatchRecordSink`）で、3つの司令塔の棋譜を開始から終局・自動保存まで同じ1本の流れ（開始は `beginRecord()`・`beginRecordFrom()`、中断した対局の続きは `resumeRecord()`、行は `appendRecord()`、終局は `finishRecord()`）で扱う。
 - `MatchCommandController` は、利用者の投了・中断・すぐ指させる・入玉宣言と「新規」の後始末を、今の窓口（`GameChannels::active()` の `GameChannel`）へ送り、対局の種類で分岐しない。
 - `LocalGameUiController` は、ローカル対局だけの部分を受け持つ。対局開始のダイアログ・開始の手順・待った・中断した対局の再開・終局の知らせ・連続対局の次局で、司令塔（`MatchCoordinator`）の終局・中断の知らせを受けて後処理をする。
 
@@ -3392,10 +3393,10 @@ public:
 |------|------|------|
 | `MatchCommandController` | **利用者の操作（全対局）** | `resign()`・`breakOff()`・`makeEngineMoveNow()`・`declareNyugyoku()`。`GameChannels::active()`（動作状態が `DuringCsaGame`・`DuringCsaConnection` なら `CsaGameChannel`、`DuringGame` なら `LocalGameChannel`、`DuringP2pGame` なら `P2pGameChannel`、それ以外は nullptr）に頼む。入玉宣言は確認のダイアログの後に `GameChannel::declareNyugyoku()` へ渡す（10.3節） |
 | `MatchRecordSession` | **棋譜の受け手** | `MatchRecordSink` の `beginRecord()`・`canAppendRecord()`・`appendRecord()`・`canUndoRecords()`・`undoRecords()`・`finishRecord()`。行は `LiveGameSession` に追記し、指し手の行なら `gameMoveRecorded(sfen, usiMove)` を出す（「盤の手を登録」の定跡の登録が受ける）。合成ルートが `GameChannels::setRecordSinkAll()` で3つの司令塔に渡す |
-| `MatchRecordSession` | **棋譜の開始** | `beginMatchRecord(players, timeControl, continuesRecord, autoSave)`（未確定の画面の入力を確定し（`PendingDocumentEditors::commitAll()`）、棋譜の文書に対局者を記録し、持ち時間・開始日時を書いた対局情報を作る `KifuDocument::beginMatch()`、続ける対局なら分岐の最初の手のメモ、自動保存の指定を覚える）。通信対局・P2P対局の司令塔が対局の開始で呼ぶ `beginRecord(MatchRecordStart)` は、ローカル対局の新しい棋譜と同じく `SessionResetCoordinator::prepareGameStart()` で棋譜を作り直して（前の表示は文書の置き換えで消える）ライブ対局を始め、知らせの対局者・持ち時間で `beginMatchRecord()` を呼ぶ。再開局面の既存手順は `LiveMatchDriver::beginMatch()` が、着手・終局の行は司令塔が `appendRecord()` で書く |
+| `MatchRecordSession` | **棋譜の開始** | `beginRecordFrom(preparation, start)`（`SessionResetCoordinator::prepareGameStart()` で棋譜を開始局面に整えてライブ対局を始め（新しい棋譜なら前の表示は文書の置き換えで消える）、未確定の画面の入力を確定し（`PendingDocumentEditors::commitAll()`）、棋譜の文書に対局者を記録し、持ち時間・開始日時を書いた対局情報を作る `KifuDocument::beginMatch()`、続ける対局なら分岐の最初の手のメモ、自動保存の指定を覚える）。通信対局・P2P対局の司令塔が対局の開始で呼ぶ `beginRecord(MatchRecordStart)` は、新しい棋譜の `preparation` を作って同じ関数を呼ぶ。中断した対局の再開は `resumeRecord(terminalNodeId)`（中断の行を消して続きから書く。`LiveGameSession::resumeFromTerminal()`）、始めた記録をやめるのは `abandonRecord()`。再開局面の既存手順は `LiveMatchDriver::beginMatch()` が、着手・終局の行は司令塔が `appendRecord()` で書く |
 | `MatchRecordSession` | **終局** | 司令塔が終局の行の後で呼ぶ `finishRecord(autoSave)`（ライブ対局のセッションの確定（中断も。再開は中断の行を除いて記録し直す）、終局時刻の記録 `KifuDocument::recordMatchEnd()`、`autoSave` で `MatchAutoSave::isActive()` なら `KifuFileController::autoSaveKifu(dir, extension)`） |
 | `MatchCommandController` | **後始末** | 「新規」の `abandonChannels()`（`GameChannels::abandonAll()` で通信対局・ローカル対局・P2P対局を止める） |
-| `LocalGameUiController` | **対局の開始** | `startGameFromDialog()`（ダイアログ → `GameStartOptionsBuilder::plan()`。定跡を使う対局なら開いている定跡の写しを入れる）と `startGame(plan, beginSeries)`（棋譜を整える → `MatchRecordSession::beginMatchRecord()` → `MatchCoordinator::start()`（時計の決まりもここで入る）→ 時計の表示 → `beginPlay()`）。連続対局の次局は `startNextGame(plan)` |
+| `LocalGameUiController` | **対局の開始** | `startGameFromDialog()`（ダイアログ → `GameStartOptionsBuilder::plan()`。定跡を使う対局なら開いている定跡の写しを入れる）と `startGame(plan, beginSeries)`（`MatchRecordSession::beginRecordFrom()` で棋譜を整えて記録を始める → `MatchCoordinator::start()`（時計の決まりもここで入る）→ 時計の表示 → `beginPlay()`）。連続対局の次局は `startNextGame(plan)` |
 | `LocalGameUiController` | **待った・終局後処理** | `undoTwoMoves()`、`onGameEnded()`（中断なら連続対局をやめる）・`showGameOverMessage()`・`onGameEndProcessed()`（強さの提案・結果の帯・連続対局の次局の予約）・`rematch()`・`playSuggestedStrength()` |
 | `LocalGameUiController` | **中断と再開・後始末** | `onGameInterrupted()`・`discardInterruptedGame()`・`resumeInterruptedGame()`。「新規」の `abandonLocalGame()`（連続対局と中断した対局を捨てる） |
 
@@ -3537,8 +3538,7 @@ startNextGame()
 │    │                                                                  │
 │    ├── LocalGameUiController（app 層。ローカル対局の開始・終局）       │
 │    │     ├── startGameFromDialog() ──▶ GameStartOptionsBuilder::plan() │
-│    │     ├── startGame(plan) ──▶ SessionResetCoordinator::prepareGameStart │
-│    │     │                  ──▶ MatchRecordSession::beginMatchRecord() │
+│    │     ├── startGame(plan) ──▶ MatchRecordSession::beginRecordFrom() │
 │    │     │                  ──▶ MatchCoordinator.start() / beginPlay() │
 │    │     └── 司令塔のシグナル（gameEnded など）を受ける               │
 │    │                                                                  │
@@ -3782,7 +3782,7 @@ using UsiEffect = std::variant<
 
 #### 主要コマンド送信メソッド
 
-go に載せる内容は `UsiGo`（`src/engine/usigotime.h`）で表す。時計から `UsiGoTime`（btime・wtime・byoyomi・binc・winc）を求める計算は `UsiGoTimeCalculator::compute()` にある。対局の時計の残り（1人分ずつ `UsiClockSide`: 残り・加算を足してあるか・まだ引いていない経過時間）から USI の btime/wtime の意味（その側の次の手番の加算を含まない残り）への換算は `UsiGoTimeCalculator::fromClock()` だけで、ローカル対局の `ClockTimeSource`、通信対局の `CsaGameProgress::engineTiming()`、P2P対局の `P2pEngineController::timingSnapshot()` が使う。加算を足してある残りは加算を、まだ引いていない経過時間はその時間を引く。先読みする側の残りに足してある加算は指し終えた手番の分なので引かない。
+go に載せる内容は `UsiGo`（`src/engine/usigotime.h`）で表す。時計から `UsiGoTime`（btime・wtime・byoyomi・binc・winc）を求める計算は `UsiGoTimeCalculator::compute()` にある。対局の時計の残り（1人分ずつ `UsiClockSide`: 残り・加算を足してあるか・まだ引いていない経過時間）から USI の btime/wtime の意味（その側の次の手番の加算を含まない残り）への換算は `UsiGoTimeCalculator::fromClock()` だけで、ローカル対局の `ClockTimeSource`、通信対局の `CsaGameProgress::engineTiming()`、P2P対局の `P2pEngineTiming::snapshot()` が使う。加算を足してある残りは加算を、まだ引いていない経過時間はその時間を引く。先読みする側の残りに足してある加算は指し終えた手番の分なので引かない。
 
 | メソッド（`UsiEngineSession`） | 生成されるコマンド |
 |---------|------------------|
@@ -4712,7 +4712,7 @@ struct KifuParseOutcome {
 
 | メソッド | 呼ぶ側 | 内容 |
 |---------|-------|------|
-| `beginMatch(players, timeControl, continuesRecord)` | `MatchRecordSession::beginMatchRecord()`（ローカル対局の `LocalGameUiController::startGame()`・司令塔が呼ぶ `beginRecord()`） | 対局者を記録する。対局情報を対局日・開始日時（今）・対局者・手合割・持ち時間で作り直す（棋戦・場所・備考など利用者が入力した項目は残す）。読み込んだ棋譜の途中から続ける対局（`continuesRecord`）では、棋譜の対局情報を残して対局者名だけを書き換える |
+| `beginMatch(players, timeControl, continuesRecord)` | `MatchRecordSession::beginRecordFrom()`（ローカル対局の `LocalGameUiController::startGame()`・司令塔が呼ぶ `beginRecord()`） | 対局者を記録する。対局情報を対局日・開始日時（今）・対局者・手合割・持ち時間で作り直す（棋戦・場所・備考など利用者が入力した項目は残す）。読み込んだ棋譜の途中から続ける対局（`continuesRecord`）では、棋譜の対局情報を残して対局者名だけを書き換える |
 | `recordMatchEnd()` | `MatchRecordSession::finishRecord()`（ローカル対局・通信対局・P2P対局の司令塔が終局で呼ぶ） | 終了日時（今）を対局情報に書く |
 | `clearMatchEnd()` | `LocalGameUiController::resumeInterruptedGame()` | 終了日時を消す（中断した対局を再開した） |
 
@@ -5693,7 +5693,7 @@ A-/A+ ボタンで8pt〜24ptの範囲でフォントサイズを調整でき（�
 
 #### 判定と損失
 
-`KifuAnalysisRow::evaluate()` が1行の判定と損失をまとめて決める（`verdict()`・`moveQuality()`・`winRateLoss()`・`mateSwing()` はその値）。`verdict()` は、開始局面は `None`、定跡は `Book`、候補手と同じ手は `Best`、それ以外は `moveQuality()`（指した側の勝率の下がり幅が 5% 以上で緩手、10% 以上で疑問手、20% 以上で悪手。境目は `kInaccuracyLoss`・`kMistakeLoss`・`kBlunderLoss`）である。勝率は `UsiScore::winRatePercent()`（評価値グラフの「勝率」と同じ式。詰みは 100% か 0%）で求める。評価値の点数で決めると、勝敗の決まった後の大きな揺れがすべて悪手になるので、勝率で決める。詰みが絡む手（`mateSwing()`: 勝ちの詰みを逃した・詰まされる局面にした）は、勝率が動かなくても緩手にする。評価値が上がった手と候補手と同じ手の損失は 0 で、平均損失にも同じ値を使う。損失の大きかった手は `largestLosses(count)`（判定の重い順、同じ判定なら損失の大きい順）。基準の考え方は [kifu-analysis-judgment.md](kifu-analysis-judgment.md)。
+`KifuAnalysisRow::evaluate()` が1行の判定と損失をまとめて決める（`verdict()`・`moveQuality()`・`winRateLoss()`・`mateSwing()` はその値）。`verdict()` は、開始局面は `None`、定跡は `Book`、候補手と同じ手は `Best`、それ以外は `moveQuality()`（指した側の勝率の下がり幅が 5% 以上で緩手、10% 以上で疑問手、20% 以上で悪手。境目は `kInaccuracyLoss`・`kMistakeLoss`・`kBlunderLoss`）である。規則そのものは kifu/model の `MoveJudgement::judge()` にあり、結果の表・評価値グラフ・コメント・過去の悪手の復習帳が同じ判定を使う。勝率は `UsiScore::winRatePercent()`（評価値グラフの「勝率」と同じ式。詰みは 100% か 0%）で求める。評価値の点数で決めると、勝敗の決まった後の大きな揺れがすべて悪手になるので、勝率で決める。詰みが絡む手（`mateSwing()`: 勝ちの詰みを逃した・詰まされる局面にした）は、勝率が動かなくても緩手にする。評価値が上がった手と候補手と同じ手の損失は 0 で、平均損失にも同じ値を使う。損失の大きかった手は `largestLosses(count)`（判定の重い順、同じ判定なら損失の大きい順）。基準の考え方は [kifu-analysis-judgment.md](kifu-analysis-judgment.md)。
 
 #### 一致判定
 
@@ -7285,7 +7285,7 @@ CSA通信対局の開始（待機ダイアログ）と、`CsaGameCoordinator` �
 
 #### INIファイルの場所と構造
 
-INIファイルの場所は `SettingsCommon::settingsFilePath()` が `AppPaths::configDirectory()`（`src/services/apppaths.h`。既定は `QStandardPaths::AppConfigLocation`）から決める（Linux は `~/.config/ShogiBoardQ/ShogiBoardQ.ini`）。環境変数 `SHOGIBOARDQ_CONFIG_HOME` を指定すると、その下の `ShogiBoardQ` フォルダを使う。読み書きは `SettingsCommon::openSettings()` が返す、アプリ全体で1つの `QSettings` を通る。
+INIファイルの場所は `SettingsCommon::settingsFilePath()` が `AppPaths::configDirectory()`（`src/services/apppaths.h`。既定は `QStandardPaths::AppConfigLocation`）から決める（Linux は `~/.config/ShogiBoardQ/ShogiBoardQ.ini`）。環境変数 `SHOGIBOARDQ_CONFIG_HOME` を指定すると、その下の `ShogiBoardQ` フォルダを使う。読み書きは `SettingsStore`（`src/services/settingsstore.h`）が持つ、アプリ全体で1つの `QSettings` を通る（テストでは `SettingsCommon::openSettings()` で直接読み書きできる）。
 
 ```ini
 [SizeRelated]
@@ -7376,7 +7376,8 @@ AnalysisSettings::usiLogFontSize.remove();               // 保存値を消す
 ```
 
 `Setting<T>` の要点:
-1. 読み書きは `SettingsCommon::openSettings()` の共有 `QSettings` を通る。項目ごとの `.cpp` は要らない
+0. キーと既定値がコンパイル時に決まる項目（ほとんど）は `inline constexpr SettingKey<T>`（範囲つきは `BoundedSettingKey<T>`。`src/services/settingkey.h`）で宣言する。使い方は `Setting<T>` と同じで、`Setting<T>` は実行時にキーか既定値を作る項目に使う
+1. 読み書きは `SettingsStore` の共有 `QSettings` を通る。項目ごとの `.cpp` は要らない
 2. 未保存のときは宣言の既定値を返す。既定値が翻訳文や実行時の場所で決まる項目は、宣言の既定値を空にして `valueOr()` で読む（例: `GameSettings::StartGame::player1.humanName.valueOr(tr("You"))`）
 3. 同じ形の項目は `Setting<T>` をメンバに持つ構造体にまとめられる（対局開始ダイアログの `GameSettings::StartGame::Player` の `player1` / `player2`）
 4. 1行の `Setting<T>` で書けない項目も、`setting.h` の型で1つの宣言にする（読み書きは `Setting<T>` と同じ）
@@ -7397,7 +7398,7 @@ SoundSettings::pieceSoundVolume.set(percent);
 
 #### 関数として書く項目
 
-宣言の表（`Setting<T>` と上の型）で表せない処理が要る項目だけを、ドメイン別ヘッダーに関数として宣言し、`.cpp` で `SettingsCommon::openSettings()` を使って実装する。キーはその `.cpp` の中（関数の中の文字か、無名名前空間の定数）に書き、ヘッダーに出さない（外観のキーも `appearancesettings.cpp` の中）。保存の形と値の形を換える（以前の版の開始局面の番号も読む `GameSettings::StartGame::startingPosition()`・`setStartingPosition()`、対局開始の時間を時間・分・秒の項目に保存する `GameSettings::StartGame::Player::time()`・`setTime()`・`defaultTime()`。`gamesettings.cpp`）、未保存の項目をほかの項目で代える（`AppearanceSettings::boardVisuals`。駒台の木目が未保存なら将棋盤の木目を使う）、独自の保存形式（`AppearanceSettings::boardColors` の色の文字列、`DockSettings::dockState` のグループ名を引数で受けるキー）、キーを実行時に作る宣言（`AnalysisSettings::thinkingViewColumnWidths(ThinkingTable)` は `ListSetting<int>` の宣言を返す）、ドックレイアウトの名前の一覧などである。
+宣言の表（`Setting<T>` と上の型）で表せない処理が要る項目だけを、ドメイン別ヘッダーに関数として宣言し、`.cpp` で `SettingsStore::withReadAccess()`・`withWriteAccess()` を使って実装する。キーはその `.cpp` の中（関数の中の文字か、無名名前空間の定数）に書き、ヘッダーに出さない（外観のキーも `appearancesettings.cpp` の中）。保存の形と値の形を換える（以前の版の開始局面の番号も読む `GameSettings::StartGame::startingPosition()`・`setStartingPosition()`、対局開始の時間を時間・分・秒の項目に保存する `GameSettings::StartGame::Player::time()`・`setTime()`・`defaultTime()`。`gamesettings.cpp`）、未保存の項目をほかの項目で代える（`AppearanceSettings::boardVisuals`。駒台の木目が未保存なら将棋盤の木目を使う）、独自の保存形式（`AppearanceSettings::boardColors` の色の文字列、`DockSettings::dockState` のグループ名を引数で受けるキー）、キーを実行時に作る宣言（`AnalysisSettings::thinkingViewColumnWidths(ThinkingTable)` は `ListSetting<int>` の宣言を返す）、ドックレイアウトの名前の一覧などである。
 
 以前の版の保存値の引き継ぎは、読む関数・ダイアログ・パネルの中には書かず、起動時に1回だけ動く移行（何度呼んでも同じ結果）にまとめる。`main()`（`src/app/main.cpp`）が `SettingsMigrator::migrateAll()`・`AppearanceSettings::migrateLegacy()`・`UiSettingsMigrator::migrateAll()` の順に呼ぶ。
 
@@ -8150,7 +8151,7 @@ MainWindow は `.ui` の保持と閉じるときの処理だけを持ち、ロ�
 1. **ラッパーメソッドを置かない**: MainWindow が単にメソッド呼び出しを中継するだけのラッパーは作らず、`connect()` を担当のクラスへ直接つなぐ
 2. **デッドコードを残さない**: どのシグナルにも接続されておらず、直接呼び出しもないスロットは削除する
 3. **起動時に全部作る**: 遅延生成（`ensure*()`）は使わず、合成ルートが全部品を作ってからポインタで結ぶ。`tst_structural_kpi` の `appLayerHasNoLazyEnsure` が app 層に `ensure*` が戻らないことを確かめる
-4. **状態は1か所**: 状態のコピーを持たず、動作状態は `AppActivityState`、対局者は司令塔の `MatchStartOptions::players`（開始時に `MatchRecordSession::beginMatchRecord()` が `KifuDocument::beginMatch()` で棋譜の文書に記録する）、上書き保存先と対局情報は `KifuDocument`、表示中の手は `KifuNavigationState`、手番は `ShogiBoard` だけを正とする
+4. **状態は1か所**: 状態のコピーを持たず、動作状態は `AppActivityState`、対局者は司令塔の `MatchStartOptions::players`（開始時に `MatchRecordSession::beginRecordFrom()` が `KifuDocument::beginMatch()` で棋譜の文書に記録する）、上書き保存先と対局情報は `KifuDocument`、表示中の手は `KifuNavigationState`、手番は `ShogiBoard` だけを正とする
 5. **状態表による UI の有効・無効**: 動作状態ごとのメニュー・ボタンの有効・無効は `UiStatePolicyManager` の状態表に置く
 
 <!-- chapter-14-end -->
@@ -8191,9 +8192,9 @@ sequenceDiagram
     Note over GSB: 開始する手順と局面を決めて玉の数を確かめ、<br/>GameStartPlan（MatchStartOptions・<br/>開始前の整え方）を作る
     GSB-->>GS: GameStartPlan
     GS->>GS: startGame(plan, beginSeries=true)
-    GS->>SRC: prepareGameStart(plan.preparation)
+    GS->>RS: beginRecordFrom(plan.preparation, 対局者・持ち時間・自動保存)
+    RS->>SRC: prepareGameStart(preparation)
     Note over SRC: ライブ対局を捨てて開始ノードから始め直す<br/>新しい棋譜なら文書の置き換えで表示が消える<br/>（現在局面から続けるときは評価値グラフを切り詰める）
-    GS->>RS: beginMatchRecord(players, time, continuesRecord, autoSave)
     RS->>DOC: beginMatch(players, time, continuesRecord)
     Note over DOC: 対局者・持ち時間・開始日時を記録し、<br/>対局情報を作り直す（headerReset → 対局情報欄・盤の対局者名）
     Note over GS: 盤の対局者名は playersChanged を受けた PlayerInfoPresenter、<br/>エンジンの表示は EngineDisplayPresenter
@@ -8221,7 +8222,7 @@ sequenceDiagram
 | `StartGameDialog` | 対局者（人間・エンジン）・時間設定・開始局面のUI入力を収集し、`StartGameDialogData` として返す（`data()`）。先手・後手の欄は `PlayerSetupWidget`（`src/dialogs/`）・`TimeControlEditor`（`src/widgets/`） |
 | `GameStartOptionsBuilder` | ダイアログの値と表示中の手順から `GameStartPlan` を作る。状態を持たず、共有状態には触れない（`src/game/`） |
 | `SessionResetCoordinator` | 開始前の棋譜と表示の作り直し（`prepareGameStart()`。盤面・棋譜・評価値グラフ・エンジン表示など）（`src/app/`） |
-| `MatchRecordSession` | 対局の棋譜の受け手。開始時に `beginMatchRecord()` で棋譜の文書に対局を記録し、自動保存の指定を覚える（`src/app/`） |
+| `MatchRecordSession` | 対局の棋譜の受け手。開始時に `beginRecordFrom()` で棋譜を整えて文書に対局を記録し、自動保存の指定を覚える（`src/ui/controllers/`） |
 | `KifuDocument` | 対局者・持ち時間・開始日時を記録し、対局情報（対局日・開始日時・対局者・手合割・持ち時間）を作り直す（`beginMatch()`。`src/kifu/`） |
 | `MatchCoordinator` | 対局進行の司令塔。対局の手順と対局者を持ち、対局者の組で Strategy を作る。盤・時計・棋譜・動作状態の共通の手順は値メンバの `LiveMatchDriver` に任せる |
 | `MatchEngineSeat` | 対局で指すエンジン1台。枠のリース・持ち時間の出どころ・初期化と指し手の知らせ（`src/game/`） |
@@ -8519,7 +8520,7 @@ sequenceDiagram
     CGC->>LMD: beginMatch(StartParams)（DuringCsaGame・時計は Mirror・開始の手順・残り時間）
     LMD->>SGC: 開始の手順の最後の局面を盤に置く（ShogiBoard::setSfen）
     LMD->>GS: beginRecord(MatchRecordStart：開始局面・対局者・持ち時間・自動保存)（MatchRecordSink）
-    Note over GS: 棋譜を作り直してライブ記録を始め、<br/>beginMatchRecord()（対局者・持ち時間・開始日時）
+    Note over GS: beginRecordFrom(): 棋譜を作り直してライブ記録を始め、<br/>対局を記録する（対局者・持ち時間・開始日時）
     LMD->>GS: appendRecord(既存の手順)
     Note over LMD: 棋譜を作ってから動作状態を DuringCsaGame にする
     CGC-->>CGS: gameStarted(blackName, whiteName)
@@ -9325,7 +9326,7 @@ connect(fontScale->fontSize(), &FontSizeHelper::fontSizeChanged, this, &KifuTagD
 | **宣言** | `inline const Setting<T> name{"Group/key", 既定値};` を1行。ドキュメントコメントに既定値を書く。範囲付きは `BoundedSetting<T>`、構造体は `StructSetting<T>`、配列は `ListSetting<T>`・`StructListSetting<T>`（§12.5） |
 | **INIキー命名** | `グループ名/キー名` 形式（例: `FontSize/kifuTag`）。キーを変えると保存済みの値は読まれなくなる |
 | **読み書き** | `NS::name()` / `NS::name.set(v)` / `NS::name.defaultValue()`。既定値が翻訳文や実行時の場所で決まる項目は `NS::name.valueOr(...)` |
-| **関数にする項目** | 宣言の型で表せない処理（古い保存値の引き継ぎ、未保存の項目の代わり、独自の保存形式など）が要るものだけ。`SettingsCommon::openSettings()` を使い、キーはその `.cpp` の中に書く（ヘッダーに出さない） |
+| **関数にする項目** | 宣言の型で表せない処理（古い保存値の引き継ぎ、未保存の項目の代わり、独自の保存形式など）が要るものだけ。`SettingsStore::withReadAccess()`・`withWriteAccess()` を使い、キーはその `.cpp` の中に書く（ヘッダーに出さない） |
 | **QSettings の直接構築** | `beginReadArray` / `beginGroup` でグループを開いたまま読み書きする配列データだけ（`QSettings settings(SettingsCommon::settingsFilePath(), QSettings::IniFormat)`） |
 | **永続化対象の判断** | ウィンドウサイズ、フォントサイズ、列幅、最後の選択状態など |
 
@@ -9799,7 +9800,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | JosekiMoveInputWidget | C | dialogs | 定跡手の入力欄（局面の合法手を画面の表記で並べた一覧。データは USI） | 第11章 |
 | JosekiStudyCoordinator | C | analysis | 定跡学習の進行（出題・相手の応手・反撃の再生・定跡外の手の解析） | [joseki-study.md](joseki-study.md) |
 | JosekiStudyDialog | C | dialogs | 定跡学習の画面（上段の帯 `JosekiStudyTopBar`・盤 `JosekiStudyBoard`・右側 `JosekiStudySidePanel` を並べる） | [joseki-study.md](joseki-study.md) |
-| JosekiStudySession | C | kifu/joseki/study | 解説とドリルの状態機械 | [joseki-study.md](joseki-study.md) |
+| JosekiStudySession | C | kifu/joseki/study | 解説とドリルの状態機械（見ている手順は値 `JosekiGuidedLine`、ドリル1回分の手と成績は値 `JosekiDrillRun`） | [joseki-study.md](joseki-study.md) |
 | JosekiPositionBar | C | widgets | 定跡ウィンドウの局面の行（SFEN とコピー・手数違いの登録・定跡を外れた手） | 第11章 |
 | JosekiStatusBar | C | widgets | 定跡ウィンドウの下端の状態表示（ファイルの場所・件数・未保存の札） | 第11章 |
 | JosekiToolBar | C | widgets | 定跡ウィンドウの操作列（ボタン・メニュー・表示のチェック） | 第11章 |

@@ -56,6 +56,13 @@ QString headerText(const TsumePlayCoordinator& coordinator)
     return {};
 }
 
+QString playerName(const TsumePlayCoordinator& coordinator, Turn side)
+{
+    const bool attacker = (side == Turn::Black) == coordinator.session()->attackerIsBlack();
+    return attacker ? QCoreApplication::translate("TsumePlayDialog", "あなた")
+                    : QCoreApplication::translate("TsumePlayDialog", "コンピューター");
+}
+
 QString historyText(const TsumePlayCoordinator& coordinator)
 {
     TsumeProgressRepository* repository = coordinator.repository();

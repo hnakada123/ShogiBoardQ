@@ -13,9 +13,8 @@
 #include "appactivitystate.h"
 #include "gamechannel.h"
 #include "livematchdriver.h"
-#include "matchtimesource.h"
+#include "networkengineplayer.h"
 #include "p2pclockmonitor.h"
-#include "p2penginecontroller.h"
 #include "p2pmatch.h"
 #include "p2pnegotiation.h"
 #include "usimatchhandler.h"
@@ -222,9 +221,25 @@ private slots:
     void onKnownPeersChanged();
     void onDeadline();
     void onClockDiscontinuity();
-    void onEngineControllerNotice(P2pEngineController::NoticeKind kind, const QString& detail);
+    void onEngineInitialized();
+    void onEngineError(const QString& message);
+    void onEngineMoveReady(const UsiMatchMove& result);
+    void onEngineResigned(Turn side);
+    void onEngineDeclaredWin(Turn side);
 
 private:
+    /// 手番のエンジンの答えのうち、相手に手を送らないもの
+    struct EngineAnswer {
+        enum class Kind {
+            Resign,        ///< 投了
+            IllegalMove,   ///< 指せない手（反則は負けなので、投了にする。detail = USI 指し手文字列）
+            DeclareWin,    ///< 入玉宣言（扱えないので、引き分けを申し出る）
+        };
+        Kind kind = Kind::Resign;
+        quint32 ply = 0;   ///< 答えた局面の手数
+        QString detail;
+    };
+
     qint64 now() const { return m_clockMonitor->now(); }
     /// 合意引き分け・合意中断を申し出て、申し出た側に結果（答えを待っている・送れなかった）を知らせる
     void offer(P2p::Cause cause);
@@ -241,6 +256,18 @@ private:
     /// 自分の手を受け付ける時点か（対局中で、自分の手番で、確認待ちの手がなく、棋譜から終局が決まっていない。
     /// 人間・エンジンで共通）
     bool isMyMoveExpected() const;
+    /// 自分のエンジンの手を受け付ける時点か
+    bool isEngineMoveExpected() const { return m_player.isEngine() && isMyMoveExpected(); }
+    /// 相手の HELLO を受け入れたら、自分の手を指すエンジンを起動する（1つの交渉で1回だけ）
+    void launchEngine();
+    /// 自分の手番なら、エンジンに指し手を頼む（同じ局面では1回だけ）
+    void requestEngineMove();
+    /// 手を送らない答えを対局に反映して知らせる。回線が切れている間は、つなぎ直すまで持っておく
+    void settleEngineAnswer(const EngineAnswer& answer);
+    /// 切れている間にエンジンが投了などを答えていたら、相手に送る（回線をつなぎ直したとき）
+    void settleHeldEngineAnswer();
+    /// エンジンを手放して枠を空ける
+    void releaseEngine();
     Turn mySide() const;
     /// 対局ランタイムの終局処理（冪等: 終局行追記・エンジン終局・棋譜確定・動作状態リース解放）
     void finishMatchRuntime(const P2p::FinalResult* result);
@@ -273,8 +300,9 @@ private:
     std::unique_ptr<P2p::Match> m_match;
     std::unique_ptr<P2pJournal> m_journal;
     QString m_lastEvidencePath;
-    /// 自分の手を指す単一エンジン席（枠 E1）の制御（m_match 等より先に破棄する）
-    std::unique_ptr<P2pEngineController> m_engineController;
+    bool m_engineLaunched = false;              ///< 今の交渉でエンジンを起動したか
+    std::optional<EngineAnswer> m_heldAnswer;   ///< 回線が切れている間のエンジンの答え（つなぎ直したら送る）
+    NetworkEnginePlayer m_engine;               ///< 自分の手を指すエンジン（枠 E1。m_match より先に破棄する）
 };
 
 #endif // P2PGAMECOORDINATOR_H

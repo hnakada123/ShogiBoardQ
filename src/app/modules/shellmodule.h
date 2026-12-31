@@ -60,10 +60,10 @@ public:
     void wireMenuActions(Ui::MainWindow& ui);
 
     /// ウィンドウサイズ・起動時レイアウト復元・ツールチップ設定
-    void finalizeUi(QMainWindow& window);
+    void finalizeUi();
 
     /// 終了時のウィンドウサイズ・ドック状態の保存
-    void saveState(const QMainWindow& window);
+    void saveState();
 
     /// 自動化 API サーバーを所有権付きで設定する
     void setAutomationServer(std::unique_ptr<AutomationServer> server);
@@ -74,7 +74,6 @@ public:
     NotificationPresenter* notifications() const { return m_notifications.get(); }
     DialogLauncher* dialogLauncher() const { return m_dialogLauncher.get(); }
     MenuWindowController* menuWindowController() const { return m_menuWindowController.get(); }
-    ImageExportController* images() const { return m_images.get(); }
     CandidateArrowPresenter* arrows() const { return m_arrows.get(); }
     MainWindowActions* actions() const { return m_actions.get(); }
     AutomationServer* automationServer() const { return m_automationServer.get(); }

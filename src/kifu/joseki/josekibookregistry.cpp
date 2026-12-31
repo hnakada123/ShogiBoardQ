@@ -60,7 +60,7 @@ public:
     }
     QString saveLossDialogTitle() const override
     {
-        return QCoreApplication::translate("JosekiFileController", "バイナリ定跡形式で保存");
+        return QCoreApplication::translate("JosekiBookFormatRegistry", "バイナリ定跡形式で保存");
     }
     JosekiCapabilities capabilities() const override
     {
@@ -104,7 +104,7 @@ public:
     }
     QString saveLossDialogTitle() const override
     {
-        return QCoreApplication::translate("JosekiFileController", "ShogiGUI定跡形式で保存");
+        return QCoreApplication::translate("JosekiBookFormatRegistry", "ShogiGUI定跡形式で保存");
     }
     JosekiCapabilities capabilities() const override { return JosekiCapability::Frequency; }
     bool canLoadInMemory() const override { return true; }

@@ -18,7 +18,7 @@ struct GameStartRequest {
     Turn bottomSide = Turn::Black;   ///< 盤の手前に表示している側
 };
 
-/// 対局の開始の計画（共有状態に触れずに作る。実行は GameSession）
+/// 対局の開始の計画（共有状態に触れずに作る。実行は LocalGameUiController）
 struct GameStartPlan {
     MatchStartOptions options;          ///< 対局者・開始局面・手順・時間の決まり
     GameStartPreparation preparation;   ///< 開始前に棋譜をどう整えるか

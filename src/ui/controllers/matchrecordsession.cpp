@@ -33,22 +33,35 @@ MatchRecordSession::~MatchRecordSession() = default;
 
 void MatchRecordSession::beginRecord(const MatchRecordStart& start)
 {
-    qCDebug(lcApp) << "beginRecord:" << start.players.name(Turn::Black) << "vs" << start.players.name(Turn::White);
     GameStartPreparation preparation;
     preparation.mode = GameStartPreparation::Mode::NewGame;
     preparation.rootSfen = start.startSfen;
-    if (m_deps.reset) m_deps.reset->prepareGameStart(preparation);
-    beginMatchRecord(start.players, start.timeControl, /*continuesRecord=*/false, start.autoSave);
-    for (const auto& [key, value] : std::as_const(start.extraInfo)) m_deps.document->setMatchInfo(key, value);
+    (void)beginRecordFrom(preparation, start);
 }
 
-void MatchRecordSession::beginMatchRecord(const MatchPlayers& players, const TimeControl& timeControl,
-                                          bool continuesRecord, const MatchAutoSave& autoSave)
+bool MatchRecordSession::beginRecordFrom(const GameStartPreparation& preparation, const MatchRecordStart& start)
 {
+    qCDebug(lcApp) << "beginRecord:" << start.players.name(Turn::Black) << "vs" << start.players.name(Turn::White);
+    if (m_deps.reset && !m_deps.reset->prepareGameStart(preparation)) return false;
+    const bool continuesRecord = m_deps.liveSession->isActive() && m_deps.liveSession->anchorPly() > 0;
     if (!continuesRecord && m_deps.pendingEditors) m_deps.pendingEditors->commitAll();
-    m_deps.document->beginMatch(players, timeControl, continuesRecord);
-    if (continuesRecord) noteContinuedMatch(players, timeControl);
-    m_autoSave = autoSave;
+    m_deps.document->beginMatch(start.players, start.timeControl, continuesRecord);
+    if (continuesRecord) noteContinuedMatch(start.players, start.timeControl);
+    m_autoSave = start.autoSave;
+    for (const auto& [key, value] : std::as_const(start.extraInfo)) m_deps.document->setMatchInfo(key, value);
+    return true;
+}
+
+bool MatchRecordSession::resumeRecord(int terminalNodeId)
+{
+    if (!m_deps.liveSession->resumeFromTerminal(terminalNodeId)) return false;
+    m_deps.document->clearMatchEnd();
+    return true;
+}
+
+void MatchRecordSession::abandonRecord()
+{
+    m_deps.liveSession->discard();
 }
 
 void MatchRecordSession::noteContinuedMatch(const MatchPlayers& players, const TimeControl& timeControl)
@@ -58,7 +71,7 @@ void MatchRecordSession::noteContinuedMatch(const MatchPlayers& players, const T
         TimeControlText::format(timeControl, GameInfo::isHandicap(m_deps.document->startSfen())));
     const QDateTime start = QDateTime::currentDateTime();
     m_deps.liveSession->setFirstMoveNote(
-        QCoreApplication::translate("GameSession", "対局：▲%1 △%2（%3 開始、持ち時間 %4）")
+        QCoreApplication::translate("MatchRecordSession", "対局：▲%1 △%2（%3 開始、持ち時間 %4）")
             .arg(players.name(Turn::Black), players.name(Turn::White),
                  start.toString(QStringLiteral("yyyy/MM/dd HH:mm")), timeText));
 }

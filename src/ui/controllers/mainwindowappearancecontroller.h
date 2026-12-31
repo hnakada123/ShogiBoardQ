@@ -48,12 +48,21 @@ public:
 
     // --- 画面の大きさ ---
 
+    /// 起動時の開き方（画面の大きさ・保存した大きさ・利用者が決めた盤の大きさから決める）
+    struct StartupLayout {
+        QSize windowSize;            ///< ウィンドウの大きさ
+        bool compactDocks = false;   ///< 画面が低いので、下の欄を棋譜の下（右の列）へ移す
+        bool narrowRecord = false;   ///< 画面が狭いので、棋譜欄を細くできるようにする
+    };
+    /// ドックを作り、棋譜欄の列の幅を測った後に呼ぶ
+    StartupLayout startupLayout() const;
+    /// ウィンドウを起動時の大きさにし、盤を収める（ドックの配置を layout に合わせた後に呼ぶ）
+    void openAt(const StartupLayout& layout);
+    /// 次の起動のために、今のウィンドウの大きさを保存する
+    void saveWindowSize() const;
+
     /// ウィンドウを squareSize の盤と最小の大きさのドックで開くのに要る大きさ
     QSize minimumWindowSizeFor(int squareSize) const;
-    /// ウィンドウの中身に使える、今の画面の大きさ（タスクバーとウィンドウの枠を除く）
-    QSize availableWindowSize() const;
-    /// 利用者が決めたマスの大きさ（盤は、収まらない間はこれより小さく出ている）
-    int preferredSquareSize() const { return m_squareSize; }
     /// 盤をウィンドウに収まる大きさにする（ウィンドウ・ドックの大きさが変わるたびに自動で行う。表示の前に1回呼ぶ）
     void fitBoardToWindow();
 
@@ -98,6 +107,8 @@ private:
         bool operator!=(const FitInput& other) const { return !(*this == other); }
     };
 
+    /// ウィンドウの中身に使える、今の画面の大きさ（タスクバーとウィンドウの枠を除く）
+    QSize availableWindowSize() const;
     void fitCentralToBoard();
     FitInput fitInput() const;
     bool hasFloatingDock() const;

@@ -28,7 +28,6 @@ public:
     bool alphaEnabled() const { return m_alphaEnabled; }
     void setAlphaEnabled(bool enabled) { m_alphaEnabled = enabled; }
 
-    QSize swatchSize() const { return m_swatchSize; }
     void setSwatchSize(const QSize& size);
 
     /// 市松背景付きの色見本アイコンを生成する

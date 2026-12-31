@@ -13,11 +13,6 @@ CliControlProtocol::CliControlProtocol(StopHandler onStop, QObject* parent)
 {
 }
 
-void CliControlProtocol::setStopHandler(StopHandler onStop)
-{
-    m_onStop = std::move(onStop);
-}
-
 void CliControlProtocol::registerPrefix(QString command, PrefixHandler handler)
 {
     const QString trimmed = command.trimmed();

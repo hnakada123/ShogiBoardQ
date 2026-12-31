@@ -26,10 +26,10 @@ struct MatchRecordStart {
 /**
  * @brief 対局の棋譜の受け手
  *
- * 司令塔（ローカル対局の MatchCoordinator・通信対局の CsaGameCoordinator）は一手・終局を確定するたびに、
+ * 司令塔（ローカル対局の MatchCoordinator・CSA 通信対局の CsaGameCoordinator・P2P対局の P2pGameCoordinator）は一手・終局を確定するたびに、
  * 棋譜の行をここへ書き込み、終局の行の後で棋譜を確定する。受け手は分岐ツリー（ライブ対局のセッション）に
- * 追記する。ローカル対局の棋譜は受け手（GameSession）が対局を始めるときに作り、通信対局の棋譜は
- * 司令塔が beginRecord で作らせる。
+ * 追記する。ローカル対局の棋譜は画面側が対局を始めるときに受け手（MatchRecordSession）に作らせ、
+ * 通信対局・P2P対局の棋譜は司令塔が beginRecord で作らせる。
  */
 class MatchRecordSink {
 public:

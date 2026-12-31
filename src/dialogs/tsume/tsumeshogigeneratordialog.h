@@ -99,9 +99,7 @@ private:
     void setRunState(RunState state);
     bool isRunning() const { return m_state == RunState::Running || m_state == RunState::Stopping; }
     void setStatusText(const QString& status);
-    QString formatElapsedTime(qint64 ms) const;
     QString exportLine(const Result& result) const;
-    QString formatRetroPhase(const TsumeRetrogradeGenerator::Progress& progress) const;
 
     struct ProgressPanel {
         QPushButton* start = nullptr;

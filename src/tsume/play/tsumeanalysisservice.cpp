@@ -342,7 +342,7 @@ void TsumeAnalysisService::sendExternalQuery()
         m_activeBackend = ActiveBackend::None;
         TsumeEvaluation invalid{
             TsumeEvaluation::Status::Unknown, 0, {},
-            QCoreApplication::translate("TsumeMateEngine", "詰みを調べる局面を読めません。"),
+            QCoreApplication::translate("TsumeAnalysisService", "詰みを調べる局面を読めません。"),
             {}, TsumeEvaluation::FailureKind::EngineError};
         Request req = std::move(*m_active);
         m_active.reset();
@@ -354,7 +354,7 @@ void TsumeAnalysisService::sendExternalQuery()
     const int clampedMs = std::clamp(m_active->milliseconds, 1, 600000);
     const auto res = m_client->ask(eval->sfen, clampedMs, true, true);
     if (res != TsumeMateEngineClient::AskResult::Sent) {
-        failExternal(QCoreApplication::translate("TsumeMateEngine",
+        failExternal(QCoreApplication::translate("TsumeAnalysisService",
                                                  "判定エンジンが終了しました。実行ファイルを確認してください。"));
     }
 }
@@ -381,13 +381,13 @@ void TsumeAnalysisService::onClientAnswered(const MateAnswer& answer, qint64 /*e
         break;
     case MateAnswer::Kind::Unsupported:
         result.detail = QCoreApplication::translate(
-            "TsumeMateEngine", "エンジンが判定を完了できませんでした。時間を増やして再判定できます。");
+            "TsumeAnalysisService", "エンジンが判定を完了できませんでした。時間を増やして再判定できます。");
         result.failure = TsumeEvaluation::FailureKind::EngineError;
         break;
     case MateAnswer::Kind::TooLong:
     case MateAnswer::Kind::Unknown:
         result.detail = QCoreApplication::translate(
-            "TsumeMateEngine", "エンジンが判定を完了できませんでした。時間を増やして再判定できます。");
+            "TsumeAnalysisService", "エンジンが判定を完了できませんでした。時間を増やして再判定できます。");
         result.failure = TsumeEvaluation::FailureKind::TimeoutOrLimit;
         break;
     }
@@ -400,14 +400,14 @@ void TsumeAnalysisService::onClientUnsupported()
     m_activeBackend = ActiveBackend::None;
     finishExternal({TsumeEvaluation::Status::Unknown, 0, {},
                     QCoreApplication::translate(
-                        "TsumeMateEngine",
+                        "TsumeAnalysisService",
                         "エンジンが判定を完了できませんでした。時間を増やして再判定できます。")});
 }
 
 void TsumeAnalysisService::onClientShortestMateUnsupported()
 {
     if (!isExternalActive()) return;
-    failExternal(QCoreApplication::translate("TsumeMateEngine",
+    failExternal(QCoreApplication::translate("TsumeAnalysisService",
                                              "最短手数を確認できるKomoringHeightsを選択してください。"));
 }
 
@@ -418,7 +418,7 @@ void TsumeAnalysisService::onClientTimedOut()
     m_client->recoverAfterTimeout();
     finishExternal({TsumeEvaluation::Status::Unknown, 0, {},
                     QCoreApplication::translate(
-                        "TsumeMateEngine",
+                        "TsumeAnalysisService",
                         "制限時間内に判定が完了しませんでした。不詰とは判定していません。"),
                     {}, TsumeEvaluation::FailureKind::TimeoutOrLimit});
 }
@@ -427,11 +427,11 @@ void TsumeAnalysisService::onClientError(const QString& message, bool duringStar
 {
     if (!isExternalActive()) return;
     if (duringStartup) {
-        failExternal(QCoreApplication::translate("TsumeMateEngine", "判定エンジンを実行できません: %1")
+        failExternal(QCoreApplication::translate("TsumeAnalysisService", "判定エンジンを実行できません: %1")
                          .arg(message.isEmpty() ? m_enginePath : message));
         return;
     }
-    failExternal(QCoreApplication::translate("TsumeMateEngine",
+    failExternal(QCoreApplication::translate("TsumeAnalysisService",
                                              "判定エンジンが終了しました。実行ファイルを確認してください。"));
 }
 
@@ -453,7 +453,7 @@ void TsumeAnalysisService::onInternalFinished(const TsumeEvaluation& evaluation)
         result.failure = TsumeEvaluation::FailureKind::NoMate;
     } else {
         result.detail = QCoreApplication::translate(
-            "TsumePositionAnalyzer",
+            "TsumeAnalysisService",
             "内蔵判定の時間または探索の上限に達しました。判定時間を増やすか、KomoringHeightsで再判定できます。");
         result.failure = TsumeEvaluation::FailureKind::TimeoutOrLimit;
     }
@@ -486,7 +486,7 @@ void TsumeAnalysisService::finishExternal(TsumeEvaluation result)
                 0,
                 {},
                 QCoreApplication::translate(
-                    "TsumePositionAnalyzer",
+                    "TsumeAnalysisService",
                     "エンジンが返した手順を合法な詰み手順として確認できませんでした。"),
                 {},
                 TsumeEvaluation::FailureKind::InvalidEngineLine,

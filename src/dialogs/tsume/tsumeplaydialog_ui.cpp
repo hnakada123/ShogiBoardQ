@@ -14,7 +14,10 @@
 #include "pvmovestrip.h"
 #include "shogiview.h"
 #include "tsumehintcontrol.h"
+#include "tsumekifuexportbar.h"
 #include "tsumeplaycoordinator.h"
+#include "tsumereplaycontrols.h"
+#include "tsumereviewwindows.h"
 #include "tsumeshogisettings.h"
 #include "tsumestatusbar.h"
 
@@ -49,7 +52,7 @@ void TsumePlayDialog::buildUi()
     buildBoardControls(layout);
 
     m_infoUi.status = new TsumeStatusBar(this);
-    connect(m_infoUi.status, &TsumeStatusBar::undoRequested, m_coordinator->session(), &TsumeGameSession::undo);
+    connect(m_infoUi.status, &TsumeStatusBar::undoRequested, m_coordinator, &TsumePlayCoordinator::undo);
     connect(m_infoUi.status, &TsumeStatusBar::nextRequested, this, &TsumePlayDialog::nextProblemRequested);
     layout->addWidget(m_infoUi.status);
 
@@ -118,7 +121,7 @@ void TsumePlayDialog::buildInfoPanel(QVBoxLayout* layout)
     m_infoUi.line->setAccessibleName(tr("手順"));
     PvMoveStrip* strip = m_infoUi.line->strip();
     ApplicationFonts::useJapaneseFont(strip, MoveFont::usesJapaneseFont());
-    connect(strip, &PvMoveStrip::positionRequested, this, &TsumePlayDialog::seekReplay);
+    connect(strip, &PvMoveStrip::positionRequested, m_coordinator, &TsumePlayCoordinator::seekReplay);
 
     m_infoUi.copyLine = new QAction(tr("正解手順をコピー"), this);
     m_infoUi.copyLine->setObjectName(QStringLiteral("tsumeCopySolution"));
@@ -151,20 +154,22 @@ void TsumePlayDialog::buildBoardControls(QVBoxLayout* layout)
     connect(m_view, &ShogiView::rightClicked, this, &TsumePlayDialog::onBoardRightClicked);
     connect(m_view, &ShogiView::rightClicked, m_interaction, &BoardInteractionController::onRightClick);
     m_interaction->setInputRoute(this);
+    m_windows = new TsumeReviewWindows(m_coordinator, &m_presenter, m_viewer, this);
 
     m_replayUi.mateLine = new QPushButton(tr("詰み手順を見る"), this);
     // 読み筋盤を開くボタンなので、ほかの画面と同じ盤の印を付ける
     m_replayUi.mateLine->setIcon(BoardIcon::forDialogButton());
     m_replayUi.mateLine->setObjectName(QStringLiteral("tsumeShowMateLine"));
     m_replayUi.mateLine->setToolTip(tr("この応手の後の詰みまでの手順を、別のウィンドウの盤で1手ずつ確かめます。"));
-    connect(m_replayUi.mateLine, &QPushButton::clicked, this, &TsumePlayDialog::openMateLine);
-    addReviewButton(m_replayUi.mateLine, m_viewer->toolbarLayout());
+    connect(m_replayUi.mateLine, &QPushButton::clicked, m_windows, &TsumeReviewWindows::openMateLine);
+    m_replayUi.mateLine->setAutoDefault(false);
+    addReviewWidget(m_replayUi.mateLine, m_viewer->toolbarLayout());
 
     m_replayUi.replyList = new QPushButton(tr("応手の一覧"), this);
     m_replayUi.replyList->setObjectName(QStringLiteral("tsumeReplyList"));
     m_replayUi.replyList->setToolTip(tr("玉方が指せる応手をすべて並べ、それぞれの後の詰みまでの手数を別のウィンドウに出します。"));
     m_replayUi.replyList->setAutoDefault(false);
-    connect(m_replayUi.replyList, &QPushButton::clicked, this, &TsumePlayDialog::openReplyList);
+    connect(m_replayUi.replyList, &QPushButton::clicked, m_windows, &TsumeReviewWindows::openReplyList);
 
     // 再生中は「応手の一覧」、対局中は同じ場所で「ヒント」「ヒント解除」を切り替える
     m_replayUi.replyListSlot = new QStackedWidget(this);
@@ -179,13 +184,13 @@ void TsumePlayDialog::buildBoardControls(QVBoxLayout* layout)
     m_replayUi.showSolution = new QPushButton(tr("正解手順"), this);
     m_replayUi.showSolution->setObjectName(QStringLiteral("tsumeShowSolution"));
     m_replayUi.showSolution->setAutoDefault(false);
-    connect(m_replayUi.showSolution, &QPushButton::clicked, this, &TsumePlayDialog::openSolution);
+    connect(m_replayUi.showSolution, &QPushButton::clicked, m_coordinator, &TsumePlayCoordinator::enterSolutionReview);
     m_replayUi.modeButton->addWidget(m_replayUi.showSolution);
 
     m_replayUi.returnToGame = new QPushButton(tr("対局に戻る"), this);
     m_replayUi.returnToGame->setObjectName(QStringLiteral("tsumeReturnToGame"));
     m_replayUi.returnToGame->setAutoDefault(false);
-    connect(m_replayUi.returnToGame, &QPushButton::clicked, this, &TsumePlayDialog::returnToGame);
+    connect(m_replayUi.returnToGame, &QPushButton::clicked, m_coordinator, &TsumePlayCoordinator::returnToGame);
     m_replayUi.modeButton->addWidget(m_replayUi.returnToGame);
 
     m_viewer->toolbarLayout()->addWidget(m_replayUi.modeButton);
@@ -212,23 +217,24 @@ void TsumePlayDialog::buildActionControls(QVBoxLayout* layout)
     m_actionUi.examine->setObjectName(QStringLiteral("tsumeExamineReplies"));
     m_actionUi.examine->setToolTip(tr("対局で指した手順を表示します。玉方の手番の局面で、盤で別の応手を指すと、その後の詰み手順を確かめられます。"));
     connect(m_actionUi.restart, &QPushButton::clicked, this, &TsumePlayDialog::selectProblem);
-    connect(m_actionUi.undo, &QPushButton::clicked, m_coordinator->session(), &TsumeGameSession::undo);
-    connect(m_actionUi.examine, &QPushButton::clicked, this, &TsumePlayDialog::examineReplies);
+    connect(m_actionUi.undo, &QPushButton::clicked, m_coordinator, &TsumePlayCoordinator::undo);
+    connect(m_actionUi.examine, &QPushButton::clicked, m_coordinator, &TsumePlayCoordinator::enterGameReview);
     for (auto* button : {m_actionUi.restart, m_actionUi.undo, m_actionUi.examine}) {
         button->setAutoDefault(false);
         gameRow->addWidget(button);
     }
     gameRow->addStretch();
     m_actionUi.stack->addWidget(m_actionUi.game);
-    buildReplayUi();
+    m_replayUi.controls = new TsumeReplayControls(m_coordinator, this);
+    m_actionUi.stack->addWidget(m_replayUi.controls);
     actions->addWidget(m_actionUi.stack, 1);
 
     m_actionUi.stop = new QPushButton(tr("探索中止"), this);
     m_actionUi.retry = new QPushButton(tr("再判定"), this);
     m_actionUi.stop->setObjectName(QStringLiteral("tsumeStop"));
     m_actionUi.retry->setObjectName(QStringLiteral("tsumeRetry"));
-    connect(m_actionUi.stop, &QPushButton::clicked, this, &TsumePlayDialog::stopSearch);
-    connect(m_actionUi.retry, &QPushButton::clicked, this, &TsumePlayDialog::retrySearch);
+    connect(m_actionUi.stop, &QPushButton::clicked, m_coordinator, &TsumePlayCoordinator::stopSearch);
+    connect(m_actionUi.retry, &QPushButton::clicked, m_coordinator, &TsumePlayCoordinator::retrySearch);
 
     m_actionUi.search = new QStackedWidget(this);
     m_actionUi.search->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
@@ -242,40 +248,6 @@ void TsumePlayDialog::buildActionControls(QVBoxLayout* layout)
     layout->addLayout(actions);
 }
 
-void TsumePlayDialog::buildReplayUi()
-{
-    m_replayUi.row = new QWidget(this);
-    m_replayUi.row->setObjectName(QStringLiteral("tsumeReplayControls"));
-    m_replayUi.row->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    auto* row = new QHBoxLayout(m_replayUi.row);
-    row->setContentsMargins(0, 0, 0, 0);
-
-    m_replayUi.first = new QPushButton(tr("開始局面へ"), this);
-    m_replayUi.previous = new QPushButton(tr("1手戻る"), this);
-    m_replayUi.next = new QPushButton(tr("1手進む"), this);
-    m_replayUi.last = new QPushButton(tr("詰み局面へ"), this);
-    m_replayUi.first->setObjectName(QStringLiteral("tsumeSolutionFirst"));
-    m_replayUi.previous->setObjectName(QStringLiteral("tsumeSolutionPrevious"));
-    m_replayUi.next->setObjectName(QStringLiteral("tsumeSolutionNext"));
-    m_replayUi.last->setObjectName(QStringLiteral("tsumeSolutionLast"));
-    m_replayUi.leaveVariation = new QPushButton(tr("元の手順に戻る"), this);
-    m_replayUi.leaveVariation->setObjectName(QStringLiteral("tsumeLeaveVariation"));
-    m_replayUi.leaveVariation->setToolTip(tr("別の応手の手順をやめて、分かれる前の局面に戻ります。"));
-
-    connect(m_replayUi.first, &QPushButton::clicked, this, &TsumePlayDialog::replayFirst);
-    connect(m_replayUi.previous, &QPushButton::clicked, this, &TsumePlayDialog::replayPrevious);
-    connect(m_replayUi.next, &QPushButton::clicked, this, &TsumePlayDialog::replayNext);
-    connect(m_replayUi.last, &QPushButton::clicked, this, &TsumePlayDialog::replayLast);
-    connect(m_replayUi.leaveVariation, &QPushButton::clicked, this, &TsumePlayDialog::leaveVariation);
-    for (auto* button : {m_replayUi.first, m_replayUi.previous, m_replayUi.next, m_replayUi.last,
-                         m_replayUi.leaveVariation}) {
-        button->setAutoDefault(false);
-        row->addWidget(button);
-    }
-    row->addStretch();
-    m_actionUi.stack->addWidget(m_replayUi.row);
-}
-
 void TsumePlayDialog::buildBottomBar(QVBoxLayout* layout)
 {
     auto* buttons = new QHBoxLayout;
@@ -287,21 +259,10 @@ void TsumePlayDialog::buildBottomBar(QVBoxLayout* layout)
     buttons->addWidget(fontIncrease);
     buttons->addStretch();
 
-    m_replayUi.copyKifu = new QPushButton(tr("棋譜をコピー"), this);
-    m_replayUi.copyKifu->setObjectName(QStringLiteral("tsumeCopyKifu"));
-    m_replayUi.copyKifu->setToolTip(
-        tr("表示している手順と、この問題で調べた変化を、変化付きの棋譜（KIF 形式）としてコピーします。"
-           "本体の「棋譜貼り付け…」で開くと、変化をたどったり検討したりできます。"));
-    connect(m_replayUi.copyKifu, &QPushButton::clicked, this, &TsumePlayDialog::copyKifu);
-    addReviewButton(m_replayUi.copyKifu, buttons);
-
-    m_replayUi.saveKifu = new QPushButton(tr("棋譜を保存…"), this);
-    m_replayUi.saveKifu->setObjectName(QStringLiteral("tsumeSaveKifu"));
-    m_replayUi.saveKifu->setToolTip(
-        tr("同じ棋譜を、詰将棋の画面を閉じずにファイルに保存します。形式は本体の「名前を付けて保存」と同じく、"
-           "ファイルの種類（拡張子）で選べます。"));
-    connect(m_replayUi.saveKifu, &QPushButton::clicked, this, &TsumePlayDialog::saveKifu);
-    addReviewButton(m_replayUi.saveKifu, buttons);
+    m_replayUi.kifu = new TsumeKifuExportBar(m_coordinator, &m_presenter, this);
+    connect(m_replayUi.kifu, &TsumeKifuExportBar::notice, this, &TsumePlayDialog::showNotice);
+    connect(m_replayUi.kifu, &TsumeKifuExportBar::kifuSaved, this, &TsumePlayDialog::kifuSaved);
+    addReviewWidget(m_replayUi.kifu, buttons);
 
     auto* close = new QPushButton(tr("一覧に戻る"), this);
     close->setObjectName(QStringLiteral("tsumeBackToCollection"));
@@ -320,13 +281,12 @@ void TsumePlayDialog::buildBottomBar(QVBoxLayout* layout)
     connect(fontScale->fontSize(), &FontSizeHelper::fontSizeChanged, this, &TsumePlayDialog::fitInfoToFont);
 }
 
-void TsumePlayDialog::addReviewButton(QPushButton* button, QHBoxLayout* row)
+void TsumePlayDialog::addReviewWidget(QWidget* widget, QHBoxLayout* row)
 {
-    button->setAutoDefault(false);
-    button->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
-    retainSpaceWhenHidden(button);
-    button->setVisible(false);
-    row->addWidget(button);
+    widget->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
+    retainSpaceWhenHidden(widget);
+    widget->setVisible(false);
+    row->addWidget(widget);
 }
 
 void TsumePlayDialog::fitInfoToFont()

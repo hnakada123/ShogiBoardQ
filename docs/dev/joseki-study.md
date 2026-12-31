@@ -390,7 +390,7 @@ app/modules (JosekiModule)
 - **`josekicourseparser.{h,cpp}`**: `course.json` / `i18n/*.json` のサイズ・構文・スキーマ・合法手（`EngineMoveValidator`）・到達性・翻訳整合性検証とパース。
 - **`josekicoursecatalog.{h,cpp}`**: 同梱・ユーザー 2 層の探索、キャッシュ、カスタムパックの取り込み・書き出し・削除（`PackPathGuard` 使用）。
 - **`josekistudysource.h`**: 抽象ソースインタフェース（`startSfen`, `learnerSide`, `lookupPosition(sfenKey)`, `isGoal(sfenKey)`, `translate(key)` 等）。実装として `CoursePackStudySource` と `JosekiBookStudySource` を提供。
-- **`josekistudysession.{h,cpp}`**: 解説モード／ドリルモードの状態機械。盤面状態（`Position`）・手順履歴・着手判定・相手応手選択・ヒント段階・1 回のセッション成績を保持し、シグナルで UI へ通知。
+- **`josekistudysession.{h,cpp}`**: 1 レッスン・1 問の状態機械。手をどう扱うか（正解・別解・手順前後・ワナ・登録外）と相手の応手を教材から決め、進捗に記録する。解説モードで見ている手順（本筋・変化・ワナの手）は値 `JosekiGuidedLine`（`josekiguidedline.{h,cpp}`）、ドリル1回分の手・成績・ヒントは値 `JosekiDrillRun`（`josekidrillrun.{h,cpp}`）が持つ。 結果はシグナルで知らせる。
 - **`josekireview.{h,cpp}`**: 復習の対象の局面の収集・習得と期限の集計・1 局面 1 問の教材・出題の順番。
 - **`josekicourselibrary.{h,cpp}`**: カタログと進捗を合わせた、コースとレッスンごとの学習の状況（未挑戦・学習中・完了・習得・復習の数）、絞り込みの規則、今日の復習の問題。状況の判定はここだけ。
 - **`josekirefutationreplay.{h,cpp}`**: 反撃手順と、盤で再生している位置（値クラス）。

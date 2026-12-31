@@ -5,6 +5,7 @@
 #include <QDockWidget>
 #include <QLayout>
 #include <QMainWindow>
+#include <QScreen>
 
 #include "appnotice.h"
 #include "appsettings.h"
@@ -64,6 +65,28 @@ private:
     };
 
 private slots:
+    /// 起動したときのウィンドウは画面に収まり、覚えておくマスの大きさは変えない。低い画面でだけドックを詰めて並べる
+    void startupLayoutFitsScreen()
+    {
+        const QSize screen = QGuiApplication::primaryScreen()->availableSize();
+        for (const int square : {20, 50, 150}) {
+            AppSettings::squareSize.set(square);
+            Setup s;
+            const auto layout = s.appearance->startupLayout();
+            QVERIFY(layout.windowSize.width() <= screen.width());
+            QVERIFY(layout.windowSize.height() <= screen.height());
+            const int acceptable = qMin(square, 45);
+            // 詰めずに開くのは、盤をほぼ標準の大きさで出せるとき
+            QVERIFY(layout.compactDocks || s.appearance->minimumWindowSizeFor(acceptable).height() <= screen.height());
+            QVERIFY(layout.narrowRecord || !layout.compactDocks);
+            s.appearance->openAt(layout);
+            QCOMPARE(AppSettings::squareSize(), square);
+            s.appearance->saveWindowSize();
+            QCOMPARE(AppSettings::mainWindowSize(), s.window.size());
+        }
+        AppSettings::squareSize.set(50);
+    }
+
     /// MainWindow は固定幅に縛られず、任意の幅にリサイズでき、盤面最小サイズは保証される
     void mainWindowIsFreelyResizableWhileProtectingBoardMinimumSize()
     {

@@ -86,7 +86,11 @@ public:
     void retrySearch();
     void requestHint();
     void clearHint();
-    void surveyCurrentReplies(bool listWindowOpen);
+    /// 対局の手を1手（攻め方の手まで）戻す
+    void undo();
+    /// 応手の一覧に並べる局面の応手を調べる。調べる局面（玉方の手番）が無ければ、調査をやめて false
+    bool surveyCurrentReplies();
+    void cancelSurvey();
     /// 表示中の局面の square（盤のマス）の駒を調べられるか。調べられるなら origin に開始局面のマスを入れる
     PieceRoleCheck pieceRoleCheck(BoardSquare square, BoardSquare* origin = nullptr) const;
     /// 表示中の局面の square の駒の働きを、正解手順に沿って調べ始める
@@ -113,7 +117,9 @@ public:
 
 signals:
     void stateChanged();
-    void boardPositionChanged(const QString& sfen, const QString& move, bool playSound);
+    void boardPositionChanged(const QString& sfen, const QString& move);
+    /// 対局の指し手と、手順の再生中に盤で指した玉方の応手を盤に出した（駒音を鳴らす。局面送りでは出さない）
+    void movePlayed();
     void hintHighlightsChanged(const QList<BoardLocation>& locations);
     void reviewWindowsShouldClose();
 

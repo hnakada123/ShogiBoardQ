@@ -788,7 +788,7 @@ LocalGameUiController::onGameEnded(info)   … gameEnded（待機に戻した後
     └─ 中断なら連続対局の設定を戻す（ConsecutiveGameSeries::reset()）
 ```
 
-自動保存の指定（`MatchAutoSave`: `enabled`・`dir`・`extension`）は、対局の開始時に `MatchRecordSession` が覚える。ローカル対局は `LocalGameUiController::startGame()` が `MatchRecordSession::beginMatchRecord()` に渡す `MatchStartOptions::autoSave`（対局ダイアログの設定。拡張子は `kifu`）、通信対局は司令塔が `LiveMatchDriver::beginMatch()` から `beginRecord()` に渡す `MatchRecordStart::autoSave`（接続ダイアログで選んだ保存先と形式）である。
+自動保存の指定（`MatchAutoSave`: `enabled`・`dir`・`extension`）は、対局の開始時に `MatchRecordSession` が覚える。ローカル対局は `LocalGameUiController::startGame()` が `MatchRecordSession::beginRecordFrom()` に渡す `MatchStartOptions::autoSave`（対局ダイアログの設定。拡張子は `kifu`）、通信対局は司令塔が `LiveMatchDriver::beginMatch()` から `beginRecord()` に渡す `MatchRecordStart::autoSave`（接続ダイアログで選んだ保存先と形式）である。
 
 ### 7.4 LocalGameUiController::onGameEndProcessed()
 

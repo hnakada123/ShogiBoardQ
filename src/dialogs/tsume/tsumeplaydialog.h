@@ -5,19 +5,13 @@
 /// @brief 詰将棋を1問ずつ解き、正解手順の再生や玉方の別応手の調査を行う対局ダイアログ
 
 #include "appdialog.h"
-#include <QPointer>
-#include <QTimer>
 
 #include "boardinputroute.h"
-#include "shogitypes.h"
 #include "tsumecollection.h"
-#include "tsumegamesession.h"
 #include "tsumereplaypresenter.h"
-#include "usimove.h"
 
 class BoardInteractionController;
 class BoardViewerWidget;
-class PvBoardDialog;
 class PvMoveStripArea;
 class QAction;
 class QHBoxLayout;
@@ -31,10 +25,11 @@ class ShogiView;
 class TsumeAnalysisService;
 class TsumeEvaluationCache;
 class TsumeHintControl;
-class TsumePieceRoleWindow;
+class TsumeKifuExportBar;
 class TsumePlayCoordinator;
 class TsumeProgressRepository;
-class TsumeReplyListWindow;
+class TsumeReplayControls;
+class TsumeReviewWindows;
 class TsumeStatusBar;
 
 /**
@@ -42,6 +37,8 @@ class TsumeStatusBar;
  *
  * ドメインサービス（対局・手順再生・応手一覧調査・ヒント・駒の働き）のライフサイクルと状態導出は
  * 子 QObject の TsumePlayCoordinator へ、手順帯・案内文・棋譜生成のメモ化は TsumeReplayPresenter へ委譲する。
+ * 再生から開く別ウィンドウは TsumeReviewWindows、局面送りは TsumeReplayControls、棋譜のコピーと保存は
+ * TsumeKifuExportBar が受け持ち、この画面は部品を並べて、盤と状態をつなぐ。
  */
 class TsumePlayDialog : public AppDialog, private BoardInputRoute
 {
@@ -76,34 +73,15 @@ private:
 
 private slots:
     void selectProblem();
-    void onBoardPositionChanged(const QString& sfen, const QString& move, bool playSound);
+    void onBoardPositionChanged(const QString& sfen, const QString& move);
     void onHintHighlightsChanged(const QList<BoardLocation>& locations);
     void updateState();
     void updateTimeLimit();
-    void openSolution();
-    void examineReplies();
-    void replayFirst();
-    void replayPrevious();
-    void replayNext();
-    void replayLast();
-    void seekReplay(int ply);
-    void leaveVariation();
-    void openMateLine();
-    void openReplyList();
-    void replyListClosed();
-    void chooseReply(int ply, const QString& move);
     void onBoardRightClicked(const BoardLocation& loc);
-    void pieceRoleClosed();
-    void choosePieceRoleFinding(int ply, const QString& move);
     void copyLine();
-    void copyKifu();
-    void saveKifu();
-    void returnToGame();
-    void stopSearch();
-    void retrySearch();
     void onFlipToggled(bool flipped);
     void cancelBoardSelection();
-    void closeReviewWindows();
+    void showNotice(const QString& text);
 
 private:
     void buildUi();
@@ -111,18 +89,12 @@ private:
     void buildInfoPanel(QVBoxLayout* layout);
     void buildBoardControls(QVBoxLayout* layout);
     void buildActionControls(QVBoxLayout* layout);
-    void buildReplayUi();
     void buildBottomBar(QVBoxLayout* layout);
-    void addReviewButton(QPushButton* button, QHBoxLayout* row);
+    /// 再生の間だけ出す部品を、隠している間も場所を空けて row に置く
+    void addReviewWidget(QWidget* widget, QHBoxLayout* row);
 
     void syncBoardChrome();
     void applyBoardOrientation();
-    QString playerName(Turn side) const;
-    void surveyReplies();
-    /// 盤の square の駒の「この駒の働きを調べる」の窓を開いて調べ始める
-    void openPieceRole(BoardSquare square);
-    /// 窓を本体の右（入らなければ左）に置く
-    void placeBesideDialog(QWidget* window) const;
     void applyControlStates();
     void updateReplayInfo();
     void showReplayLine();
@@ -157,19 +129,13 @@ private:
         QPushButton* stop = nullptr;
         QPushButton* retry = nullptr;
     };
-    /// 手順の再生: 局面送り・変化から戻るボタン（盤の下）と、詰み手順・応手の一覧・ヒント・モード切替（盤の上）
+    /// 手順の再生: 局面送り（盤の下）、詰み手順・応手の一覧・ヒント・モード切替（盤の上）、棋譜の書き出し（最下段）
     struct ReplayPanel {
-        QWidget* row = nullptr;
-        QPushButton* first = nullptr;
-        QPushButton* previous = nullptr;
-        QPushButton* next = nullptr;
-        QPushButton* last = nullptr;
-        QPushButton* leaveVariation = nullptr;
+        TsumeReplayControls* controls = nullptr;
         QPushButton* mateLine = nullptr;
         QStackedWidget* replyListSlot = nullptr; ///< 再生中は「応手の一覧」、対局中は m_hintControl
         QPushButton* replyList = nullptr;
-        QPushButton* copyKifu = nullptr;
-        QPushButton* saveKifu = nullptr;
+        TsumeKifuExportBar* kifu = nullptr;
         QStackedWidget* modeButton = nullptr;
         QPushButton* showSolution = nullptr;
         QPushButton* returnToGame = nullptr;
@@ -185,9 +151,7 @@ private:
     BoardViewerWidget* m_viewer = nullptr;
     ShogiView* m_view = nullptr;
     BoardInteractionController* m_interaction = nullptr;
-    QPointer<PvBoardDialog> m_mateLineWindow;
-    QPointer<TsumeReplyListWindow> m_replyListWindow;
-    QPointer<TsumePieceRoleWindow> m_pieceRoleWindow;
+    TsumeReviewWindows* m_windows = nullptr;
 
     ProblemBar m_problemUi;
     InfoPanel m_infoUi;

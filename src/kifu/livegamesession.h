@@ -34,6 +34,8 @@ public:
     void startFromNode(KifuBranchNode* branchPoint);
     void startFromRoot() { startFromNode(nullptr); }
     static bool canStartFrom(const KifuBranchNode* node);
+    /// 終局の行 terminalNodeId（中断）を消して、その直前の手から対局を続ける。その行がもう無ければ何もせず false
+    bool resumeFromTerminal(int terminalNodeId);
 
     // === 状態 ===
 

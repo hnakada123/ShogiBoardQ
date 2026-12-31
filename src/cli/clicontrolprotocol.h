@@ -26,7 +26,6 @@ public:
     explicit CliControlProtocol(StopHandler onStop = {}, QObject* parent = nullptr);
 
     /// 停止通知コールバックを設定する
-    void setStopHandler(StopHandler onStop);
 
     /// "<command> <payload>" 形式の制御行ハンドラを登録する（同じ command は上書き）
     void registerPrefix(QString command, PrefixHandler handler);

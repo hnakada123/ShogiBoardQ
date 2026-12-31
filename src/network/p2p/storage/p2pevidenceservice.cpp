@@ -98,11 +98,6 @@ void P2pEvidenceService::syncAndVerify(const QList<P2pRecordStore::Entry>& entri
         []() { return QList<VerifyBatchItem>{}; });
 }
 
-void P2pEvidenceService::cancel()
-{
-    m_verifyRunner.cancel();
-}
-
 P2pEvidenceService::CachedVerification P2pEvidenceService::cached(const QString& evidencePath) const
 {
     const auto it = m_verified.constFind(evidencePath);

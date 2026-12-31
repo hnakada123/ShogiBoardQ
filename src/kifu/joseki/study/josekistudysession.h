@@ -6,7 +6,6 @@
 
 #include <QList>
 #include <QObject>
-#include <QSet>
 #include <QString>
 #include <QStringList>
 #include <memory>
@@ -15,6 +14,8 @@
 
 #include "boardlocation.h"
 #include "josekicoursetypes.h"
+#include "josekidrillrun.h"
+#include "josekiguidedline.h"
 #include "josekistudysource.h"
 #include "shogiposition.h"
 #include "usimove.h"
@@ -28,6 +29,9 @@ class JosekiStudyProgressRepository;
  *   解説と盤上注釈の提供
  * - Drill（ドリルモード）: 盤上着手の判定（正解・別解・手順前後合流・よくある悪手・定跡外）、
  *   2 段階ヒント、相手応手の自動選択（本筋/重み付きランダム/未習得優先）、進捗記録
+ *
+ * 見ている手順は JosekiGuidedLine、ドリル1回分の手と成績は JosekiDrillRun が持ち、ここは教材に照らして
+ * どの手がどう扱われるかを決める。
  */
 class JosekiStudySession : public QObject
 {
@@ -95,35 +99,34 @@ public:
     Mode mode() const { return m_mode; }
 
     void setReplySelectionMode(ReplySelectionMode replyMode);
-    ReplySelectionMode replySelectionMode() const { return m_replyMode; }
-
-    /// テスト用: 相手応手のランダム選択シードを固定する
-    void setRandomSeed(std::uint32_t seed);
 
     /// 現在のモードを開始局面からやり直す
     void restart();
 
     // --- 状態照会 ---
     bool hasSource() const { return m_source != nullptr; }
-    const Position& currentPosition() const { return m_currentPosition; }
-    QString currentSfen() const { return m_currentPosition.toSfen(); }
-    QString currentPositionKey() const { return m_currentPosition.positionKey(); }
+    const Position& currentPosition() const
+    {
+        return m_mode == Mode::Guided ? m_guided.position() : m_drill.position();
+    }
+    QString currentSfen() const { return currentPosition().toSfen(); }
+    QString currentPositionKey() const { return currentPosition().positionKey(); }
     QString lastMoveUsi() const;
     int currentPly() const;
-    int mainLineLength() const;
+    int mainLineLength() const { return m_guided.mainLength(); }
     /// 解説モードで今たどっている手順（本筋か、選んだ変化を最後まで進めた手順）と、その長さ
-    const QStringList& guidedLine() const { return m_lineMoves; }
-    int guidedLineLength() const { return qMax(0, static_cast<int>(m_linePositions.size()) - 1); }
-    bool isCompleted() const { return m_completed; }
+    const QStringList& guidedLine() const { return m_guided.moves(); }
+    int guidedLineLength() const { return m_guided.length(); }
+    bool isCompleted() const { return m_drill.isCompleted(); }
     /// ワナの手を見ているか
-    bool isInDetour() const { return m_inDetour; }
+    bool isInDetour() const { return m_guided.isInDetour(); }
     /// 本筋から分かれた変化の手順を見ているか
-    bool isInBranch() const { return m_branchPly >= 0; }
+    bool isInBranch() const { return m_guided.isInBranch(); }
     /// 変化が本筋から分かれた手数（変化の手順でなければ -1）
-    int branchPly() const { return m_branchPly; }
+    int branchPly() const { return m_guided.branchPly(); }
     bool acceptsLearnerMove() const;
     bool needsOpponentReply() const;
-    int drillAccuracyPercent() const;
+    int drillAccuracyPercent() const { return m_drill.accuracyPercent(); }
 
     /// ドリルの自分の手1つの状態
     enum class DrillStep {
@@ -136,19 +139,15 @@ public:
     /// 残りの数は、相手が別の応手を選ぶと変わる
     QList<DrillStep> drillSteps() const;
 
-    /// 間違えた（ヒントを使った）局面
-    struct MissedPosition {
-        Position position;
-        QString precedingMoveUsi;
-    };
+    using MissedPosition = JosekiDrillRun::MissedPosition;
     /// 今のドリルで、間違えるかヒントを使ってから正解した局面（指した順）
-    QList<MissedPosition> missedPositions() const;
+    QList<MissedPosition> missedPositions() const { return m_drill.missedPositions(); }
 
     /// 現在の解説テキスト・盤上矢印・強調マス・ヒント状態
     const Feedback& currentFeedback() const { return m_feedback; }
-    int hintLevel() const { return m_hintLevel; }
-    QList<BoardLocation> hintLocations() const { return m_hintLocations; }
-    QList<JosekiArrowAnnotation> hintArrows() const { return m_hintArrows; }
+    int hintLevel() const { return m_drill.hint().level; }
+    QList<BoardLocation> hintLocations() const { return m_drill.hint().locations; }
+    QList<JosekiArrowAnnotation> hintArrows() const { return m_drill.hint().arrows; }
 
     /// 解説モードで現在局面から選べる別変化・ワナの一覧
     QList<DetourOption> detourOptions() const;
@@ -170,7 +169,6 @@ public:
     bool applyOpponentReply();
     /// ヒントを 1 段階進める（0 → 1: 駒ハイライト、1 → 2: 正解矢印）
     void requestHint();
-    void clearHint();
 
 signals:
     void stateChanged();
@@ -182,19 +180,10 @@ signals:
     void lessonCompleted(int accuracyPercent);
 
 private:
-    struct HistoryStep {
-        Position position;
-        QString lastMoveUsi;
-        bool byLearner = false;
-    };
-
-    void rebuildMainLinePositions();
-    void useMainLine();
     bool enterBranch(const QString& usiMove);
     /// positions の最後の局面から next を指し、推奨手と相手の筆頭の応手でゴールか maxMoves 手まで進める
     void extendToGoal(QStringList& moves, QList<Position>& positions, QString next, int maxMoves) const;
     void refreshGuidedPresentation(bool playSound);
-    void clearHintInternal();
     /// この局面の成績を記録する（手順前後の途中の局面は、コースの局面と同じ知識を問うので記録しない）
     void recordAttempt(const JosekiPositionNode& node, const QString& posKey, bool clean);
     /// コースの推奨手（なければ空）
@@ -212,25 +201,9 @@ private:
     ReplySelectionMode m_replyMode = ReplySelectionMode::MainLineOnly;
 
     Position m_startPosition;
-    Position m_currentPosition;
-    QList<Position> m_mainLinePositions; ///< ply 0..N の局面列
-    QStringList m_lineMoves;             ///< 解説モードでたどる手順（本筋か変化）
-    QList<Position> m_linePositions;     ///< m_lineMoves の ply 0..N の局面列
-    int m_branchPly = -1;                ///< 変化が本筋から分かれた手数（本筋なら -1）
-    int m_guidedPly = 0;
-    bool m_inDetour = false;
-    QString m_detourMoveUsi;
-
-    QList<HistoryStep> m_drillHistory;
-    QSet<QString> m_failedOrHintedInRun;
-    int m_drillLearnerSteps = 0;
-    int m_drillFirstTryCorrect = 0;
-    bool m_completed = false;
-    bool m_guidedRecordedForRun = false;
-
-    int m_hintLevel = 0;
-    QList<BoardLocation> m_hintLocations;
-    QList<JosekiArrowAnnotation> m_hintArrows;
+    QList<Position> m_mainLinePositions; ///< 本筋の ply 0..N の局面列
+    JosekiGuidedLine m_guided;           ///< 解説モードで見ている手順
+    JosekiDrillRun m_drill;              ///< 今のドリル
     Feedback m_feedback;
     std::mt19937 m_rng;
 };

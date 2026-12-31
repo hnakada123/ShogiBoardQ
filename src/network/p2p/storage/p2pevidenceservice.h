@@ -43,9 +43,6 @@ public:
     /// 履歴エントリ一覧に合わせてキャッシュを同期し、未検証または変更されたファイルだけを非同期検証する
     void syncAndVerify(const QList<P2pRecordStore::Entry>& entries);
 
-    /// 進行中の非同期検証を取り消す
-    void cancel();
-
     /// 指定パスの検証キャッシュを参照する
     CachedVerification cached(const QString& evidencePath) const;
 

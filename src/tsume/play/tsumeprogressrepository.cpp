@@ -22,14 +22,14 @@ constexpr qsizetype kQueryBatchSize = 500;
 QString TsumeProgressRepository::Progress::text() const
 {
     if (solves > 0) {
-        return QCoreApplication::translate("TsumeProgressStore", "正解 ／ 挑戦%1回・正解%2回")
+        return QCoreApplication::translate("TsumeProgressRepository", "正解 ／ 挑戦%1回・正解%2回")
             .arg(attempts)
             .arg(solves);
     }
     if (attempts > 0) {
-        return QCoreApplication::translate("TsumeProgressStore", "未正解 ／ 挑戦%1回").arg(attempts);
+        return QCoreApplication::translate("TsumeProgressRepository", "未正解 ／ 挑戦%1回").arg(attempts);
     }
-    return QCoreApplication::translate("TsumeProgressStore", "まだ");
+    return QCoreApplication::translate("TsumeProgressRepository", "まだ");
 }
 
 TsumeProgressRepository::TsumeProgressRepository(const QString& dataDirectory, QObject* parent)

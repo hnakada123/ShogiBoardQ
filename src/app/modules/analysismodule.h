@@ -68,8 +68,6 @@ public:
     ShogiEngineThinkingModel* thinking2() const { return m_thinking2.get(); }
     ShogiEngineThinkingModel* consideration() const { return m_consideration.get(); }
     KifuAnalysisListModel* model() const { return m_model.get(); }
-    EngineStatusModel* commLog1() const { return m_commLog1.get(); }
-    EngineStatusModel* commLog2() const { return m_commLog2.get(); }
     ThinkingPanel* thinkingPanel() const;
     ConsiderationPanel* considerationTab() const;
     UsiLogPanel* usiLog() const;

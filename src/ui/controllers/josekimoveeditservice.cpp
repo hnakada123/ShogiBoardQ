@@ -15,7 +15,7 @@ namespace {
 
 QString trEdit(const char *source)
 {
-    return QCoreApplication::translate("JosekiEditController", source);
+    return QCoreApplication::translate("JosekiMoveEditService", source);
 }
 
 } // namespace
@@ -29,8 +29,8 @@ bool addMove(JosekiBookSession *session, QWidget *parent, const QString &targetS
     if (sfen.isEmpty()) {
         if (warnIfEmptySfen) {
             NotificationPresenter::warning(
-                parent, trEdit(QT_TRANSLATE_NOOP("JosekiEditController", "定跡手追加")),
-                trEdit(QT_TRANSLATE_NOOP("JosekiEditController",
+                parent, trEdit(QT_TRANSLATE_NOOP("JosekiMoveEditService", "定跡手追加")),
+                trEdit(QT_TRANSLATE_NOOP("JosekiMoveEditService",
                                          "局面が設定されていません。\n将棋盤で局面を表示してから定跡手を追加してください。")));
         }
         return false;
@@ -43,10 +43,10 @@ bool addMove(JosekiBookSession *session, QWidget *parent, const QString &targetS
     const JosekiMove newMove = dialog.entry();
     if (session->hasMove(sfen, newMove.move)
         && !DialogUtils::confirmAction(
-            parent, trEdit(QT_TRANSLATE_NOOP("JosekiEditController", "確認")),
-            trEdit(QT_TRANSLATE_NOOP("JosekiEditController", "指し手「%1」は既に登録されています。\n上書きしますか？"))
+            parent, trEdit(QT_TRANSLATE_NOOP("JosekiMoveEditService", "確認")),
+            trEdit(QT_TRANSLATE_NOOP("JosekiMoveEditService", "指し手「%1」は既に登録されています。\n上書きしますか？"))
                 .arg(JosekiTableModel::moveText(newMove.move, sfen)),
-            trEdit(QT_TRANSLATE_NOOP("JosekiEditController", "上書きする")))) {
+            trEdit(QT_TRANSLATE_NOOP("JosekiMoveEditService", "上書きする")))) {
         return false;
     }
     session->addMove(sfen, newMove);
@@ -72,10 +72,10 @@ bool deleteMove(JosekiBookSession *session, QWidget *parent, const QString &targ
     const QString usiMove = targetUsiMove;
     if (!session || !session->canEdit() || sfen.isEmpty()) return false;
     if (!DialogUtils::confirmAction(
-            parent, trEdit(QT_TRANSLATE_NOOP("JosekiEditController", "削除確認")),
-            trEdit(QT_TRANSLATE_NOOP("JosekiEditController", "定跡手「%1」を削除しますか？"))
+            parent, trEdit(QT_TRANSLATE_NOOP("JosekiMoveEditService", "削除確認")),
+            trEdit(QT_TRANSLATE_NOOP("JosekiMoveEditService", "定跡手「%1」を削除しますか？"))
                 .arg(JosekiTableModel::moveText(usiMove, sfen)),
-            trEdit(QT_TRANSLATE_NOOP("JosekiEditController", "削除する")))
+            trEdit(QT_TRANSLATE_NOOP("JosekiMoveEditService", "削除する")))
         || !session->canEdit()) {
         return false;
     }

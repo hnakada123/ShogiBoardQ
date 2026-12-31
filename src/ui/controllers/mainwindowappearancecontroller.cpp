@@ -6,6 +6,7 @@
 
 #include <QDockWidget>
 #include <QEvent>
+#include <QGuiApplication>
 #include <QMainWindow>
 #include <QScreen>
 #include <QSizePolicy>
@@ -19,6 +20,7 @@
 
 #include "appsettings.h"
 #include "apptooltipfilter.h"
+#include "boardsquaresize.h"
 #include "shogiview.h"
 #include "timedisplaypresenter.h"
 
@@ -29,6 +31,20 @@ constexpr int kSmallestFittedSquare = 30;
 bool fitsIn(const QSize& size, const QSize& room)
 {
     return size.width() <= room.width() && size.height() <= room.height();
+}
+
+/// 起動時のウィンドウの大きさ。保存した大きさ（どの画面にも入らなければ、今の画面の大きさまで）。
+/// 初めての起動では、標準の大きさの盤とドックが入る大きさにする
+QSize startupWindowSize(const QSize& standard, const QSize& available)
+{
+    constexpr int kExtraDockHeight = 80; // 下の欄を最小より高く開く分
+    if (!AppSettings::mainWindowSize.isSaved()) return (standard + QSize(0, kExtraDockHeight)).boundedTo(available);
+    const QSize saved = AppSettings::mainWindowSize();
+    const QList<QScreen*> screens = QGuiApplication::screens();
+    const bool fitsSomeScreen = std::any_of(screens.cbegin(), screens.cend(), [&saved](const QScreen* screen) {
+        return fitsIn(saved, screen->availableSize());
+    });
+    return fitsSomeScreen ? saved : saved.boundedTo(available);
 }
 } // namespace
 
@@ -128,6 +144,32 @@ QSize MainWindowAppearanceController::minimumWindowSizeFor(int squareSize) const
     const QSize minimum = m_mainWindow->layout()->totalMinimumSize();
     m_central->setMinimumSize(current);
     return minimum;
+}
+
+MainWindowAppearanceController::StartupLayout MainWindowAppearanceController::startupLayout() const
+{
+    const QSize available = availableWindowSize();
+    const QSize standard = minimumWindowSizeFor(qMin(m_squareSize, int(BoardSquareSize::kDefault)));
+    // 下に欄を並べると盤が標準より1割を超えて小さくなる、低い画面か
+    const int acceptable = qMin(m_squareSize, BoardSquareSize::kDefault * 9 / 10);
+    StartupLayout layout;
+    layout.windowSize = startupWindowSize(standard, available);
+    layout.compactDocks = minimumWindowSizeFor(acceptable).height() > available.height();
+    layout.narrowRecord = layout.compactDocks || standard.width() > available.width();
+    return layout;
+}
+
+void MainWindowAppearanceController::openAt(const StartupLayout& layout)
+{
+    // 先に盤を縮められる大きさまでウィンドウの最小を下げてから、大きさを決める
+    fitBoardToWindow();
+    m_mainWindow->resize(layout.windowSize);
+    fitBoardToWindow();
+}
+
+void MainWindowAppearanceController::saveWindowSize() const
+{
+    AppSettings::mainWindowSize.set(m_mainWindow->size());
 }
 
 QSize MainWindowAppearanceController::availableWindowSize() const

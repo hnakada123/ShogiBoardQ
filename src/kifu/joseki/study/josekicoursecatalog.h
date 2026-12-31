@@ -33,7 +33,6 @@ public:
 
     /// 同梱コースフォルダが見つかったか
     bool hasBundledDirectory() const { return !m_resolvedBundledDir.isEmpty(); }
-    QString resolvedBundledDirectory() const { return m_resolvedBundledDir; }
 
     /// 同梱コースの探索先ディレクトリを解決する
     static QString resolveBundledCoursesDirectory();

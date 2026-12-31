@@ -434,6 +434,10 @@ set(SRC_JOSEKI_STUDY
     src/kifu/joseki/study/josekireview.h
     src/kifu/joseki/study/josekistudyprogressrepository.cpp
     src/kifu/joseki/study/josekistudyprogressrepository.h
+    src/kifu/joseki/study/josekidrillrun.cpp
+    src/kifu/joseki/study/josekidrillrun.h
+    src/kifu/joseki/study/josekiguidedline.cpp
+    src/kifu/joseki/study/josekiguidedline.h
     src/kifu/joseki/study/josekistudysession.cpp
     src/kifu/joseki/study/josekistudysession.h
     src/kifu/joseki/study/josekistudysource.h
@@ -1379,8 +1383,14 @@ set(SRC_DIALOGS
     src/dialogs/tsume/tsumeproblemcard.h
     src/dialogs/tsume/tsumeprogressfilterbar.cpp
     src/dialogs/tsume/tsumeprogressfilterbar.h
+    src/dialogs/tsume/tsumekifuexportbar.cpp
+    src/dialogs/tsume/tsumekifuexportbar.h
+    src/dialogs/tsume/tsumereplaycontrols.cpp
+    src/dialogs/tsume/tsumereplaycontrols.h
     src/dialogs/tsume/tsumereplaypresenter.cpp
     src/dialogs/tsume/tsumereplaypresenter.h
+    src/dialogs/tsume/tsumereviewwindows.cpp
+    src/dialogs/tsume/tsumereviewwindows.h
     src/dialogs/tsume/tsumereplylistwindow.cpp
     src/dialogs/tsume/tsumereplylistwindow.h
     src/dialogs/tsume/tsumestatusbar.cpp
@@ -1774,8 +1784,8 @@ if(ENABLE_P2P_PLAY)
         src/network/p2p/lobby/p2plobbyservice.h
         src/network/p2p/match/p2pclockmonitor.cpp
         src/network/p2p/match/p2pclockmonitor.h
-        src/network/p2p/match/p2penginecontroller.cpp
-        src/network/p2p/match/p2penginecontroller.h
+        src/network/p2p/match/p2penginetiming.cpp
+        src/network/p2p/match/p2penginetiming.h
         src/network/p2p/match/p2pgamechannel.cpp
         src/network/p2p/match/p2pgamechannel.h
         src/network/p2p/match/p2pgamecoordinator.cpp

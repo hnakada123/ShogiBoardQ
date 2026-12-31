@@ -3,7 +3,8 @@
 
 /// @file peeripc.h
 /// @brief 通信プロセスとの IPC のメッセージの形（4バイト長＋JSON）、要求の作成、受けたメッセージの読み取り
-/// （protocol/ipc.md）。メソッド・通知・フィールドの名前と値の語は、このファイルだけが知る
+/// （protocol/ipc.md）。メソッド・通知・フィールドの名前と値の語は、protocol のスキーマから作った
+/// peeripcschema_generated.h と peeripc_generated.cpp にあり、対局・UI側はこのファイルの型だけを使う
 
 #include <QByteArray>
 #include <QJsonObject>
