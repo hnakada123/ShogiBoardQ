@@ -30,6 +30,7 @@
 #include "kifuanalysislistmodel.h"
 #include "kifuanalysissummaryview.h"
 #include "kifubranchlistmodel.h"
+#include "kifulibrarytablemodel.h"
 #include "kifurecordlistmodel.h"
 #include "pvtext.h"
 #include "recentfilesmenu.h"
@@ -104,6 +105,18 @@ private slots:
         rows.setPath(tree.mainLine());
         QCOMPARE(shownText(rows.data(rows.index(0, KifuRecordListModel::CommentColumn), Qt::ToolTipRole).toString()),
                  kExternal);
+    }
+
+    /// 棋譜ライブラリの表（棋譜ファイルの場所。フォルダ・ファイルの名前にもタグらしい文字を使える）
+    void kifuLibraryFilePath()
+    {
+        KifuLibraryRecord record;
+        record.filePath = QStringLiteral("/home/user/<img src=\"x\"><b>A & B</b>/a  b.kif");
+        KifuLibraryTableModel rows;
+        rows.setRecords({record});
+        for (int column = 0; column < rows.columnCount(); ++column) {
+            QCOMPARE(shownText(rows.data(rows.index(0, column), Qt::ToolTipRole).toString()), record.filePath);
+        }
     }
 
     /// 棋譜欄と分岐候補欄の指し手の列（棋譜に書かれた独自の終局語。監査 2026-11-07 F9）

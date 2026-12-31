@@ -3,6 +3,7 @@
 
 #include "kifulibrarytablemodel.h"
 
+#include "plaintooltip.h"
 #include "terminaltype.h"
 
 #include <QCoreApplication>
@@ -101,7 +102,8 @@ QVariant KifuLibraryTableModel::data(const QModelIndex& index, int role) const
         return int(Qt::AlignLeft | Qt::AlignVCenter);
     }
     if (role == Qt::ToolTipRole) {
-        return r.filePath;
+        // フォルダ・ファイルの名前の HTML らしい文字列も、文字のまま出す
+        return plainToolTip(r.filePath);
     }
     if (role != Qt::DisplayRole) return {};
 
