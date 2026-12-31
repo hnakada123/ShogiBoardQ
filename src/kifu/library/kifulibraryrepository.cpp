@@ -4,6 +4,7 @@
 #include "kifulibraryrepository.h"
 
 #include "apppaths.h"
+#include "gamedatetext.h"
 #include "kifulibraryfolders.h"
 #include "privatesqlitedb.h"
 
@@ -16,7 +17,8 @@
 
 namespace {
 
-constexpr int kSchemaVersion = 1;
+/// 2: 対局日を "YYYY-MM-DD" にそろえた（版 1 は「2024年05月05日」の形を読めずにそのまま入れていた）
+constexpr int kSchemaVersion = 2;
 
 /// Qt の QSQLITE ドライバは null QString (QString()) を SQL NULL としてバインドするため、NOT NULL 列用に空文字へ正規化する
 QString nonNullText(const QString& s)
@@ -105,6 +107,10 @@ bool KifuLibraryRepository::open()
         PrivateSqliteDb::closeAndRemove(m_db);
         return false;
     }
+    if (PrivateSqliteDb::schemaVersion(m_db) < 2 && !normalizeStoredDates()) {
+        PrivateSqliteDb::closeAndRemove(m_db);
+        return false;
+    }
     PrivateSqliteDb::ensureSchemaVersion(m_db, kSchemaVersion);
     return true;
 }
@@ -151,6 +157,45 @@ bool KifuLibraryRepository::createTables()
             m_error = q.lastError().text();
             return false;
         }
+    }
+    return true;
+}
+
+bool KifuLibraryRepository::normalizeStoredDates()
+{
+    QHash<qint64, QString> dates;
+    QSqlQuery read(m_db);
+    if (!read.exec(QStringLiteral("SELECT id, game_date FROM kifu_records WHERE game_date NOT GLOB "
+                                  "'[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'"))) {
+        m_error = read.lastError().text();
+        return false;
+    }
+    while (read.next()) {
+        const QString date = GameDateText::isoDate(read.value(1).toString());
+        if (!date.isEmpty()) dates.insert(read.value(0).toLongLong(), date);
+    }
+    read.finish();
+    if (dates.isEmpty()) return true;
+
+    if (!m_db.transaction()) {
+        m_error = m_db.lastError().text();
+        return false;
+    }
+    QSqlQuery write(m_db);
+    write.prepare(QStringLiteral("UPDATE kifu_records SET game_date = ? WHERE id = ?"));
+    for (auto it = dates.cbegin(); it != dates.cend(); ++it) {
+        write.bindValue(0, it.value());
+        write.bindValue(1, it.key());
+        if (!write.exec()) {
+            m_error = write.lastError().text();
+            m_db.rollback();
+            return false;
+        }
+    }
+    if (!m_db.commit()) {
+        m_error = m_db.lastError().text();
+        m_db.rollback();
+        return false;
     }
     return true;
 }

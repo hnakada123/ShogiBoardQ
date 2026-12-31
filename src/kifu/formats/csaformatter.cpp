@@ -2,6 +2,7 @@
 /// @brief CSA形式の文字列生成ヘルパ関数の実装
 
 #include "csaformatter.h"
+#include "gamedatetext.h"
 #include "kifuexportcommon.h"
 #include "timecontroltext.h"
 #include "gameinfokeys.h"
@@ -25,56 +26,12 @@ QString timeToken(const RecordTime& time)
 
 QString convertToCsaDateTime(const QString& dateTimeStr)
 {
-    if (dateTimeStr.contains(QLatin1Char('/')) &&
-        (dateTimeStr.length() == 10 || dateTimeStr.length() == 19)) {
-        return dateTimeStr;
-    }
-
-    // KIF形式1: "2024年05月05日（月）15時05分40秒"
-    static const QRegularExpression reKif1(
-        QStringLiteral("(\\d{4})年(\\d{1,2})月(\\d{1,2})日[^\\d]*(\\d{1,2})時(\\d{1,2})分(\\d{1,2})秒"));
-    QRegularExpressionMatch m1 = reKif1.match(dateTimeStr);
-    if (m1.hasMatch()) {
-        return QStringLiteral("%1/%2/%3 %4:%5:%6")
-            .arg(m1.captured(1),
-                 m1.captured(2).rightJustified(2, QLatin1Char('0')),
-                 m1.captured(3).rightJustified(2, QLatin1Char('0')),
-                 m1.captured(4).rightJustified(2, QLatin1Char('0')),
-                 m1.captured(5).rightJustified(2, QLatin1Char('0')),
-                 m1.captured(6).rightJustified(2, QLatin1Char('0')));
-    }
-
-    // KIF形式2: "2024年05月05日" (時刻なし)
-    static const QRegularExpression reKif2(
-        QStringLiteral("(\\d{4})年(\\d{1,2})月(\\d{1,2})日"));
-    QRegularExpressionMatch m2 = reKif2.match(dateTimeStr);
-    if (m2.hasMatch()) {
-        return QStringLiteral("%1/%2/%3")
-            .arg(m2.captured(1),
-                 m2.captured(2).rightJustified(2, QLatin1Char('0')),
-                 m2.captured(3).rightJustified(2, QLatin1Char('0')));
-    }
-
-    // ISO形式: "2024-05-05T15:05:40" や "2024-05-05 15:05:40"
-    static const QRegularExpression reIso(
-        QStringLiteral("(\\d{4})-(\\d{2})-(\\d{2})[T ](\\d{2}):(\\d{2}):(\\d{2})"));
-    QRegularExpressionMatch m3 = reIso.match(dateTimeStr);
-    if (m3.hasMatch()) {
-        return QStringLiteral("%1/%2/%3 %4:%5:%6")
-            .arg(m3.captured(1), m3.captured(2), m3.captured(3),
-                 m3.captured(4), m3.captured(5), m3.captured(6));
-    }
-
-    // ISO形式（日付のみ）: "2024-05-05"
-    static const QRegularExpression reIsoDate(
-        QStringLiteral("(\\d{4})-(\\d{2})-(\\d{2})"));
-    QRegularExpressionMatch m4 = reIsoDate.match(dateTimeStr);
-    if (m4.hasMatch()) {
-        return QStringLiteral("%1/%2/%3")
-            .arg(m4.captured(1), m4.captured(2), m4.captured(3));
-    }
-
-    return dateTimeStr;
+    // すでに CSA の書式なら、時刻の書き方も含めてそのまま使う
+    if (dateTimeStr.indexOf(QLatin1Char('/')) == 4) return dateTimeStr;
+    const std::optional<GameDateText::Parsed> parsed = GameDateText::parse(dateTimeStr);
+    if (!parsed) return dateTimeStr;
+    const QString date = QStringLiteral("%1/%2/%3").arg(parsed->year, parsed->month, parsed->day);
+    return parsed->time.isEmpty() ? date : date + QLatin1Char(' ') + parsed->time;
 }
 
 namespace {

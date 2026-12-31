@@ -572,6 +572,8 @@ set(SRC_KIFU
     src/kifu/model/moverecord.h
     src/kifu/model/recordentry.h
     src/kifu/model/recordline.h
+    src/kifu/text/gamedatetext.cpp
+    src/kifu/text/gamedatetext.h
     src/kifu/text/kifutextdecoder.cpp
     src/kifu/text/kifutextdecoder.h
     src/kifu/text/shiftjiscodec.cpp

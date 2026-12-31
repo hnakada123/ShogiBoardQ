@@ -30,6 +30,8 @@
 #include <QMenu>
 #include <QPushButton>
 #include <QSignalSpy>
+#include <QSqlDatabase>
+#include <QSqlQuery>
 #include <QTabWidget>
 #include <QTableView>
 #include <QTableWidget>
@@ -498,6 +500,76 @@ private slots:
         openBtn->click();
         QCOMPARE(openSpy.count(), 1);
         QVERIFY(openSpy.first().first().toString().endsWith(QStringLiteral("g2.csa")));
+    }
+
+    /// 対局日は、ソフトによる書き方の違いによらず、新しい順に並ぶ
+    void gameDatesSortAcrossFormats()
+    {
+        QTemporaryDir base;
+        QTemporaryDir dbDir;
+        QVERIFY(base.isValid() && dbDir.isValid());
+        const QList<QStringList> games{
+            {QStringLiteral("a"), QStringLiteral("2024/03/01 10:00:00"), QStringLiteral("2024-03-01")},
+            {QStringLiteral("b"), QStringLiteral("2024年05月05日（日）15時05分40秒"), QStringLiteral("2024-05-05")},
+            {QStringLiteral("c"), QStringLiteral("2024-11-20"), QStringLiteral("2024-11-20")},
+            {QStringLiteral("d"), QStringLiteral("2024年7月9日"), QStringLiteral("2024-07-09")},
+        };
+        KifuLibraryRepository repo(dbDir.path());
+        const JosekiOpeningDetector detector;
+        for (const QStringList& game : games) {
+            const QString path = base.filePath(game.at(0) + QStringLiteral(".kif"));
+            QVERIFY(writeUtf8File(path, QStringLiteral("開始日時：%1\n手合割：平手\n先手：%2\n後手：相手\n"
+                                                       "手数----指手---------消費時間--\n   1 ７六歩(77)\n   2 投了\n")
+                                            .arg(game.at(1), game.at(0))));
+            QVERIFY(repo.upsertSingleFile(path, detector));
+        }
+        QStringList order;
+        const QList<KifuLibraryRecord> records = repo.search({});
+        for (const KifuLibraryRecord& record : records) order.append(record.blackPlayer + record.gameDate);
+        QCOMPARE(order, (QStringList{QStringLiteral("c2024-11-20"), QStringLiteral("d2024-07-09"),
+                                     QStringLiteral("b2024-05-05"), QStringLiteral("a2024-03-01")}));
+    }
+
+    /// 以前の版が読めずにそのまま入れた対局日は、開いたときに直す（ファイルは変わらないので、スキャンでは直らない）
+    void storedDatesOfEarlierVersionAreNormalized()
+    {
+        QTemporaryDir base;
+        QTemporaryDir dbDir;
+        QVERIFY(base.isValid() && dbDir.isValid());
+        const JosekiOpeningDetector detector;
+        const QStringList stored{QStringLiteral("2024年05月05日（日）15"), QStringLiteral("2023-01-02"),
+                                 QStringLiteral("令和6年春")};
+        {
+            KifuLibraryRepository repo(dbDir.path());
+            for (int i = 0; i < stored.size(); ++i) {
+                const QString path = base.filePath(QStringLiteral("%1.kif").arg(i));
+                QVERIFY(writeNamedGame(path, QString::number(i)));
+                QVERIFY(repo.upsertSingleFile(path, detector));
+            }
+        }
+        const QString connection = QStringLiteral("earlier_version");
+        {
+            QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connection);
+            db.setDatabaseName(dbDir.filePath(QStringLiteral("kifu_library.sqlite")));
+            QVERIFY(db.open());
+            QSqlQuery query(db);
+            query.prepare(QStringLiteral("UPDATE kifu_records SET game_date = ? WHERE black_player = ?"));
+            for (int i = 0; i < stored.size(); ++i) {
+                query.bindValue(0, stored.at(i));
+                query.bindValue(1, QString::number(i));
+                QVERIFY(query.exec());
+            }
+            QVERIFY(query.exec(QStringLiteral("PRAGMA user_version=1")));
+        }
+        QSqlDatabase::removeDatabase(connection);
+
+        KifuLibraryRepository repo(dbDir.path());
+        QHash<QString, QString> dates;
+        const QList<KifuLibraryRecord> records = repo.search({});
+        for (const KifuLibraryRecord& record : records) dates.insert(record.blackPlayer, record.gameDate);
+        QCOMPARE(dates.value(QStringLiteral("0")), QStringLiteral("2024-05-05"));
+        QCOMPARE(dates.value(QStringLiteral("1")), stored.at(1));
+        QCOMPARE(dates.value(QStringLiteral("2")), stored.at(2));
     }
 
     /// 「対象フォルダの下の棋譜か」の規則

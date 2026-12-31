@@ -640,6 +640,33 @@ private slots:
         QVERIFY(Position::fromSfen(capped.toSfen()).has_value());
     }
 
+    /// 開始日時は、どのソフトの書き方でも CSA の書式にする。読めない値はそのまま書く
+    void csaStartTimeFormats_data()
+    {
+        QTest::addColumn<QString>("value");
+        QTest::addColumn<QString>("expected");
+        const auto row = [](const char* name, const char16_t* value, const char16_t* expected) {
+            QTest::newRow(name) << QString::fromUtf16(value) << QString::fromUtf16(expected);
+        };
+        row("csa", u"2024/05/05 15:05:40", u"2024/05/05 15:05:40");
+        row("csa-date", u"2024/05/05", u"2024/05/05");
+        row("csa-minutes", u"2024/5/5 15:05", u"2024/5/5 15:05");
+        row("kanji", u"2024年05月05日（日）15時05分40秒", u"2024/05/05 15:05:40");
+        row("kanji-one-digit", u"2024年5月5日 9時5分4秒", u"2024/05/05 09:05:04");
+        row("kanji-date", u"2024年5月5日", u"2024/05/05");
+        row("iso", u"2024-05-05T15:05:40", u"2024/05/05 15:05:40");
+        row("iso-date", u"2024-05-05", u"2024/05/05");
+        row("dots", u"2024.05.05", u"2024/05/05");
+        row("unreadable", u"令和6年春", u"令和6年春");
+    }
+
+    void csaStartTimeFormats()
+    {
+        QFETCH(QString, value);
+        QFETCH(QString, expected);
+        QCOMPARE(CsaFormatter::convertToCsaDateTime(value), expected);
+    }
+
     /// 既知の書式でない持ち時間を $TIME_LIMIT に書くとき、改行を残さない（別の CSA の行にならない）
     void csaTimeLimitStaysOnOneLine()
     {

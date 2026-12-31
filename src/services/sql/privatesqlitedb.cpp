@@ -70,17 +70,17 @@ void configureWal(QSqlDatabase& db)
     }
 }
 
-void ensureSchemaVersion(QSqlDatabase& db, int schemaVersion)
+int schemaVersion(QSqlDatabase& db)
 {
     QSqlQuery query(db);
-    int version = 0;
-    if (query.exec(QStringLiteral("PRAGMA user_version")) && query.next()) {
-        version = query.value(0).toInt();
-    }
-    query.finish();
-    if (version < schemaVersion) {
-        query.exec(QStringLiteral("PRAGMA user_version=%1").arg(schemaVersion));
-    }
+    return query.exec(QStringLiteral("PRAGMA user_version")) && query.next() ? query.value(0).toInt() : 0;
+}
+
+void ensureSchemaVersion(QSqlDatabase& db, int version)
+{
+    if (schemaVersion(db) >= version) return;
+    QSqlQuery query(db);
+    query.exec(QStringLiteral("PRAGMA user_version=%1").arg(version));
 }
 
 void closeAndRemove(QSqlDatabase& db)

@@ -18,8 +18,10 @@ bool openPrivate(QSqlDatabase& db, const QString& directory, QString* errorOut =
 /// WAL / synchronous=NORMAL を適用し、WAL/SHM の権限も所有者のみに制限する
 void configureWal(QSqlDatabase& db);
 
-/// PRAGMA user_version が schemaVersion 未満なら更新する
-void ensureSchemaVersion(QSqlDatabase& db, int schemaVersion);
+/// データベースの版（PRAGMA user_version。新しいファイルは 0）
+int schemaVersion(QSqlDatabase& db);
+/// 版が version 未満なら更新する
+void ensureSchemaVersion(QSqlDatabase& db, int version);
 
 /// 接続を閉じて QSqlDatabase から安全に登録解除する
 void closeAndRemove(QSqlDatabase& db);

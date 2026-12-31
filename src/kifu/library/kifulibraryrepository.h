@@ -76,6 +76,8 @@ signals:
 
 private:
     bool createTables();
+    /// 以前の版が "YYYY-MM-DD" にできずに入れた対局日を直す（ファイルは変わっていないので、スキャンでは直らない）
+    bool normalizeStoredDates();
     bool upsertOneInTransaction(const KifuLibraryScannedGame& game);
     /// ファイルのパスが isStale を満たす棋譜を 1 トランザクションで外す（外した数。失敗したら何も外さず 0）
     int removeRecordsIf(const std::function<bool(const QString& canonicalPath)>& isStale);

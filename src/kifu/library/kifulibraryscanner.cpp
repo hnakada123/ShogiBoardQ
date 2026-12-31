@@ -3,6 +3,7 @@
 
 #include "kifulibraryscanner.h"
 
+#include "gamedatetext.h"
 #include "gameinfo.h"
 #include "gameinfokeys.h"
 #include "josekiimport.h"
@@ -15,7 +16,6 @@
 
 #include <QDateTime>
 #include <QFileInfo>
-#include <QRegularExpression>
 #include <QSet>
 
 namespace KifuLibraryScanner {
@@ -41,15 +41,8 @@ QString normalizeGameDate(const QList<KifGameInfoItem>& items, const QFileInfo& 
     QString raw = findHeaderValue(items, GameInfoKeys::kGameDate);
     if (raw.isEmpty()) raw = findHeaderValue(items, GameInfoKeys::kStartDateTime);
     if (!raw.isEmpty()) {
-        static const QRegularExpression dateRe(QStringLiteral(R"((\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2}))"));
-        const QRegularExpressionMatch m = dateRe.match(raw);
-        if (m.hasMatch()) {
-            return QStringLiteral("%1-%2-%3")
-                .arg(m.captured(1))
-                .arg(m.captured(2).toInt(), 2, 10, QLatin1Char('0'))
-                .arg(m.captured(3).toInt(), 2, 10, QLatin1Char('0'));
-        }
-        return raw.left(16);
+        const QString date = GameDateText::isoDate(raw);
+        return date.isEmpty() ? raw.left(16) : date;
     }
     const QDateTime modified = info.lastModified();
     return modified.isValid() ? modified.date().toString(Qt::ISODate) : QString();

@@ -530,6 +530,7 @@ src/
 │   │   ├── gameinfo.cpp/.h             # 対局情報の規則（GameInfo。対局者の見出し・手合割の値）
 │   │   └── gameinfokeys.h              # 対局情報の見出しの語（画面で訳す見出しの表 kTranslated）
 │   ├── text/                       #   文字コード変換・テキスト書式（model のみに依存）
+│   │   ├── gamedatetext.cpp/.h         # 対局情報の日付・日時の読み取り（GameDateText。棋譜ライブラリの対局日と CSA への書き出しで共通）
 │   │   ├── kifutextdecoder.cpp/.h      # 棋譜・局面のテキストの文字コードの判別（KifuTextDecoder。全形式の読み込みで共通）
 │   │   ├── shiftjiscodec.cpp/.h        # Shift_JIS（CP932）の変換
 │   │   └── timecontroltext.cpp/.h      # 対局情報の持ち時間の書式（TimeControlText）
@@ -10087,6 +10088,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | kifunavigationstate | 第8章, 第13章 | 表示中のノード |
 | recordline | 第8章 | 手順の値（RecordLine） |
 | livegamesession | 第8章 | 対局中セッション |
+| gamedatetext | 第8章 | 対局情報の日付・日時の読み取り（棋譜ライブラリの対局日と CSA への書き出しで共通） |
 | kifutextdecoder | 第8章 | 棋譜・局面のテキストの文字コードの判別（全形式で共通） |
 | kifparsetypes | 第8章 | パース型定義（`KifParseResult`・`KifuParseOutcome`・`ParseOptions`・`ParseReport`） |
 | josekibook | 第8章, 第11章 | 定跡のデータの値型 `JosekiBook` と定跡ファイルの読み書き `JosekiBookFile` |
