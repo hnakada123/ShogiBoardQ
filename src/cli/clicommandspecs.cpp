@@ -6,6 +6,7 @@
 #include "boardsquaresize.h"
 #include "fieldspec.h"
 #include "kifuformat.h"
+#include "matchverificationservice.h"
 #include "tsumeclifields.h"
 #include "tsumegeneratorlimits.h"
 
@@ -21,9 +22,7 @@ QJsonObject verifyMatchOutputSchema()
 {
     return outObject(
         {{QStringLiteral("valid"), outField(QStringLiteral("boolean"))},
-         {QStringLiteral("category"),
-          outEnum({QStringLiteral("mutually_signed"), QStringLiteral("record_decided"),
-                   QStringLiteral("unconfirmed"), QStringLiteral("invalid")})},
+         {QStringLiteral("category"), outEnum(MatchVerificationService::categories())},
          {QStringLiteral("game_id"), outField(QStringLiteral("string"))},
          {QStringLiteral("network_id"), outField(QStringLiteral("string"))},
          {QStringLiteral("network"), outField(QStringLiteral("string"))},

@@ -103,6 +103,18 @@ private slots:
         QCOMPARE(count.value(QStringLiteral("default")).toInt(), 3);
     }
 
+    /// verify-match の出力のスキーマの区分は、実際に出す語（公開ガイドにも書いてある）と同じ
+    void verifyMatchSchemaListsTheActualCategories()
+    {
+        const OperationSpec* verify = CliCommandSpecs::find(QStringLiteral("verify-match"));
+        QVERIFY(verify);
+        const QJsonArray names = verify->outputSchema.value(QStringLiteral("properties")).toObject()
+                                     .value(QStringLiteral("category")).toObject()
+                                     .value(QStringLiteral("enum")).toArray();
+        QCOMPARE(names, (QJsonArray{QStringLiteral("mutually_signed"), QStringLiteral("determined_by_record"),
+                                    QStringLiteral("unconfirmed")}));
+    }
+
     /// CLI のオプションは表から読み、範囲と既定値も表で決まる
     void cliOptionsFollowTheTable()
     {

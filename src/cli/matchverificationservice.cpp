@@ -18,11 +18,11 @@ QString hex(const QByteArray& bytes) { return QString::fromLatin1(bytes.toHex())
 QString categoryName(P2p::EvidenceReport::Category category)
 {
     switch (category) {
-    case P2p::EvidenceReport::Category::MutuallySigned: return QStringLiteral("mutually_signed");
-    case P2p::EvidenceReport::Category::DeterminedByRecord: return QStringLiteral("determined_by_record");
-    case P2p::EvidenceReport::Category::Unconfirmed: return QStringLiteral("unconfirmed");
+    case P2p::EvidenceReport::Category::MutuallySigned: return QString::fromLatin1(kMutuallySigned);
+    case P2p::EvidenceReport::Category::DeterminedByRecord: return QString::fromLatin1(kDeterminedByRecord);
+    case P2p::EvidenceReport::Category::Unconfirmed: break;
     }
-    return QStringLiteral("unconfirmed");
+    return QString::fromLatin1(kUnconfirmed);
 }
 
 QString outcomeName(P2p::Outcome outcome)
