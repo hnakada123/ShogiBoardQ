@@ -365,6 +365,29 @@ private slots:
         QCOMPARE(readAllBytes(path), original);
     }
 
+    /// 終局の自動保存（所有者だけが読める）も、ふつうの保存と同じ改行で書く（Windows では CRLF、ほかでは LF）
+    void ownerOnlySaveWritesTheSameBytes()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QStringList lines{QStringLiteral("#KIF version=2.0 encoding=UTF-8"), QStringLiteral("手合割：平手"),
+                                QStringLiteral("1 ７六歩(77)")};
+        const QString regular = dir.filePath(QStringLiteral("regular.kifu"));
+        const QString ownerOnly = dir.filePath(QStringLiteral("auto.kifu"));
+        QString error;
+        QVERIFY2(KifuSaveFile::writeLines(regular, lines, KifuFormat::Kif, KifuEncoding::Utf8, &error), qPrintable(error));
+        QVERIFY2(KifuSaveFile::writeLines(ownerOnly, lines, KifuFormat::Kif, KifuEncoding::Utf8, &error, true),
+                 qPrintable(error));
+        const QByteArray bytes = readAllBytes(ownerOnly);
+        QCOMPARE(bytes, readAllBytes(regular));
+#ifdef Q_OS_WIN
+        QCOMPARE(bytes.count("\r\n"), 3);
+#else
+        QVERIFY(!bytes.contains('\r'));
+#endif
+        QCOMPARE(bytes.count('\n'), 3);
+    }
+
     void charactersNotInShiftJis()
     {
         QCOMPARE(KifuSaveFile::charactersNotInShiftJis(QString::fromUtf8("先手：鈴木\n▲７六歩")), QString());

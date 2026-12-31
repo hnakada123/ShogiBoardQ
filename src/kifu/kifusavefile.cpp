@@ -85,10 +85,9 @@ bool writeBytes(const QString& path, const QByteArray& bytes, QString* outError,
 
     QByteArray payload = bytes;
 #ifdef Q_OS_WIN
-    if (!ownerOnly) {
-        payload.replace("\r\n", "\n");
-        payload.replace('\n', "\r\n");
-    }
+    // 改行は、書くファイルの権限（終局の自動保存は所有者だけ）によらず同じにする
+    payload.replace("\r\n", "\n");
+    payload.replace('\n', "\r\n");
 #endif
 
     QString ioError;
