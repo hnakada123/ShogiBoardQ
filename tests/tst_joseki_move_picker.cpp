@@ -82,15 +82,23 @@ private slots:
                  (QStringList{QStringLiteral("7g7f"), QStringLiteral("2g2f")}));
     }
 
-    /// 出現頻度を持たない定跡は比率で絞らない（棋譜への展開と同じ。監査 2026-11-07 F22）
-    void candidates_ratioDoesNotFilterWithoutFrequencies()
+    /// 出現頻度を持たない定跡は、比率でも出現頻度でも絞らない（棋譜への展開・定跡ツリー・暗記ドリルと同じ。
+    /// 監査 2026-11-07 F22・2026-12-31 の8）
+    void candidates_frequenciesDoNotFilterWithoutFrequencies()
     {
         const QList<JosekiMove> moves{{QStringLiteral("7g7f"), std::nullopt, 0, 0, 0, {}},
                                       {QStringLiteral("2g2f"), std::nullopt, 0, 0, 0, {}}};
         JosekiPlayOptions options = enabled();
         options.minRatioPercent = 50.0;
+        options.minFrequency = 1;
         QCOMPARE(movesOf(JosekiMovePicker::candidates(moves, hirate(), options)),
                  (QStringList{QStringLiteral("7g7f"), QStringLiteral("2g2f")}));
+
+        // 1手でも出現頻度のある局面では、0の手を絞る
+        const QList<JosekiMove> mixed{{QStringLiteral("7g7f"), std::nullopt, 0, 0, 3, {}},
+                                      {QStringLiteral("2g2f"), std::nullopt, 0, 0, 0, {}}};
+        options.minRatioPercent = 0.0;
+        QCOMPARE(movesOf(JosekiMovePicker::candidates(mixed, hirate(), options)), QStringList{QStringLiteral("7g7f")});
     }
 
     /// 使わない設定・手数を超えた・定跡の無い局面・条件に合う手が無いときは選ばない

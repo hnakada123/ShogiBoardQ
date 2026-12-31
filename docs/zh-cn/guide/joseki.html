@@ -172,7 +172,7 @@
                     <li>评价值差：选择“按评价值选择”时，在与最佳评价值相差不超过此值的着法中选择（BookEvalDiff）</li>
                     <li>评价值下限：不使用从走子方看来评价值低于此值的着法（BookEvalBlackLimit、BookEvalWhiteLimit）</li>
                     <li>深度下限：不使用深度低于此值的着法。从棋谱登记的着法深度为 0（BookDepthLimit）</li>
-                    <li>比例下限、次数下限：不使用比例、次数低于此值的着法</li>
+                    <li>比例下限、次数下限：不使用比例、次数低于此值的着法（没有出现次数的局面不筛选）</li>
                     <li>离开定跡后，可能会使用引擎内置的定跡。如不想使用，请在引擎设置中关闭定跡（YaneuraOu 请将 BookFile 设为 no_book）</li>
                 </ul>
                 <div class="screenshot-item screenshot-item--compact">

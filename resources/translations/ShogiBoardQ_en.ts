@@ -6843,12 +6843,12 @@ File: %1</translation>
         <translation>Play registered book moves accurately as %1 for up to %2 plies.</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/study/josekibookstudysource.cpp" line="162"/>
+        <location filename="../../src/kifu/joseki/study/josekibookstudysource.cpp" line="154"/>
         <source>頻度: %1（%2%）</source>
         <translation>Freq: %1 (%2%)</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/study/josekibookstudysource.cpp" line="167"/>
+        <location filename="../../src/kifu/joseki/study/josekibookstudysource.cpp" line="159"/>
         <source>評価値: %1（深さ %2）</source>
         <translation>Score: %1 (depth %2)</translation>
     </message>
@@ -8578,8 +8578,8 @@ Positive values favor the side to move, negative values are unfavorable.</transl
     </message>
     <message>
         <location filename="../../src/dialogs/joseki/josekiplayoptionsdialog.cpp" line="82"/>
-        <source>出現頻度がこれより少ない定跡手は使いません</source>
-        <translation>Do not use book moves with a lower frequency than this</translation>
+        <source>出現頻度がこれより少ない定跡手は使いません（出現頻度の無い局面では絞りません）</source>
+        <translation>Do not use book moves with a lower frequency than this (positions without frequencies are not filtered)</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/joseki/josekiplayoptionsdialog.cpp" line="83"/>
@@ -10199,8 +10199,8 @@ YaneuraOu ponders on this move.</translation>
     </message>
     <message>
         <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="96"/>
-        <source>出現頻度がこの値未満の手を省略します（0で制限なし）</source>
-        <translation>Omit moves with frequency below this value (0 for no limit)</translation>
+        <source>出現頻度がこの値未満の手を省略します（0で制限なし。出現頻度の無い局面では省略しません）</source>
+        <translation>Omit moves with frequency below this value (0 for no limit; positions without frequencies are not filtered)</translation>
     </message>
     <message>
         <location filename="../../src/widgets/panels/josekitreetoolbar.cpp" line="97"/>
@@ -10614,7 +10614,7 @@ Open a joseki file (.db / .ybb / .sbk / .bin) from the Joseki window.</translati
     </message>
     <message>
         <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="180"/>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="203"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="204"/>
         <source>定跡ツリー</source>
         <translation>Joseki Tree</translation>
     </message>
@@ -10624,48 +10624,48 @@ Open a joseki file (.db / .ybb / .sbk / .bin) from the Joseki window.</translati
         <translation>Cannot navigate because the pinned root position is not in the current game record.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="195"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="196"/>
         <source>着手エラー</source>
         <translation>Move Error</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="196"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="197"/>
         <source>定跡手「%1」を指すことができませんでした。</source>
         <translation>Could not play joseki move &quot;%1&quot;.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="204"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="205"/>
         <source>対局中・棋譜解析中・局面編集中は局面移動できません（対局中の自分の手番では1手先の定跡手を指せます）。</source>
         <translation>Cannot navigate during a game, analysis, or position editing (on your turn during a game, you can play a direct next book move).</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="249"/>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="258"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="257"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="266"/>
         <source>棋譜に展開</source>
         <translation>Expand to Record</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="250"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="258"/>
         <source>対局中・棋譜解析中・局面編集中は棋譜に展開できません。</source>
         <translation>The book cannot be expanded into the game record during a game, game analysis or position editing.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="259"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="267"/>
         <source>固定中の起点局面が現在の棋譜に無いため、棋譜に展開できません。</source>
         <translation>Cannot expand into the game record because the pinned root position is not in the current record.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="269"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="277"/>
         <source>棋譜に %1 手を足しました。</source>
         <translation>Added %1 moves to the game record.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="270"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="278"/>
         <source>足せる定跡手がありませんでした（棋譜にすでにある手は足しません）。</source>
         <translation>There were no book moves to add (moves already in the game record are not added).</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="274"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="282"/>
         <source>定跡ツリーを棋譜に展開</source>
         <translation>Expand Joseki Tree to Record</translation>
     </message>
@@ -12559,44 +12559,44 @@ after the move</translation>
         <translation>Game record imported</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="251"/>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="267"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="257"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="273"/>
         <source>KIF Save Error</source>
         <translation>KIF Save Error</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="253"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="259"/>
         <source>棋譜を保存しました: %1</source>
         <translation>Game record saved: %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="305"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="311"/>
         <source>棋譜を上書き保存しました: %1</source>
         <translation>Game record overwritten: %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="314"/>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="333"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="320"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="339"/>
         <source>棋譜の自動保存先を作成できません: %1</source>
         <translation>Cannot create the folder for automatic saving: %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="325"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="331"/>
         <source>棋譜データが空のため自動保存をスキップしました</source>
         <translation>Autosave skipped because the game record is empty</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="339"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="345"/>
         <source>棋譜を自動保存しました: %1</source>
         <translation>Record saved automatically: %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="346"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="352"/>
         <source>棋譜の自動保存</source>
         <translation>Automatic record saving</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="347"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="353"/>
         <source>棋譜の自動保存に失敗しました: %1</source>
         <translation>Automatic saving of the record failed: %1</translation>
     </message>
@@ -12781,157 +12781,157 @@ after the move</translation>
 <context>
     <name>KifuLibraryDialog</name>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="55"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="56"/>
         <source>棋譜ライブラリ・個人戦績</source>
         <translation>Game Library &amp; Personal Stats</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="90"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="91"/>
         <source>棋譜一覧・検索</source>
         <translation>Game List &amp; Search</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="95"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="96"/>
         <source>個人戦績・戦型別勝率</source>
         <translation>Personal Stats &amp; Opening Win Rates</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="110"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="111"/>
         <source>対象フォルダ:</source>
         <translation>Folders:</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="117"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="118"/>
         <source>フォルダを追加…</source>
         <translation>Add Folder...</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="123"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="124"/>
         <source>解除</source>
         <translation>Remove</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="125"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="126"/>
         <source>選択中のフォルダを監視対象から外し、その配下の索引を整理します</source>
         <translation>Remove the selected folder from the library and clean up its indexed records</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="130"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="131"/>
         <source>再スキャン</source>
         <translation>Rescan</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="132"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="133"/>
         <source>登録フォルダ内の新規・更新棋譜を差分解析して索引を更新します</source>
         <translation>Incrementally scan new and modified game records in registered folders to update the index</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="164"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="165"/>
         <source>対局者:</source>
         <translation>Player:</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="167"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="168"/>
         <source>先手・後手の名前</source>
         <translation>Black or White player name</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="172"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="173"/>
         <source>検索語:</source>
         <translation>Keyword:</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="175"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="176"/>
         <source>棋戦名・ファイル名など</source>
         <translation>Event, file name, etc.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="188"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="189"/>
         <source>戦型・囲い:</source>
         <translation>Opening / Castle:</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="195"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="196"/>
         <source>手合割:</source>
         <translation>Handicap:</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="202"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="203"/>
         <source>結果:</source>
         <translation>Result:</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="205"/>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="383"/>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="395"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="206"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="384"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="396"/>
         <source>すべて</source>
         <translation>All</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="206"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="207"/>
         <source>▲先手／下手勝ち</source>
         <translation>Black / Shitate Win</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="207"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="208"/>
         <source>△後手／上手勝ち</source>
         <translation>White / Uwate Win</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="208"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="209"/>
         <source>引分・その他</source>
         <translation>Draw / Other</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="213"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="214"/>
         <source>現在の盤面と同一局面を含む</source>
         <translation>Contains Current Board Position</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="215"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="216"/>
         <source>メイン画面で現在表示している局面が本譜に現れる棋譜だけを検索します</source>
         <translation>Search only game records whose main line contains the position currently shown on the main board</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="219"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="220"/>
         <source>条件クリア</source>
         <translation>Clear Filters</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="247"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="248"/>
         <source>まだ棋譜がありません。対局が終わると、自動保存した棋譜がここに載ります。
 手元の棋譜は「フォルダを追加…」で登録できます。</source>
         <translation>No game records yet. When a game ends, the automatically saved record appears here.
 Use &quot;Add Folder…&quot; to register records you already have.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="284"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="285"/>
         <source>メイン画面で開く</source>
         <translation>Open in Main Window</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="365"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="366"/>
         <source>（フォルダ未登録 — 「フォルダを追加…」で棋譜保存先を選んでください）</source>
         <translation>(No folder registered - click &quot;Add Folder...&quot; to select your game record folder)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="373"/>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="554"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="374"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="556"/>
         <source>索引済み: %1 局</source>
         <translation>Indexed: %1 games</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="413"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="414"/>
         <source>棋譜フォルダを追加</source>
         <translation>Add Game Record Folder</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="465"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="466"/>
         <source>スキャン中…</source>
         <translation>Scanning...</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="555"/>
+        <location filename="../../src/dialogs/kifu/kifulibrarydialog.cpp" line="557"/>
         <source>表示: %1 / %2 局</source>
         <translation>Showing: %1 / %2 games</translation>
     </message>
@@ -14213,12 +14213,12 @@ Please restart the application to apply the changes.</translation>
 <context>
     <name>LocalGameUiController</name>
     <message>
-        <location filename="../../src/ui/controllers/localgameuicontroller.cpp" line="242"/>
+        <location filename="../../src/ui/controllers/localgameuicontroller.cpp" line="234"/>
         <source>%1と指す</source>
         <translation>Play against %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/localgameuicontroller.cpp" line="246"/>
+        <location filename="../../src/ui/controllers/localgameuicontroller.cpp" line="238"/>
         <source>対局終了</source>
         <translation>Game Over</translation>
     </message>
@@ -16022,7 +16022,7 @@ Are you sure you want to declare?</translation>
 <context>
     <name>MistakeReviewDialog</name>
     <message>
-        <location filename="../../src/dialogs/kifu/mistakereviewdialog.cpp" line="66"/>
+        <location filename="../../src/dialogs/kifu/mistakereviewdialog.cpp" line="67"/>
         <location filename="../../src/dialogs/kifu/mistakereviewdialog.cpp" line="226"/>
         <source>過去の悪手の復習</source>
         <translation>Review Past Mistakes</translation>
@@ -24293,7 +24293,7 @@ This cannot be undone. Reset history?</translation>
         <translation>Make a legal checking move. Double pawns, pawn-drop mate, and leaving your own king in check are not allowed.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="524"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="525"/>
         <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="112"/>
         <source>正解手順:</source>
         <translation>Solution:</translation>
@@ -24328,7 +24328,7 @@ This cannot be undone. Reset history?</translation>
         <translation>Moves</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="536"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="537"/>
         <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="123"/>
         <source>正解手順をコピー</source>
         <translation>Copy solution</translation>
@@ -24481,17 +24481,17 @@ This cannot be undone. Reset history?</translation>
         <translation>Saved the game record (examined variations: %1): %2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="529"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="530"/>
         <source>正解手順を確認中…</source>
         <translation>Checking solution…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="530"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="531"/>
         <source>正解手順を取得しています。探索中止または対局に戻る操作で中断できます。</source>
         <translation>Finding a solution. Use Stop or Resume play to cancel.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="536"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="537"/>
         <source>表示中の手順をコピー</source>
         <translation>Copy displayed line</translation>
     </message>
@@ -24575,7 +24575,7 @@ This cannot be undone. Reset history?</translation>
         <translation>Viewing the moves played so far. On the defender&apos;s turn you can play another reply on the board.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="529"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="530"/>
         <source>正解手順: 未確認</source>
         <translation>Solution: unverified</translation>
     </message>

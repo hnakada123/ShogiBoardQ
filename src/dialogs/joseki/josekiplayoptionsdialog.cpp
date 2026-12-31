@@ -79,7 +79,7 @@ JosekiPlayOptionsDialog::JosekiPlayOptionsDialog(const JosekiPlayOptions &option
 
     m_minFrequency->setObjectName(QStringLiteral("josekiMinFrequency"));
     m_minFrequency->setRange(0, JosekiPlayOptions::kMaxFrequency);
-    m_minFrequency->setToolTip(tr("出現頻度がこれより少ない定跡手は使いません"));
+    m_minFrequency->setToolTip(tr("出現頻度がこれより少ない定跡手は使いません（出現頻度の無い局面では絞りません）"));
     form->addRow(tr("出現頻度の下限:"), m_minFrequency);
 
     auto *note = new QLabel(tr("※ 定跡は定跡ウィンドウで開いている定跡を使います。定跡を抜けた後は、エンジンに内蔵の定跡が"

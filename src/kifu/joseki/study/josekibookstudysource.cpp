@@ -94,25 +94,17 @@ QList<JosekiBookStudySource::FilteredMove> JosekiBookStudySource::filterMoves(
     const auto loaded = EngineMoveValidator::load(position);
     QList<JosekiMove> legalMoves;
     legalMoves.reserve(rawMoves.size());
-    qint64 totalFrequency = 0;
     for (const JosekiMove& mv : rawMoves) {
         const auto parsed = UsiMove::parse(mv.move);
         if (!parsed || !EngineMoveValidator::isLegal(loaded, *parsed)) continue;
         legalMoves.append(mv);
-        if (mv.frequency > 0) totalFrequency += mv.frequency;
     }
 
-    for (const JosekiMove& mv : legalMoves) {
-        const double ratio = (totalFrequency > 0)
-            ? (static_cast<double>(qMax(0, mv.frequency)) * 100.0 / static_cast<double>(totalFrequency))
-            : 0.0;
-        // 出現頻度を持たない定跡では頻度・比率で絞らない（JosekiMovePicker / JosekiLines と同一規約）
-        if (totalFrequency > 0) {
-            if (options.minFrequency > 0 && mv.frequency < options.minFrequency) continue;
-            if (options.minRatioPercent > 0.0 && ratio + 1e-9 < options.minRatioPercent) continue;
-        }
+    const qint64 total = frequencyTotal(rawMoves);
+    for (const JosekiMove& mv : std::as_const(legalMoves)) {
+        if (!meetsFrequencyLimits(mv, total, options.minFrequency, options.minRatioPercent)) continue;
         if (options.useMinValue && mv.value < options.minValue) continue;
-        result.append(FilteredMove{mv, ratio});
+        result.append(FilteredMove{mv, frequencyRatioPercent(mv, total).value_or(0.0)});
     }
 
     std::stable_sort(result.begin(), result.end(), [](const FilteredMove& a, const FilteredMove& b) {

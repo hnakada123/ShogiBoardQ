@@ -93,7 +93,7 @@ void JosekiTreeToolBar::addFilterControls(QLayout *flow)
     m_minFreqSpin->setRange(0, JosekiSettings::josekiTreeMinFrequency.maximum());
     m_minFreqSpin->setSpecialValueText(tr("なし"));
     m_minFreqSpin->setMaximumWidth(80);
-    m_minFreqSpin->setToolTip(tr("出現頻度がこの値未満の手を省略します（0で制限なし）"));
+    m_minFreqSpin->setToolTip(tr("出現頻度がこの値未満の手を省略します（0で制限なし。出現頻度の無い局面では省略しません）"));
     flow->addWidget(makeLabeledPair(tr("頻度:"), m_minFreqSpin, this));
 
     m_maxNodesSpin = new QSpinBox(this);

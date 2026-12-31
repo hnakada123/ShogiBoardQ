@@ -49,7 +49,7 @@ struct Options {
     int maxDepth = kDefaultMaxDepth;                      ///< 起点から展開する基本の深さ
     int maxMovesPerPosition = kDefaultMovesPerPosition;   ///< 1局面あたりの基本最大分岐数
     double minRatioPercent = 0.0;                         ///< 出現比率の下限（%）
-    int minFrequency = 0;                                 ///< 出現頻度の下限
+    int minFrequency = 0;                                 ///< 出現頻度の下限（出現頻度の無い局面では絞らない）
     int maxNodes = kDefaultMaxNodes;                      ///< ルートを除く同時表示ノード数上限
     SortOrder sortOrder = SortOrder::BookOrder;           ///< 分岐の並び順
     bool checkLeafContinuation = true;                    ///< 深さ上限葉の先読み確認（オンザフライ時は false で I/O 抑制）
@@ -82,7 +82,7 @@ struct MainLineOptions {
     std::optional<UsiMove> previousMove;         ///< 開始局面に至った直前の手（「同」表記用）
     int maxSteps = Options::kDefaultMainLineMaxSteps; ///< 前方へ辿る最大手数
     double minRatioPercent = 0.0;                ///< 出現比率の下限（%）
-    int minFrequency = 0;                        ///< 出現頻度の下限
+    int minFrequency = 0;                        ///< 出現頻度の下限（出現頻度の無い局面では絞らない）
     SortOrder sortOrder = SortOrder::BookOrder;  ///< 第1候補手の選び方
     QSet<QString> visitedPositionKeys;           ///< 既出局面キー（循環停止用）
     KifuPresentation::Options notationOptions;   ///< 指し手表記設定

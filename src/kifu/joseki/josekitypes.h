@@ -68,4 +68,12 @@ inline bool meetsMinRatio(const JosekiMove& move, qint64 total, double minRatioP
     return !ratio || *ratio + 1e-9 >= minRatioPercent;
 }
 
+/// 出現頻度の下限と比率の下限を満たすか（対局の定跡・定跡ツリー・定跡ファイルの暗記ドリルで共通）。
+/// 合計が0の局面（出現頻度を持たない定跡）は、比率と同じく出現頻度でも絞らない
+inline bool meetsFrequencyLimits(const JosekiMove& move, qint64 total, int minFrequency, double minRatioPercent)
+{
+    if (total > 0 && move.frequency < minFrequency) return false;
+    return meetsMinRatio(move, total, minRatioPercent);
+}
+
 #endif // JOSEKITYPES_H

@@ -298,6 +298,27 @@ private slots:
         QCOMPARE(byRatio.nodes.constFirst().omittedChildCount, 1);
     }
 
+    /// 出現頻度を持たない定跡は、出現頻度の下限で省略しない（図・手順のどちらも。対局・暗記ドリルと同じ）
+    void build_minFrequencyKeepsBooksWithoutFrequencies()
+    {
+        JosekiBook book;
+        book.putMove(hirate(), makeMove(QStringLiteral("7g7f"), 0));
+        book.putMove(hirate(), makeMove(QStringLiteral("2g2f"), 0));
+        JosekiTree::Options options;
+        options.rootSfen = hirate();
+        options.maxDepth = 1;
+        options.maxMovesPerPosition = 10;
+        options.minFrequency = 1;
+        const JosekiTree::Snapshot snapshot = JosekiTree::build(book, options);
+        QCOMPARE(snapshot.nodes.constFirst().children.size(), 2);
+        QCOMPARE(snapshot.nodes.constFirst().omittedChildCount, 0);
+
+        book.putMove(hirate(), makeMove(QStringLiteral("5g5f"), 5));
+        const JosekiTree::Snapshot mixed = JosekiTree::build(book, options);
+        QCOMPARE(mixed.nodes.constFirst().children.size(), 1);
+        QCOMPARE(mixed.nodes.constFirst().omittedChildCount, 2);
+    }
+
     /// オンデマンド段階展開（extraDepthByPath）と葉の先読み制御
     void build_extraDepthLazyExpansion()
     {

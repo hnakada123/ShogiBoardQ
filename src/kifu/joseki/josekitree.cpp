@@ -80,8 +80,7 @@ FirstCandidateSelection selectFirstCandidate(const QList<JosekiMove> &raw,
 
     if (sortOrder == SortOrder::BookOrder) {
         for (const JosekiMove &move : raw) {
-            if (move.frequency < minFrequency) continue;
-            if (!meetsMinRatio(move, totalFreq, minRatioPercent)) continue;
+            if (!meetsFrequencyLimits(move, totalFreq, minFrequency, minRatioPercent)) continue;
             const std::optional<UsiMove> usi = UsiMove::parse(move.move);
             if (!usi || !EngineMoveValidator::isLegal(context, *usi)) continue;
             if (!out.best) {
@@ -96,8 +95,7 @@ FirstCandidateSelection selectFirstCandidate(const QList<JosekiMove> &raw,
 
     int eligibleCount = 0;
     for (const JosekiMove &move : raw) {
-        if (move.frequency < minFrequency) continue;
-        if (!meetsMinRatio(move, totalFreq, minRatioPercent)) continue;
+        if (!meetsFrequencyLimits(move, totalFreq, minFrequency, minRatioPercent)) continue;
         const std::optional<UsiMove> usi = UsiMove::parse(move.move);
         if (!usi || !EngineMoveValidator::isLegal(context, *usi)) continue;
         ++eligibleCount;
@@ -278,11 +276,7 @@ private:
         QList<CandidateMove> selected;
         selected.reserve(qMin(static_cast<int>(legal.size()), m_options.maxMovesPerPosition));
         for (const CandidateMove &cand : std::as_const(legal)) {
-            if (cand.bookMove.frequency < m_options.minFrequency) {
-                ++outOmitted;
-                continue;
-            }
-            if (!meetsMinRatio(cand.bookMove, totalFreq, m_options.minRatioPercent)) {
+            if (!meetsFrequencyLimits(cand.bookMove, totalFreq, m_options.minFrequency, m_options.minRatioPercent)) {
                 ++outOmitted;
                 continue;
             }

@@ -57,9 +57,9 @@ QList<JosekiMove> candidates(const QList<JosekiMove> &moves, const QString &sfen
         // 定跡ファイルの誤りで指せない手を指すと反則負けになるので、局面で指せる手だけを使う
         const std::optional<UsiMove> usi = UsiMove::parse(move.move);
         if (!usi || !EngineMoveValidator::isLegal(context, *usi)) continue;
-        if (move.depth < conditions.minDepth || move.frequency < conditions.minFrequency) continue;
+        if (move.depth < conditions.minDepth) continue;
         if (conditions.useMinValue && move.value < conditions.minValue) continue;
-        if (!meetsMinRatio(move, total, conditions.minRatioPercent)) continue;
+        if (!meetsFrequencyLimits(move, total, conditions.minFrequency, conditions.minRatioPercent)) continue;
         result.append(move);
     }
     return result;
