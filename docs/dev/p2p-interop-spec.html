@@ -85,7 +85,7 @@ footer.doc { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var(--li
 <header class="doc">
 <nav class="langs" aria-label="言語"><span aria-current="page">日本語</span><a href="../en/dev/p2p-interop-spec.html" lang="en" hreflang="en">English</a><a href="../zh-cn/dev/p2p-interop-spec.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a><a href="../zh-tw/dev/p2p-interop-spec.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a></nav>
 <h1>P2P対局 互換実装のための仕様書</h1>
-<p>ShogiBoardQ（将棋盤Q）／プロトコルの版 2／文書の版 2026-12-14（<a href="#sec-B">変更履歴</a>）</p>
+<p>ShogiBoardQ（将棋盤Q）／プロトコルの版 2／文書の版 2026-12-31（<a href="#sec-B">変更履歴</a>）</p>
 <p class="lead">通信の層、招待文字列、フレーム、開始の交渉、対局中の手順、再接続、対局記録（証跡）の形と検証を定める。</p>
 </header>
 <nav class="toc" aria-label="目次">
@@ -490,7 +490,7 @@ footer.doc { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var(--li
 <tr><td>同じアドレス帯（IPv4 は /24、IPv6 は /48。<code>sbq-local-1</code> では接続元の IP ごと）から受け付ける接続</td><td>8</td></tr>
 <tr><td>対局ストリーム（開始前・対局中の合計）</td><td>8</td></tr>
 <tr><td>最初のフレームを待つ届いた対局ストリーム</td><td>全体で 16、1ピアあたり 1。最初のフレームは 5 秒以内に送る（遅れれば閉じる）。対局中は、対局相手以外のストリームを読まずに閉じる</td></tr>
-<tr><td>1接続の Yamux のストリーム</td><td>64</td></tr>
+<tr><td>1接続の Yamux のストリーム</td><td>512</td></tr>
 <tr><td>ストリームのない接続を保つ時間</td><td>120 秒</td></tr>
 </tbody>
 </table></div>
@@ -1477,6 +1477,7 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa58203215de1e8656241070b33e65d55ca1
 <div class="table-wrap"><table>
 <thead><tr><th>文書の版</th><th>プロトコルの版</th><th>互換実装の修正</th><th>変更</th></tr></thead>
 <tbody>
+<tr><td>2026-12-31</td><td>2</td><td>要らない</td><td>1接続の Yamux のストリームの上限（<a href="#sec-4-7">4.7節</a>）を、実装に合わせて 64 から 512 に直した。ShogiBoardQ は、2026-12-19 の版から、使っているライブラリ（yamux 0.13）の既定の上限をそのまま使っている（<a href="https://github.com/hnakada123/ShogiBoardQ/commit/4f831ebb267e6c5d523ada3d6551eebb35bf1fa3">4f831ebb</a>。上限を自分で決めると、脆弱性のある前の版に切り替わるため）。対局に使うストリームの数は変わらないので、64 までに収まる実装はそのままつながる。</td></tr>
 <tr><td>2026-12-14</td><td>2</td><td>要る（4.6節の設定を実装する場合・再接続の照合・証跡の検証）</td><td>ShogiBoardQ のセキュリティ監査の修正（2026-12-06・2026-12-10・2026-12-14）に合わせた（<a href="https://github.com/hnakada123/ShogiBoardQ/commit/fdb06444be66a18589a0c5f213b0d72a0fc04f67">fdb06444</a>・<a href="https://github.com/hnakada123/ShogiBoardQ/commit/be1cb3d467ffd302a3f36f98e200ec53961c07dc">be1cb3d4</a>・<a href="https://github.com/hnakada123/ShogiBoardQ/commit/5533b65864a5c0187ac5b70989761b3373c07515">5533b658</a>）。フレームの形と手順は変えていない（プロトコルの版は 2 のまま）。(1) 直接接続を使わない設定（<a href="#sec-4-6">4.6節</a>）: 直接つなぐ宛先から、協力ノードが Identify で名乗った別の宛先を除き、中継経由の宛先の先頭の IP アドレスとポートも、指定した協力ノードの宛先と同じものに限った。ShogiBoardQ は、この設定では待ち受けず、中継を通らずに届いた接続を閉じる。(2) 再接続の照合（<a href="#sec-11-4">11.4節</a>）: 最後の SYNC_CHUNK を取り込んだ後の最新の State が、相手の RESUME と一致することを確かめる。ShogiBoardQ は、最後の手を SYNC で知った側も、照合の後に棋譜から決まる結果を提案するようにした（<a href="#sec-11-5">11.5節</a>）。(3) 証跡の検証（<a href="#sec-13-2">13.2節</a>・<a href="#sec-13-3">13.3節</a>）: 知らないネットワークの記録と、正しくない結果への署名を含む記録を、結果未確定とする。「双方で確定」の条件に、棋譜から決まる結果と食い違わないこと（ShogiBoardQ は以前からそう扱っていた）を書き足した。(4) ShogiBoardQ の動きの説明を足した: 申込側もブロックした相手を断る（<a href="#sec-8-2">8.2節</a>）。自分に未承認の手がある間に届いた引き分け・中断の申し出は、尋ねずに断る（<a href="#sec-10-2">10.2節</a>）。協力ノードの予約・中継・AutoNAT の確認の上限（<a href="#sec-4-4">4.4節</a>）。CBOR の値の総数の上限は、どの値を読むときにも掛ける（<a href="#sec-14">14章</a>）。正しく作った実装は、直さなくても、今までどおり ShogiBoardQ と対局できる。</td></tr>
 <tr><td>2026-11-21.2</td><td>2</td><td>要る（合言葉・協力ノードを使う合言葉に対応する実装と、再接続の照合）</td><td>セキュリティ監査（2026-11-21）の指摘を直した。(1) 同じ LAN の合言葉（<a href="#sec-5-4">5.4節</a>）: 招待側は、合言葉の token を照合できたら confirm を返し、申込側は、それを確かめてから対局の手順へ進む。以前は、合言葉の宛先で最初に応えた機器が、招待側に成りすまして条件の確認まで進めた。合言葉の token の照合に失敗できる回数を、接続元ごとと全体の2段で数える（以前は全体で1つで、LAN の1台が誤った token を送り続けると、正しい合言葉も断られた）。2026-11-20.1 の合言葉の実装とは、合言葉ではつながらない（招待文字列ではつながる）。(2) 協力ノードを使う合言葉（<a href="#sec-5-5">5.5節</a>）: salt に期間（window）を入れ、ラベルの版を 2 にした。協力ノードの運営者が、預かったものをまとめて総当たりしたり、表を前もって作ったりできないようにするためである。2026-11-20.2 の実装とは、合言葉で引き取れない（招待文字列ではつながる）。ShogiBoardQ の協力ノードの待ち合わせの上限を2段に直し、接続元の分からない接続の上の要求を断るようにした。(3) 再接続の照合の後に送り直す手（<a href="#sec-9-4">9.4節</a>・<a href="#sec-11-5">11.5節</a>）: 送り直すまでに承認を待った時間を、1局の切断時間の合計に足す。以前は、相手が承認を返さずに再接続を繰り返すだけで、観測を何度でも測り直させ、1手に何分でも考えられた。(4) 引き分け・中断の申し出（<a href="#sec-10-2">10.2節</a>）: 受ける側は、尋ねている申し出と同じ申し出を尋ね直さず、尋ねる数を絞って、超えた申し出を断ってよいことを書いた（決まりどおりに申し出る実装には影響しない）。(5) 友だちの在席（<a href="#sec-5-6">5.6節</a>）: 片方だけが友だちにしたときの記述を直した（改造した実装は、預けた側の接続先を読める）。協力ノードの運営者が、同じ接続の間は slot を期間をまたいで結び付けられることを書いた。プロトコルの版、フレームの形、対局の手順は変えていない。試験の入力の <code>code.txt</code> に confirm の行を足し、<code>meet.txt</code> の keys の行に期間の欄を足した。</td></tr>
 <tr><td>2026-11-21.1</td><td>2</td><td>要る</td><td>棋譜から終局が決まった局面（<a href="#sec-10-3">10.3節</a>）の後の手を禁じた（<a href="https://github.com/hnakada123/ShogiBoardQ/commit/5292fc73cfafcb40e7d4aecd9445caec20d82738">5292fc73</a>）。手番の側は、終局が決まった局面で STATE_PROPOSE を送ってはならない（<a href="#sec-9-2">9.2節</a>）。受けた側は承認せずにエラー（INVALID_MOVE）で止め（9.2節の手順 4）、再接続の照合で届いた State も取り込まない（<a href="#sec-11-4">11.4節</a>。STATE_CONFLICT）。証跡の検証は、終局の State の後に State が続く記録を、規則に合わないものとする（<a href="#sec-13-2">13.2節</a>）。以前は、終局の直後に届いた手を承認していたので、改造したクライアントは、連続王手の千日手で負けた結果を次の手で消すことができ、その記録も検証に通った。正しく作った実装は終局の後に手を送らないので、対局はそのままできる（プロトコルの版は 2 のまま）。互換実装は、受ける側の検査と証跡の検証を直す必要がある。</td></tr>

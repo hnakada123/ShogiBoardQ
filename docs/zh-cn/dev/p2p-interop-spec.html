@@ -85,7 +85,7 @@ footer.doc { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var(--li
 <header class="doc">
 <nav class="langs" aria-label="语言"><a href="../../dev/p2p-interop-spec.html" lang="ja" hreflang="ja">日本語</a><a href="../../en/dev/p2p-interop-spec.html" lang="en" hreflang="en">English</a><span aria-current="page">简体中文</span><a href="../../zh-tw/dev/p2p-interop-spec.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a></nav>
 <h1>P2P对局 兼容实现规范</h1>
-<p>ShogiBoardQ（将棋盘Q）／协议版本 2／文档版本 2026-12-14（<a href="#sec-B">变更履历</a>）／日语原文的简体中文译本</p>
+<p>ShogiBoardQ（将棋盘Q）／协议版本 2／文档版本 2026-12-31（<a href="#sec-B">变更履历</a>）／日语原文的简体中文译本</p>
 <p class="lead">规定通信层、邀请字符串、帧、开始前的协商、对局中的步骤、重新连接，以及对局记录（凭证）的格式与验证。</p>
 </header>
 <nav class="toc" aria-label="目录">
@@ -490,7 +490,7 @@ footer.doc { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var(--li
 <tr><td>从同一地址段（IPv4 为 /24，IPv6 为 /48。在 <code>sbq-local-1</code> 中按来源 IP）接受的连接</td><td>8</td></tr>
 <tr><td>对局流（开始前与对局中的合计）</td><td>8</td></tr>
 <tr><td>已到达、正在等待首帧的对局流</td><td>整体 16 个，每个对等方 1 个。首帧须在 5 秒内发送（迟了则关闭）。对局中，对局对手以外的流不读取就关闭</td></tr>
-<tr><td>每个连接的 Yamux 流</td><td>64</td></tr>
+<tr><td>每个连接的 Yamux 流</td><td>512</td></tr>
 <tr><td>保持没有流的连接的时间</td><td>120 秒</td></tr>
 </tbody>
 </table></div>
@@ -1477,6 +1477,7 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa58203215de1e8656241070b33e65d55ca1
 <div class="table-wrap"><table>
 <thead><tr><th>文档版本</th><th>协议版本</th><th>兼容实现是否需要修改</th><th>变更</th></tr></thead>
 <tbody>
+<tr><td>2026-12-31</td><td>2</td><td>不需要</td><td>按照实现，把每个连接的 Yamux 流的上限（<a href="#sec-4-7">第 4.7 节</a>）从 64 更正为 512。ShogiBoardQ 从 2026-12-19 的版本起，直接使用所用的库（yamux 0.13）的默认上限（<a href="https://github.com/hnakada123/ShogiBoardQ/commit/4f831ebb267e6c5d523ada3d6551eebb35bf1fa3">4f831ebb</a>。如果自行设定上限，会切换到存在漏洞的旧版本）。对局使用的流的数量没有改变，因此控制在 64 以内的实现可以照常连接。</td></tr>
 <tr><td>2026-12-14</td><td>2</td><td>需要（实现第 4.6 节的设置时、重新连接后的核对、凭证的验证）</td><td>配合了 ShogiBoardQ 安全审计的修正（2026-12-06、2026-12-10、2026-12-14）（<a href="https://github.com/hnakada123/ShogiBoardQ/commit/fdb06444be66a18589a0c5f213b0d72a0fc04f67">fdb06444</a>、<a href="https://github.com/hnakada123/ShogiBoardQ/commit/be1cb3d467ffd302a3f36f98e200ec53961c07dc">be1cb3d4</a>、<a href="https://github.com/hnakada123/ShogiBoardQ/commit/5533b65864a5c0187ac5b70989761b3373c07515">5533b658</a>）。帧的形式和步骤没有改变（协议版本仍为 2）。(1) 不使用直接连接的设置（<a href="#sec-4-6">第 4.6 节</a>）：从直接连接的地址中去掉了协作节点在 Identify 中自报的其他地址，经由中继的地址开头的 IP 地址和端口，也限定为与指定的协作节点的地址相同。ShogiBoardQ 在此设置下不监听，并关闭不经由中继到达的连接。(2) 重新连接后的核对（<a href="#sec-11-4">第 11.4 节</a>）：纳入最后的 SYNC_CHUNK 后，确认最新的 State 与对方的 RESUME 一致。ShogiBoardQ 改为通过 SYNC 得知最后一手的一方，也在核对后提议由棋谱决定的结果（<a href="#sec-11-5">第 11.5 节</a>）。(3) 凭证的验证（<a href="#sec-13-2">第 13.2 节</a>、<a href="#sec-13-3">第 13.3 节</a>）：未知网络的记录和含有不正确的结果签名的记录，归为结果未确定。在“双方已确定”的条件中补写了与由棋谱决定的结果不矛盾（ShogiBoardQ 以前就是这样处理的）。(4) 补充了 ShogiBoardQ 行为的说明：申请方也拒绝屏蔽的对手（<a href="#sec-8-2">第 8.2 节</a>）。自己有未被认可的着手期间收到的和棋、中断请求，不询问而拒绝（<a href="#sec-10-2">第 10.2 节</a>）。协作节点的预约、中继、AutoNAT 确认的上限（<a href="#sec-4-4">第 4.4 节</a>）。CBOR 值总数的上限在读取任何值时都适用（<a href="#sec-14">第 14 章</a>）。正确实现的兼容实现无需修改，也能像以前一样与 ShogiBoardQ 对局。</td></tr>
 <tr><td>2026-11-21.2</td><td>2</td><td>需要（支持暗号或使用协作节点的暗号的实现，以及重新连接后的核对）</td><td>修正了安全审计（2026-11-21）的指出事项。(1) 同一局域网的暗号（<a href="#sec-5-4">第 5.4 节</a>）：邀请方核对暗号的 token 成功后返回 confirm，申请方确认后才进入对局的流程。以前，在暗号的地址上最先响应的设备可以冒充邀请方，一直进行到条件确认。暗号 token 核对的失败次数改为按来源和整体两级计算（以前只有整体一个，局域网内的一台设备不断发送错误的 token，正确的暗号也会被拒绝）。与 2026-11-20.1 的暗号实现之间，用暗号无法连接（用邀请字符串可以连接）。(2) 使用协作节点的暗号（<a href="#sec-5-5">第 5.5 节</a>）：salt 中加入期间（window），标签的版本改为 2。这是为了让协作节点的运营者既不能对存放的内容一起暴力猜测，也不能事先制作对应表。与 2026-11-20.2 的实现之间，无法用暗号取回（用邀请字符串可以连接）。把 ShogiBoardQ 协作节点的会合上限改为两级，并拒绝来源不明的连接上的请求。(3) 重新连接核对后重新发送的着手（<a href="#sec-9-4">第 9.4 节</a>、<a href="#sec-11-5">第 11.5 节</a>）：把重新发送之前等待认可的时间加到每局的断线时间合计中。以前，对方只要不返回认可并反复重新连接，就能让观测无数次重新测量，在一步棋上想多久都行。(4) 和棋、中断的请求（<a href="#sec-10-2">第 10.2 节</a>）：写明接收方可以不再次询问与正在询问的请求相同的请求，可以限制询问的数量并拒绝超出的请求（按规则提出请求的实现不受影响）。(5) 好友的在线状态（<a href="#sec-5-6">第 5.6 节</a>）：修正了只有一方加为好友时的说明（经过改造的实现能读取存放方的连接地址），并写明协作节点的运营者在同一个连接期间可以跨期间关联 slot。协议版本、帧的形式、对局的流程没有变化。测试输入 <code>code.txt</code> 中加入了 confirm 行，<code>meet.txt</code> 的 keys 行中加入了期间一栏。</td></tr>
 <tr><td>2026-11-21.1</td><td>2</td><td>需要</td><td>禁止了在由棋谱决定终局的局面（<a href="#sec-10-3">第 10.3 节</a>）之后的着手（<a href="https://github.com/hnakada123/ShogiBoardQ/commit/5292fc73cfafcb40e7d4aecd9445caec20d82738">5292fc73</a>）。行棋方在终局已确定的局面中不得发送 STATE_PROPOSE（<a href="#sec-9-2">第 9.2 节</a>）。接收方不予认可，以错误（INVALID_MOVE）终止（第 9.2 节的步骤 4），在重新连接后的核对中收到的 State 也不予纳入（<a href="#sec-11-4">第 11.4 节</a>。STATE_CONFLICT）。凭证的验证把终局的 State 之后还有 State 的记录视为不符合规则（<a href="#sec-13-2">第 13.2 节</a>）。以前会认可终局之后紧接着收到的着手，因此修改过的客户端可以用下一手消除因连续王手千日手而输的结果，该记录也能通过验证。正确实现的程序不会在终局之后发送着手，因此对局照常可以进行（协议版本仍为 2）。兼容实现需要修改接收方的检查和凭证的验证。</td></tr>
