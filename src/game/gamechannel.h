@@ -74,6 +74,7 @@ public:
     virtual void abandon() {}
     /// 人間が対局に参加しているか（待った・投了・入玉宣言などの可否）
     virtual bool hasHumanPlayer() const { return false; }
+    virtual bool hidesThinking() const { return false; }
     /// 中断した対局を再開できるか
     virtual bool canResume() const { return false; }
     /// エンジンが対局に参加しているか（「すぐ指させる」などの可否）
@@ -107,6 +108,7 @@ public:
     void setRecordSink(MatchRecordSink* sink) override;
     void abandon() override;
     bool hasHumanPlayer() const override;
+    bool hidesThinking() const override;
     bool canResume() const override;
     bool usesEnginePlayer() const override;
 

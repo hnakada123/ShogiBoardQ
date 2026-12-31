@@ -33,6 +33,7 @@ constexpr QAction* Ui::MainWindow::* kAllowedActions[] = {
     // 対局
     &Ui::MainWindow::actionNewGame,
     &Ui::MainWindow::actionStartGame,
+    &Ui::MainWindow::actionCoach,
     &Ui::MainWindow::actionResign,
     &Ui::MainWindow::actionBreakOffGame,
     &Ui::MainWindow::actionResumeGame,

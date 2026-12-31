@@ -114,6 +114,7 @@
      <string>対局(&amp;G)</string>
     </property>
     <addaction name="actionStartGame"/>
+    <addaction name="actionCoach"/>
     <addaction name="actionCSA"/>
     <addaction name="actionP2pGame"/>
     <addaction name="separator"/>
@@ -321,6 +322,11 @@
    <property name="text">
     <string>投了</string>
    </property>
+  </action>
+  <action name="actionCoach">
+   <property name="icon"><iconset><normaloff>:/images/actions/actionCoach.svg</normaloff>:/images/actions/actionCoach.svg</iconset></property>
+   <property name="text"><string>指導対局・この手の意味…</string></property>
+   <property name="toolTip"><string>指導盤で手を試します。対局中は人間対エンジンで、形勢と読みを隠さないときに使えます。</string></property>
   </action>
   <action name="actionResumeGame">
    <property name="enabled"><bool>false</bool></property>

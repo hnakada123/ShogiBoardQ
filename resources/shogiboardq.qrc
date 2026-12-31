@@ -104,6 +104,7 @@
         <file>images/actions/actionShrinkBoard.svg</file>
         <file>images/actions/actionStartEditPosition.svg</file>
         <file>images/actions/actionStartGame.svg</file>
+        <file>images/actions/actionCoach.svg</file>
         <file>images/actions/actionToggleBookmarkColumn.svg</file>
         <file>images/actions/actionToggleCommentColumn.svg</file>
         <file>images/actions/actionToggleTimeColumn.svg</file>

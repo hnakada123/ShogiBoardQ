@@ -62,6 +62,7 @@ public:
 
         // --- 対局メニュー ---
         GameStart,
+        GameCoach,
         GameCsa,
         GameP2p,               ///< P2P対局（ウィンドウを開く）
         GameResign,

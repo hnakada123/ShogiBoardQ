@@ -1014,6 +1014,12 @@ target_link_libraries(tst_joseki_study_variations PRIVATE sbq_gui)
 target_compile_definitions(tst_joseki_study_variations PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 add_dependencies(tst_joseki_study_variations bundled_courses)
 
+add_shogi_test(tst_coach tst_coach.cpp ${CMAKE_SOURCE_DIR}/resources/shogiboardq.qrc)
+set_target_properties(tst_coach PROPERTIES AUTORCC ON)
+target_link_libraries(tst_coach PRIVATE sbq_gui)
+target_compile_definitions(tst_coach PRIVATE SHIDARE_EXECUTABLE="$<TARGET_FILE:shidare>")
+add_dependencies(tst_coach shidare)
+
 add_shogi_test(tst_joseki_deviation_analyzer tst_joseki_deviation_analyzer.cpp)
 target_link_libraries(tst_joseki_deviation_analyzer PRIVATE sbq_analysis)
 target_compile_definitions(tst_joseki_deviation_analyzer PRIVATE SHIDARE_EXECUTABLE="$<TARGET_FILE:shidare>")

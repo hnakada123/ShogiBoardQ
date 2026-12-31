@@ -31,7 +31,7 @@ META = {
 
 # (icon, guide page) — 節へリンクするときは "page#id"。各言語の "cards" もこの文字列で引く
 FEATURE_GROUPS = [
-    ("play", [("game", "game-play"), ("strength-preset", "strength-preset"), ("clock", "time-control"), ("shidare", "shidare"), ("network", "csa-game"), ("p2p", "p2p-game"), ("nyugyoku", "nyugyoku")]),
+    ("play", [("game", "game-play"), ("guide", "coach"), ("strength-preset", "strength-preset"), ("clock", "time-control"), ("shidare", "shidare"), ("network", "csa-game"), ("p2p", "p2p-game"), ("nyugyoku", "nyugyoku")]),
     ("analysis", [("consideration", "consideration"), ("eval-graph", "kifu-analysis"), ("mistake-drill", "mistake-drill"), ("book", "joseki"),
                   ("joseki-tree", "joseki-tree"), ("joseki-study", "joseki-study"), ("position-viewer", "kyokumenshu-viewer")]),
     ("records", [("kifu-list", "kifu-display"), ("branch-tree", "branch-tree"), ("kifu-file", "kifu-management"), ("kifu-library", "kifu-library"), ("board-edit", "board-edit"),
@@ -134,6 +134,7 @@ T["ja"] = {
                "setup": "導入・画面設定", "ai": "AI連携"},
     "cards": {
         "game-play": ("対局機能", "人間対エンジン・エンジン同士・人間同士で対局。駒落ち・持ち時間・エンジンの定跡・連続対局・中断した対局の再開に対応。"),
+        "coach": ("指導対局・この手の意味", "ヒントを少しずつ見て、自分の一手とShidareの候補手を比較。駒の利きや相手の応手を盤上で確認できます。"),
         "strength-preset": ("段級位（強さ）プリセット", "エンジン設定を書き換えずに、対局開始ダイアログから内蔵 Shidare や対応エンジンの強さ（15級〜六段・全力）を1対局単位で選べます。勝敗に合わせた「おすすめの強さ」も出ます。"),
         "shidare": ("将棋エンジン Shidare", "ShogiBoardQに内蔵しているUSIエンジン。登録なしで対局・検討・解析に使え、詰将棋対局と詰将棋局面生成の内蔵の探索にも使われています。"),
         "csa-game": ("CSA通信対局", "floodgateなどCSAプロトコル対応サーバーに接続し、人間またはエンジンで通信対局できます。TLSの暗号化接続にも対応。"),
@@ -297,6 +298,7 @@ T["en"] = {
                "tsume": "Tsume Shogi", "setup": "Setup &amp; Appearance", "ai": "AI Integration"},
     "cards": {
         "game-play": ("Playing Games", "Human vs. engine, engine vs. engine, or human vs. human, with handicaps, clocks, opening books for engines, engine series, and resumable games."),
+        "coach": ("Coaching and move explanations", "Get hints in stages, compare your move with Shidare’s candidate and replay the reply on the board."),
         "strength-preset": ("Dan/Kyu Strength Presets", "Pick an engine's dan/kyu level (15-kyu to 6-dan or Full Strength) directly in the Start Game dialog for a single game without altering saved engine profiles, with a suggested strength based on your results."),
         "shidare": ("Shidare Shogi Engine", "A USI engine built into ShogiBoardQ for play and analysis without registration. It also powers the built-in solvers of Tsume Shogi Play and the Tsume Shogi Generator."),
         "csa-game": ("CSA Network Play", "Connect to CSA-protocol servers such as floodgate, including over TLS, and play as a human or with an engine."),
@@ -460,6 +462,7 @@ T["zh-cn"] = {
                "setup": "界面与设置", "ai": "AI 集成"},
     "cards": {
         "game-play": ("对局", "支持人与引擎、引擎与引擎、人与人对局，可设置让子、用时和引擎使用的定跡，还能连续对局或继续中断的对局。"),
+        "coach": ("指导对局与着法解说", "逐步查看提示，将自己的着法与 Shidare 的候选着法对比，在棋盘上查看棋子的控制范围和对方的应手。"),
         "strength-preset": ("段级位（棋力）预设", "无需修改已保存的引擎配置，在对局开始窗口直接为内置 Shidare 或兼容引擎选择棋力（15 级～六段或全力），并会根据胜负推荐合适的棋力。"),
         "shidare": ("将棋引擎 Shidare", "内置于 ShogiBoardQ 的 USI 引擎。无需注册即可用于对局、研究和分析，也用于诘棋练习和诘棋局面生成器的内置搜索。"),
         "csa-game": ("CSA 网络对局", "连接 floodgate 等支持 CSA 协议的服务器，由人或引擎进行网络对局。也支持 TLS 加密连接。"),
@@ -623,6 +626,7 @@ T["zh-tw"] = {
                "setup": "介面與設定", "ai": "AI 整合"},
     "cards": {
         "game-play": ("對局", "支援人對引擎、引擎對引擎、人對人對局，可設定讓子、用時與引擎使用的定跡，還能連續對局或繼續中斷的對局。"),
+        "coach": ("指導對局與著法解說", "逐步查看提示，將自己的著法與 Shidare 的候選著法比較，在棋盤上查看棋子的控制範圍和對方的應手。"),
         "strength-preset": ("段級位（棋力）預設", "無須修改已儲存的引擎設定，在對局開始視窗直接為內建 Shidare 或相容引擎選擇棋力（15 級～六段或全力），並會根據勝負推薦合適的棋力。"),
         "shidare": ("將棋引擎 Shidare", "內建於 ShogiBoardQ 的 USI 引擎。無需註冊即可用於對局、研究與分析，也用於詰棋練習與詰棋局面生成器的內建搜尋。"),
         "csa-game": ("CSA 網路對局", "連線至 floodgate 等支援 CSA 協定的伺服器，由人或引擎進行網路對局。也支援 TLS 加密連線。"),

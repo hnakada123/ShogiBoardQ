@@ -10,6 +10,9 @@
 #include "analysismodule.h"
 #include "appcoreservices.h"
 #include "boardmodule.h"
+#include "coachcontroller.h"
+#include "analysisresultspanel.h"
+#include "considerationpanel.h"
 #include "recordmodule.h"
 #include "ui_mainwindow.h"
 
@@ -80,6 +83,12 @@ MatchModule::MatchModule(QMainWindow& window, QStatusBar* statusBar, AppCoreServ
     lgd.result = m_gameResult.get();
     lgd.josekiBook = m_core.josekiBook();
     m_localGameUi = std::make_unique<LocalGameUiController>(lgd);
+    m_coach = std::make_unique<CoachController>(CoachController::Deps{
+        &window, &core.activity(), core.operationPolicy(), core.navState(), m_localGameUi.get(), analysis.model()});
+    connect(analysis.considerationTab(), &ConsiderationPanel::rowContextMenuAboutToShow,
+            m_coach.get(), &CoachController::considerationMenu);
+    connect(analysis.analysisResults(), &AnalysisResultsPanel::rowContextMenuAboutToShow,
+            m_coach.get(), &CoachController::analysisMenu);
 
     CsaGameUiController::Deps cd;
     cd.coordinator = m_core.csaGame();
@@ -131,6 +140,7 @@ void MatchModule::wireMenuActions(Ui::MainWindow& ui)
     MatchCommandController* commands = m_commands.get();
     LocalGameUiController* localUi = m_localGameUi.get();
     connect(ui.actionStartGame, &QAction::triggered, localUi, &LocalGameUiController::startGameFromDialog);
+    connect(ui.actionCoach, &QAction::triggered, m_coach.get(), &CoachController::open);
     connect(m_resultPanel, &GameResultPanel::analyzeRequested, ui.actionAnalyzeKifu, &QAction::trigger);
     connect(m_resultPanel, &GameResultPanel::libraryRequested, ui.actionKifuLibrary, &QAction::trigger);
     connect(m_resultPanel, &GameResultPanel::saveRequested, ui.actionSaveAs, &QAction::trigger);
@@ -150,6 +160,7 @@ void MatchModule::wireMenuActions(Ui::MainWindow& ui)
 
 void MatchModule::shutdown()
 {
+    m_coach->close();
 #ifdef SBQ_ENABLE_P2P
     if (m_p2pUi) m_p2pUi->shutdown();
 #endif

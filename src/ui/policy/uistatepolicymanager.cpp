@@ -49,6 +49,7 @@ constexpr Projection kProjections[] = {
     {E::EditChangeTurn,          &Cap::isPositionEditing,         Off::Hide},
     // --- 対局メニュー ---
     {E::GameStart,               &Cap::canStartLocalGame,         Off::Disable},
+    {E::GameCoach,               &Cap::canCoach,                  Off::Disable},
     {E::GameCsa,                 &Cap::canStartCsaGame,           Off::Disable},
     {E::GameP2p,                 &Cap::canOpenP2pWindow,          Off::Disable},
     {E::GameResign,              &Cap::canResign,                 Off::Disable},
@@ -122,6 +123,7 @@ constexpr ActionBinding kActions[] = {
     {E::EditReturnAllToStand,    &Ui::MainWindow::actionReturnAllPiecesToStand},
     {E::EditChangeTurn,          &Ui::MainWindow::actionChangeTurn},
     {E::GameStart,               &Ui::MainWindow::actionStartGame},
+    {E::GameCoach,               &Ui::MainWindow::actionCoach},
     {E::GameCsa,                 &Ui::MainWindow::actionCSA},
     {E::GameP2p,                 &Ui::MainWindow::actionP2pGame},
     {E::GameResign,              &Ui::MainWindow::actionResign},

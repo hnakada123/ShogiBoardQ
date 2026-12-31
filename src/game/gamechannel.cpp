@@ -69,6 +69,11 @@ void LocalGameChannel::abandon()
     m_match->abandon();
 }
 
+bool LocalGameChannel::hidesThinking() const
+{
+    return m_match->options().hideThinking;
+}
+
 bool LocalGameChannel::hasHumanPlayer() const
 {
     return m_match->hasHumanPlayer();

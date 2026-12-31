@@ -33,6 +33,7 @@ public:
         QString afterSfen;
         Turn learnerSide = Turn::Black;
         QString bestMoveUsi;              ///< 着手前の最善手（USI）
+        QStringList bestPv;               ///< 着手前の候補手で始まる合法な読み筋
         UsiScore beforeScore;             ///< 着手前の評価値（学習者視点）
         UsiScore afterScore;              ///< 着手後の評価値（学習者視点）
         std::optional<int> scoreDiffCp;   ///< 学習者視点での評価値変化（after - before。負なら悪化）
@@ -59,6 +60,8 @@ public:
 
     /// 着手前局面 beforeSfen と定跡外の手 playedMoveUsi の簡易解析を開始する
     bool start(const QString& beforeSfen, const QString& playedMoveUsi);
+    /// 指導対局。試す手が空なら、今の局面だけを調べる
+    bool coach(const QString& sfen, const QString& trial = {});
     /// 進行中の解析を取りやめる
     void cancel();
 
@@ -75,6 +78,7 @@ private slots:
     void onRunnerError(EngineAnalysisRunner::ErrorKind kind, const QString& message);
 
 private:
+    bool begin(const QString& beforeSfen, const QString& playedMoveUsi, bool coaching);
     static int scoreToComparableCp(const UsiScore& score);
     void resetPendingState();
 

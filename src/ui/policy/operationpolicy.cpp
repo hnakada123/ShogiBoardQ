@@ -21,6 +21,7 @@ AppCapabilities OperationPolicy::capabilities() const
             ctx.activeChannelUsesEngine = m_deps.channels->activeUsesEnginePlayer();
             const GameChannel* channel = m_deps.channels->active();
             ctx.activeChannelHumanToMove = channel && channel->isHumanToMove();
+            ctx.hidesThinking = channel && channel->hidesThinking();
         }
         ctx.liveSessionActive = m_deps.liveSession && m_deps.liveSession->isActive();
     }

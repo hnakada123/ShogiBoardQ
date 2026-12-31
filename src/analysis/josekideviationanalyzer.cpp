@@ -97,6 +97,16 @@ int JosekiDeviationAnalyzer::scoreToComparableCp(const UsiScore& score)
 
 bool JosekiDeviationAnalyzer::start(const QString& beforeSfen, const QString& playedMoveUsi)
 {
+    return begin(beforeSfen, playedMoveUsi, false);
+}
+
+bool JosekiDeviationAnalyzer::coach(const QString& sfen, const QString& trial)
+{
+    return begin(sfen, trial, true);
+}
+
+bool JosekiDeviationAnalyzer::begin(const QString& beforeSfen, const QString& playedMoveUsi, bool coaching)
+{
     cancel();
 
     QString enginePath = m_enginePathOverride;
@@ -120,26 +130,31 @@ bool JosekiDeviationAnalyzer::start(const QString& beforeSfen, const QString& pl
     }
 
     const auto beforePos = UsiPosition::fromSfen(beforeSfen);
-    const auto boardBefore = Position::fromSfen(beforeSfen);
     const auto move = UsiMove::parse(playedMoveUsi);
-    if (!beforePos || !boardBefore || !move) {
+    const bool hintOnly = coaching && playedMoveUsi.isEmpty();
+    if (!beforePos || (!hintOnly && !move)) {
         emit analysisFailed(tr("解析対象の局面または指し手が不正です。"));
         return false;
     }
-    Position simBoard = *boardBefore;
-    if (!EngineMoveValidator::applyIfLegal(simBoard, *move)) {
-        emit analysisFailed(tr("指定された指し手はこの局面の合法手ではありません。"));
-        return false;
-    }
-    const auto afterPos = beforePos->withMove(*move);
-    if (!afterPos) {
-        emit analysisFailed(tr("指定された指し手はこの局面の合法手ではありません。"));
-        return false;
+    std::optional<UsiPosition> afterPos;
+    if (move) {
+        if (EngineMoveValidator::isLegal(EngineMoveValidator::load(beforePos->position()), *move))
+            afterPos = beforePos->withMove(*move);
+        if (!afterPos) {
+            emit analysisFailed(tr("指定された指し手はこの局面の合法手ではありません。"));
+            return false;
+        }
     }
 
     // 数値評価値と反撃 PV を確実に得るため、定跡参照を切って思考させる
     QList<QPair<QString, QString>> sessionOpts;
-    if (isBuiltin) {
+    if (isBuiltin && coaching) {
+        // 対局中のエンジンと同時に動く。相手の棋力制限は指導用に引き継がない。
+        sessionOpts = {{QStringLiteral("Threads"), QStringLiteral("1")},
+                       {QStringLiteral("USI_Hash"), QStringLiteral("32")},
+                       {QStringLiteral("Hash"), QStringLiteral("32")},
+                       {QStringLiteral("USI_LimitStrength"), QStringLiteral("false")}};
+    } else if (isBuiltin) {
         const auto defaults = BuiltinEngines::defaultOptions(engineName, enginePath);
         for (const EngineOption& opt : defaults) {
             if (opt.name.compare(QStringLiteral("OwnBook"), Qt::CaseInsensitive) == 0
@@ -156,8 +171,8 @@ bool JosekiDeviationAnalyzer::start(const QString& beforeSfen, const QString& pl
 
     resetPendingState();
     m_pending.beforeSfen = beforePos->sfen();
-    m_pending.playedMoveUsi = move->toString();
-    m_pending.afterSfen = afterPos->sfen();
+    if (move) m_pending.playedMoveUsi = move->toString();
+    if (afterPos) m_pending.afterSfen = afterPos->sfen();
     m_pending.learnerSide = beforePos->sideToMove();
     m_pending.engineDisplayName = displayName;
 
@@ -166,7 +181,8 @@ bool JosekiDeviationAnalyzer::start(const QString& beforeSfen, const QString& pl
     EngineAnalysisRunner::Request req;
     req.enginePath = enginePath;
     req.engineName = engineName;
-    req.positions = {beforePos, afterPos};
+    req.positions = {beforePos};
+    if (afterPos) req.positions.append(afterPos);
     req.firstPly = 0;
     req.thinkMs = m_thinkMs;
     req.multiPv = 1;
@@ -209,13 +225,18 @@ void JosekiDeviationAnalyzer::onPositionFinished(const PlyAnalysis& analysis, co
     if (analysis.ply == 0) {
         m_hasBefore = true;
         m_pending.beforeScore = learnerScore;
-        if (bestMove.isMove()) m_pending.bestMoveUsi = bestMove.move;
+        if (bestMove.isMove()) {
+            m_pending.bestMoveUsi = bestMove.move;
+            const auto line = m_latestPv.value(0) == bestMove.move ? m_latestPv : QStringList{bestMove.move};
+            m_pending.bestPv = extractLegalPrefix(m_pending.beforeSfen, line, kMaxRefutationPlies);
+        }
     } else if (analysis.ply == 1) {
         m_hasAfter = true;
         m_pending.afterScore = learnerScore;
         m_pending.depth = analysis.depth;
         QStringList rawPv = m_latestPv;
-        if (rawPv.isEmpty() && bestMove.isMove()) rawPv.append(bestMove.move);
+        if (!bestMove.isMove()) rawPv.clear();
+        else if (rawPv.value(0) != bestMove.move) rawPv = {bestMove.move};
         m_pending.refutationPv = extractLegalPrefix(m_pending.afterSfen, rawPv, kMaxRefutationPlies);
     }
 }
@@ -227,7 +248,7 @@ void JosekiDeviationAnalyzer::onRunnerFinished(bool stopped)
     m_activeRequestId = 0;
     if (stopped || finishedId != m_requestId) return;
 
-    if (!m_hasBefore || !m_hasAfter) {
+    if (!m_hasBefore || (!m_pending.playedMoveUsi.isEmpty() && !m_hasAfter)) {
         emit analysisFailed(tr("解析結果を取得できませんでした。"));
         return;
     }

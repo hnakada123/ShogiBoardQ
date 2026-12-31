@@ -322,6 +322,8 @@ set(SRC_CORE
     src/core/enginemovevalidator.h
     src/core/fmvattacks.cpp
     src/core/fmvattacks.h
+    src/core/moveeffects.cpp
+    src/core/moveeffects.h
     src/core/fmvbitboard81.h
     src/core/fmvconverter.cpp
     src/core/fmvconverter.h
@@ -612,6 +614,8 @@ set(SRC_KIFU
     src/kifu/kifunavigationstate.h
     src/kifu/kifupresentation.cpp
     src/kifu/kifupresentation.h
+    src/kifu/movelesson.cpp
+    src/kifu/movelesson.h
     src/kifu/kifusavefile.cpp
     src/kifu/kifusavefile.h
     src/kifu/livegamesession.cpp
@@ -869,6 +873,8 @@ set(SRC_HEADLESS
 )
 
 set(SRC_NETWORK
+    src/network/coachchat.cpp
+    src/network/coachchat.h
     src/network/csa/csaclient.cpp
     src/network/csa/csaclient.h
     src/network/csa/csagamechannel.cpp
@@ -1230,6 +1236,13 @@ set(SRC_BOARD
 )
 
 set(SRC_DIALOGS
+    src/dialogs/match/coachsettings.h
+    src/dialogs/match/coachboard.cpp
+    src/dialogs/match/coachboard.h
+    src/dialogs/match/coachchatpanel.cpp
+    src/dialogs/match/coachchatpanel.h
+    src/dialogs/match/coachdialog.cpp
+    src/dialogs/match/coachdialog.h
     src/dialogs/promotedialog.cpp
     src/dialogs/promotedialog.h
     src/dialogs/versiondialog.cpp
@@ -1419,6 +1432,8 @@ set(SRC_AUDIO
 )
 
 set(SRC_UI
+    src/ui/controllers/coachcontroller.cpp
+    src/ui/controllers/coachcontroller.h
     src/ui/controllers/boardmovecontroller.cpp
     src/ui/controllers/boardmovecontroller.h
     src/ui/controllers/boardsynccontroller.cpp

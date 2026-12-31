@@ -10,6 +10,7 @@
 class AnalysisModule;
 class AppCoreServices;
 class BoardModule;
+class CoachController;
 class ConsecutiveGameSeries;
 class CsaGameCoordinator;
 class CsaGameUiController;
@@ -82,6 +83,7 @@ private:
     GameResultPanel* m_resultPanel = nullptr; ///< 棋譜欄（RecordPane）が所有
     std::unique_ptr<GameResultPresenter> m_gameResult;
     std::unique_ptr<LocalGameUiController> m_localGameUi;
+    std::unique_ptr<CoachController> m_coach;
     std::unique_ptr<CsaGameUiController> m_csaUi;
 #ifdef SBQ_ENABLE_P2P
     std::unique_ptr<P2pGameUiController> m_p2pUi;

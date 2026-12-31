@@ -31,6 +31,7 @@ struct AppCapabilities {
         bool activeChannelUsesEngine = false; ///< 進行中の対局でエンジンが参加しているか
         bool activeChannelHumanToMove = false; ///< 進行中の対局で人間の手番か
         bool liveSessionActive = false;       ///< 対局の棋譜をツリーへ追記中か
+        bool hidesThinking = false;
     };
 
     // --- ファイルメニュー ---
@@ -48,6 +49,7 @@ struct AppCapabilities {
 
     // --- 対局メニュー ---
     bool canStartLocalGame = false;
+    bool canCoach = false;
     bool canStartCsaGame = false;
     bool canOpenP2pWindow = false;
     bool canResign = false;
@@ -133,6 +135,8 @@ struct AppCapabilities {
         c.canOpenTsumePlay = idle;
         c.canOpenTsumeshogiGenerator = idle;
         c.canOpenJosekiStudy = idle;
+        c.canCoach = idle || activity == Activity::DuringAnalysis || activity == Activity::DuringConsideration
+            || (playingLocal && ctx.activeChannelHasHuman && ctx.activeChannelUsesEngine && !ctx.hidesThinking);
         c.canShowJishogiScore = true;
         c.canDeclareNyugyoku = (playingLocal && ctx.activeChannelHasHuman) || playingCsa;
 

@@ -47,6 +47,7 @@ ShogiBoardQ は、USI エンジンとの対局・検討・棋譜解析、34,000�
 ### 対局
 
 - **[対局機能](https://hnakada123.github.io/ShogiBoardQ/guide/game-play.html)** - 人間対エンジン・エンジン同士・人間同士で対局できます。駒を選ぶと移動できるマスを表示し、中断した対局は局面と残り時間を保ったまま再開できます。
+- **[指導対局・この手の意味](https://hnakada123.github.io/ShogiBoardQ/guide/coach.html)** - 3段階のヒントを見ながら、自分の一手とShidareの候補手を比較できます。駒の利きや相手の応手を指導盤で確認できます。
 - **[将棋エンジン Shidare](https://hnakada123.github.io/ShogiBoardQ/guide/shidare.html)** - ShogiBoardQ に内蔵している USI エンジンです（[リポジトリ](https://github.com/hnakada123/Shidare)）。登録不要で対局・検討・解析に使え、詰将棋対局の判定・玉方と、詰将棋局面生成の内蔵の詰み探索も担当します。
 - **[持ち時間と時計](https://hnakada123.github.io/ShogiBoardQ/guide/time-control.html)** - 持ち時間・秒読み・1手ごとの加算を設定できます。時間が少なくなると時計の色が変わります。
 - **[CSA通信対局](https://hnakada123.github.io/ShogiBoardQ/guide/csa-game.html)** - floodgate など CSA プロトコルに対応したサーバーに接続し、人間またはエンジンで通信対局できます。

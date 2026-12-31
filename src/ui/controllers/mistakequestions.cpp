@@ -9,6 +9,7 @@
 #include "kifuanalysislistmodel.h"
 #include "kifuanalysisrow.h"
 #include "kifupresentation.h"
+#include "movelesson.h"
 #include "pvtext.h"
 #include "sfenutils.h"
 #include "shogiposition.h"
@@ -236,6 +237,13 @@ QList<JosekiReview::Item> items(const QList<MistakeQuestion>& questions, const Q
         data.goalText = buildGoalText(question, side);
         data.okNote = buildOkNote(question);
         data.ngNote = buildNgNote(question);
+        // 問題の目標欄には答えを出さない。解答した手だけに補足を付ける。
+        const auto best = question.bestLine.value(0) == question.bestMove
+            ? question.bestLine : QStringList{question.bestMove};
+        const auto reason = MoveLesson::describe(question.sfen, best);
+        const auto reply = MoveLesson::describe(question.sfen, QStringList{question.playedMove} + question.playedLine);
+        if (!reason.isEmpty()) data.okNote += QLatin1Char('\n') + reason;
+        if (!reply.isEmpty()) data.ngNote += QLatin1Char('\n') + reply;
 
         JosekiAcceptedMove accepted;
         accepted.move = question.bestMove;

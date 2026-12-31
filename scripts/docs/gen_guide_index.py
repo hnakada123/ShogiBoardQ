@@ -18,7 +18,7 @@ BUILD_PAGES = ["linux-build-and-release", "windows-build-and-release", "macos-bu
 T = {
     "ja": {
         "title": "利用ガイド - ShogiBoardQ",
-        "desc": "ShogiBoardQの利用ガイド。導入・画面設定、対局、棋譜・局面の操作、研究・解析、詰将棋、AI連携、"
+        "desc": "ShogiBoardQの利用ガイド。導入・画面設定、対局・指導対局、棋譜・局面の操作、研究・解析、詰将棋、AI連携、"
                 "ソースからのビルドの説明を目的別に探せます。",
         "h1": "利用ガイド",
         "subtitle": "目的に合わせて、機能と操作方法を探せます",
@@ -34,7 +34,7 @@ T = {
     },
     "en": {
         "title": "User Guide - ShogiBoardQ",
-        "desc": "The ShogiBoardQ user guide: setup and appearance, playing games, game records and positions, "
+        "desc": "The ShogiBoardQ user guide: setup and appearance, playing games and coaching, game records and positions, "
                 "study and analysis, tsume shogi, AI integration, and building from source, organized by task.",
         "h1": "User Guide",
         "subtitle": "Find the features and instructions you need",
@@ -50,7 +50,7 @@ T = {
     },
     "zh-cn": {
         "title": "使用指南 - ShogiBoardQ",
-        "desc": "ShogiBoardQ 使用指南：按用途查找界面与设置、对局、棋谱与局面、研究与分析、诘棋、AI 集成以及从源代码构建的说明。",
+        "desc": "ShogiBoardQ 使用指南：按用途查找界面与设置、对局与指导、棋谱与局面、研究与分析、诘棋、AI 集成以及从源代码构建的说明。",
         "h1": "使用指南",
         "subtitle": "按用途查找功能和操作方法",
         "home": "首页", "menu": "菜单", "language": "界面语言",
@@ -65,7 +65,7 @@ T = {
     },
     "zh-tw": {
         "title": "使用指南 - ShogiBoardQ",
-        "desc": "ShogiBoardQ 使用指南：依用途查找介面與設定、對局、棋譜與局面、研究與分析、詰棋、AI 整合以及從原始碼建置的說明。",
+        "desc": "ShogiBoardQ 使用指南：依用途查找介面與設定、對局與指導、棋譜與局面、研究與分析、詰棋、AI 整合以及從原始碼建置的說明。",
         "h1": "使用指南",
         "subtitle": "依用途查找功能與操作方式",
         "home": "首頁", "menu": "選單", "language": "介面語言",

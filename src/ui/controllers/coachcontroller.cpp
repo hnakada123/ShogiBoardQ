@@ -1,0 +1,118 @@
+/// @file coachcontroller.cpp
+/// @brief 局面の切り替えで指導用の解析を破棄する
+
+#include "coachcontroller.h"
+
+#include "appactivitystate.h"
+#include "coachdialog.h"
+#include "kifunavigationstate.h"
+#include "localgameuicontroller.h"
+#include "operationpolicy.h"
+#include "kifuanalysislistmodel.h"
+#include "kifuanalysisrow.h"
+#include "shogienginethinkingmodel.h"
+#include "shogiinforecord.h"
+
+#include <QMenu>
+
+using Activity = AppActivityState::Activity;
+
+CoachController::CoachController(const Deps& deps)
+    : m_deps(deps)
+{
+    connect(deps.activity, &AppActivityState::changed, this, &CoachController::activityChanged);
+    connect(deps.nav, &KifuNavigationState::changed, this, &CoachController::refresh);
+}
+
+CoachDialog* CoachController::dialog()
+{
+    if (!m_dialog) {
+        m_dialog = new CoachDialog(m_deps.window);
+        connect(m_dialog, &CoachDialog::startRequested,
+                m_deps.local, &LocalGameUiController::startGameFromCurrentPositionWithShidare);
+    }
+    return m_dialog;
+}
+
+void CoachController::open()
+{
+    if (!m_deps.policy->capabilities().canCoach) return;
+    m_snapshot = false;
+    dialog()->show();
+    refresh();
+    m_dialog->raise();
+    m_dialog->activateWindow();
+}
+
+void CoachController::close()
+{
+    if (m_dialog) m_dialog->close();
+}
+
+void CoachController::activityChanged()
+{
+    if (!m_deps.policy->capabilities().canCoach) {
+        close();
+        return;
+    }
+    m_snapshot = false;
+    refresh();
+}
+
+void CoachController::refresh()
+{
+    if (!m_dialog || !m_dialog->isVisible() || m_snapshot) return;
+    const auto caps = m_deps.policy->capabilities();
+    const auto position = m_deps.nav->currentUsiPosition();
+    if (!caps.canCoach || !position) {
+        close();
+        return;
+    }
+    const bool playing = m_deps.activity->is(Activity::DuringGame);
+    m_dialog->follow(position->sfen(), playing, playing && !m_deps.policy->isHumanTurnNow(),
+                     caps.canStartLocalGame);
+}
+
+void CoachController::considerationMenu(ShogiEngineThinkingModel* model, int row, QMenu* menu)
+{
+    const auto* record = model ? model->recordAt(row) : nullptr;
+    if (!record || !menu || !m_deps.policy->capabilities().canCoach) return;
+    // 検討中は表の行が次々更新されるため、右クリックした瞬間の手順を使う。
+    m_candidate = MoveLesson::make(record->pv().baseSfen(), record->pv().usiMoves());
+    m_played.reset();
+    addExplanation(menu);
+}
+
+void CoachController::analysisMenu(int row, QMenu* menu)
+{
+    const auto* item = m_deps.analysis->row(row);
+    if (!item || !menu || !m_deps.policy->capabilities().canCoach) return;
+    const auto* best = m_deps.analysis->row(m_deps.analysis->bestLineRow(row));
+    m_played = MoveLesson::make(item->beforeSfen, QStringList{item->lastUsiMove} + item->pv.usiMoves());
+    if (best && item->hasComparableCandidate()) {
+        m_candidate = MoveLesson::make(item->beforeSfen, best->pv.usiMoves());
+        if (item->matchesCandidate()) m_played.reset();
+    } else {
+        m_candidate = item->ply == 0 ? MoveLesson::make(item->sfen, item->pv.usiMoves()) : m_played;
+        m_played.reset();
+    }
+    addExplanation(menu);
+}
+
+void CoachController::addExplanation(QMenu* menu)
+{
+    if (!m_candidate || m_deps.activity->is(Activity::DuringGame)) return;
+    auto* action = menu->addAction(tr("この手の意味を盤で見る…"));
+    action->setObjectName(QStringLiteral("explainMove"));
+    connect(action, &QAction::triggered, this, &CoachController::showExplanation);
+}
+
+void CoachController::showExplanation()
+{
+    if (!m_candidate || !m_deps.policy->capabilities().canCoach || m_deps.activity->is(Activity::DuringGame)) return;
+    m_snapshot = true;
+    dialog()->explain(*m_candidate, m_played);
+    m_dialog->show();
+    m_dialog->raise();
+    m_dialog->activateWindow();
+}
