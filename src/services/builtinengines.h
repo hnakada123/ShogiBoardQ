@@ -76,7 +76,8 @@ QString displayName(const EngineEntry& entry);
 /// 内蔵エンジン engineName の既定 USI オプション一覧（対象外なら空）
 QList<EngineOption> defaultOptions(const QString& engineName, const QString& executablePath = QString());
 
-/// 内蔵エンジン engineName の既定オプション一覧に、保存済みの現在値を重ねて返す
+/// 内蔵エンジン engineName の既定オプション一覧に、保存済みの現在値を重ねて返す。保存した時点の既定値のままの
+/// 項目は重ねず、今の既定値にする（利用者が変えた値だけを引き継ぐ）
 QList<EngineOption> mergeSavedOptions(const QString& engineName, const QList<EngineOption>& saved,
                                       const QString& executablePath = QString());
 

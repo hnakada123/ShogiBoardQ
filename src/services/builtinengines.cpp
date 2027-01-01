@@ -308,6 +308,9 @@ QList<EngineOption> mergeSavedOptions(const QString& engineName, const QList<Eng
     QHash<QString, QString> savedValues;
     savedValues.reserve(saved.size());
     for (const EngineOption& item : saved) {
+        // 保存した時点の既定値のままの項目は、利用者が選んだ値ではない。保存には全項目の値が入るので、そのまま
+        // 重ねると、既定値が変わった版（評価関数の同梱など）でも古い既定値に固定される
+        if (item.currentValue == item.defaultValue) continue;
         savedValues.insert(item.name, item.currentValue);
     }
     for (EngineOption& option : options) {

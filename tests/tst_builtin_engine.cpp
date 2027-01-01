@@ -343,6 +343,63 @@ private slots:
         for (qsizetype i = 0; i < kept.size(); ++i) QCOMPARE(kept.at(i).currentValue, defaults.at(i).currentValue);
     }
 
+    /// 保存には全項目の値が入る。既定値のまま保存した項目は、既定値が変わった版では新しい既定値になり、
+    /// 利用者が変えた値だけが残ること（評価関数を同梱した版で、前の版の保存のために手作り評価のままにならない）
+    void savedDefaultsFollowTheNewDefaults()
+    {
+        QTemporaryDir folder;
+        QVERIFY(folder.isValid());
+#ifdef Q_OS_WIN
+        const QString exe = QDir(canonicalFolder(folder)).filePath(QStringLiteral("Shidare/shidare.exe"));
+#else
+        const QString exe = QDir(canonicalFolder(folder)).filePath(QStringLiteral("Shidare/shidare"));
+#endif
+        QVERIFY(createRunnableFile(exe));
+        const QString name = QString::fromLatin1(BuiltinEngines::kShidareName);
+        const QString evalFile = QStringLiteral("EvalFile");
+        const auto find = [](QList<EngineOption>& options, const QString& option) -> EngineOption* {
+            for (EngineOption& item : options) {
+                if (item.name == option) return &item;
+            }
+            return nullptr;
+        };
+
+        // NNUE を同梱していない版で、スレッド数だけを変えて保存した
+        QList<EngineOption> saved = BuiltinEngines::defaultOptions(name, exe);
+        QVERIFY(find(saved, evalFile) && find(saved, QStringLiteral("Threads")));
+        QCOMPARE(find(saved, evalFile)->currentValue, QStringLiteral("<empty>"));
+        find(saved, QStringLiteral("Threads"))->currentValue = QStringLiteral("6");
+
+        // NNUE を同梱した版
+        const QString bundled = QStringLiteral("eval/shidare.nnue");
+        QVERIFY(createDataFile(folder.filePath(QStringLiteral("Shidare/eval/shidare.nnue"))));
+        QList<EngineOption> merged = BuiltinEngines::mergeSavedOptions(name, saved, exe);
+        QCOMPARE(find(merged, evalFile)->defaultValue, bundled);
+        QCOMPARE(find(merged, evalFile)->currentValue, bundled);
+        QCOMPARE(find(merged, QStringLiteral("Threads"))->currentValue, QStringLiteral("6"));
+
+        // 同梱の NNUE を使わないことを自分で選んだ保存と、別のモデルを選んだ保存は残す
+        for (const QString& chosen : {QStringLiteral("<empty>"), QStringLiteral("/models/other.nnue")}) {
+            find(merged, evalFile)->currentValue = chosen;
+            QList<EngineOption> again = BuiltinEngines::mergeSavedOptions(name, merged, exe);
+            QCOMPARE(find(again, evalFile)->currentValue, chosen);
+        }
+
+        // 設定ファイルを通しても同じ
+        QList<EngineOption> stored = BuiltinEngines::defaultOptions(name);
+        const QString currentDefault = find(stored, QStringLiteral("MaxMovesToDraw"))->defaultValue;
+        for (const QString& option : {QStringLiteral("MaxMovesToDraw"), QStringLiteral("ResignValue")}) {
+            QVERIFY2(find(stored, option), qPrintable(option));
+            find(stored, option)->defaultValue = QStringLiteral("321");
+            find(stored, option)->currentValue = QStringLiteral("321");
+        }
+        find(stored, QStringLiteral("ResignValue"))->currentValue = QStringLiteral("4321");
+        EngineProfileStore::saveOptions(name, stored);
+        QList<EngineOption> loaded = EngineProfileStore::loadOptions(name);
+        QCOMPARE(find(loaded, QStringLiteral("MaxMovesToDraw"))->currentValue, currentDefault);
+        QCOMPARE(find(loaded, QStringLiteral("ResignValue"))->currentValue, QStringLiteral("4321"));
+    }
+
     void builtinShidareOptionsCanBeEditedAndSaved()
     {
         const std::optional<EngineEntry> builtin = BuiltinEngines::shidare();
