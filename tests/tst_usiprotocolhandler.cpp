@@ -578,6 +578,27 @@ private slots:
         QVERIFY(machine.onLineReceived(QStringLiteral("readyok"), 0).empty());
     }
 
+    /// readyok は usiok より長く待てる。エンジンは isready で評価関数を読み、大きな置換表を用意する
+    void readyOkHasItsOwnTimeout()
+    {
+        const auto timerIn = [](const UsiEffects& effects) {
+            int ms = -1;
+            for (const UsiEffect& effect : effects)
+                if (const auto* timer = std::get_if<UsiEffectArmTimer>(&effect)) ms = timer->timeoutMs;
+            return ms;
+        };
+        UsiProtocolMachine machine;
+        QCOMPARE(timerIn(machine.beginStartup(5000, false, 30000)), 5000);
+        QCOMPARE(timerIn(machine.onProcessStarted()), 5000);
+        QCOMPARE(timerIn(machine.onLineReceived(QStringLiteral("usiok"), 0)), 30000);
+
+        // 決めなければ、usiok と同じ
+        UsiProtocolMachine same;
+        same.beginStartup(700, false);
+        same.onProcessStarted();
+        QCOMPARE(timerIn(same.onLineReceived(QStringLiteral("usiok"), 0)), 700);
+    }
+
     void commandsAreFormatted()
     {
         UsiProtocolMachine machine;

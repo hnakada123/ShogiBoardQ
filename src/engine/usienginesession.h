@@ -45,8 +45,8 @@ public:
     void startAsync(const QString& enginePath, const QString& engineName);
     /// 起動して usi〜usiok だけ行う（エンジンの登録。名前・作者・オプションは reported*() に残る）
     void probeAsync(const QString& enginePath);
-    /// 起動から readyok までの待ち時間（既定 5000ms。大きなハッシュを確保するエンジンなどで延ばす）
-    void setInitializationTimeoutMs(int timeoutMs) { m_initializationTimeoutMs = qMax(1, timeoutMs); }
+    /// 起動・usiok・readyok のそれぞれを待つ上限を1つの値にする（決めなければ、起動と usiok は5秒、readyok は30秒）
+    void setInitializationTimeoutMs(int timeoutMs) { m_initializationTimeoutMs = m_readyTimeoutMs = qMax(1, timeoutMs); }
     /// プロセスを止める（quit を送り、応答がなければ強制終了する）
     void quit();
     /// 対局の終局手順（探索中なら stop → gameover <result> → quit）を原子的に実行する
@@ -172,6 +172,8 @@ private:
     QTimer m_phaseTimer;
     QElapsedTimer m_clock;
     int m_initializationTimeoutMs = 5000;
+    /// エンジンは isready で評価関数（内蔵の NNUE は約 105 MB）を読み、数 GB の置換表を用意するので、usiok より長く待つ
+    int m_readyTimeoutMs = 30000;
     bool m_recoveryFailurePending = false;
 };
 

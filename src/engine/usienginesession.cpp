@@ -58,7 +58,7 @@ void UsiEngineSession::launch(const QString& enginePath, bool probeOnly)
         return;
     }
 
-    executeEffects(m_machine.beginStartup(m_initializationTimeoutMs, probeOnly));
+    executeEffects(m_machine.beginStartup(m_initializationTimeoutMs, probeOnly, m_readyTimeoutMs));
     if (!m_process->startProcessAsync(enginePath)) {
         const QString displayName = QFileInfo(enginePath).fileName();
         executeEffects(m_machine.onLaunchFailed(

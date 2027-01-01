@@ -3697,7 +3697,7 @@ stateDiagram-v2
 中では `UsiEngineSession::startAsync()` が、そのエンジンの保存した設定を `UsiProtocolMachine::setLaunchOptions(EngineProfileStore::launchOptions(name))` で渡し、
 `UsiProtocolMachine::beginStartup()` の後に `EngineProcessManager::startProcessAsync()` で起動する。`processStarted` の後、`UsiProtocolMachine::onProcessStarted()` が `usi` を送らせ、
 `usi` → `usiok` → `setoption` → `isready` → `readyok` → `usinewgame` の順に進める。
-各応答はQtシグナルで受信し、起動・usiok・readyok にはそれぞれ既定5秒のタイマーを設ける（`UsiEngineSession::setInitializationTimeoutMs()` で延ばせる）。
+各応答はQtシグナルで受信し、起動と usiok にはそれぞれ既定5秒、readyok には既定30秒のタイマーを設ける（エンジンは isready で評価関数を読み、大きな置換表を用意するため。`UsiEngineSession::setInitializationTimeoutMs()` を呼ぶと、3つとも同じ値にする）。
 成功は `UsiEffectEmitReady` → `UsiEngineSession::ready` → `Usi::engineInitialized`、失敗は `UsiEngineSession::errorOccurred` → `Usi::errorOccurred` で通知する。
 初期化中の要求（setoption・USI コンソールの入力・探索の依頼）は、起動待ち・初期化中の状態が持つ保留（`UsiInitPending`）に入り、readyok の後に順に送る。探索の依頼は最後の1つだけを覚えて、その後で始める。
 キャンセル（`cancelCurrentOperation()`）時は保留要求とタイマーを破棄し、遅れて届いた結果も知らせない（初期化中ならプロセスも止める）。

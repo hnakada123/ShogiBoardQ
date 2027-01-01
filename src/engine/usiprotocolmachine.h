@@ -106,6 +106,7 @@ struct UsiStateLaunchFailed {
 struct UsiStateStartingProcess {
     bool probeOnly = false;
     int timeoutMs = 5000;
+    int readyTimeoutMs = 5000; ///< isready から readyok までの上限
     UsiInitPending pending;
 };
 
@@ -113,7 +114,7 @@ struct UsiStateHandshaking {
     enum class Step { WaitingUsiOk, WaitingReadyOk };
     Step step = Step::WaitingUsiOk;
     bool probeOnly = false;
-    int timeoutMs = 5000;
+    int readyTimeoutMs = 5000; ///< isready から readyok までの上限
     UsiInitPending pending;
 };
 
@@ -278,7 +279,8 @@ public:
     static std::optional<QString> formatSetOption(const QString& name, const QString& value);
 
     // --- 起動・終了・エラーイベント ---
-    UsiEffects beginStartup(int timeoutMs, bool probeOnly);
+    /// timeoutMs は起動と usiok のそれぞれの上限、readyTimeoutMs は isready から readyok までの上限（0 なら timeoutMs と同じ）
+    UsiEffects beginStartup(int timeoutMs, bool probeOnly, int readyTimeoutMs = 0);
     UsiEffects onLaunchFailed(UsiErrorKind kind, const QString& message);
     UsiEffects deliverLaunchFailure();
     UsiEffects onProcessStarted();

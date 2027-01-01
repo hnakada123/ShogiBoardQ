@@ -263,14 +263,14 @@ void UsiProtocolMachine::startSearchFromReady(UsiLiveContext live, const UsiSear
 // 起動・終了・エラーイベント
 // ============================================================
 
-UsiEffects UsiProtocolMachine::beginStartup(int timeoutMs, bool probeOnly)
+UsiEffects UsiProtocolMachine::beginStartup(int timeoutMs, bool probeOnly, int readyTimeoutMs)
 {
     UsiEffects effects;
     clearReportedInfo();
     m_lastErrorKind = UsiErrorKind::None;
 
     const int clamped = qMax(1, timeoutMs);
-    m_state = UsiStateStartingProcess{probeOnly, clamped, {}};
+    m_state = UsiStateStartingProcess{probeOnly, clamped, readyTimeoutMs > 0 ? readyTimeoutMs : clamped, {}};
     effects.push_back(UsiEffectArmTimer{clamped});
     return effects;
 }
@@ -305,9 +305,10 @@ UsiEffects UsiProtocolMachine::onProcessStarted()
     std::visit(Overloaded{
         [&](UsiStateStartingProcess& starting) {
             const int timeoutMs = starting.timeoutMs;
+            const int readyTimeoutMs = starting.readyTimeoutMs;
             const bool probeOnly = starting.probeOnly;
             UsiInitPending pending = std::move(starting.pending);
-            m_state = UsiStateHandshaking{UsiStateHandshaking::Step::WaitingUsiOk, probeOnly, timeoutMs,
+            m_state = UsiStateHandshaking{UsiStateHandshaking::Step::WaitingUsiOk, probeOnly, readyTimeoutMs,
                                           std::move(pending)};
             effects.push_back(UsiEffectArmTimer{timeoutMs});
             effects.push_back(UsiEffectSendCommand{QStringLiteral("usi")});
@@ -762,10 +763,10 @@ void UsiProtocolMachine::handleUsiOk(UsiEffects& effects)
     }
 
     hs->step = UsiStateHandshaking::Step::WaitingReadyOk;
-    const int timeoutMs = hs->timeoutMs;
+    const int readyTimeoutMs = hs->readyTimeoutMs;
     appendConfiguredOptions(effects);
     effects.push_back(UsiEffectSendCommand{QStringLiteral("isready")});
-    effects.push_back(UsiEffectArmTimer{timeoutMs});
+    effects.push_back(UsiEffectArmTimer{readyTimeoutMs});
 }
 
 void UsiProtocolMachine::handleReadyOk(UsiEffects& effects)
