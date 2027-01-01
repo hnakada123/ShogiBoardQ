@@ -24,6 +24,7 @@
 #include "josekistudydialog.h"
 #include "josekistudypanels.h"
 #include "josekistudyprogressrepository.h"
+#include "josekistudystatuspresenter.h"
 #include "josekiopeningpresenter.h"
 #include "kifubranchnode.h"
 #include "kifubranchtree.h"
@@ -125,6 +126,27 @@ private slots:
 
         panel.setControls(states, QString());
         QVERIFY(button->toolTip().isEmpty());
+    }
+
+    /// 詰みの絡む解析は、点数の差でなく、詰みの手数で比べること（以前は「評価値差: -31523 cp」と出た）
+    void analysisShowsMateAsWords()
+    {
+        JosekiDeviationAnalyzer::Result result;
+        result.beforeSfen = SfenUtils::hirateSfen();
+        result.afterSfen = Position::sfenAfter(result.beforeSfen, u"7g7f");
+        result.playedMoveUsi = QStringLiteral("7g7f");
+        result.engineDisplayName = QStringLiteral("Shidare");
+        result.beforeScore = UsiScore::cp(120);
+        result.afterScore = UsiScore::mate(-3);
+        result.comparableChange = -30090;
+        const QString mate = JosekiStudyStatusPresenter::analysis(result);
+        QVERIFY2(mate.contains(QStringLiteral("最善手 +120 → 指した手 負け・3手詰 （大きく悪化）")), qPrintable(mate));
+        QVERIFY2(!mate.contains(QStringLiteral("cp")), qPrintable(mate));
+
+        result.afterScore = UsiScore::cp(20);
+        result.comparableChange = result.scoreDiffCp = -100;
+        const QString cp = JosekiStudyStatusPresenter::analysis(result);
+        QVERIFY2(cp.contains(QStringLiteral("評価値差: -100 cp （やや疑問）")), qPrintable(cp));
     }
 
     /// 解説・ドリル初期表示で目標テキストがノート欄に重複しないこと

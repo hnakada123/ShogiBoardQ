@@ -66,6 +66,8 @@ int main()
                 const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(delay);
                 while (!stopRequested && std::chrono::steady_clock::now() < deadline)
                     std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                // 答える前に出す読み筋（例: "info depth 3 score cp -900 pv 2g2f"）
+                if (const char* info = std::getenv("SBQ_MATCH_INFO")) std::cout << info << std::endl;
                 if (const char* overrideMove = std::getenv("SBQ_MATCH_BESTMOVE")) {
                     std::cout << "bestmove " << overrideMove << std::endl;
                     return;

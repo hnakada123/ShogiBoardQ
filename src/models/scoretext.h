@@ -2,7 +2,7 @@
 #define SCORETEXT_H
 
 /// @file scoretext.h
-/// @brief 詰みの評価値の表記（思考の表・検討の表・棋譜解析の結果の表・評価値グラフで共通）
+/// @brief 評価値の表記（詰みは思考の表・検討の表・棋譜解析の結果の表・評価値グラフで共通）
 
 #include <QCoreApplication>
 #include <QString>
@@ -27,6 +27,8 @@ public:
     static QString mateUnknown();
     /// 詰みの評価値（手数があれば mateIn(score.value)、無いか 0 なら mateUnknown()。詰みでなければ空）
     static QString mate(const UsiScore& score);
+    /// 見ている側（手を比べている人）から見た評価値を、文の中に置く形（「+120」「勝ち・3手詰」「負け・3手詰」。無ければ空）
+    static QString fromViewer(const UsiScore& score);
 };
 
 #endif // SCORETEXT_H

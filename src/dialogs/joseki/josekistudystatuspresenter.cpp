@@ -5,19 +5,15 @@
 
 #include "josekistudycoordinator.h"
 #include "kifupresentation.h"
+#include "scoretext.h"
 
 #include <QStringList>
 
 namespace {
 
-// 評価値の下がり方の目安（センチポーン）
+// 評価値の下がり方の目安（センチポーン。詰みは comparableChange で十分に大きい値になる）
 constexpr int kBadDropCp = -200;
 constexpr int kDoubtfulDropCp = -80;
-
-QString signedCp(int cp)
-{
-    return cp > 0 ? QStringLiteral("+%1").arg(cp) : QString::number(cp);
-}
 
 } // namespace
 
@@ -190,12 +186,16 @@ QString JosekiStudyStatusPresenter::analysis(const JosekiDeviationAnalyzer::Resu
 {
     QStringList lines{tr("[%1 簡易解析] %2")
                           .arg(result.engineDisplayName, moveLabel(result.beforeSfen, result.playedMoveUsi))};
-    if (result.scoreDiffCp) {
-        const int diff = *result.scoreDiffCp;
-        const QString verdict = diff <= kBadDropCp ? tr("（大きく悪化）")
-            : diff <= kDoubtfulDropCp              ? tr("（やや疑問）")
-                                                   : tr("（有力・一局）");
-        lines.append(tr("評価値差: %1 cp %2").arg(signedCp(diff), verdict));
+    if (result.comparableChange) {
+        const int change = *result.comparableChange;
+        const QString verdict = change <= kBadDropCp ? tr("（大きく悪化）")
+            : change <= kDoubtfulDropCp              ? tr("（やや疑問）")
+                                                     : tr("（有力・一局）");
+        // 詰みは点数で表せないので、差でなく、それぞれの評価を並べる
+        lines.append(result.scoreDiffCp
+            ? tr("評価値差: %1 cp %2").arg(ScoreText::fromViewer(UsiScore::cp(*result.scoreDiffCp)), verdict)
+            : tr("最善手 %1 → 指した手 %2 %3").arg(ScoreText::fromViewer(result.beforeScore),
+                                                 ScoreText::fromViewer(result.afterScore), verdict));
     }
     if (!result.refutationPv.isEmpty()) {
         lines.append(tr("相手の最善応手: %1").arg(moveLabel(result.afterSfen, result.refutationPv.first())));

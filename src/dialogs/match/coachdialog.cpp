@@ -9,6 +9,7 @@
 #include <QTabWidget>
 #include "coachsettings.h"
 #include "dialogfontscale.h"
+#include "scoretext.h"
 #include "sfenutils.h"
 
 #include <QDialogButtonBox>
@@ -128,7 +129,8 @@ void CoachDialog::startGame()
 
 void CoachDialog::hideEvent(QHideEvent* event)
 {
-    reset();
+    // 最小化など、OS が隠したときは消さない（戻したときに続きを読める）
+    if (!event->spontaneous()) reset();
     QDialog::hideEvent(event);
 }
 
@@ -150,6 +152,16 @@ void CoachDialog::reset()
     m_title->clear();
 }
 
+bool CoachDialog::isFollowing(const QString& sfen, bool playing, bool waiting) const
+{
+    return !m_review && m_sfen == sfen && m_playing == playing && m_waiting == waiting;
+}
+
+void CoachDialog::setCanStart(bool canStart)
+{
+    m_start->setVisible(canStart);
+}
+
 void CoachDialog::follow(const QString& sfen, bool playing, bool waiting, bool canStart)
 {
     reset();
@@ -157,7 +169,7 @@ void CoachDialog::follow(const QString& sfen, bool playing, bool waiting, bool c
     m_playing = playing;
     m_waiting = waiting;
     m_sfen = sfen;
-    m_start->setVisible(canStart);
+    setCanStart(canStart);
     m_hint->setVisible(true);
     m_answer->setVisible(true);
     m_other->setText(tr("試した手"));
@@ -171,6 +183,7 @@ void CoachDialog::explain(const MoveLesson& candidate, const std::optional<MoveL
 {
     reset();
     m_review = true;
+    m_playing = false;
     m_waiting = false;
     m_sfen = candidate.sfens.first();
     m_candidate = candidate;
@@ -244,6 +257,7 @@ void CoachDialog::onFailure(const QString& message)
     m_level = 0;
     setBusy(false);
     m_trial.clear();
+    m_hint->setText(tr("ヒント"));
     m_title->setText(tr("解析を完了できませんでした"));
     m_notes->setPlainText(message);
 }
@@ -261,10 +275,10 @@ void CoachDialog::onResult(const JosekiDeviationAnalyzer::Result& result)
             m_score = tr("試した手は Shidare の候補手と一致しました。");
         } else {
             m_alternative = MoveLesson::make(m_sfen, QStringList{m_trial} + result.refutationPv);
-            if (result.beforeScore.isCp() && result.afterScore.isCp()
-                && result.beforeScore.bound == UsiScore::Bound::None && result.afterScore.bound == UsiScore::Bound::None)
+            // 時間で止めた探索の最後の値には、ふつう上限・下限の印が付く。ほかの画面と同じく、目安として出す
+            if (!result.beforeScore.isNone() && !result.afterScore.isNone())
                 m_score = tr("指した側の評価値（目安）　候補手 %1 ／ 試した手 %2")
-                    .arg(result.beforeScore.value).arg(result.afterScore.value);
+                    .arg(ScoreText::fromViewer(result.beforeScore), ScoreText::fromViewer(result.afterScore));
         }
     }
     updatePage();

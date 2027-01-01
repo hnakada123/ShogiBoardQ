@@ -11,6 +11,7 @@
 #include "usiposition.h"
 
 #include <QFileInfo>
+#include <QHash>
 
 namespace {
 
@@ -24,6 +25,25 @@ QStringList extractLegalPrefix(const QString& startSfen, const QStringList& rawM
     const qsizetype played = EngineMoveValidator::legalPositions(*start, rawMoves.mid(0, maxPlies)).size() - 1;
     for (qsizetype i = 0; i < played; ++i) out.append(UsiMove::fromString(rawMoves.at(i)).toString());
     return out;
+}
+
+/// 内蔵エンジンに送るオプション。利用者が保存した設定（投了する評価値・探索の量・棋力の制限など）は
+/// 対局や検討のためのものなので引き継がず、すべて既定値から始める
+QList<QPair<QString, QString>> builtinOptions(const QString& engineName, const QString& enginePath, bool coaching)
+{
+    // 指導は対局中のエンジンと同時に動くので、1スレッドのままにし、ハッシュだけ少し増やす
+    const QHash<QString, QString> coachingValues{{QStringLiteral("Threads"), QStringLiteral("1")},
+                                                 {QStringLiteral("USI_Hash"), QStringLiteral("32")},
+                                                 {QStringLiteral("Hash"), QStringLiteral("32")}};
+    QList<QPair<QString, QString>> result;
+    const auto defaults = BuiltinEngines::defaultOptions(engineName, enginePath);
+    for (const EngineOption& option : defaults) {
+        // 定跡は、どのエンジンでも切る（begin）
+        if (option.name == QLatin1String("USI_OwnBook")) continue;
+        const QString value = coaching ? coachingValues.value(option.name, option.defaultValue) : option.defaultValue;
+        if (!value.isEmpty()) result.append({option.name, value});
+    }
+    return result;
 }
 
 } // namespace
@@ -113,7 +133,6 @@ bool JosekiDeviationAnalyzer::reply(const QString& sfen, const QString& move)
 bool JosekiDeviationAnalyzer::begin(const QString& beforeSfen, const QString& playedMoveUsi, Mode mode)
 {
     cancel();
-    const bool coaching = mode != Mode::Deviation;
 
     QString enginePath = m_enginePathOverride;
     QString engineName = m_engineNameOverride;
@@ -154,23 +173,7 @@ bool JosekiDeviationAnalyzer::begin(const QString& beforeSfen, const QString& pl
 
     // 数値評価値と反撃 PV を確実に得るため、定跡参照を切って思考させる
     QList<QPair<QString, QString>> sessionOpts;
-    if (isBuiltin && coaching) {
-        // 対局中のエンジンと同時に動く。相手の棋力制限は指導用に引き継がない。
-        sessionOpts = {{QStringLiteral("Threads"), QStringLiteral("1")},
-                       {QStringLiteral("USI_Hash"), QStringLiteral("32")},
-                       {QStringLiteral("Hash"), QStringLiteral("32")},
-                       {QStringLiteral("USI_LimitStrength"), QStringLiteral("false")}};
-    } else if (isBuiltin) {
-        const auto defaults = BuiltinEngines::defaultOptions(engineName, enginePath);
-        for (const EngineOption& opt : defaults) {
-            if (opt.name.compare(QStringLiteral("OwnBook"), Qt::CaseInsensitive) == 0
-                || opt.name.compare(QStringLiteral("USI_OwnBook"), Qt::CaseInsensitive) == 0) {
-                continue;
-            }
-            const QString val = opt.currentValue.isEmpty() ? opt.defaultValue : opt.currentValue;
-            if (!val.isEmpty()) sessionOpts.append({opt.name, val});
-        }
-    }
+    if (isBuiltin) sessionOpts = builtinOptions(engineName, enginePath, mode != Mode::Deviation);
     sessionOpts.append({QStringLiteral("USI_OwnBook"), QStringLiteral("false")});
     sessionOpts.append({QStringLiteral("OwnBook"), QStringLiteral("false")});
     m_session->setSessionOptions(sessionOpts);
@@ -233,23 +236,20 @@ void JosekiDeviationAnalyzer::onPositionFinished(const PlyAnalysis& analysis, co
 {
     if (m_activeRequestId == 0) return;
     const UsiScore learnerScore = analysis.blackScore.viewedBy(m_pending.learnerSide);
+    // 投了する評価値を下げたエンジンは、指せる手があっても指し手でない答えを返す。考えていた手から組み立てる
+    const QString answer = bestMove.isMove() ? bestMove.move : m_latestPv.value(0);
+    const QStringList line = m_latestPv.value(0) == answer ? m_latestPv : QStringList{answer};
 
     if (analysis.ply == 0) {
         m_hasBefore = true;
         m_pending.beforeScore = learnerScore;
-        if (bestMove.isMove()) {
-            m_pending.bestMoveUsi = bestMove.move;
-            const auto line = m_latestPv.value(0) == bestMove.move ? m_latestPv : QStringList{bestMove.move};
-            m_pending.bestPv = extractLegalPrefix(m_pending.beforeSfen, line, kMaxRefutationPlies);
-        }
+        m_pending.bestPv = extractLegalPrefix(m_pending.beforeSfen, line, kMaxRefutationPlies);
+        m_pending.bestMoveUsi = m_pending.bestPv.value(0);
     } else if (analysis.ply == 1) {
         m_hasAfter = true;
         m_pending.afterScore = learnerScore;
         m_pending.depth = analysis.depth;
-        QStringList rawPv = m_latestPv;
-        if (!bestMove.isMove()) rawPv.clear();
-        else if (rawPv.value(0) != bestMove.move) rawPv = {bestMove.move};
-        m_pending.refutationPv = extractLegalPrefix(m_pending.afterSfen, rawPv, kMaxRefutationPlies);
+        m_pending.refutationPv = extractLegalPrefix(m_pending.afterSfen, line, kMaxRefutationPlies);
     }
 }
 
@@ -268,10 +268,11 @@ void JosekiDeviationAnalyzer::onRunnerFinished(bool stopped)
         return;
     }
 
-    if (!m_pending.beforeScore.isNone() && !m_pending.afterScore.isNone()) {
-        m_pending.scoreDiffCp =
-            scoreToComparableCp(m_pending.afterScore) - scoreToComparableCp(m_pending.beforeScore);
-    }
+    const UsiScore& before = m_pending.beforeScore;
+    const UsiScore& after = m_pending.afterScore;
+    if (!before.isNone() && !after.isNone())
+        m_pending.comparableChange = scoreToComparableCp(after) - scoreToComparableCp(before);
+    if (before.isCp() && after.isCp()) m_pending.scoreDiffCp = after.value - before.value;
     const Result done = m_pending;
     resetPendingState();
     emit analysisReady(done);

@@ -248,6 +248,130 @@ private slots:
         QVERIFY(!engine->isRunning());
     }
 
+    // 時間で止めた探索の値には上限・下限の印が付く。それでも比較を出し、詰みは手数で出す
+    void trialComparisonShowsScores_data()
+    {
+        QTest::addColumn<UsiScore>("before");
+        QTest::addColumn<UsiScore>("after");
+        QTest::addColumn<QString>("expected");
+        const auto text = [](const QString& best, const QString& trial) {
+            return QStringLiteral("候補手 %1 ／ 試した手 %2").arg(best, trial);
+        };
+        QTest::newRow("exact") << UsiScore::cp(120) << UsiScore::cp(-80) << text(QStringLiteral("+120"), QStringLiteral("-80"));
+        QTest::newRow("bound") << UsiScore::cp(120, UsiScore::Bound::Lower) << UsiScore::cp(-80, UsiScore::Bound::Upper)
+                               << text(QStringLiteral("+120"), QStringLiteral("-80"));
+        QTest::newRow("mate") << UsiScore::mate(1) << UsiScore::cp(-664)
+                              << text(QStringLiteral("勝ち・1手詰"), QStringLiteral("-664"));
+        QTest::newRow("mated") << UsiScore::cp(0) << UsiScore::mate(-4)
+                               << text(QStringLiteral("0"), QStringLiteral("負け・4手詰"));
+        QTest::newRow("none") << UsiScore::cp(120) << UsiScore() << QString();
+    }
+
+    void trialComparisonShowsScores()
+    {
+        QFETCH(UsiScore, before);
+        QFETCH(UsiScore, after);
+        QFETCH(QString, expected);
+        CoachDialog dialog;
+        dialog.follow(opening(), false, false, true);
+        auto* engine = dialog.findChild<JosekiDeviationAnalyzer*>();
+        QVERIFY(engine);
+        engine->setEnginePathOverride(QStringLiteral(SHIDARE_EXECUTABLE), QStringLiteral("Shidare"));
+        engine->setThinkMs(60000);
+        dialog.findChild<CoachBoard*>()->trialRequested(QStringLiteral("8c8d"));
+        JosekiDeviationAnalyzer::Result result;
+        result.beforeSfen = opening();
+        result.bestPv = QStringList{QStringLiteral("2b3c")};
+        result.beforeScore = before;
+        result.afterScore = after;
+        emit engine->analysisReady(result);
+        const QString notes = dialog.findChild<QTextBrowser*>(QStringLiteral("coachNotes"))->toPlainText();
+        QVERIFY2(notes.contains(QStringLiteral("最初の局面に戻すと")), qPrintable(notes));
+        QCOMPARE(notes.contains(QStringLiteral("指した側の評価値")), !expected.isEmpty());
+        QVERIFY2(notes.contains(expected), qPrintable(notes));
+    }
+
+    // 答えを出した後の解析が失敗したら、始めの状態に戻す（ボタンも「答えを隠す」のままにしない）
+    void failureReturnsToFirstHint()
+    {
+        CoachDialog dialog;
+        dialog.follow(opening(), false, false, true);
+        auto* engine = dialog.findChild<JosekiDeviationAnalyzer*>();
+        QVERIFY(engine);
+        engine->setEnginePathOverride(QStringLiteral(SHIDARE_EXECUTABLE), QStringLiteral("Shidare"));
+        engine->setThinkMs(60000);
+        auto* hint = dialog.findChild<QPushButton*>(QStringLiteral("coachHint"));
+        const QString first = hint->text();
+        auto* board = dialog.findChild<CoachBoard*>();
+        board->trialRequested(QStringLiteral("8c8d"));
+        JosekiDeviationAnalyzer::Result result;
+        result.beforeSfen = opening();
+        result.bestPv = QStringList{QStringLiteral("2b3c")};
+        emit engine->analysisReady(result);
+        QVERIFY(hint->text() != first);
+        board->trialRequested(QStringLiteral("8c8d"));
+        engine->cancel();
+        emit engine->analysisFailed(QStringLiteral("stopped"));
+        QCOMPARE(hint->text(), first);
+        QVERIFY(hint->isEnabled());
+    }
+
+    // 局面の変わらない知らせ（検討・棋譜解析の開始と終了）と最小化では、読んでいる解説やヒントを消さない
+    void contentSurvivesUnrelatedChanges()
+    {
+        using A = AppActivityState::Activity;
+        MainWindow window;
+        window.show();
+        auto& activity = window.composer().core().activity();
+        KifuAnalysisRow row;
+        row.ply = 0;
+        row.sfen = opening();
+        row.pv = PvText::play(opening(), {QStringLiteral("2b3c")});
+        auto& module = window.composer().analysis();
+        module.model()->appendRow(row);
+        QMenu menu;
+        module.analysisResults()->rowContextMenuAboutToShow(0, &menu);
+        auto* explain = menu.findChild<QAction*>(QStringLiteral("explainMove"));
+        QVERIFY(explain);
+        for (const auto kind : {A::DuringAnalysis, A::DuringConsideration}) {
+            {
+                auto lease = activity.begin(kind, this);
+                explain->trigger();
+            }
+            auto* dialog = window.findChild<CoachDialog*>();
+            QVERIFY(dialog && dialog->isVisible());
+            QCOMPARE(dialog->position(), opening());
+            QVERIFY(!dialog->findChild<QTextBrowser*>(QStringLiteral("coachNotes"))->toPlainText().isEmpty());
+        }
+
+        auto* dialog = window.findChild<CoachDialog*>();
+        dialog->showMinimized();
+        QCOMPARE(dialog->position(), opening());
+        dialog->showNormal();
+        QCOMPARE(dialog->position(), opening());
+
+        // ヒントを1つ出した後の検討で、ヒントが始めに戻らない
+        window.findChild<QAction*>(QStringLiteral("actionCoach"))->trigger();
+        QCOMPARE(dialog->position(), Position::hirateSfen());
+        auto* engine = dialog->findChild<JosekiDeviationAnalyzer*>();
+        engine->setEnginePathOverride(QStringLiteral(SHIDARE_EXECUTABLE), QStringLiteral("Shidare"));
+        engine->setThinkMs(60000);
+        dialog->findChild<QPushButton*>(QStringLiteral("coachHint"))->click();
+        JosekiDeviationAnalyzer::Result result;
+        result.beforeSfen = Position::hirateSfen();
+        result.bestPv = QStringList{QStringLiteral("7g7f")};
+        emit engine->analysisReady(result);
+        engine->cancel();
+        QCOMPARE(dialog->snapshot().hintLevel, 1);
+        {
+            auto lease = activity.begin(A::DuringConsideration, this);
+            QCOMPARE(dialog->snapshot().hintLevel, 1);
+        }
+        QCOMPARE(dialog->snapshot().hintLevel, 1);
+        dialog->close();
+        QVERIFY(dialog->position().isEmpty());
+    }
+
     void enterSendsWithoutClosingDialog()
     {
         QTcpServer server;

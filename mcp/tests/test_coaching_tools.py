@@ -5,18 +5,22 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import signal
+import subprocess
 import sys
 
 import mcp.types as types
 import pytest
 from mcp import Client, StdioServerParameters
 
-from conftest import PACKAGE_DIR, mcp_session, result_data
+from conftest import PACKAGE_DIR, WINDOWS, mcp_session, result_data
 
 pytestmark = pytest.mark.anyio
 
 OPENING_ROOK_DEFENSE = "lnsgkgsnl/1r5b1/pppppp1pp/6p2/7P1/9/PPPPPPP1P/1B5R1/LNSGKGSNL w - 4"
 KING_ROOK_FORK = "3k1r3/9/9/9/9/9/9/9/8K b N 1"
+MATE_IN_ONE = "4k4/9/4P4/9/9/9/9/9/4K4 b 2G 1"
+WITHOUT_ROOK_AND_BISHOP = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/9/LNSGKGSNL b - 1"
 
 
 async def _call(session, tool_name, **arguments):
@@ -165,6 +169,64 @@ async def test_compare_moves_and_progressive_hints(server_env):
         assert h3["level"] == 3
         assert h3.get("to_square")
         assert h3.get("move")
+
+
+async def test_compare_moves_reports_no_centipawn_difference_for_a_mate(server_env):
+    if not os.environ.get("SHOGIBOARDQ_TEST_USI_ENGINE"):
+        pytest.skip("SHOGIBOARDQ_TEST_USI_ENGINE is not set")
+    async with mcp_session(server_env) as session:
+        text, data, is_err = await _call(
+            session, "compare_moves", sfen=MATE_IN_ONE, trial_move="G*4b", think_ms=200
+        )
+        assert not is_err, text
+        assert data["best_move"] == "G*5b"
+        assert data["score_before"]["score_mate"] == 1
+        assert "score_diff_cp" not in data
+        assert "candidate mate +1" in text and "diff" not in text.split("Evaluation", 1)[1].split("\n", 1)[0]
+
+
+async def test_coaching_ignores_saved_playing_options(server_env, tmp_path):
+    """An engine set to resign early (or to search very little) for games still gives a coaching candidate."""
+    if not os.environ.get("SHOGIBOARDQ_TEST_USI_ENGINE"):
+        pytest.skip("SHOGIBOARDQ_TEST_USI_ENGINE is not set")
+    folder = tmp_path / "config" / "ShogiBoardQ"
+    folder.mkdir(parents=True)
+    rows = ["[Meta]", "schemaVersion=2", "", "[EngineOptions]", "Shidare\\size=1", "Shidare\\1\\name=ResignValue",
+            "Shidare\\1\\type=spin", "Shidare\\1\\default=99999", "Shidare\\1\\min=0", "Shidare\\1\\max=99999",
+            "Shidare\\1\\value=1000", ""]
+    (folder / "ShogiBoardQ.ini").write_text("\n".join(rows), encoding="utf-8")
+    env = {**server_env, "XDG_CONFIG_HOME": str(tmp_path / "config"), "SHOGIBOARDQ_CONFIG_HOME": str(tmp_path / "config")}
+    async with mcp_session(env) as session:
+        text, data, is_err = await _call(
+            session, "get_coaching_hint", sfen=WITHOUT_ROOK_AND_BISHOP, level=3, think_ms=200
+        )
+        assert not is_err, text
+        assert data["move"]
+
+
+@pytest.mark.skipif(WINDOWS, reason="Windows has no SIGTERM to handle")
+@pytest.mark.parametrize("command", [
+    ["compare-moves", "--sfen", OPENING_ROOK_DEFENSE, "--trial-move", "8c8d"],
+    ["coaching-hint", "--sfen", OPENING_ROOK_DEFENSE, "--level", "1"],
+    ["explain-move", "--sfen", OPENING_ROOK_DEFENSE, "--move", "8c8d", "--include-engine-reply"],
+], ids=lambda command: command[0])
+async def test_coaching_commands_stop_on_sigterm(server_env, cli_path, command):
+    if not os.environ.get("SHOGIBOARDQ_TEST_USI_ENGINE"):
+        pytest.skip("SHOGIBOARDQ_TEST_USI_ENGINE is not set")
+    process = subprocess.Popen([str(cli_path), *command, "--think-ms", "5000"], env=server_env,
+                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    try:
+        await asyncio.sleep(1.0)
+        assert process.poll() is None
+        process.send_signal(signal.SIGTERM)
+        output, _ = await asyncio.to_thread(process.communicate, None, 8)
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.wait()
+    assert process.returncode == 1
+    answer = json.loads(output)
+    assert answer["ok"] is False and answer["error"]["code"] == "engine_error"
 
 
 async def test_coaching_context_works_in_restricted_mode_and_resource(server_env, app_path, tmp_path):

@@ -103,6 +103,47 @@ private slots:
         QVERIFY(result.refutationPv.isEmpty()); // 2g2f は後手の手ではない
     }
 
+    // 投了する評価値を下げたエンジンは、指せる手があっても投了と答える。考えていた手を候補にする
+    void resignKeepsTheMoveBeingConsidered()
+    {
+        qputenv("SBQ_MATCH_BESTMOVE", "resign");
+        qputenv("SBQ_MATCH_INFO", "info depth 3 score cp -900 pv 2g2f 8c8d");
+        const auto restore = qScopeGuard([] {
+            qunsetenv("SBQ_MATCH_BESTMOVE");
+            qunsetenv("SBQ_MATCH_INFO");
+        });
+
+        JosekiDeviationAnalyzer analyzer;
+        analyzer.setEnginePathOverride(MockEnginePath::usiMatch(), QStringLiteral("Mock"));
+        analyzer.setThinkMs(100);
+        QSignalSpy readySpy(&analyzer, &JosekiDeviationAnalyzer::analysisReady);
+
+        QVERIFY(analyzer.coach(SfenUtils::hirateSfen()));
+        QTRY_COMPARE_WITH_TIMEOUT(readySpy.count(), 1, 15000);
+        const auto result = readySpy.takeFirst().at(0).value<JosekiDeviationAnalyzer::Result>();
+        QCOMPARE(result.bestMoveUsi, QStringLiteral("2g2f"));
+        QCOMPARE(result.bestPv, QStringList({QStringLiteral("2g2f"), QStringLiteral("8c8d")}));
+        QCOMPARE(result.beforeScore, UsiScore::cp(-900));
+    }
+
+    // 詰みを点数に直した値（-30654 など）を、評価値の差として知らせない。良し悪しの判断には使える
+    void mateHasNoCentipawnDifference()
+    {
+        JosekiDeviationAnalyzer analyzer;
+        analyzer.setEnginePathOverride(QStringLiteral(SHIDARE_EXECUTABLE), QStringLiteral("Shidare"));
+        analyzer.setThinkMs(300);
+        QSignalSpy readySpy(&analyzer, &JosekiDeviationAnalyzer::analysisReady);
+
+        // G*5b で1手詰。G*4b は詰みを逃す
+        QVERIFY(analyzer.coach(QStringLiteral("4k4/9/4P4/9/9/9/9/9/4K4 b 2G 1"), QStringLiteral("G*4b")));
+        QTRY_COMPARE_WITH_TIMEOUT(readySpy.count(), 1, 15000);
+        const auto result = readySpy.takeFirst().at(0).value<JosekiDeviationAnalyzer::Result>();
+        QVERIFY(result.beforeScore.isMate() && result.beforeScore.mateWin);
+        QVERIFY(!result.afterScore.isNone());
+        QVERIFY(!result.scoreDiffCp.has_value());
+        QVERIFY(result.comparableChange && *result.comparableChange < 0);
+    }
+
     void cancelStopsRunningAnalysisCleanly()
     {
         const QString shidarePath = QStringLiteral(SHIDARE_EXECUTABLE);

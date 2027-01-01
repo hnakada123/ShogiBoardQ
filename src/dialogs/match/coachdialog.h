@@ -22,7 +22,12 @@ class CoachDialog : public QDialog
     Q_OBJECT
 public:
     explicit CoachDialog(QWidget* parent = nullptr);
+    /// sfen の局面での練習を始めから表示する（出していたヒントや解説は消える）
     void follow(const QString& sfen, bool playing, bool waiting, bool canStart);
+    /// follow で、いまこの局面・この状態の練習を表示しているか（解説の表示中は false）
+    bool isFollowing(const QString& sfen, bool playing, bool waiting) const;
+    /// 「この局面から対局…」を出すか
+    void setCanStart(bool canStart);
     void explain(const MoveLesson& candidate, const std::optional<MoveLesson>& other = {});
     void reset();
     QString position() const { return m_sfen; }

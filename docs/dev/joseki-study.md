@@ -397,7 +397,7 @@ app/modules (JosekiModule)
 - **`josekistudyprogressrepository.{h,cpp}`**: `joseki_study.sqlite` への永続化・簡易 SRS スケジューリング・統計集計。
 
 #### 解析連携層（`src/analysis/` — Phase 2）
-- **`josekideviationanalyzer.{h,cpp}`**: ドリルで定跡外の手を指した際、内蔵 Shidare（または選択エンジン）を `EngineSlots` 経由で短時間探索し、直前局面の最善手との評価値差・相手の厳しい反撃読み筋を非同期返却する。`kifu/joseki/study` にエンジン依存を持ち込まないため `analysis` 層へ分離する。
+- **`josekideviationanalyzer.{h,cpp}`**: ドリルで定跡外の手を指した際、内蔵 Shidare（または選択エンジン）を `EngineSlots` 経由で短時間探索し、直前局面の最善手との評価値差・相手の厳しい反撃読み筋を非同期返却する。評価値差 `scoreDiffCp` は両方が cp のときだけで、詰みが絡むときは画面に手数（「最善手 +120 → 指した手 負け・3手詰」）を出す。「大きく悪化」などの判断には、詰みを大きな点数とみなした `comparableChange` を使う。内蔵エンジンには保存した設定を引き継がず、既定値を送る。指導対局（`coach`）と CLI の解説（`reply`）も同じ解析器を使う。`kifu/joseki/study` にエンジン依存を持ち込まないため `analysis` 層へ分離する。
 - **`josekistudycoordinator.{h,cpp}`**: 学習の進行（教材の出どころ `Origin`・復習の出題・相手の応手の間・反撃の再生・定跡外の手の解析）と、操作できるもの `controlStates()`。教材・モード・問題を替える前の後始末は `resetTransientState()` の1か所。`JosekiStudySession`（1 レッスン・1 問の状態機械）を子に持つ。
 
 #### ダイアログ層（`src/dialogs/joseki/`）

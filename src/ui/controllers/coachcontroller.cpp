@@ -1,5 +1,5 @@
 /// @file coachcontroller.cpp
-/// @brief 局面の切り替えで指導用の解析を破棄する
+/// @brief 局面の切り替えで指導用の解析を破棄する（局面が変わらなければ残す）
 
 #include "coachcontroller.h"
 
@@ -55,7 +55,8 @@ void CoachController::activityChanged()
         close();
         return;
     }
-    m_snapshot = false;
+    // 検討・棋譜解析が始まった・終わっただけなら、読んでいる解説は残す
+    if (m_deps.activity->is(Activity::DuringGame)) m_snapshot = false;
     refresh();
 }
 
@@ -69,8 +70,13 @@ void CoachController::refresh()
         return;
     }
     const bool playing = m_deps.activity->is(Activity::DuringGame);
-    m_dialog->follow(position->sfen(), playing, playing && !m_deps.policy->isHumanTurnNow(),
-                     caps.canStartLocalGame);
+    const bool waiting = playing && !m_deps.policy->isHumanTurnNow();
+    // 分岐が足された・検討が終わったなど、局面の変わらない知らせでは、出しているヒントや解説を消さない
+    if (m_dialog->isFollowing(position->sfen(), playing, waiting)) {
+        m_dialog->setCanStart(caps.canStartLocalGame);
+        return;
+    }
+    m_dialog->follow(position->sfen(), playing, waiting, caps.canStartLocalGame);
 }
 
 void CoachController::considerationMenu(ShogiEngineThinkingModel* model, int row, QMenu* menu)

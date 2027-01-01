@@ -32,11 +32,13 @@ public:
         QString playedMoveUsi;
         QString afterSfen;
         Turn learnerSide = Turn::Black;
-        QString bestMoveUsi;              ///< 着手前の最善手（USI）
+        QString bestMoveUsi;              ///< 着手前の最善手（USI。エンジンが投了と答えたら、最後の読み筋の最初の手）
         QStringList bestPv;               ///< 着手前の候補手で始まる合法な読み筋
         UsiScore beforeScore;             ///< 着手前の評価値（学習者視点）
         UsiScore afterScore;              ///< 着手後の評価値（学習者視点）
-        std::optional<int> scoreDiffCp;   ///< 学習者視点での評価値変化（after - before。負なら悪化）
+        std::optional<int> scoreDiffCp;   ///< 学習者視点での評価値変化（after - before。負なら悪化）。詰みは点数で表せないので、両方が cp のときだけ
+        /// 良し悪しの判断にだけ使う変化（詰みを、手数の短いほど大きな点数とみなす）。人に見せる数値にはしない
+        std::optional<int> comparableChange;
         QStringList refutationPv;         ///< 着手後局面からの相手最善反撃読み筋（USI 列）
         int depth = -1;                   ///< 着手後局面の探索深さ
         QString engineDisplayName;        ///< 表示用エンジン名

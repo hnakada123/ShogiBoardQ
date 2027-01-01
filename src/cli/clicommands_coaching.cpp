@@ -28,8 +28,9 @@ class CoachAnalysisReporter : public QObject
 {
     Q_OBJECT
 public:
-    explicit CoachAnalysisReporter(CliAsyncJobLoop* job)
-        : m_job(job)
+    CoachAnalysisReporter(JosekiDeviationAnalyzer* analyzer, CliAsyncJobLoop* job)
+        : m_analyzer(analyzer)
+        , m_job(job)
     {
     }
 
@@ -47,7 +48,15 @@ public slots:
         m_job->failJson(ErrorKind::EngineError, reason);
     }
 
+    /// 取りやめた解析は結果も失敗も知らせないので、待っているループをここで終える
+    void onStopRequested()
+    {
+        m_analyzer->cancel();
+        m_job->failJson(ErrorKind::EngineError, QStringLiteral("Coaching analysis was stopped before it finished"));
+    }
+
 private:
+    JosekiDeviationAnalyzer* m_analyzer = nullptr;
     CliAsyncJobLoop* m_job = nullptr;
     std::optional<JosekiDeviationAnalyzer::Result> m_result;
 };
@@ -69,13 +78,13 @@ std::optional<JosekiDeviationAnalyzer::Result> runAnalyzer(
     }
 
     CliAsyncJobLoop job(false);
-    CoachAnalysisReporter reporter(&job);
+    CoachAnalysisReporter reporter(&analyzer, &job);
     QObject::connect(&analyzer, &JosekiDeviationAnalyzer::analysisReady,
                      &reporter, &CoachAnalysisReporter::onReady);
     QObject::connect(&analyzer, &JosekiDeviationAnalyzer::analysisFailed,
                      &reporter, &CoachAnalysisReporter::onFailed);
     QObject::connect(&job.watcher(), &CliStopWatcher::stopRequested,
-                     &analyzer, &JosekiDeviationAnalyzer::cancel);
+                     &reporter, &CoachAnalysisReporter::onStopRequested);
 
     const bool started = replyOnly ? analyzer.reply(sfen, move) : analyzer.coach(sfen, move);
     if (!started) {
