@@ -42,8 +42,6 @@ public:
 
 private:
     CoachDialog* dialog();
-    /// 指導盤を手前に出す（閉じた・最小化した・本体の後ろに回したときも）
-    void present();
     void startGame(Turn human);
     void refresh();
     void activityChanged();

@@ -18,14 +18,6 @@
 
 using Activity = AppActivityState::Activity;
 
-namespace {
-/// 最小化を解く（最大化などほかの状態は変えない）
-void restoreMinimized(QWidget* window)
-{
-    if (window->isMinimized()) window->setWindowState(window->windowState() & ~Qt::WindowMinimized);
-}
-} // namespace
-
 CoachController::CoachController(const Deps& deps)
     : m_deps(deps)
 {
@@ -42,32 +34,19 @@ CoachDialog* CoachController::dialog()
     return m_dialog;
 }
 
-void CoachController::present()
-{
-    restoreMinimized(m_dialog);
-    DialogUtils::showWindow(m_dialog);
-    m_dialog->raise();
-    m_dialog->activateWindow();
-}
-
 void CoachController::startGame(Turn human)
 {
-    // 本体だけを最小化していると、本体を親にする対局開始のダイアログが、見えないまま操作を待つ
-    restoreMinimized(m_deps.window);
-    m_deps.local->startGameFromCurrentPositionWithShidare(human);
-    if (!m_deps.activity->is(Activity::DuringGame)) return;
-    // 対局は本体の盤で指す。Wayland は最小化をアプリに知らせない（isMinimized が false のまま）ので、
-    // 始まったら調べずに手前に出す
-    m_deps.window->raise();
-    m_deps.window->activateWindow();
+    m_deps.local->startGameFromCurrentPositionWithShidare(human, m_dialog);
+    // ダイアログや未保存の確認で取りやめた・始められなかったら、指導盤に戻る
+    if (!m_deps.activity->is(Activity::DuringGame) && m_dialog && m_dialog->isVisible())
+        DialogUtils::bringToFront(m_dialog);
 }
 
 void CoachController::open()
 {
     if (!m_deps.policy->capabilities().canCoach) return;
     m_snapshot = false;
-    dialog();
-    present();
+    DialogUtils::bringToFront(dialog());
     refresh();
 }
 
@@ -145,7 +124,7 @@ void CoachController::showExplanation()
     if (!m_candidate || !m_deps.policy->capabilities().canCoach || m_deps.activity->is(Activity::DuringGame)) return;
     m_snapshot = true;
     dialog()->explain(*m_candidate, m_played);
-    present();
+    DialogUtils::bringToFront(m_dialog);
 }
 
 CoachSnapshot CoachController::coachingSnapshot() const

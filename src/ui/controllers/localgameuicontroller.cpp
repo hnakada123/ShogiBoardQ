@@ -8,6 +8,7 @@
 #include <QMessageBox>
 
 #include "consecutivegameseries.h"
+#include "dialogutils.h"
 #include "enginestrengthpreset.h"
 #include "gameresultpanel.h"
 #include "gameresultpresenter.h"
@@ -71,16 +72,17 @@ void LocalGameUiController::startGameFromDialog()
     openStartGameDialog(std::nullopt);
 }
 
-void LocalGameUiController::startGameFromCurrentPositionWithShidare(Turn humanSide)
+void LocalGameUiController::startGameFromCurrentPositionWithShidare(Turn humanSide, QWidget* dialogParent)
 {
-    openStartGameDialog(humanSide);
+    openStartGameDialog(humanSide, dialogParent);
 }
 
-void LocalGameUiController::openStartGameDialog(std::optional<Turn> presetShidareHumanSide)
+void LocalGameUiController::openStartGameDialog(std::optional<Turn> presetShidareHumanSide, QWidget* dialogParent)
 {
+    QWidget* const mainWindow = m_deps.shogiView ? m_deps.shogiView->window() : nullptr;
     const bool hasEditedStart = isEditedStart(recordStartSfen());
 
-    StartGameDialog dlg(m_deps.shogiView ? m_deps.shogiView->window() : nullptr);
+    StartGameDialog dlg(dialogParent ? dialogParent : mainWindow);
     if (presetShidareHumanSide) {
         dlg.presetHumanVsBuiltinShidare(*presetShidareHumanSide);
     } else if (hasEditedStart) {
@@ -88,6 +90,8 @@ void LocalGameUiController::openStartGameDialog(std::optional<Turn> presetShidar
     }
     dlg.setJosekiBookName(josekiBookName());
     if (dlg.exec() != QDialog::Accepted) return;
+    // この後の確認・知らせは本体に出て、対局は本体の盤で指す。別のウィンドウから始めたら、本体を手前に出す
+    if (dialogParent) DialogUtils::bringToFront(mainWindow);
 
     GameStartRequest request;
     request.dialogData = dlg.data();

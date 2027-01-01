@@ -182,6 +182,17 @@ void makeIndependentWindow(QWidget* window)
     if (QWindow* handle = window->windowHandle()) handle->setTransientParent(nullptr);
 }
 
+void bringToFront(QWidget* window)
+{
+    if (!window) return;
+    // 最小化だけを解き、最大化などほかの状態は変えない。Wayland は最小化をアプリに知らせない（isMinimized が
+    // false のまま）が、手前に出す要求で戻る
+    if (window->isMinimized()) window->setWindowState(window->windowState() & ~Qt::WindowMinimized);
+    showWindow(window);
+    window->raise();
+    window->activateWindow();
+}
+
 QStringList localPaths(const QMimeData* mimeData)
 {
     QStringList paths;

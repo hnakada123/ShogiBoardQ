@@ -51,6 +51,9 @@ void showWindow(QWidget* window);
 /// 親のウィンドウと前後を入れ替えられる、独立したウィンドウにする（表示の前に呼ぶ。表示のたびに呼んでよい）。
 void makeIndependentWindow(QWidget* window);
 
+/// ウィンドウを手前に出す（閉じた・最小化した・ほかのウィンドウの後ろに回したときも）。
+void bringToFront(QWidget* window);
+
 /// ウィジェットと全子ウィジェットにフォントを適用する。
 void applyFontToAllChildren(QWidget* widget, const QFont& font, const QList<QWidget*>& excluded = {});
 

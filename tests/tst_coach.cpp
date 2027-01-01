@@ -4,8 +4,10 @@
 #include <QtTest>
 #include <QAction>
 #include <QApplication>
+#include <QComboBox>
 #include <QLineEdit>
 #include <QMenu>
+#include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSpinBox>
@@ -31,11 +33,14 @@
 #include "josekideviationanalyzer.h"
 #include "kifuanalysislistmodel.h"
 #include "kifuanalysisrow.h"
+#include "kifubranchtree.h"
+#include "kifudocument.h"
 #include "kifupresentation.h"
 #include "mainwindow.h"
 #include "mainwindowcomposer.h"
 #include "matchmodule.h"
 #include "movelesson.h"
+#include "recordmodule.h"
 #include "shogienginethinkingmodel.h"
 #include "shogiinforecord.h"
 #include "shogiview.h"
@@ -179,53 +184,64 @@ private slots:
         QVERIFY(!window.findChild<CoachDialog*>()->isMinimized());
     }
 
-    // 本体だけを最小化していても、対局開始のダイアログを見えないまま開かない
-    void startingAGameRestoresTheMainWindow()
+    // 対局開始のダイアログは指導盤に属し、対局が始まったら本体を手前に出す。取りやめたら指導盤に戻る
+    void startingAGameMovesBetweenTheWindows_data()
     {
+        QTest::addColumn<bool>("accept");
+        QTest::addColumn<bool>("unsaved");
+        QTest::newRow("cancelled") << false << false;
+        QTest::newRow("cancelled at the unsaved record") << true << true;
+        QTest::newRow("started") << true << false;
+    }
+
+    void startingAGameMovesBetweenTheWindows()
+    {
+        QFETCH(bool, accept);
+        QFETCH(bool, unsaved);
         MainWindow window;
         window.show();
+        if (unsaved) {
+            auto& record = window.composer().record();
+            record.document()->setComment(record.branchTree()->root(), QStringLiteral("未保存"));
+        }
         window.findChild<QAction*>(QStringLiteral("actionCoach"))->trigger();
         auto* dialog = window.findChild<CoachDialog*>();
         QVERIFY(dialog);
         window.showMinimized();
         QVERIFY(window.isMinimized() && dialog->isVisible());
-        bool opened = false;
-        bool minimized = true;
+
+        const QWidget* owner = nullptr;
+        bool minimizedAtPrompt = false;
+        int prompts = 0;
+        const auto answerPrompt = [&] {
+            auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+            if (!box) return;
+            ++prompts;
+            minimizedAtPrompt = window.isMinimized();
+            box->reject();
+        };
         QTimer::singleShot(0, &window, [&] {
             auto* start = qobject_cast<StartGameDialog*>(QApplication::activeModalWidget());
-            opened = start != nullptr;
-            minimized = window.isMinimized();
-            if (start) start->reject();
+            if (!start) return;
+            owner = start->parentWidget();
+            if (!accept) {
+                start->reject();
+                return;
+            }
+            // 開始局面を変えると、開いている棋譜を捨てるので、未保存なら確かめる
+            if (unsaved) start->findChild<QComboBox*>(QStringLiteral("comboBoxStartingPosition"))->setCurrentIndex(1);
+            QTimer::singleShot(0, &window, answerPrompt);
+            start->accept();
         });
         dialog->findChild<QPushButton*>(QStringLiteral("coachStart"))->click();
-        QVERIFY(opened);
-        QVERIFY(!minimized);
-        QVERIFY(dialog->isVisible());
-    }
+        QCOMPARE(owner, dialog);
+        QCOMPARE(prompts, unsaved ? 1 : 0);
+        QVERIFY(!minimizedAtPrompt);
 
-    // 対局が始まったら、本体を手前に出す（Wayland は最小化を知らせないので、最小化かどうかによらない）。
-    // 取りやめたら出さない
-    void startedGameBringsTheMainWindowForward()
-    {
-        MainWindow window;
-        window.show();
-        window.findChild<QAction*>(QStringLiteral("actionCoach"))->trigger();
-        auto* dialog = window.findChild<CoachDialog*>();
-        QVERIFY(dialog);
-        QTRY_COMPARE(QApplication::activeWindow(), dialog);
-        const auto& activity = window.composer().core().activity();
-        for (const bool accept : {false, true}) {
-            QTimer::singleShot(0, &window, [accept] {
-                auto* start = qobject_cast<StartGameDialog*>(QApplication::activeModalWidget());
-                if (!start) return;
-                if (accept) start->accept();
-                else start->reject();
-            });
-            dialog->findChild<QPushButton*>(QStringLiteral("coachStart"))->click();
-            QCOMPARE(activity.is(AppActivityState::Activity::DuringGame), accept);
-            QTest::qWait(50); // 前に出す要求は、イベントループで届く
-            QCOMPARE(QApplication::activeWindow() == &window, accept);
-        }
+        const bool started = accept && !unsaved;
+        QCOMPARE(window.composer().core().activity().is(AppActivityState::Activity::DuringGame), started);
+        QCOMPARE(window.isMinimized(), !accept);
+        QTRY_COMPARE(QApplication::activeWindow(), started ? static_cast<QWidget*>(&window) : dialog);
     }
 
     void explanationFromResultsAndConsideration()

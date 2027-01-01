@@ -59,7 +59,8 @@ public slots:
     /// 対局開始ダイアログを出し、選んだ条件で対局を始める
     void startGameFromDialog();
     /// 現在の局面から humanSide 側を人間・相手側を内蔵 Shidare にプリセットして対局開始ダイアログを開く
-    void startGameFromCurrentPositionWithShidare(Turn humanSide);
+    /// （本体と別のウィンドウから始めるときは、ダイアログを属させるそのウィンドウを dialogParent に渡す）
+    void startGameFromCurrentPositionWithShidare(Turn humanSide, QWidget* dialogParent = nullptr);
     /// 最後の対局と同じ条件・同じ局面から、もう一局始める
     void rematch();
     /// 終局の帯で勧めた強さで、もう一局始める（強さは次の対局開始画面にも残す）
@@ -79,7 +80,7 @@ public slots:
     void startNextGame(const GameStartPlan& plan);
 
 private:
-    void openStartGameDialog(std::optional<Turn> presetShidareHumanSide);
+    void openStartGameDialog(std::optional<Turn> presetShidareHumanSide, QWidget* dialogParent = nullptr);
     /// 条件 request で対局を始める（始められなければ理由を知らせて false）
     bool startRequested(GameStartRequest request);
     /// 終局した対局の勝敗を強さの記録に加え、次に勧める強さを決める
