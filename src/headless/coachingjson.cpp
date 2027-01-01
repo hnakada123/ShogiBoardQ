@@ -240,7 +240,7 @@ QJsonObject CoachingJson::context(const CoachSnapshot& snapshot)
         obj[QStringLiteral("state")] = QStringLiteral("hint");
         obj[QStringLiteral("hint_level")] = snapshot.hintLevel;
         const QJsonObject hintObj = hint(*snapshot.candidate, snapshot.hintLevel);
-        for (auto it = hintObj.cbegin(); it != hintObj.cend(); ++it) {
+        for (auto it = hintObj.constBegin(); it != hintObj.constEnd(); ++it) {
             obj.insert(it.key(), it.value());
         }
         return obj;

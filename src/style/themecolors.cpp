@@ -137,7 +137,8 @@ QString AppTheme::themed(const QString& lightStyleSheet)
         result += shade(QColor(match.captured())).name();
         last = match.capturedEnd();
     }
-    return result + QStringView(lightStyleSheet).sliced(last);
+    result += QStringView(lightStyleSheet).sliced(last);  // QString と QStringView の + は Qt 6.7 に無い（AppImage は Qt 6.7 で作る）
+    return result;
 }
 
 QPalette AppTheme::paletteFor(Scheme scheme)
