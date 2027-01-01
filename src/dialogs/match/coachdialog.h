@@ -39,6 +39,8 @@ public:
     QString position() const;
     /// 開いている指導盤の現在状態（ヒント段階では未開示の答えの文を含めない）
     CoachSnapshot snapshot() const;
+    /// 本体と前後を入れ替えられる、独立したウィンドウとして出す（開いたまま、本体の盤と行き来して使う）
+    void setVisible(bool visible) override;
 
 signals:
     void startRequested(Turn human);

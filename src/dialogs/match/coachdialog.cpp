@@ -11,6 +11,7 @@
 #include "coachsettings.h"
 #include "coachstatuspresenter.h"
 #include "dialogfontscale.h"
+#include "dialogutils.h"
 #include "sfenutils.h"
 
 #include <QDialogButtonBox>
@@ -26,7 +27,7 @@ constexpr int kChatTab = 1;
 } // namespace
 
 CoachDialog::CoachDialog(QWidget* parent)
-    : QDialog(parent)
+    : QDialog(parent, Qt::Window)
     , m_session(new CoachSession(this))
     , m_board(new CoachBoard(this))
     , m_tabs(new QTabWidget(this))
@@ -85,6 +86,13 @@ void CoachDialog::startGame()
 void CoachDialog::showExample()
 {
     if (m_session->showExample()) m_board->startReplay();
+}
+
+void CoachDialog::setVisible(bool visible)
+{
+    // 親（本体）のあるダイアログは、OS がいつも本体の前面に置き、盤を前面に出せない
+    if (visible) DialogUtils::makeIndependentWindow(this);
+    QDialog::setVisible(visible);
 }
 
 void CoachDialog::hideEvent(QHideEvent* event)

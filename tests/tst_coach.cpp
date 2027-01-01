@@ -3,6 +3,7 @@
 
 #include <QtTest>
 #include <QAction>
+#include <QApplication>
 #include <QLineEdit>
 #include <QMenu>
 #include <QPlainTextEdit>
@@ -12,6 +13,8 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTextBrowser>
+#include <QTimer>
+#include <QWindow>
 
 #include "analysismodule.h"
 #include "analysisresultspanel.h"
@@ -37,6 +40,7 @@
 #include "shogiinforecord.h"
 #include "shogiview.h"
 #include "shogiviewhighlighting.h"
+#include "startgamedialog.h"
 
 class TestCoach : public QObject
 {
@@ -142,6 +146,61 @@ private slots:
         QVERIFY(!dialog->isVisible());
         QVERIFY(!action->isEnabled());
         QVERIFY(dialog->position().isEmpty());
+    }
+
+    // 指導盤を開いたまま本体の盤を前に出せる。最小化しても、メニューで元に戻る
+    void windowDoesNotStayInFrontOfMain()
+    {
+        MainWindow window;
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto* action = window.findChild<QAction*>(QStringLiteral("actionCoach"));
+        for (int cycle = 0; cycle < 2; ++cycle) {
+            action->trigger();
+            auto* dialog = window.findChild<CoachDialog*>();
+            QVERIFY(dialog);
+            QVERIFY(QTest::qWaitForWindowExposed(dialog));
+            QCOMPARE(dialog->windowType(), Qt::Window);
+            QVERIFY(dialog->windowHandle() && !dialog->windowHandle()->transientParent());
+            QVERIFY(!dialog->windowFlags().testFlag(Qt::WindowStaysOnTopHint));
+            // Qt の所有関係は残し、開いたままでもアプリの終了を止めない
+            QCOMPARE(dialog->parentWidget(), &window);
+            QVERIFY(!dialog->testAttribute(Qt::WA_QuitOnClose));
+            // 本体の中の部品を OS のウィンドウに作り替えない
+            QVERIFY(!window.centralWidget()->testAttribute(Qt::WA_NativeWindow));
+
+            dialog->showMinimized();
+            action->trigger();
+            QVERIFY(dialog->isVisible() && !dialog->isMinimized());
+            dialog->showMinimized();
+            dialog->close();
+        }
+        action->trigger();
+        QVERIFY(!window.findChild<CoachDialog*>()->isMinimized());
+    }
+
+    // 本体だけを最小化していても、対局開始のダイアログを見えないまま開かない
+    void startingAGameRestoresTheMainWindow()
+    {
+        MainWindow window;
+        window.show();
+        window.findChild<QAction*>(QStringLiteral("actionCoach"))->trigger();
+        auto* dialog = window.findChild<CoachDialog*>();
+        QVERIFY(dialog);
+        window.showMinimized();
+        QVERIFY(window.isMinimized() && dialog->isVisible());
+        bool opened = false;
+        bool minimized = true;
+        QTimer::singleShot(0, &window, [&] {
+            auto* start = qobject_cast<StartGameDialog*>(QApplication::activeModalWidget());
+            opened = start != nullptr;
+            minimized = window.isMinimized();
+            if (start) start->reject();
+        });
+        dialog->findChild<QPushButton*>(QStringLiteral("coachStart"))->click();
+        QVERIFY(opened);
+        QVERIFY(!minimized);
+        QVERIFY(dialog->isVisible());
     }
 
     void explanationFromResultsAndConsideration()
