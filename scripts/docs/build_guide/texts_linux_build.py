@@ -123,7 +123,8 @@ ShogiBoardQ-linux-x86_64.AppImage
         │   ├── shogiboardq-peer        ← {c['peer']}
         │   ├── Shidare/
         │   │   ├── shidare             ← {c['shidare']}
-        │   │   └── book/shidare_book.db   ← {c['shidarebook']}
+        │   │   ├── book/shidare_book.db   ← {c['shidarebook']}
+        │   │   └── eval/shidare.nnue      ← {c['shidareeval']}
         │   ├── qt.conf                 ← {c['qtconf']}
         │   └── ShogiBoardQ_{{ja_JP,en,zh_CN,zh_TW}}.qm   ← {c['qm']}
         ├── lib/                        ← {c['lib']}
@@ -157,6 +158,7 @@ ShogiBoardQ-linux.zip
     ├── Shidare/
     │   ├── shidare
     │   ├── book/shidare_book.db   ← {c['book']}
+    │   ├── eval/shidare.nnue      ← {c['eval']}
     │   └── README.md
     └── data/tsumeshogi/
         ├── tsume_{{3,5,7,…,67,69}}ply_1000_*.txt   ← {c['puzzles']}
@@ -175,7 +177,7 @@ ls squashfs-root/usr/bin/ squashfs-root/usr/plugins/*/
 ls squashfs-root/usr/share/licenses/ShogiBoardQ/THIRD-PARTY-NOTICES.md
 squashfs-root/usr/bin/shogiboardq-peer --version
 squashfs-root/usr/bin/Shidare/shidare --version
-test -f squashfs-root/usr/bin/Shidare/book/shidare_book.db && test ! -e squashfs-root/usr/translations && echo OK
+test -f squashfs-root/usr/bin/Shidare/book/shidare_book.db && test -f squashfs-root/usr/bin/Shidare/eval/shidare.nnue && test ! -e squashfs-root/usr/translations && echo OK
 
 # {c['glibc']}
 find squashfs-root/usr -type f \\( -name '*.so*' -o -name ShogiBoardQ -o -name shogiboardq-peer -o -name shidare \\) \\
@@ -198,6 +200,7 @@ ZIP_ROWS = [
     ["`LICENSE`", "`ShogiBoardQ-linux/LICENSE`"],
     ["`build/Shidare/shidare`", "`ShogiBoardQ-linux/Shidare/shidare`"],
     ["`build/Shidare/book/shidare_book.db`", "`ShogiBoardQ-linux/Shidare/book/shidare_book.db`"],
+    ["`build/Shidare/eval/shidare.nnue`", "`ShogiBoardQ-linux/Shidare/eval/shidare.nnue`"],
     ["`Shidare/README.md`", "`ShogiBoardQ-linux/Shidare/README.md`"],
     ["`data/tsumeshogi/tsume_{3,5,7,…,67,69}ply_*.txt`, `data/tsumeshogi/README.md`",
      "`ShogiBoardQ-linux/data/tsumeshogi/`"],
@@ -243,7 +246,7 @@ T["ja"] = {
             ["Docker", "リリース用の配布物をコンテナで作る場合"],
             ["その他", "Git、curl、file、FUSE 2（AppImage 形式のツールの実行）、ImageMagick（512px を超えるアイコンの縮小）"],
         ], "labels"),
-        ("p", "配布物を作るときはネットワークに接続できる必要がある。初回に linuxdeploy と appimagetool、AppImage のランタイムをダウンロードするため。"),
+        ("p", "配布物を作るときはネットワークに接続できる必要がある。初回に linuxdeploy と appimagetool、AppImage のランタイムを、ビルドディレクトリごとに Shidare の評価関数（NNUE のモデル。約 105 MB）をダウンロードするため。"),
         ("note", "**glibc について**: AppImage は、ビルドした環境と同じか、より新しい glibc のシステムでしか動かない。"
                  "最新の Arch Linux でビルドすると glibc 2.43 以降が必要になり、Ubuntu 24.04（glibc 2.39）などで起動できない。"
                  "そのためリリース用は、2024年7月15日の Arch Linux（glibc 2.39・Qt 6.7.2）に固定したコンテナでビルドする"
@@ -378,7 +381,7 @@ T["ja"] = {
         ("code", appimage_tree({
             "extracted": "（展開時）", "apprun": "同梱の Qt と、同梱の OpenSSL の設定だけを使って起動する",
             "sslconf": "同梱の OpenSSL が読む設定（空。システムの設定は読まない）", "exe": "実行ファイル", "peer": "P2P対局の通信プロセス",
-            "shidare": "内蔵の USI エンジン", "shidarebook": "Shidare の定跡", "rust": "通信プロセスの Rust のライブラリの文書",
+            "shidare": "内蔵の USI エンジン", "shidarebook": "Shidare の定跡", "shidareeval": "Shidare の評価関数（NNUE）", "rust": "通信プロセスの Rust のライブラリの文書",
             "qtconf": "Qt プラグインの検索先", "qm": "アプリの翻訳（4言語）", "lib": "Qt と依存ライブラリ",
             "im": "日本語入力（compose・fcitx5・ibus）", "sqlite": "詰将棋の解答履歴・解析キャッシュ", "tls": "通信対局の TLS 接続（OpenSSL）",
             "qt": "同梱する Qt モジュールの文書", "source": "Qt の取得元・ビルド時の版",
@@ -390,8 +393,9 @@ T["ja"] = {
             "`RUST-NOTICES.md` にあり、アプリにも内蔵している（「バージョン情報」の「P2P対局のライブラリのライセンス一覧」）。"
             "この文書は `scripts/rust_licenses.py` が `Cargo.lock` から作ってリポジトリに置くもので、合っていなければ "
             "`build-linux.sh` が止まる。",
-            "内蔵の USI エンジン Shidare と定跡を `usr/bin/Shidare/` に入れる（NNUE のモデル `build/Shidare/eval/shidare.nnue` "
-            "があれば `eval/` も）。アプリが実行ファイルと同じフォルダの `Shidare/` から起動するので、エンジンを登録しなくても"
+            "内蔵の USI エンジン Shidare と定跡（`book/`）・評価関数（`eval/`。NNUE のモデル）を `usr/bin/Shidare/` に入れる。"
+            "モデルは1ファイル 100 MB を超えて Git に入らないので、構成（`-DFETCH_SHIDARE_NNUE=ON`）のときに Shidare のモデル用リリースから取得し、"
+            "`Shidare/tools/nnue_models.json` の SHA-256 を確かめる。取得できないとき・エンジンが読み込まないときは、スクリプトが止まる。アプリが実行ファイルと同じフォルダの `Shidare/` から起動するので、エンジンを登録しなくても"
             "対局・検討・棋譜解析に使える。詰将棋の探索（Shidare の `shidare_tsume`）はアプリ本体に組み込まれている。",
             "問題集・説明書・問題集の検証記録（`validation_*.json`）は入れない。アプリはこれらを "
             "AppImage 内から読まず、利用者もファイル選択できないため、ZIP の外部ファイルとしてだけ配布する。",
@@ -411,14 +415,14 @@ T["ja"] = {
         ("h3", "zip", "5.3 ZIP の中身"),
         ("p", "ZIP には次のファイルを配置する。問題集と外部利用向けの Shidare は、ZIP を展開すればすぐファイル選択できる。"),
         ("table", ["元ファイル", "ZIP 内の配置先"], ZIP_ROWS),
-        ("code", zip_tree({"puzzles": "34ファイル（各1,000題）", "book": "Shidare の定跡"})),
+        ("code", zip_tree({"puzzles": "34ファイル（各1,000題）", "book": "Shidare の定跡", "eval": "Shidare の評価関数（NNUE）"})),
         ("ul", [
             "問題集は内容を変更せずにコピーする。アプリに内蔵した監査記録とハッシュが一致するため、読み込み時に"
             "検証済みの手数と手順を再利用できる。",
             "`data/tsumeshogi/` には各手数の問題集を1ファイルだけ置く（git で追跡しているのは 3〜13手詰が現行の20261001版、15〜31手詰が20261127版、33〜41手詰が20261203版、43〜51手詰が20261204版、53〜61手詰が20261206版、63〜69手詰が20261209版で、ZIP には34ファイルすべてを同梱する）。"
             "同じ手数のファイルが複数あると、スクリプトはエラーで止まる。",
             "Shidare は `strip` してから配置する。定跡 `shidare_book.db` はビルドで `build/Shidare/book/` に"
-            "コピーされたものを `Shidare/book/` に置く（NNUE のモデルがあれば `Shidare/eval/` も）。Shidare は実行ファイルの横の `book/` から定跡を読む。"
+            "コピーされたものを `Shidare/book/` に、評価関数 `shidare.nnue` は `Shidare/eval/` に置く。Shidare は実行ファイルの横の `book/` と `eval/` から読む。"
             "ZIP の外部ファイルには `docs/`・`validation_*.json`・`licenses/` を"
             "入れない。ライセンス文書は AppImage 内にある。",
         ]),
@@ -429,7 +433,7 @@ T["ja"] = {
         ("code", test_code({
             "start": "起動", "contents": "展開して中身を確かめる（内蔵の Shidare が起動でき、定跡があり、Qt 標準の翻訳が入っていないこと）",
             "glibc": "必要な glibc の版", "shidare": "ZIP の Shidare が USI エンジンとして応答すること",
-            "zip": "ZIP が 41 ファイル（NNUE のモデルを入れたときは 42 ファイル）の構成どおりで、破損がないこと"})),
+            "zip": "ZIP が 42 ファイルの構成どおりで、破損がないこと"})),
         ("p", "必要な glibc の版が、コンテナでビルドした場合は `GLIBC_2.38` 以下であることを確かめる。AppImage は、"
               "OpenGL（libEGL・libOpenGL）・fontconfig・HarfBuzz・wayland-client をシステムのものを使う（通常のデスクトップには"
               "入っている）。"),
@@ -574,7 +578,7 @@ T["en"] = {
             ["Docker", "To build release packages in the container"],
             ["Other", "Git, curl, file, FUSE 2 (to run AppImage-based tools), ImageMagick (to shrink icons larger than 512 px)"],
         ], "labels"),
-        ("p", "Packaging needs network access: linuxdeploy, appimagetool, and the AppImage runtime are downloaded the first time."),
+        ("p", "Packaging needs network access: linuxdeploy, appimagetool, and the AppImage runtime are downloaded the first time, and Shidare's evaluation function (an NNUE model of about 105 MB) once per build directory."),
         ("note", "**About glibc:** an AppImage runs only on systems whose glibc is the same as or newer than that of the build "
                  "system. Built on the latest Arch Linux, it requires glibc 2.43 or later and does not start on, for example, "
                  "Ubuntu 24.04 (glibc 2.39). Release packages are therefore built in a container pinned to Arch Linux as of "
@@ -719,7 +723,7 @@ T["en"] = {
         ("code", appimage_tree({
             "extracted": "(extracted)", "apprun": "starts the app with only the bundled Qt and OpenSSL settings",
             "sslconf": "settings the bundled OpenSSL reads (empty; the system's are not read)", "exe": "executable", "peer": "communication process of P2P games", "rust": "notices of the Rust libraries in it",
-            "shidare": "built-in USI engine", "shidarebook": "Shidare opening book",
+            "shidare": "built-in USI engine", "shidarebook": "Shidare opening book", "shidareeval": "Shidare evaluation function (NNUE)",
             "qtconf": "Qt plugin location", "qm": "application translations (4 languages)", "lib": "Qt and dependencies",
             "im": "Japanese input (compose, fcitx5, ibus)", "sqlite": "tsume history and analysis cache", "tls": "TLS for CSA network play (OpenSSL)",
             "qt": "notices of the bundled Qt modules", "source": "Qt source record and build version",
@@ -731,8 +735,9 @@ T["en"] = {
             "communication process (about 250 crates) are listed with their license texts in `RUST-NOTICES.md`, which is also built "
             "into the application (\"Licenses of the libraries for P2P games\" in the About dialog). `scripts/rust_licenses.py` writes "
             "this document from `Cargo.lock` and it is kept in the repository; `build-linux.sh` stops if it is out of date.",
-            "The built-in USI engine Shidare and its opening book go into `usr/bin/Shidare/` (with `eval/` if the NNUE model "
-            "`build/Shidare/eval/shidare.nnue` exists). The application starts it from `Shidare/` in the folder of its own "
+            "The built-in USI engine Shidare and its opening book (`book/`) and evaluation function (`eval/`, an NNUE model) go into `usr/bin/Shidare/`. "
+            "The model is larger than 100 MB and cannot be kept in Git, so configuring with `-DFETCH_SHIDARE_NNUE=ON` downloads it from Shidare's model release and "
+            "checks it against the SHA-256 in `Shidare/tools/nnue_models.json`. The script stops if the model cannot be downloaded or the engine does not load it. The application starts it from `Shidare/` in the folder of its own "
             "executable, so it can be used for games, consideration, and game analysis without registering the engine. The tsume "
             "search (Shidare's `shidare_tsume`) is built into the application.",
             "Puzzle collections, documentation, and validation records "
@@ -754,14 +759,14 @@ T["en"] = {
         ("h3", "zip", "5.3 Contents of the ZIP"),
         ("p", "The ZIP contains the following files. After extracting it, users can select the puzzle collections and Shidare for use outside the application right away."),
         ("table", ["Source file", "Location in the ZIP"], ZIP_ROWS),
-        ("code", zip_tree({"puzzles": "34 files (1,000 puzzles each)", "book": "Shidare opening book"})),
+        ("code", zip_tree({"puzzles": "34 files (1,000 puzzles each)", "book": "Shidare opening book", "eval": "Shidare evaluation function (NNUE)"})),
         ("ul", [
             "The puzzle collections are copied unchanged. Their hashes match the audit records built into the application, "
             "so verified move counts and solutions are reused when a collection is opened.",
             "Keep exactly one collection per move count in `data/tsumeshogi/` (the repository tracks the current 20261001 "
             "files for 3–13 plies, 20261127 files for 15–31 plies, 20261203 files for 33–41 plies, 20261204 files for 43–51 plies, 20261206 files for 53–61 plies, and 20261209 files for 63–69 plies; release ZIPs bundle all thirty-four files). The script stops with an error if two files exist for the same move count.",
             "Shidare is stripped before it is added. Its opening book `shidare_book.db`, which the build copies to "
-            "`build/Shidare/book/`, goes to `Shidare/book/` (and the NNUE model, if any, to `Shidare/eval/`); Shidare reads the book from `book/` next to its executable. "
+            "`build/Shidare/book/`, goes to `Shidare/book/`, and the evaluation function `shidare.nnue` goes to `Shidare/eval/`; Shidare reads them from `book/` and `eval/` next to its executable. "
             "The ZIP has no `docs/`, `validation_*.json`, or `licenses/` outside the "
             "AppImage; the license notices are inside the AppImage.",
         ]),
@@ -772,7 +777,7 @@ T["en"] = {
         ("code", test_code({
             "start": "Start", "contents": "Extract and check the contents (the built-in Shidare starts, its book is there, and no Qt translations inside)",
             "glibc": "Required glibc version", "shidare": "Shidare in the ZIP answers as a USI engine",
-            "zip": "The ZIP has the 41 expected files (42 with the NNUE model) and is not corrupted"})),
+            "zip": "The ZIP has the 42 expected files and is not corrupted"})),
         ("p", "For a container build, the required glibc version should be `GLIBC_2.38` or lower. The AppImage uses the "
               "system's OpenGL (libEGL, libOpenGL), fontconfig, HarfBuzz, and wayland-client, which desktop systems normally provide."),
         ("note", "AppRun clears `LD_LIBRARY_PATH` before starting the application, so the system's Qt libraries are not loaded. "
@@ -917,7 +922,7 @@ T["zh-cn"] = {
             ["Docker", "在容器中制作用于发布的发布包时"],
             ["其他", "Git、curl、file、FUSE 2（运行 AppImage 格式的工具）、ImageMagick（缩小超过 512px 的图标）"],
         ], "labels"),
-        ("p", "制作发布包时需要联网，因为首次会下载 linuxdeploy、appimagetool 和 AppImage 运行时。"),
+        ("p", "制作发布包时需要联网，因为首次会下载 linuxdeploy、appimagetool 和 AppImage 运行时，每个构建目录还会下载一次 Shidare 的评价函数（约 105 MB 的 NNUE 模型）。"),
         ("note", "**关于 glibc：** AppImage 只能在 glibc 与构建环境相同或更新的系统上运行。在最新的 Arch Linux 上构建时，"
                  "需要 glibc 2.43 及以上，无法在 Ubuntu 24.04（glibc 2.39）等系统上启动。因此用于发布的发布包在固定为 "
                  "2024 年 7 月 15 日 Arch Linux（glibc 2.39、Qt 6.7.2）的容器中构建（[5.1](#package-run)）。该 AppImage 需要 "
@@ -1046,7 +1051,7 @@ T["zh-cn"] = {
         ("code", appimage_tree({
             "extracted": "（解压后）", "apprun": "只使用随附的 Qt 和随附的 OpenSSL 配置启动",
             "sslconf": "随附的 OpenSSL 读取的配置（为空，不读取系统的配置）", "exe": "可执行文件", "peer": "P2P对局的通信进程", "rust": "通信进程中 Rust 库的文档",
-            "shidare": "内置的 USI 引擎", "shidarebook": "Shidare 的定式",
+            "shidare": "内置的 USI 引擎", "shidarebook": "Shidare 的定式", "shidareeval": "Shidare 的评价函数（NNUE）",
             "qtconf": "Qt 插件的位置", "qm": "应用程序翻译（4 种语言）", "lib": "Qt 及其依赖库",
             "im": "日语输入（compose、fcitx5、ibus）", "sqlite": "诘棋作答记录与分析缓存", "tls": "联网对局的 TLS 连接（OpenSSL）",
             "qt": "随附的 Qt 模块的文档", "source": "Qt 的来源与构建时版本",
@@ -1056,8 +1061,9 @@ T["zh-cn"] = {
             "libsodium 和 QtKeychain 作为依赖库放入 `usr/lib/`（QtKeychain 使用的 libsecret 在运行时读取系统中的库）。通信进程所包含的 "
             "Rust 库（约 250 个 crate）的列表及许可原文在 `RUST-NOTICES.md` 中，应用程序中也内置了该文档（“版本信息”的“P2P对局所用库的许可证”）。"
             "该文档由 `scripts/rust_licenses.py` 根据 `Cargo.lock` 生成并保存在仓库中，如果不一致，`build-linux.sh` 会停止。",
-            "内置的 USI 引擎 Shidare 及其定式放在 `usr/bin/Shidare/` 中（如果有 NNUE 模型 `build/Shidare/eval/shidare.nnue`，"
-            "也放入 `eval/`）。应用程序从可执行文件所在文件夹的 `Shidare/` 启动它，因此无需登记引擎即可用于对局、研究和棋谱分析。"
+            "内置的 USI 引擎 Shidare 及其定式（`book/`）和评价函数（`eval/`，NNUE 模型）放在 `usr/bin/Shidare/` 中。"
+            "该模型单个文件超过 100 MB，无法放入 Git，因此在配置（`-DFETCH_SHIDARE_NNUE=ON`）时从 Shidare 的模型发布页下载，"
+            "并用 `Shidare/tools/nnue_models.json` 中的 SHA-256 校验。无法下载或引擎没有读取该模型时，脚本会停止。应用程序从可执行文件所在文件夹的 `Shidare/` 启动它，因此无需登记引擎即可用于对局、研究和棋谱分析。"
             "诘棋的搜索（Shidare 的 `shidare_tsume`）已内置于应用程序中。",
             "不收录题集、说明文档和题集的校验记录（`validation_*.json`）。应用程序不会从 AppImage "
             "内部读取它们，用户也无法在其中选择文件，因此只作为 ZIP 中 AppImage 之外的文件发布。",
@@ -1075,13 +1081,13 @@ T["zh-cn"] = {
         ("h3", "zip", "5.3 ZIP 的内容"),
         ("p", "ZIP 中放入以下文件。解压 ZIP 后即可选择题集和供外部使用的 Shidare。"),
         ("table", ["源文件", "在 ZIP 中的位置"], ZIP_ROWS),
-        ("code", zip_tree({"puzzles": "34 个文件（各 1,000 题）", "book": "Shidare 的定式"})),
+        ("code", zip_tree({"puzzles": "34 个文件（各 1,000 题）", "book": "Shidare 的定式", "eval": "Shidare 的评价函数（NNUE）"})),
         ("ul", [
             "题集按原样复制。其哈希值与应用程序内置的审核记录一致，因此读取时可以复用已验证的手数和手顺。",
             "`data/tsumeshogi/` 中每种手数只放 1 个题集文件（仓库跟踪 3～13 手诘的 20261001 版、15～31 手诘的 20261127 版、33～41 手诘的 20261203 版、43～51 手诘的 20261204 版、53～61 手诘的 20261206 版和 63～69 手诘的 20261209 版；发布 ZIP 附带全部 34 个文件）。"
             "同一手数有多个文件时，脚本会报错并停止。",
             "Shidare 经 `strip` 后放入。定式文件 `shidare_book.db` 由构建复制到 `build/Shidare/book/`，"
-            "放入 `Shidare/book/`（如果有 NNUE 模型，也放入 `Shidare/eval/`）；Shidare 从可执行文件旁边的 `book/` 读取定式。ZIP 中 AppImage 之外不放 `docs/`、`validation_*.json` 和 `licenses/`，"
+            "放入 `Shidare/book/`，评价函数 `shidare.nnue` 放入 `Shidare/eval/`；Shidare 从可执行文件旁边的 `book/` 和 `eval/` 读取它们。ZIP 中 AppImage 之外不放 `docs/`、`validation_*.json` 和 `licenses/`，"
             "许可文档位于 AppImage 内。",
         ]),
         ("p", "用户按以下方式启动。在诘棋练习中，用手数按钮打开 `data/tsumeshogi/` 中的题集。"
@@ -1091,7 +1097,7 @@ T["zh-cn"] = {
         ("code", test_code({
             "start": "启动", "contents": "解压并确认内容（内置的 Shidare 能启动、有定式，且不含 Qt 标准翻译）",
             "glibc": "所需的 glibc 版本", "shidare": "ZIP 中的 Shidare 能作为 USI 引擎响应",
-            "zip": "ZIP 由预期的 41 个文件（放入 NNUE 模型时为 42 个）组成且没有损坏"})),
+            "zip": "ZIP 由预期的 42 个文件组成且没有损坏"})),
         ("p", "在容器中构建时，所需的 glibc 版本应为 `GLIBC_2.38` 及以下。AppImage 使用系统中的 OpenGL（libEGL、libOpenGL）、"
               "fontconfig、HarfBuzz 和 wayland-client（普通桌面环境中已安装）。"),
         ("note", "AppRun 在启动前会清除 `LD_LIBRARY_PATH`，因此不会读取系统中的 Qt 库。"
@@ -1226,7 +1232,7 @@ T["zh-tw"] = {
             ["Docker", "在容器中製作用於發行的發行套件時"],
             ["其他", "Git、curl、file、FUSE 2（執行 AppImage 格式的工具）、ImageMagick（縮小超過 512px 的圖示）"],
         ], "labels"),
-        ("p", "製作發行套件時需要連上網路，因為第一次會下載 linuxdeploy、appimagetool 和 AppImage 執行階段。"),
+        ("p", "製作發行套件時需要連上網路，因為第一次會下載 linuxdeploy、appimagetool 和 AppImage 執行階段，每個建置目錄還會下載一次 Shidare 的評價函數（約 105 MB 的 NNUE 模型）。"),
         ("note", "**關於 glibc：** AppImage 只能在 glibc 與建置環境相同或更新的系統上執行。在最新的 Arch Linux 上建置時，"
                  "需要 glibc 2.43 以上，無法在 Ubuntu 24.04（glibc 2.39）等系統上啟動。因此用於發行的發行套件在固定為 "
                  "2024 年 7 月 15 日 Arch Linux（glibc 2.39、Qt 6.7.2）的容器中建置（[5.1](#package-run)）。該 AppImage 需要 "
@@ -1355,7 +1361,7 @@ T["zh-tw"] = {
         ("code", appimage_tree({
             "extracted": "（解壓縮後）", "apprun": "只使用隨附的 Qt 和隨附的 OpenSSL 設定啟動",
             "sslconf": "隨附的 OpenSSL 讀取的設定（為空，不讀取系統的設定）", "exe": "執行檔", "peer": "P2P對局的通訊程序", "rust": "通訊程序中 Rust 程式庫的文件",
-            "shidare": "內建的 USI 引擎", "shidarebook": "Shidare 的定跡",
+            "shidare": "內建的 USI 引擎", "shidarebook": "Shidare 的定跡", "shidareeval": "Shidare 的評價函數（NNUE）",
             "qtconf": "Qt 外掛程式的位置", "qm": "應用程式翻譯（4 種語言）", "lib": "Qt 及其相依程式庫",
             "im": "日文輸入（compose、fcitx5、ibus）", "sqlite": "詰棋作答紀錄與分析快取", "tls": "網路對局的 TLS 連線（OpenSSL）",
             "qt": "隨附的 Qt 模組的文件", "source": "Qt 的來源與建置時版本",
@@ -1365,8 +1371,9 @@ T["zh-tw"] = {
             "libsodium 和 QtKeychain 作為相依程式庫放入 `usr/lib/`（QtKeychain 使用的 libsecret 在執行時讀取系統中的程式庫）。通訊程序所包含的 "
             "Rust 程式庫（約 250 個 crate）的清單及授權原文在 `RUST-NOTICES.md` 中，應用程式中也內建了該文件（「版本資訊」的「P2P對局所用程式庫的授權」）。"
             "該文件由 `scripts/rust_licenses.py` 依據 `Cargo.lock` 產生並儲存在儲存庫中，如果不一致，`build-linux.sh` 會停止。",
-            "內建的 USI 引擎 Shidare 及其定跡放在 `usr/bin/Shidare/` 中（若有 NNUE 模型 `build/Shidare/eval/shidare.nnue`，"
-            "也放入 `eval/`）。應用程式從執行檔所在資料夾的 `Shidare/` 啟動它，因此不必登錄引擎即可用於對局、研究和棋譜分析。"
+            "內建的 USI 引擎 Shidare 及其定跡（`book/`）和評價函數（`eval/`，NNUE 模型）放在 `usr/bin/Shidare/` 中。"
+            "該模型單一檔案超過 100 MB，無法放入 Git，因此在設定（`-DFETCH_SHIDARE_NNUE=ON`）時從 Shidare 的模型發行頁下載，"
+            "並以 `Shidare/tools/nnue_models.json` 中的 SHA-256 驗證。無法下載或引擎沒有讀取該模型時，指令碼會停止。應用程式從執行檔所在資料夾的 `Shidare/` 啟動它，因此不必登錄引擎即可用於對局、研究和棋譜分析。"
             "詰棋的搜尋（Shidare 的 `shidare_tsume`）已內建於應用程式中。",
             "不收錄題集、說明文件和題集的驗證紀錄（`validation_*.json`）。應用程式不會從 AppImage "
             "內部讀取它們，使用者也無法在其中選擇檔案，因此只作為 ZIP 中 AppImage 之外的檔案發行。",
@@ -1384,13 +1391,13 @@ T["zh-tw"] = {
         ("h3", "zip", "5.3 ZIP 的內容"),
         ("p", "ZIP 中放入以下檔案。解壓縮 ZIP 後即可選擇題集和供外部使用的 Shidare。"),
         ("table", ["來源檔案", "在 ZIP 中的位置"], ZIP_ROWS),
-        ("code", zip_tree({"puzzles": "34 個檔案（各 1,000 題）", "book": "Shidare 的定跡"})),
+        ("code", zip_tree({"puzzles": "34 個檔案（各 1,000 題）", "book": "Shidare 的定跡", "eval": "Shidare 的評價函數（NNUE）"})),
         ("ul", [
             "題集原樣複製。其雜湊值與應用程式內建的稽核紀錄一致，因此讀取時可以沿用已驗證的手數和手順。",
             "`data/tsumeshogi/` 中每種手數只放 1 個題集檔案（儲存庫追蹤 3～13 手詰的 20261001 版、15～31 手詰的 20261127 版、33～41 手詰的 20261203 版、43～51 手詰的 20261204 版、53～61 手詰的 20261206 版與 63～69 手詰的 20261209 版；發行 ZIP 附帶全部 34 個檔案）。"
             "同一手數有多個檔案時，指令碼會報錯並停止。",
             "Shidare 經 `strip` 後放入。定跡檔案 `shidare_book.db` 由建置複製到 `build/Shidare/book/`，"
-            "放入 `Shidare/book/`（若有 NNUE 模型，也放入 `Shidare/eval/`）；Shidare 從執行檔旁邊的 `book/` 讀取定跡。ZIP 中 AppImage 之外不放 `docs/`、`validation_*.json` 和 `licenses/`，"
+            "放入 `Shidare/book/`，評價函數 `shidare.nnue` 放入 `Shidare/eval/`；Shidare 從執行檔旁邊的 `book/` 和 `eval/` 讀取它們。ZIP 中 AppImage 之外不放 `docs/`、`validation_*.json` 和 `licenses/`，"
             "授權文件位於 AppImage 內。",
         ]),
         ("p", "使用者依以下方式啟動。在練習詰棋中，以手數按鈕開啟 `data/tsumeshogi/` 中的題集。"
@@ -1400,7 +1407,7 @@ T["zh-tw"] = {
         ("code", test_code({
             "start": "啟動", "contents": "解壓縮並確認內容（內建的 Shidare 能啟動、有定跡，且不含 Qt 標準翻譯）",
             "glibc": "所需的 glibc 版本", "shidare": "ZIP 中的 Shidare 能作為 USI 引擎回應",
-            "zip": "ZIP 由預期的 41 個檔案（放入 NNUE 模型時為 42 個）組成且沒有損毀"})),
+            "zip": "ZIP 由預期的 42 個檔案組成且沒有損毀"})),
         ("p", "在容器中建置時，所需的 glibc 版本應為 `GLIBC_2.38` 以下。AppImage 使用系統中的 OpenGL（libEGL、libOpenGL）、"
               "fontconfig、HarfBuzz 和 wayland-client（一般桌面環境中已安裝）。"),
         ("note", "AppRun 在啟動前會清除 `LD_LIBRARY_PATH`，因此不會讀取系統中的 Qt 程式庫。"

@@ -3,7 +3,7 @@
 #
 # Release ビルド → windeployqt → ZIP 作成を一括実行する。
 # ZIP には ShogiBoardQ・shogiboardq-cli・P2P対局の通信プロセス shogiboardq-peer と libsodium.dll・
-# Shidare（通常対局用 USI エンジンとその定跡）と data/tsumeshogi の詰将棋問題集（3〜69手詰の各1ファイル）を
+# Shidare（通常対局用 USI エンジンとその定跡・評価関数）と data/tsumeshogi の詰将棋問題集（3〜69手詰の各1ファイル）を
 # 同梱する。
 # P2P対局のプレイヤー鍵を Windows の資格情報マネージャーに置くための QtKeychain は、
 # scripts/build-qtkeychain-windows.ps1 がアプリと同じ Qt でソースからビルドし、アプリに静的に取り込む
@@ -273,7 +273,8 @@ $cmakeArgs = @(
     "-S", ".",
     "-DCMAKE_BUILD_TYPE=Release",
     "-DENABLE_P2P_DOCS_AUTOMATION=OFF",
-    "-DENABLE_P2P_PEER_OVERRIDE=OFF"
+    "-DENABLE_P2P_PEER_OVERRIDE=OFF",
+    "-DFETCH_SHIDARE_NNUE=ON"
 )
 
 if ($generator) {
@@ -409,10 +410,12 @@ if (-not (Test-Path $shidareBookPath)) {
     Stop-WithError "Shidare の定跡（shidare_book.db）が見つかりません: $shidareBookPath"
 }
 Write-Info "Shidare 定跡: $shidareBookPath"
+# Shidare の評価関数（NNUE のモデル）。構成のときに取得し、ビルド時に shidare.exe の横の eval/ にコピーされる。
 $shidareEvalPath = Join-Path (Split-Path -Parent $shidarePath) "eval/shidare.nnue"
-if (Test-Path $shidareEvalPath) {
-    Write-Info "Shidare NNUE: $shidareEvalPath"
+if (-not (Test-Path $shidareEvalPath)) {
+    Stop-WithError "Shidare の評価関数（shidare.nnue）が見つかりません: $shidareEvalPath"
 }
+Write-Info "Shidare 評価関数: $shidareEvalPath"
 
 # 詰将棋問題集。旧版などが残っていると ZIP に混ざるため、各手数1ファイルに限る。
 $tsumeFiles = @()
@@ -460,14 +463,11 @@ if (-not $NoP2p) {
 $deployShidareDir = Join-Path $DEPLOY_DIR "Shidare"
 $deployTsumeDir = Join-Path $DEPLOY_DIR "data/tsumeshogi"
 $deployShidareBookDir = Join-Path $deployShidareDir "book"
-New-Item -ItemType Directory -Path $deployShidareDir, $deployShidareBookDir, $deployTsumeDir | Out-Null
+$deployShidareEvalDir = Join-Path $deployShidareDir "eval"
+New-Item -ItemType Directory -Path $deployShidareDir, $deployShidareBookDir, $deployShidareEvalDir, $deployTsumeDir | Out-Null
 Copy-Item $shidarePath $deployShidareDir
 Copy-Item $shidareBookPath $deployShidareBookDir
-if (Test-Path $shidareEvalPath) {
-    $deployShidareEvalDir = Join-Path $deployShidareDir "eval"
-    New-Item -ItemType Directory -Path $deployShidareEvalDir | Out-Null
-    Copy-Item $shidareEvalPath $deployShidareEvalDir
-}
+Copy-Item $shidareEvalPath $deployShidareEvalDir
 foreach ($tsume in $tsumeFiles) {
     Copy-Item $tsume.FullName $deployTsumeDir
 }
@@ -629,11 +629,14 @@ foreach ($dll in $shidareRuntimeDlls) {
 if (-not (Test-Path (Join-Path $deployShidareBookDir "shidare_book.db"))) {
     Stop-WithError "Shidare の定跡が配布物にありません。"
 }
+if (-not (Test-Path (Join-Path $deployShidareEvalDir "shidare.nnue"))) {
+    Stop-WithError "Shidare の評価関数が配布物にありません。"
+}
 $deployedTsumeCount = @(Get-ChildItem -Path $deployTsumeDir -Filter "tsume_*ply_*.txt" -File).Count
 if ($deployedTsumeCount -ne $TSUME_PLIES.Count) {
     Stop-WithError "問題集の数が $($TSUME_PLIES.Count) ではありません: $deployedTsumeCount"
 }
-Write-Info "Shidare・定跡・問題集: OK（問題集 $deployedTsumeCount ファイル）"
+Write-Info "Shidare・定跡・評価関数・問題集: OK（問題集 $deployedTsumeCount ファイル）"
 
 # platforms プラグインの確認
 if (-not (Test-Path (Join-Path $DEPLOY_DIR "platforms"))) {

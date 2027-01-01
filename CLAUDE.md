@@ -51,6 +51,11 @@ python3 scripts/joseki_transpositions.py
 cmake -B build -S . -DENABLE_CLANG_TIDY=ON
 cmake -B build -S . -DENABLE_CPPCHECK=ON
 
+# 内蔵 Shidare の評価関数（NNUE のモデル。約 105 MB）を取得して同梱する（既定は OFF で、手作りの評価関数で動く）。採用モデル・取得元・SHA-256 は
+# サブモジュールの Shidare/tools/nnue_models.json だけで決まる（cmake/ShidareNnue.cmake）。配布物のスクリプト（scripts/build-*・packaging/）は
+# いつも ON で構成し、モデルが無ければ止まる
+cmake -B build -S . -DFETCH_SHIDARE_NNUE=ON
+
 # Update translations (.ts files from source, then rebuild .qm)
 cmake --build build --target update_translations
 cmake --build build --target translations

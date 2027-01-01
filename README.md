@@ -108,7 +108,7 @@ ShogiBoardQ は、USI エンジンとの対局・検討・棋譜解析、34,000�
 | Fedora | `ShogiBoardQ-fedora.zip` | Fedora 44・45（x86_64） | ZIP を展開し、`sudo dnf upgrade --refresh` でシステムを更新してから、展開したフォルダで `sudo dnf install ./shogiboardq-*.x86_64.rpm` |
 | RHEL 10 系 | `ShogiBoardQ-rhel10.zip` | RHEL・AlmaLinux・Rocky Linux の 10.3 以降の 10 系（x86_64） | ZIP を展開し、中の `INSTALL.md` の手順で EPEL を有効にする。`sudo dnf upgrade --refresh` でシステムを更新してから、展開したフォルダで `sudo dnf install ./shogiboardq-*.x86_64.rpm` |
 
-各パッケージには、詰将棋問題集（3〜69手詰・34,000題）と将棋エンジン Shidare（定跡を含む）を同梱しています。
+各パッケージには、詰将棋問題集（3〜69手詰・34,000題）と将棋エンジン Shidare（定跡と評価関数を含む）を同梱しています。
 
 ```bash
 unzip ShogiBoardQ-linux.zip
@@ -170,6 +170,8 @@ cmake --build build
 >
 > どちらのリポジトリかは `git log -1 --format=%h 2026.11.04` で確かめられます。`376e4362` で始まるか、`2026.11.04` が見つからないエラーになれば古いリポジトリ、`aa9bcc4b` で始まれば新しいリポジトリです。ビルドのフォルダを残したいときは、`git fetch origin --tags --force` の後に `git reset --hard origin/main` を実行しても直せます。未コミットの変更と push していないコミットは消えます。
 
+Shidare の評価関数（NNUE のモデル。約 105 MB）はリポジトリに入っていません。配布版と同じ評価関数で使うときは、`cmake -B build -S . -DFETCH_SHIDARE_NNUE=ON` で構成します（ダウンロードして SHA-256 を確かめます。CMake 3.19 以上）。付けなければ、手作りの評価関数で動きます。
+
 すでに clone 済みの場合や更新を取り込んだ後は、ビルド前に以下を実行してください。
 
 ```bash
@@ -221,7 +223,7 @@ kbuildsycoca6 --noincremental
 
 Qt を使用しています。使用している Qt のモジュールは LGPLv3/GPL の条件に従います。ライセンス本文と著作権表示は、アプリの「バージョン情報」で確認できます。Linux の AppImage には、Qt とあわせて同梱するほかのライブラリのライセンス文書も収録しています。
 
-[GitHub Release](https://github.com/hnakada123/ShogiBoardQ/releases) の添付ファイルは各 OS の実行用パッケージだけです。各 OS の ZIP には、アプリ本体・詰将棋問題集・通常対局用の Shidare（定跡を含む）を収録します。問題集と外部利用向け Shidare は ZIP を展開してすぐ選べる外部ファイルとしても置きます（内蔵 Shidare は AppImage / .app バンドル内にも同梱します）。Linux のライセンス文書は AppImage の中に収録します。Qt のソースなどを別に添付することはしません。配布物を作る方は [Qt 文書とリリース添付の方針](docs/dev/qt-licensing.md)を参照してください。
+[GitHub Release](https://github.com/hnakada123/ShogiBoardQ/releases) の添付ファイルは各 OS の実行用パッケージだけです。各 OS の ZIP には、アプリ本体・詰将棋問題集・通常対局用の Shidare（定跡と評価関数を含む）を収録します。問題集と外部利用向け Shidare は ZIP を展開してすぐ選べる外部ファイルとしても置きます（内蔵 Shidare は AppImage / .app バンドル内にも同梱します）。Linux のライセンス文書は AppImage の中に収録します。Qt のソースなどを別に添付することはしません。配布物を作る方は [Qt 文書とリリース添付の方針](docs/dev/qt-licensing.md)を参照してください。
 
 - ソフトウェアの利用・改変・再配布は自由です。改変・利用にあたって作者への連絡は不要です。
 - 改変して配布する場合は、同じGPL-3.0ライセンスのもとでソースコードを公開する必要があります。

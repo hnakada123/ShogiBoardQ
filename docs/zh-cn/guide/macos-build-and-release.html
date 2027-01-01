@@ -245,7 +245,8 @@ find build/ShogiBoardQ.app -type f | head -20</code></pre>
 │   │   └── licenses/                ← 许可文档（简易版）
 │   └── Resources/
 │       ├── shogiboardq.icns          ← 应用程序图标
-│       └── Shidare/book/shidare_book.db   ← Shidare 的定式</code></pre>
+│       ├── Shidare/book/shidare_book.db   ← Shidare 的定式
+│       └── Shidare/eval/shidare.nnue      ← Shidare 的评价函数（NNUE）</code></pre>
 </section>
 <section id="build-run" class="level3">
 <h3>3.3 运行确认</h3>
@@ -445,6 +446,7 @@ hdiutil detach /Volumes/ShogiBoardQ</code></pre>
 ├── Shidare/
 │   ├── shidare                    ← 供应用程序外部使用的 USI 引擎（arm64，最低 macOS 版本与应用程序相同）
 │   ├── book/shidare_book.db       ← Shidare 的定式
+│   ├── eval/shidare.nnue          ← Shidare 的评价函数（NNUE）
 │   └── README.md
 └── data/tsumeshogi/
     ├── tsume_{3,5,7,…,67,69}ply_1000_YYYYMMDD.txt   ← 34 个文件（各 1,000 题）
@@ -452,7 +454,7 @@ hdiutil detach /Volumes/ShogiBoardQ</code></pre>
 <ul>
 <li>题集每种手数只能有 1 个文件。如果残留旧版本等文件，脚本会停止。</li>
 <li><code>shidare</code> 使用对 <code>build/Shidare/shidare</code> 执行 <code>strip -x</code> 后的文件，并用与应用程序相同的身份（默认为临时签名）重新签名。应用程序使用的内置 Shidare 另外放在 .app 中（<a href="#build-check">3.2</a>）。</li>
-<li>定式文件 <code>shidare_book.db</code> 使用构建时复制到 <code>build/Shidare/book/</code> 的文件，放入 <code>Shidare/book/</code>（如果有 NNUE 模型 <code>build/Shidare/eval/shidare.nnue</code>，也放入 <code>Shidare/eval/</code>）。Shidare 从可执行文件旁边的 <code>book/</code> 读取定式，因此解压后即可直接使用定式。</li>
+<li>定式文件 <code>shidare_book.db</code> 使用构建时复制到 <code>build/Shidare/book/</code> 的文件，放入 <code>Shidare/book/</code>。评价函数 <code>shidare.nnue</code>（约 105 MB 的 NNUE 模型）放入 <code>Shidare/eval/</code>。该文件太大，无法放入 Git，因此脚本在配置（<code>-DFETCH_SHIDARE_NNUE=ON</code>）时从 Shidare 的模型发布页下载并校验 SHA-256，无法下载时会停止。Shidare 从可执行文件旁边的 <code>book/</code> 和 <code>eval/</code> 读取它们，因此解压后即可直接使用。</li>
 <li>下载的 <code>shidare</code> 会带有隔离属性，因此 README 中说明了 <code>xattr -d com.apple.quarantine Shidare/shidare</code>。</li>
 </ul>
 <pre class="bash"><code>unzip -l ShogiBoardQ-macos.zip

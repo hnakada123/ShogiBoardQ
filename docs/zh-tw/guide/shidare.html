@@ -131,7 +131,7 @@
         </div>
         <div class="guide-step">
             <div class="guide-step-header"><span class="guide-step-number">4</span><h3 class="guide-step-title">在其他將棋 GUI 中使用</h3></div>
-            <p class="guide-step-text">在其他支援 USI 的 GUI 的引擎註冊中，選擇解壓縮發行 ZIP 後資料夾裡的 <code>Shidare/shidare</code>（Windows 版為 <code>Shidare\shidare.exe</code>）。定跡檔案 <code>Shidare/book/shidare_book.db</code> 也一併附帶，請勿改變執行檔與 <code>book</code> 資料夾的相對位置。ShogiBoardQ 本身使用隨應用程式一起安裝的 Shidare（Linux 版在 AppImage 內，macOS 版在 <code>ShogiBoardQ.app</code> 內，Windows 版就是這個 <code>Shidare</code> 資料夾）。</p>
+            <p class="guide-step-text">在其他支援 USI 的 GUI 的引擎註冊中，選擇解壓縮發行 ZIP 後資料夾裡的 <code>Shidare/shidare</code>（Windows 版為 <code>Shidare\shidare.exe</code>）。定跡檔案 <code>Shidare/book/shidare_book.db</code> 和評價函數 <code>Shidare/eval/shidare.nnue</code> 也一併附帶，請勿改變執行檔與 <code>book</code>、<code>eval</code> 資料夾的相對位置。ShogiBoardQ 本身使用隨應用程式一起安裝的 Shidare（Linux 版在 AppImage 內，macOS 版在 <code>ShogiBoardQ.app</code> 內，Windows 版就是這個 <code>Shidare</code> 資料夾）。</p>
         </div>
     </div>
 </section>
@@ -153,7 +153,8 @@
                 <tr><td><code>USI_Ponder</code></td><td>對手回合中的背景思考。預設關閉。在引擎設定的「背景思考」中，以「在對手行棋時思考」切換。</td></tr>
                 <tr><td><code>USI_LimitStrength</code><br><code>USI_Strength</code></td><td>啟用棋力限制後，以 -15～6 的值限制搜尋量。負數大致對應級位，正數對應段位，0 視為 1 級。預設不限制棋力。</td></tr>
                 <tr><td><code>USI_AnalyseMode</code></td><td>分析用模式。會停用棋力限制、依定跡立即應答、自動認輸與背景思考。</td></tr>
-                <tr><td><code>EvalFile</code></td><td>評價函數。預設（<code>&lt;empty&gt;</code>）為手工評價函數（HCE）。指定 NNUE 評價函數檔案後改用該檔案（執行檔旁有 <code>eval/shidare.nnue</code> 時，即使不指定也會讀取）。</td></tr>
+                <tr><td><code>EvalFile</code></td><td>評價函數。預設為隨 Shidare 附帶的 NNUE 評價函數 <code>eval/shidare.nnue</code>（macOS 版的內建 Shidare 為 <code>ShogiBoardQ.app</code> 中的 <code>Contents/Resources/Shidare/eval</code>）。設為 <code>&lt;empty&gt;</code> 則使用手工評價函數（HCE），也可以指定其他 NNUE 評價函數檔案。從原始碼建置且沒有放入 NNUE 時，預設為 <code>&lt;empty&gt;</code>。</td></tr>
+                <tr><td><code>EvalWeights</code></td><td>用來替換手工評價函數（HCE）權重的檔案。使用 NNUE 評價函數時與此無關，保持預設的 <code>&lt;empty&gt;</code> 即可。</td></tr>
                 <tr><td><code>USI_OwnBook</code><br><code>BookDir</code> / <code>BookFile</code></td><td>指定是否使用定跡以及讀取哪個檔案。預設啟用，讀取執行檔旁的 <code>book/shidare_book.db</code>（macOS 版的內建 Shidare 為 <code>ShogiBoardQ.app</code> 中的 <code>Contents/Resources/Shidare/book</code>）。關閉 <code>USI_OwnBook</code> 即不使用定跡。</td></tr>
                 <tr><td><code>EnteringKingRule</code></td><td>引擎自行入玉宣言的標準。可選擇 24 點法、27 點法、嘗試規則等，預設值為 <code>CSARule24</code>。宣言是否成立，由 ShogiBoardQ 對局對話方塊中「持將棋」選擇的規則判定。</td></tr>
             </tbody>
@@ -191,6 +192,7 @@
 cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release</code></pre></div>
             <p class="guide-step-text">Qt 等的準備請參閱<a href="../index.html#build">從原始碼建置</a>中各作業系統的步驟。在 Linux 的標準設定下，會產生 <code>build/Shidare/shidare</code> 與定跡檔案 <code>build/Shidare/book/shidare_book.db</code>，應用程式將其作為內建的 Shidare 使用。在 Windows 上它們放在與 <code>ShogiBoardQ.exe</code> 同一資料夾的 <code>Shidare</code> 中，在 macOS 上放在 <code>ShogiBoardQ.app</code> 內（<code>Contents/MacOS/shidare</code> 與 <code>Contents/Resources/Shidare/book</code>）。</p>
+                <p class="guide-step-text">NNUE 評價函數約 105 MB，不在儲存庫中。要使用與發行版相同的評價函數，請在設定命令中加上 <code>-DFETCH_SHIDARE_NNUE=ON</code>（會下載該檔案、驗證 SHA-256，並放到 Shidare 旁邊的 <code>eval</code> 中；需要 CMake 3.19 以上）。不加則使用手工評價函數。</p>
         </div>
         <div class="guide-step">
             <h3 class="guide-step-title">只建置 Shidare</h3>

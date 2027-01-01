@@ -35,7 +35,7 @@ ShogiBoardQ を Linux でビルドし、`ShogiBoardQ-linux.zip` を作って Git
 | Docker | リリース用の配布物をコンテナで作る場合 |
 | その他 | Git、curl、file、FUSE 2（AppImage 形式のツールの実行）、ImageMagick（512px を超えるアイコンの縮小） |
 
-配布物を作るときはネットワークに接続できる必要がある。初回に linuxdeploy と appimagetool、AppImage のランタイムをダウンロードするため。
+配布物を作るときはネットワークに接続できる必要がある。初回に linuxdeploy と appimagetool、AppImage のランタイムを、ビルドディレクトリごとに Shidare の評価関数（NNUE のモデル。約 105 MB）をダウンロードするため。
 
 > **glibc について**: AppImage は、ビルドした環境と同じか、より新しい glibc のシステムでしか動かない。最新の Arch Linux でビルドすると glibc 2.43 以降が必要になり、Ubuntu 24.04（glibc 2.39）などで起動できない。そのためリリース用は、2024年7月15日の Arch Linux（glibc 2.39・Qt 6.7.2）に固定したコンテナでビルドする（[5.1](#package-run)）。この AppImage は glibc 2.38 以降と GCC 14 以降の libstdc++ を必要とし、Ubuntu 24.04 以降、Debian 13、Fedora 40 以降などで動く（Fedora 39 は libstdc++ が GCC 13 で動かない）。
 
@@ -252,7 +252,8 @@ ShogiBoardQ-linux-x86_64.AppImage
         │   ├── shogiboardq-peer        ← P2P対局の通信プロセス
         │   ├── Shidare/
         │   │   ├── shidare             ← 内蔵の USI エンジン
-        │   │   └── book/shidare_book.db   ← Shidare の定跡
+        │   │   ├── book/shidare_book.db   ← Shidare の定跡
+        │   │   └── eval/shidare.nnue      ← Shidare の評価関数（NNUE）
         │   ├── qt.conf                 ← Qt プラグインの検索先
         │   └── ShogiBoardQ_{ja_JP,en,zh_CN,zh_TW}.qm   ← アプリの翻訳（4言語）
         ├── lib/                        ← Qt と依存ライブラリ
@@ -276,7 +277,7 @@ ShogiBoardQ-linux-x86_64.AppImage
 ```
 
 - P2P対局の通信プロセス `shogiboardq-peer` は `usr/bin/` に置く（アプリが実行ファイルと同じフォルダから起動する）。アプリがリンクする libsodium と QtKeychain は、依存ライブラリとして `usr/lib/` に入る（QtKeychain が使う libsecret は、実行時にシステムのものを読み込む）。通信プロセスに取り込んだ Rust のライブラリ（約250クレート）の一覧とライセンスの本文は `RUST-NOTICES.md` にあり、アプリにも内蔵している（「バージョン情報」の「P2P対局のライブラリのライセンス一覧」）。この文書は `scripts/rust_licenses.py` が `Cargo.lock` から作ってリポジトリに置くもので、合っていなければ `build-linux.sh` が止まる。
-- 内蔵の USI エンジン Shidare と定跡を `usr/bin/Shidare/` に入れる（NNUE のモデル `build/Shidare/eval/shidare.nnue` があれば `eval/` も）。アプリが実行ファイルと同じフォルダの `Shidare/` から起動するので、エンジンを登録しなくても対局・検討・棋譜解析に使える。詰将棋の探索（Shidare の `shidare_tsume`）はアプリ本体に組み込まれている。
+- 内蔵の USI エンジン Shidare と定跡（`book/`）・評価関数（`eval/`。NNUE のモデル）を `usr/bin/Shidare/` に入れる。モデルは1ファイル 100 MB を超えて Git に入らないので、構成（`-DFETCH_SHIDARE_NNUE=ON`）のときに Shidare のモデル用リリースから取得し、`Shidare/tools/nnue_models.json` の SHA-256 を確かめる。取得できないとき・エンジンが読み込まないときは、スクリプトが止まる。アプリが実行ファイルと同じフォルダの `Shidare/` から起動するので、エンジンを登録しなくても対局・検討・棋譜解析に使える。詰将棋の探索（Shidare の `shidare_tsume`）はアプリ本体に組み込まれている。
 - 問題集・説明書・問題集の検証記録（`validation_*.json`）は入れない。アプリはこれらを AppImage 内から読まず、利用者もファイル選択できないため、ZIP の外部ファイルとしてだけ配布する。
 - linuxdeploy が配置する Qt 標準の翻訳（`usr/translations/`）は使わないので削除する。標準ダイアログの日本語・中国語訳は実行ファイルに内蔵し、アプリの翻訳は `usr/bin/` から読む。
 - 使わないプラグイン（OpenGL 連携の `xcbglintegrations`、GIF 画像）は入れない。OpenGL を使う画面部品がないため。
@@ -297,6 +298,7 @@ ZIP には次のファイルを配置する。問題集と外部利用向けの 
 | `LICENSE` | `ShogiBoardQ-linux/LICENSE` |
 | `build/Shidare/shidare` | `ShogiBoardQ-linux/Shidare/shidare` |
 | `build/Shidare/book/shidare_book.db` | `ShogiBoardQ-linux/Shidare/book/shidare_book.db` |
+| `build/Shidare/eval/shidare.nnue` | `ShogiBoardQ-linux/Shidare/eval/shidare.nnue` |
 | `Shidare/README.md` | `ShogiBoardQ-linux/Shidare/README.md` |
 | `data/tsumeshogi/tsume_{3,5,7,…,67,69}ply_*.txt`, `data/tsumeshogi/README.md` | `ShogiBoardQ-linux/data/tsumeshogi/` |
 
@@ -309,6 +311,7 @@ ShogiBoardQ-linux.zip
     ├── Shidare/
     │   ├── shidare
     │   ├── book/shidare_book.db   ← Shidare の定跡
+    │   ├── eval/shidare.nnue      ← Shidare の評価関数（NNUE）
     │   └── README.md
     └── data/tsumeshogi/
         ├── tsume_{3,5,7,…,67,69}ply_1000_*.txt   ← 34ファイル（各1,000題）
@@ -317,7 +320,7 @@ ShogiBoardQ-linux.zip
 
 - 問題集は内容を変更せずにコピーする。アプリに内蔵した監査記録とハッシュが一致するため、読み込み時に検証済みの手数と手順を再利用できる。
 - `data/tsumeshogi/` には各手数の問題集を1ファイルだけ置く（git で追跡しているのは 3〜13手詰が現行の20261001版、15〜31手詰が20261127版、33〜41手詰が20261203版、43〜51手詰が20261204版、53〜61手詰が20261206版、63〜69手詰が20261209版で、ZIP には34ファイルすべてを同梱する）。同じ手数のファイルが複数あると、スクリプトはエラーで止まる。
-- Shidare は `strip` してから配置する。定跡 `shidare_book.db` はビルドで `build/Shidare/book/` にコピーされたものを `Shidare/book/` に置く（NNUE のモデルがあれば `Shidare/eval/` も）。Shidare は実行ファイルの横の `book/` から定跡を読む。ZIP の外部ファイルには `docs/`・`validation_*.json`・`licenses/` を入れない。ライセンス文書は AppImage 内にある。
+- Shidare は `strip` してから配置する。定跡 `shidare_book.db` はビルドで `build/Shidare/book/` にコピーされたものを `Shidare/book/` に、評価関数 `shidare.nnue` は `Shidare/eval/` に置く。Shidare は実行ファイルの横の `book/` と `eval/` から読む。ZIP の外部ファイルには `docs/`・`validation_*.json`・`licenses/` を入れない。ライセンス文書は AppImage 内にある。
 
 利用者は次のように起動する。詰将棋対局では、`data/tsumeshogi/` の問題集が手数のボタンで開く。内蔵の Shidare は登録しなくても使える。外部エンジンとして登録するときは `Shidare/shidare` を選ぶ。
 
@@ -342,7 +345,7 @@ ls squashfs-root/usr/bin/ squashfs-root/usr/plugins/*/
 ls squashfs-root/usr/share/licenses/ShogiBoardQ/THIRD-PARTY-NOTICES.md
 squashfs-root/usr/bin/shogiboardq-peer --version
 squashfs-root/usr/bin/Shidare/shidare --version
-test -f squashfs-root/usr/bin/Shidare/book/shidare_book.db && test ! -e squashfs-root/usr/translations && echo OK
+test -f squashfs-root/usr/bin/Shidare/book/shidare_book.db && test -f squashfs-root/usr/bin/Shidare/eval/shidare.nnue && test ! -e squashfs-root/usr/translations && echo OK
 
 # 必要な glibc の版
 find squashfs-root/usr -type f \( -name '*.so*' -o -name ShogiBoardQ -o -name shogiboardq-peer -o -name shidare \) \
@@ -353,7 +356,7 @@ find squashfs-root/usr -type f \( -name '*.so*' -o -name ShogiBoardQ -o -name sh
 unzip -o -q ShogiBoardQ-linux.zip -d /tmp/zipcheck
 printf 'usi\nisready\nquit\n' | /tmp/zipcheck/ShogiBoardQ-linux/Shidare/shidare
 
-# ZIP が 41 ファイル（NNUE のモデルを入れたときは 42 ファイル）の構成どおりで、破損がないこと
+# ZIP が 42 ファイルの構成どおりで、破損がないこと
 python3 -m zipfile -l ShogiBoardQ-linux.zip
 python3 -m zipfile -t ShogiBoardQ-linux.zip
 ```

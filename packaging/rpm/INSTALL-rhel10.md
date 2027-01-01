@@ -1,7 +1,7 @@
 # ShogiBoardQ RHEL 10 系パッケージのインストール手順
 
 Red Hat Enterprise Linux（RHEL）10 と、その互換 OS（AlmaLinux・Rocky Linux など）の dnf でインストールできる ShogiBoardQ のパッケージです。アプリ本体に加えて、CLI（`shogiboardq-cli`）、
-USI エンジン Shidare とその定跡、詰将棋問題集（3〜69手詰の34種類、各1,000題）が入ります。
+USI エンジン Shidare とその定跡・評価関数、詰将棋問題集（3〜69手詰の34種類、各1,000題）が入ります。
 
 Qt は OS のものを使います。AppImage 版のように Qt を同梱していないので、Qt は OS の更新で新しくなります。
 
@@ -56,7 +56,7 @@ sha256sum ShogiBoardQ-rhel10.zip
 | 場所 | 内容・使い方 |
 |---|---|
 | `/usr/bin/ShogiBoardQ`、`/usr/bin/shogiboardq-cli` | アプリと CLI（`/usr/lib64/shogiboardq/` の本体へのリンク） |
-| `/usr/lib64/shogiboardq/Shidare/shidare` | Shidare（内蔵エンジンとして登録不要で利用可能）。定跡（`book/shidare_book.db`）は自動で読み込みます |
+| `/usr/lib64/shogiboardq/Shidare/shidare` | Shidare（内蔵エンジンとして登録不要で利用可能）。定跡（`book/shidare_book.db`）と評価関数（`eval/shidare.nnue`）は自動で読み込みます |
 | `/usr/share/shogiboardq/tsumeshogi/` | 詰将棋問題集。「対局」→「詰将棋対局…」の手数のボタンで開けます |
 | `/usr/share/licenses/shogiboardq/` | ライセンス文書。「バージョン情報」からも読めます |
 

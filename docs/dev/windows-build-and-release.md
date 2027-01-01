@@ -4,7 +4,7 @@ ShogiBoardQ を Windows でビルドし、ZIP ファイルとして GitHub で�
 
 Windows ZIP にはアプリ（`ShogiBoardQ.exe`・`shogiboardq-cli.exe`・P2P対局の通信プロセス `shogiboardq-peer.exe`）、
 実行用 DLL（P2P対局の `libsodium.dll` を含む）、翻訳、詰将棋問題集34ファイル、
-Shidare 実行ファイルとその定跡（アプリが内蔵エンジンとして登録なしで使う）、ルートの LICENSE を収録します。
+Shidare 実行ファイルとその定跡・評価関数（アプリが内蔵エンジンとして登録なしで使う）、ルートの LICENSE を収録します。
 README は収録しません。`Shidare/source/` と外部の `licenses/` は
 今後の Windows リリースでも収録しません。アプリ内蔵のライセンス表示はそのまま利用します。
 詳細は [Qt 文書とリリース添付の方針](qt-licensing.md) を参照してください。
@@ -263,7 +263,7 @@ P2P対局なしでビルドするとき（Rust と libsodium が要らない）�
 exe、翻訳ファイル、詰将棋問題集、Shidare とその定跡、LICENSE を配布用ディレクトリにコピー：
 
 ```powershell
-mkdir deploy, deploy\Shidare\book, deploy\data\tsumeshogi
+mkdir deploy, deploy\Shidare\book, deploy\Shidare\eval, deploy\data\tsumeshogi
 copy build\ShogiBoardQ.exe deploy\
 copy build\shogiboardq-cli.exe deploy\
 copy build\shogiboardq-peer.exe deploy\
@@ -271,6 +271,7 @@ copy build\libsodium.dll deploy\
 copy build\*.qm deploy\
 copy build\Shidare\shidare.exe deploy\Shidare\
 copy build\Shidare\book\shidare_book.db deploy\Shidare\book\
+copy build\Shidare\eval\shidare.nnue deploy\Shidare\eval\
 foreach ($ply in 3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61,63,65,67,69) { copy "data\tsumeshogi\tsume_${ply}ply_*.txt" deploy\data\tsumeshogi\ }
 copy LICENSE deploy\
 ```
@@ -279,8 +280,11 @@ copy LICENSE deploy\
 （`data/tsumeshogi/` に同じ手数の旧版が残っていないこと。スクリプトは複数あると停止する）。
 README（ルート・`Shidare/`・`data/tsumeshogi/`）は収録しない。
 Shidare の定跡 `shidare_book.db` は、ビルドで `build/Shidare/book/` にコピーされたものを `Shidare/book/` に置く
-（NNUE のモデル `build/Shidare/eval/shidare.nnue` があれば、スクリプトは `Shidare/eval/` にも置く）。
-Shidare は実行ファイルの横の `book/` から定跡を読むので、ZIP を展開したまま定跡が使われる。
+。
+評価関数 `shidare.nnue`（NNUE のモデル。約 105 MB）は `Shidare/eval/` に置く。Git に入らない大きさなので、構成のときに
+`-DFETCH_SHIDARE_NNUE=ON` を付けると、Shidare のモデル用リリースから取得して SHA-256 を確かめ、ビルドで `build/Shidare/eval/` に
+コピーする（スクリプトは付けて構成する。手作業のときは [3.1](#31-release-ビルド) の構成に付ける。付けないと、手作りの評価関数で動く配布物になる）。
+Shidare は実行ファイルの横の `book/` と `eval/` から読むので、ZIP を展開したまま使われる。
 ShogiBoardQ は `ShogiBoardQ.exe` の隣の `Shidare\shidare.exe` を内蔵エンジンとして、登録なしで使う。
 ソースツリーやビルドフォルダを丸ごとコピーせず、`Shidare/source/` と `licenses/` が
 ZIP に含まれていないことを公開前に確認してください。通常ビルドが生成する
@@ -361,6 +365,7 @@ dir deploy\libsodium.dll
 # Shidare・定跡と問題集（34ファイル）
 dir deploy\Shidare
 dir deploy\Shidare\book\shidare_book.db
+dir deploy\Shidare\eval\shidare.nnue
 dir deploy\data\tsumeshogi
 ```
 
@@ -394,7 +399,8 @@ deploy/
 │   ├── vcruntime140.dll           ← Shidare 用 MSVC ランタイム（この3個のみ）
 │   ├── vcruntime140_1.dll
 │   ├── msvcp140.dll
-│   └── book/shidare_book.db       ← Shidare の定跡
+│   ├── book/shidare_book.db       ← Shidare の定跡
+│   └── eval/shidare.nnue          ← Shidare の評価関数（NNUE）
 ├── data/tsumeshogi/
 │   ├── tsume_3ply_1000_*.txt      ← 詰将棋問題集（3〜69手詰、各1,000題）
 │   ├── ...

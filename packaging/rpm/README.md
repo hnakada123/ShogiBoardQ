@@ -49,7 +49,7 @@ done
 |---|---|
 | `/usr/bin/ShogiBoardQ`、`/usr/bin/shogiboardq-cli` | アプリと CLI（`/usr/lib64/shogiboardq/` の本体へのリンク） |
 | `/usr/lib64/shogiboardq/` | 本体と翻訳（日本語・英語・中国語の `.qm`）、P2P対局の通信プロセス（`shogiboardq-peer`） |
-| `/usr/lib64/shogiboardq/Shidare/shidare` | 通常対局用の内蔵 USI エンジン Shidare。定跡（`book/shidare_book.db`）は自動で読み込む |
+| `/usr/lib64/shogiboardq/Shidare/shidare` | 通常対局用の内蔵 USI エンジン Shidare。定跡（`book/shidare_book.db`）と評価関数（`eval/shidare.nnue`）は自動で読み込む |
 | `/usr/share/shogiboardq/pieces/` | 標準以外の駒の画像 |
 | `/usr/share/shogiboardq/courses/` | 定跡学習のコース |
 | `/usr/share/shogiboardq/tsumeshogi/` | 詰将棋問題集（3〜69手詰の34種類、各1,000題） |

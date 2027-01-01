@@ -284,7 +284,7 @@ cargo test --locked --workspace</code></pre>
 <section id="package-deploy" class="level3">
 <h3>4.1 建立 deploy 目錄</h3>
 <p>將 exe、翻譯檔、詰將棋題集、Shidare 及其定跡檔案與 LICENSE 複製到發行用目錄：</p>
-<pre class="powershell"><code>mkdir deploy, deploy\Shidare\book, deploy\data\tsumeshogi
+<pre class="powershell"><code>mkdir deploy, deploy\Shidare\book, deploy\Shidare\eval, deploy\data\tsumeshogi
 copy build\ShogiBoardQ.exe deploy\
 copy build\shogiboardq-cli.exe deploy\
 copy build\shogiboardq-peer.exe deploy\
@@ -292,9 +292,10 @@ copy build\libsodium.dll deploy\
 copy build\*.qm deploy\
 copy build\Shidare\shidare.exe deploy\Shidare\
 copy build\Shidare\book\shidare_book.db deploy\Shidare\book\
+copy build\Shidare\eval\shidare.nnue deploy\Shidare\eval\
 foreach ($ply in 3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61,63,65,67,69) { copy "data\tsumeshogi\tsume_${ply}ply_*.txt" deploy\data\tsumeshogi\ }
 copy LICENSE deploy\</code></pre>
-<p>詰將棋題集收錄 3～69 手詰（3、5、7、…、67、69 手詰）各 1 個檔案，共 34 個檔案（<code>data/tsumeshogi/</code> 中不能殘留相同手數的舊版本；有多個時指令碼會停止）。不收錄 README（根目錄、<code>Shidare/</code>、<code>data/tsumeshogi/</code>）。Shidare 的定跡檔案 <code>shidare_book.db</code> 使用建置時複製到 <code>build/Shidare/book/</code> 的檔案，放入 <code>Shidare/book/</code>（若有 NNUE 模型 <code>build/Shidare/eval/shidare.nnue</code>，指令碼也會放入 <code>Shidare/eval/</code>）。Shidare 從執行檔旁邊的 <code>book/</code> 讀取定跡，因此解壓縮 ZIP 後即可直接使用定跡。ShogiBoardQ 將 <code>ShogiBoardQ.exe</code> 旁邊的 <code>Shidare\shidare.exe</code> 作為內建引擎，不必登錄即可使用。請不要整個複製原始碼樹或建置資料夾，並在發行前確認 ZIP 中不包含 <code>Shidare/source/</code> 與 <code>licenses/</code>。一般建置產生的 <code>build/licenses/</code> 也不複製到 Windows 的 ZIP 中。</p>
+<p>詰將棋題集收錄 3～69 手詰（3、5、7、…、67、69 手詰）各 1 個檔案，共 34 個檔案（<code>data/tsumeshogi/</code> 中不能殘留相同手數的舊版本；有多個時指令碼會停止）。不收錄 README（根目錄、<code>Shidare/</code>、<code>data/tsumeshogi/</code>）。Shidare 的定跡檔案 <code>shidare_book.db</code> 使用建置時複製到 <code>build/Shidare/book/</code> 的檔案，放入 <code>Shidare/book/</code>。評價函數 <code>shidare.nnue</code>（約 105 MB 的 NNUE 模型）放入 <code>Shidare/eval/</code>。該檔案太大，無法放入 Git，因此設定時加上 <code>-DFETCH_SHIDARE_NNUE=ON</code> 後，會從 Shidare 的模型發行頁下載並驗證 SHA-256，再由建置複製到 <code>build/Shidare/eval/</code>（指令碼會加上該選項；手動設定時也要加上，否則發行套件會使用手工評價函數）。Shidare 從執行檔旁邊的 <code>book/</code> 和 <code>eval/</code> 讀取它們，因此解壓縮 ZIP 後即可直接使用。ShogiBoardQ 將 <code>ShogiBoardQ.exe</code> 旁邊的 <code>Shidare\shidare.exe</code> 作為內建引擎，不必登錄即可使用。請不要整個複製原始碼樹或建置資料夾，並在發行前確認 ZIP 中不包含 <code>Shidare/source/</code> 與 <code>licenses/</code>。一般建置產生的 <code>build/licenses/</code> 也不複製到 Windows 的 ZIP 中。</p>
 </section>
 <section id="package-windeployqt" class="level3">
 <h3>4.2 以 windeployqt 部署 Qt DLL</h3>
@@ -364,6 +365,7 @@ dir deploy\libsodium.dll
 # Shidare、定跡檔案與題集（34 個檔案）
 dir deploy\Shidare
 dir deploy\Shidare\book\shidare_book.db
+dir deploy\Shidare\eval\shidare.nnue
 dir deploy\data\tsumeshogi</code></pre>
 <p>部署後的目錄結構：</p>
 <pre><code>deploy/
@@ -393,7 +395,8 @@ dir deploy\data\tsumeshogi</code></pre>
 │   ├── vcruntime140.dll           ← Shidare 用 MSVC 執行階段（僅這 3 個）
 │   ├── vcruntime140_1.dll
 │   ├── msvcp140.dll
-│   └── book/shidare_book.db       ← Shidare 的定跡
+│   ├── book/shidare_book.db       ← Shidare 的定跡
+│   └── eval/shidare.nnue          ← Shidare 的評價函數（NNUE）
 ├── data/tsumeshogi/
 │   ├── tsume_3ply_1000_*.txt      ← 詰將棋題集（3～69 手詰，各 1,000 題）
 │   ├── ...

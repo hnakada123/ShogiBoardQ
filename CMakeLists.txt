@@ -87,6 +87,7 @@ if(ENABLE_HARDENING OR ENABLE_SANITIZERS)
     set(SHIDARE_COMPILER_PREDEFINES_FORTIFY TRUE CACHE INTERNAL
         "Managed by ShogiBoardQ hardening/sanitizer configuration" FORCE)
 endif()
+include(cmake/ShidareNnue.cmake)
 add_subdirectory(Shidare)
 
 # 詰み探索は Debug でも最適化する。最適化しないと数十倍遅く、判定時間を決めた探索（詰将棋の応手の判定・逆算生成）が

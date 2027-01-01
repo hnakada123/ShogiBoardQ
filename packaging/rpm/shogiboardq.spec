@@ -9,7 +9,7 @@
 #                                    shogiboardq-peer。アプリは実行ファイルと同じフォルダの .qm と通信プロセスを
 #                                    使うため、ここにまとめる
 #   /usr/bin/ShogiBoardQ             本体へのリンク（shogiboardq-cli も同じ）
-#   /usr/lib64/shogiboardq/Shidare/  通常対局用の USI エンジン Shidare と定跡（book/）
+#   /usr/lib64/shogiboardq/Shidare/  通常対局用の USI エンジン Shidare と定跡（book/）・評価関数（eval/）
 #   /usr/share/shogiboardq/pieces/      同梱の追加駒画像（標準の駒は実行ファイルに内蔵）
 #   /usr/share/shogiboardq/courses/     定跡学習のコース
 #   /usr/share/shogiboardq/tsumeshogi/  詰将棋問題集（3〜69手詰、各1,000題）
@@ -39,7 +39,8 @@ BuildRequires:  ninja-build
 BuildRequires:  gcc-c++
 BuildRequires:  binutils
 # P2P対局の通信プロセス shogiboardq-peer。依存のクレートは cargo がビルド中に crates.io から取得する
-# （版とハッシュは Cargo.lock で固定）ので、ビルドにはネットワークが要る
+# （版とハッシュは Cargo.lock で固定）ので、ビルドにはネットワークが要る。Shidare の評価関数（NNUE のモデル。
+# 約 105 MB）も、cmake が構成のときに Shidare のモデル用リリースから取得し、Shidare が記録する SHA-256 を確かめる
 BuildRequires:  cargo >= 1.85
 BuildRequires:  desktop-file-utils
 BuildRequires:  pkgconf-pkg-config
@@ -64,7 +65,8 @@ CSA protocol, reads and writes game records, and analyzes positions and
 whole games with USI engines.
 
 The package also contains the command line tool shogiboardq-cli, the USI
-engine Shidare with its opening book, and tsume-shogi problem collections.
+engine Shidare with its opening book and NNUE model, and tsume-shogi problem
+collections.
 Games can also be played peer to peer with people you invite.
 
 %prep
@@ -82,6 +84,7 @@ cmake -B build -S . -G Ninja \
   -DBUILD_TESTING=OFF \
   -DENABLE_P2P_DOCS_AUTOMATION=OFF \
   -DENABLE_P2P_PEER_OVERRIDE=OFF \
+  -DFETCH_SHIDARE_NNUE=ON \
   -Wno-dev
 cmake --build build %{?_smp_mflags}
 
@@ -108,9 +111,10 @@ strip --strip-unneeded %{buildroot}%{appdir}/{ShogiBoardQ,shogiboardq-cli,shogib
 # Qt の翻訳（「閉じる」など）は、ビルドする環境に無いと黙って省かれる
 for l in ja zh_CN zh_TW; do grep -q "qtbase_$l.qm" build/.qt/rcc/qt_dialog_translations.qrc; done
 desktop-file-validate %{buildroot}%{_datadir}/applications/shogiboardq.desktop
-# P2P対局の通信プロセス・定跡・追加の駒・定跡学習のコースが入っていないパッケージを作らない
+# P2P対局の通信プロセス・定跡・評価関数・追加の駒・定跡学習のコースが入っていないパッケージを作らない
 test -x %{buildroot}%{appdir}/shogiboardq-peer
 test -f %{buildroot}%{appdir}/Shidare/book/shidare_book.db
+test -f %{buildroot}%{appdir}/Shidare/eval/shidare.nnue
 test -f %{buildroot}%{_datadir}/%{name}/pieces/deep_ebony/Sente_fu45.svg
 test -f %{buildroot}%{_datadir}/%{name}/pieces/picture_sushi/sente_fu.png
 test -f %{buildroot}%{_datadir}/%{name}/pieces/fonts/YujiSyuku-Regular.ttf

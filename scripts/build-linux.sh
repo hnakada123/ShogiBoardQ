@@ -37,7 +37,7 @@ SHIDARE_EXE="${BUILD_DIR}/Shidare/shidare"
 # P2P対局の通信プロセス（Rust。CMake が cargo でビルドして実行ファイルと同じフォルダに置く）
 PEER_NAME="shogiboardq-peer"
 PEER_EXE="${BUILD_DIR}/${PEER_NAME}"
-# Shidare の定跡（ビルド時に shidare の横の book/ にコピーされる）と任意の NNUE モデル
+# Shidare の定跡と評価関数（NNUE のモデル。構成のときに取得する）。ビルド時に shidare の横の book/・eval/ にコピーされる
 SHIDARE_BOOK="${BUILD_DIR}/Shidare/book/shidare_book.db"
 SHIDARE_EVAL="${BUILD_DIR}/Shidare/eval/shidare.nnue"
 ICON_PATH="resources/icons/linux/shogiboardq.png"
@@ -177,6 +177,7 @@ CMAKE_ARGS=(
     -DCMAKE_INSTALL_PREFIX=/usr
     -DENABLE_P2P_DOCS_AUTOMATION=OFF
     -DENABLE_P2P_PEER_OVERRIDE=OFF
+    -DFETCH_SHIDARE_NNUE=ON
 )
 
 if [[ "$USE_NINJA" = true ]]; then
@@ -238,6 +239,7 @@ fi
 # 外部 USI エンジンと問題集も毎回 ZIP に同梱する。欠落した配布物は作らない。
 [[ -x "$SHIDARE_EXE" ]] || die "Shidare が見つかりません: $SHIDARE_EXE"
 [[ -f "$SHIDARE_BOOK" ]] || die "Shidare の定跡が見つかりません: $SHIDARE_BOOK"
+[[ -f "$SHIDARE_EVAL" ]] || die "Shidare の評価関数（NNUE）が見つかりません: $SHIDARE_EVAL"
 TSUME_FILES=()
 for plies in 3 5 7 9 11 13 15 17 19 21 23 25 27 29 31 33 35 37 39 41 43 45 47 49 51 53 55 57 59 61 63 65 67 69; do
     collections=(data/tsumeshogi/tsume_"${plies}"ply_*.txt)
@@ -457,14 +459,11 @@ info "ライブラリ削減: ${BEFORE_SIZE}MB → ${AFTER_SIZE}MB（$((BEFORE_SI
 # は使わない。標準ダイアログの訳は実行ファイルのリソースに内蔵し、アプリの訳は usr/bin から読む。
 rm -rf "${APPDIR}/usr/translations"
 
-# 内蔵 USI エンジン Shidare と定跡（アプリが実行ファイルと同じフォルダの Shidare/ から起動する）
-mkdir -p "${APPDIR}/usr/bin/Shidare/book"
+# 内蔵 USI エンジン Shidare と定跡・評価関数（アプリが実行ファイルと同じフォルダの Shidare/ から起動する）
+mkdir -p "${APPDIR}/usr/bin/Shidare/book" "${APPDIR}/usr/bin/Shidare/eval"
 install -m755 "$SHIDARE_EXE" "${APPDIR}/usr/bin/Shidare/shidare"
 cp "$SHIDARE_BOOK" "${APPDIR}/usr/bin/Shidare/book/"
-if [[ -f "$SHIDARE_EVAL" ]]; then
-    mkdir -p "${APPDIR}/usr/bin/Shidare/eval"
-    cp "$SHIDARE_EVAL" "${APPDIR}/usr/bin/Shidare/eval/"
-fi
+cp "$SHIDARE_EVAL" "${APPDIR}/usr/bin/Shidare/eval/"
 
 # 同梱の追加駒セット（アプリが ../share/shogiboardq/pieces/ から読み込む）
 [[ -d "${BUILD_DIR}/pieces" ]] || die "同梱の駒画像フォルダが見つかりません: ${BUILD_DIR}/pieces"
@@ -531,6 +530,9 @@ compgen -G "${APPDIR}/usr/lib/libsodium.so*" >/dev/null || die "libsodium が配
 [[ -x "${APPDIR}/usr/bin/Shidare/shidare" ]] || die "内蔵 Shidare が配布物にありません。"
 "${APPDIR}/usr/bin/Shidare/shidare" --version >/dev/null || die "配布物の内蔵 Shidare を起動できません。"
 [[ -f "${APPDIR}/usr/bin/Shidare/book/shidare_book.db" ]] || die "内蔵 Shidare の定跡が配布物にありません。"
+# 評価関数（NNUE）は無くても起動し、黙って手作りの評価関数で動くので、読み込んだことを応答で確かめる
+SHIDARE_READY=$(printf 'usi\nisready\nquit\n' | "${APPDIR}/usr/bin/Shidare/shidare")
+[[ "$SHIDARE_READY" == *"info string evaluation NNUE "* ]] || die "配布物の内蔵 Shidare が評価関数（NNUE）を読み込みません。"
 [[ -f "${APPDIR}/usr/share/shogiboardq/pieces/deep_ebony/Sente_fu45.svg" \
     && -f "${APPDIR}/usr/share/shogiboardq/pieces/picture_sushi/sente_fu.png" ]] \
     || die "同梱の駒画像が配布物にありません。"
@@ -573,18 +575,15 @@ info "AppImage サイズ: $APPIMAGE_SIZE"
 # 問題集と通常対局用エンジンを、ZIP 展開後すぐファイル選択できるよう外にも配置する。
 info "AppImage・問題集・Shidare を含む ZIP を作成中..."
 rm -rf "$PACKAGE_DIR"
-mkdir -p "$PACKAGE_DIR/data/tsumeshogi" "$PACKAGE_DIR/Shidare/book"
+mkdir -p "$PACKAGE_DIR/data/tsumeshogi" "$PACKAGE_DIR/Shidare/book" "$PACKAGE_DIR/Shidare/eval"
 cp "$APPIMAGE_NAME" "$PACKAGE_DIR/"
 cp "${TSUME_FILES[@]}" data/tsumeshogi/README.md "$PACKAGE_DIR/data/tsumeshogi/"
 cp Shidare/README.md "$PACKAGE_DIR/Shidare/"
 install -m755 "$SHIDARE_EXE" "$PACKAGE_DIR/Shidare/shidare"
 strip --strip-unneeded "$PACKAGE_DIR/Shidare/shidare"
-# Shidare は実行ファイルの横の book/shidare_book.db を定跡として読む。
+# Shidare は実行ファイルの横の book/shidare_book.db を定跡、eval/shidare.nnue を評価関数として読む。
 cp "$SHIDARE_BOOK" "$PACKAGE_DIR/Shidare/book/"
-if [[ -f "$SHIDARE_EVAL" ]]; then
-    mkdir -p "$PACKAGE_DIR/Shidare/eval"
-    cp "$SHIDARE_EVAL" "$PACKAGE_DIR/Shidare/eval/"
-fi
+cp "$SHIDARE_EVAL" "$PACKAGE_DIR/Shidare/eval/"
 cp resources/platform/README-linux.md "$PACKAGE_DIR/README.md"
 cp LICENSE "$PACKAGE_DIR/"
 # docs、検証 JSON、licenses は ZIP の外部ファイルに含めない。

@@ -40,7 +40,8 @@ xattr -d com.apple.quarantine Shidare/shidare
 
 隔離属性が付いたままだと、macOS がエンジンの起動を止めることがあります。
 Shidare は同じフォルダの `book/shidare_book.db` を定跡として使います（エンジン設定の
-`BookFile` を `no_book` にすると定跡を使いません）。
+`BookFile` を `no_book` にすると定跡を使いません）。評価関数は `eval/shidare.nnue` を読むので、
+実行ファイルと `book`・`eval` フォルダの位置関係は変えないでください。
 詳細は [Shidare/README.md](Shidare/README.md) を参照してください。
 
 ## 動作環境とソース

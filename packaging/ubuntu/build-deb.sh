@@ -15,7 +15,7 @@
 #                                  shogiboardq-peer。アプリは実行ファイルと同じフォルダの .qm と通信プロセスを
 #                                  使うため、ここにまとめる
 #   /usr/bin/ShogiBoardQ           本体へのリンク（shogiboardq-cli も同じ）
-#   /usr/lib/shogiboardq/Shidare/  通常対局用の USI エンジン Shidare と定跡（book/）
+#   /usr/lib/shogiboardq/Shidare/  通常対局用の USI エンジン Shidare と定跡（book/）・評価関数（eval/）
 #   /usr/share/shogiboardq/pieces/      同梱の追加駒画像（標準の駒は実行ファイルに内蔵）
 #   /usr/share/shogiboardq/tsumeshogi/  詰将棋問題集（3〜69手詰、各1,000題）
 #   /usr/share/licenses/shogiboardq/    「バージョン情報」で表示するライセンス文書
@@ -88,6 +88,8 @@ if git -C "$srcdir" submodule status | grep -q '^[+-U]'; then
   exit 1
 fi
 
+# FETCH_SHIDARE_NNUE: Shidare の評価関数（NNUE のモデル。約 105 MB）を Shidare のモデル用リリースから取得し、
+# サブモジュールが記録する SHA-256 を確かめる
 cmake -B "$builddir" -S "$srcdir" -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_INSTALL_PREFIX=/usr \
@@ -95,6 +97,7 @@ cmake -B "$builddir" -S "$srcdir" -G Ninja \
   -DBUILD_TESTING=OFF \
   -DENABLE_P2P_DOCS_AUTOMATION=OFF \
   -DENABLE_P2P_PEER_OVERRIDE=OFF \
+  -DFETCH_SHIDARE_NNUE=ON \
   -Wno-dev
 cmake --build "$builddir"
 
@@ -118,12 +121,10 @@ ln -s "../lib/$pkgname/shogiboardq-cli" "$pkgdir/usr/bin/shogiboardq-cli"
 mv "$pkgdir/usr/share/licenses/ShogiBoardQ" "$pkgdir/usr/share/licenses/$pkgname"
 ln -s "../../share/licenses/$pkgname" "$libdir/licenses"
 
-# Shidare は実行ファイルの横の book/shidare_book.db（および任意の eval/shidare.nnue）を読む
+# Shidare は実行ファイルの横の book/shidare_book.db（定跡）と eval/shidare.nnue（評価関数）を読む
 install -Dm755 "$builddir/Shidare/shidare" "$libdir/Shidare/shidare"
 install -Dm644 "$builddir/Shidare/book/shidare_book.db" "$libdir/Shidare/book/shidare_book.db"
-if [ -f "$builddir/Shidare/eval/shidare.nnue" ]; then
-  install -Dm644 "$builddir/Shidare/eval/shidare.nnue" "$libdir/Shidare/eval/shidare.nnue"
-fi
+install -Dm644 "$builddir/Shidare/eval/shidare.nnue" "$libdir/Shidare/eval/shidare.nnue"
 install -Dm644 "$srcdir/Shidare/README.md" "$libdir/Shidare/README.md"
 
 # タグが追跡している問題集をすべて入れる（各手数1ファイル。33〜69手詰は 2026.12.01 より後のタグから）
@@ -205,7 +206,8 @@ Description: Shogi board GUI for playing, kifu management and analysis
  whole games with USI engines.
  .
  The package also contains the command line tool shogiboardq-cli, the USI
- engine Shidare with its opening book, and tsume-shogi problem collections.
+ engine Shidare with its opening book and NNUE model, and tsume-shogi problem
+ collections.
  Games can also be played peer to peer with people you invite.
 EOF
 

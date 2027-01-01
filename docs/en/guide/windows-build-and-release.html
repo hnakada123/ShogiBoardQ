@@ -281,7 +281,7 @@ cargo test --locked --workspace</code></pre>
 <section id="package-deploy" class="level3">
 <h3>4.1 Creating the deploy directory</h3>
 <p>Copy the exe files, the translation files, the tsume shogi collections, Shidare with its opening book, and LICENSE to the distribution directory:</p>
-<pre class="powershell"><code>mkdir deploy, deploy\Shidare\book, deploy\data\tsumeshogi
+<pre class="powershell"><code>mkdir deploy, deploy\Shidare\book, deploy\Shidare\eval, deploy\data\tsumeshogi
 copy build\ShogiBoardQ.exe deploy\
 copy build\shogiboardq-cli.exe deploy\
 copy build\shogiboardq-peer.exe deploy\
@@ -289,9 +289,10 @@ copy build\libsodium.dll deploy\
 copy build\*.qm deploy\
 copy build\Shidare\shidare.exe deploy\Shidare\
 copy build\Shidare\book\shidare_book.db deploy\Shidare\book\
+copy build\Shidare\eval\shidare.nnue deploy\Shidare\eval\
 foreach ($ply in 3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61,63,65,67,69) { copy "data\tsumeshogi\tsume_${ply}ply_*.txt" deploy\data\tsumeshogi\ }
 copy LICENSE deploy\</code></pre>
-<p>The tsume shogi collections are included as one file each for 3 to 69 moves to mate (3, 5, 7, …, 67, and 69 moves), thirty-four files in total (make sure no older version for the same move count remains in <code>data/tsumeshogi/</code>; the script stops if there is more than one). README files (in the root, <code>Shidare/</code>, and <code>data/tsumeshogi/</code>) are not included. Shidare's opening book <code>shidare_book.db</code>, which the build copies to <code>build/Shidare/book/</code>, goes to <code>Shidare/book/</code> (if the NNUE model <code>build/Shidare/eval/shidare.nnue</code> exists, the script also places it in <code>Shidare/eval/</code>). Shidare reads the book from <code>book/</code> next to its executable, so the book is used with the ZIP extracted as it is. ShogiBoardQ uses <code>Shidare\shidare.exe</code> next to <code>ShogiBoardQ.exe</code> as its built-in engine without registration. Do not copy the whole source tree or build folder, and check before publishing that the ZIP contains neither <code>Shidare/source/</code> nor <code>licenses/</code>. The <code>build/licenses/</code> folder that a normal build generates is not copied into the Windows ZIP either.</p>
+<p>The tsume shogi collections are included as one file each for 3 to 69 moves to mate (3, 5, 7, …, 67, and 69 moves), thirty-four files in total (make sure no older version for the same move count remains in <code>data/tsumeshogi/</code>; the script stops if there is more than one). README files (in the root, <code>Shidare/</code>, and <code>data/tsumeshogi/</code>) are not included. Shidare's opening book <code>shidare_book.db</code>, which the build copies to <code>build/Shidare/book/</code>, goes to <code>Shidare/book/</code>. The evaluation function <code>shidare.nnue</code> (an NNUE model of about 105 MB) goes to <code>Shidare/eval/</code>. It is too large for Git, so configuring with <code>-DFETCH_SHIDARE_NNUE=ON</code> downloads it from Shidare's model release, checks its SHA-256, and lets the build copy it to <code>build/Shidare/eval/</code> (the script does this; add the option when you configure by hand too, or the package will run on the handcrafted evaluation). Shidare reads them from <code>book/</code> and <code>eval/</code> next to its executable, so they are used with the ZIP extracted as it is. ShogiBoardQ uses <code>Shidare\shidare.exe</code> next to <code>ShogiBoardQ.exe</code> as its built-in engine without registration. Do not copy the whole source tree or build folder, and check before publishing that the ZIP contains neither <code>Shidare/source/</code> nor <code>licenses/</code>. The <code>build/licenses/</code> folder that a normal build generates is not copied into the Windows ZIP either.</p>
 </section>
 <section id="package-windeployqt" class="level3">
 <h3>4.2 Deploying the Qt DLLs with windeployqt</h3>
@@ -361,6 +362,7 @@ dir deploy\libsodium.dll
 # Shidare, its opening book, and the collections (34 files)
 dir deploy\Shidare
 dir deploy\Shidare\book\shidare_book.db
+dir deploy\Shidare\eval\shidare.nnue
 dir deploy\data\tsumeshogi</code></pre>
 <p>Directory structure after deployment:</p>
 <pre><code>deploy/
@@ -390,7 +392,8 @@ dir deploy\data\tsumeshogi</code></pre>
 │   ├── vcruntime140.dll           ← MSVC runtime for Shidare (only these three)
 │   ├── vcruntime140_1.dll
 │   ├── msvcp140.dll
-│   └── book/shidare_book.db       ← Shidare opening book
+│   ├── book/shidare_book.db       ← Shidare opening book
+│   └── eval/shidare.nnue          ← Shidare evaluation function (NNUE)
 ├── data/tsumeshogi/
 │   ├── tsume_3ply_1000_*.txt      ← Tsume shogi collections (3 to 69 moves, 1,000 puzzles each)
 │   ├── ...

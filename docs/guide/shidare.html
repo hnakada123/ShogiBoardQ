@@ -131,7 +131,7 @@
         </div>
         <div class="guide-step">
             <div class="guide-step-header"><span class="guide-step-number">4</span><h3 class="guide-step-title">ほかの将棋GUIで使う</h3></div>
-            <p class="guide-step-text">配布ZIPを展開したフォルダの<code>Shidare/shidare</code>（Windows版は<code>Shidare\shidare.exe</code>）を、ほかのUSI対応GUIのエンジン登録で選びます。定跡<code>Shidare/book/shidare_book.db</code>も一緒に入っているので、実行ファイルと<code>book</code>フォルダの位置関係は変えないでください。ShogiBoardQ自身は、アプリと一緒に入れたShidare（Linux版はAppImageの中、macOS版は<code>ShogiBoardQ.app</code>の中、Windows版はこの<code>Shidare</code>フォルダ）を使います。</p>
+            <p class="guide-step-text">配布ZIPを展開したフォルダの<code>Shidare/shidare</code>（Windows版は<code>Shidare\shidare.exe</code>）を、ほかのUSI対応GUIのエンジン登録で選びます。定跡<code>Shidare/book/shidare_book.db</code>と評価関数<code>Shidare/eval/shidare.nnue</code>も一緒に入っているので、実行ファイルと<code>book</code>・<code>eval</code>フォルダの位置関係は変えないでください。ShogiBoardQ自身は、アプリと一緒に入れたShidare（Linux版はAppImageの中、macOS版は<code>ShogiBoardQ.app</code>の中、Windows版はこの<code>Shidare</code>フォルダ）を使います。</p>
         </div>
     </div>
 </section>
@@ -153,7 +153,8 @@
                 <tr><td><code>USI_Ponder</code></td><td>相手の手番中の先読み。既定は無効です。エンジン設定の「先読み」にある「相手の手番中に先読みする」で切り替えます。</td></tr>
                 <tr><td><code>USI_LimitStrength</code><br><code>USI_Strength</code></td><td>棋力制限を有効にすると、-15〜6の値で探索量を制限します。負数は級、正数は段の目安で、0は1級相当として扱います。既定では棋力制限は無効です。</td></tr>
                 <tr><td><code>USI_AnalyseMode</code></td><td>解析用のモード。棋力制限、定跡による即答、自動投了、先読みを無効にします。</td></tr>
-                <tr><td><code>EvalFile</code></td><td>評価関数。既定（<code>&lt;empty&gt;</code>）は手作りの評価関数（HCE）です。NNUE評価関数のファイルを指定するとそれを使います（実行ファイルの横に<code>eval/shidare.nnue</code>があれば、指定しなくても読み込みます）。</td></tr>
+                <tr><td><code>EvalFile</code></td><td>評価関数。既定は、Shidareと一緒に入っているNNUE評価関数<code>eval/shidare.nnue</code>です（macOS版の内蔵のShidareは、<code>ShogiBoardQ.app</code>の<code>Contents/Resources/Shidare/eval</code>）。<code>&lt;empty&gt;</code>にすると手作りの評価関数（HCE）を使い、別のNNUE評価関数のファイルも指定できます。NNUEを入れずにソースからビルドしたときの既定は<code>&lt;empty&gt;</code>です。</td></tr>
+                <tr><td><code>EvalWeights</code></td><td>手作りの評価関数（HCE）の重みを差し替えるファイル。NNUE評価関数を使うときは関係がないので、既定の<code>&lt;empty&gt;</code>のままにします。</td></tr>
                 <tr><td><code>USI_OwnBook</code><br><code>BookDir</code> / <code>BookFile</code></td><td>定跡を使うか、どのファイルを読むかを指定します。既定は有効で、実行ファイルの横の<code>book/shidare_book.db</code>を読みます（macOS版の内蔵のShidareは、<code>ShogiBoardQ.app</code>の<code>Contents/Resources/Shidare/book</code>）。<code>USI_OwnBook</code>を無効にすると定跡を使いません。</td></tr>
                 <tr><td><code>EnteringKingRule</code></td><td>エンジン自身が入玉宣言する基準。24点法・27点法・トライルールなどを選択でき、既定値は<code>CSARule24</code>です。宣言の成否は、ShogiBoardQの対局ダイアログの「持将棋」で選んだルールで判定します。</td></tr>
             </tbody>
@@ -191,6 +192,7 @@
 cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release</code></pre></div>
             <p class="guide-step-text">Qtなどの準備は<a href="../index.html#build">ソースからビルド</a>の各OSの手順を参照してください。Linuxの標準的な構成では<code>build/Shidare/shidare</code>と定跡<code>build/Shidare/book/shidare_book.db</code>が生成され、アプリはこれを内蔵のShidareとして使います。Windowsでは<code>ShogiBoardQ.exe</code>と同じフォルダの<code>Shidare</code>に、macOSでは<code>ShogiBoardQ.app</code>の中（<code>Contents/MacOS/shidare</code>と<code>Contents/Resources/Shidare/book</code>）に置かれます。</p>
+                <p class="guide-step-text">NNUE評価関数は約105 MBあり、リポジトリには入っていません。配布版と同じ評価関数にするには、構成のコマンドに<code>-DFETCH_SHIDARE_NNUE=ON</code>を付けます（ダウンロードしてSHA-256を確かめ、Shidareの横の<code>eval</code>に置きます。CMake 3.19以上）。付けなければ、手作りの評価関数で動きます。</p>
         </div>
         <div class="guide-step">
             <h3 class="guide-step-title">Shidareだけをビルド</h3>

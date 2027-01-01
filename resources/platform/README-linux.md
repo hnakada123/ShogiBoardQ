@@ -33,7 +33,8 @@ Shidare はアプリ内蔵エンジンとして登録不要でそのまま対局
 外部エンジンとして手動登録する場合は、エンジン登録画面で
 `Shidare/shidare` を選択してください。実行ファイル名は小文字です。
 Shidare は同じフォルダの `book/shidare_book.db` を定跡として使います（エンジン設定の
-`BookFile` を `no_book` にすると定跡を使いません）。
+`BookFile` を `no_book` にすると定跡を使いません）。評価関数は `eval/shidare.nnue` を読むので、
+実行ファイルと `book`・`eval` フォルダの位置関係は変えないでください。
 詳細は [Shidare/README.md](Shidare/README.md) を参照してください。
 
 ## 動作環境とソース

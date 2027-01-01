@@ -103,7 +103,7 @@
 </tbody>
 </table>
 </div>
-<p>製作發行套件時需要連上網路，因為第一次會下載 linuxdeploy、appimagetool 和 AppImage 執行階段。</p>
+<p>製作發行套件時需要連上網路，因為第一次會下載 linuxdeploy、appimagetool 和 AppImage 執行階段，每個建置目錄還會下載一次 Shidare 的評價函數（約 105 MB 的 NNUE 模型）。</p>
 <blockquote>
 <p><strong>關於 glibc：</strong> AppImage 只能在 glibc 與建置環境相同或更新的系統上執行。在最新的 Arch Linux 上建置時，需要 glibc 2.43 以上，無法在 Ubuntu 24.04（glibc 2.39）等系統上啟動。因此用於發行的發行套件在固定為 2024 年 7 月 15 日 Arch Linux（glibc 2.39、Qt 6.7.2）的容器中建置（<a href="#package-run">5.1</a>）。該 AppImage 需要 glibc 2.38 以上和 GCC 14 以上的 libstdc++，可在 Ubuntu 24.04 以上、Debian 13、Fedora 40 以上等系統上執行（Fedora 39 的 libstdc++ 來自 GCC 13，無法執行）。</p>
 </blockquote>
@@ -266,7 +266,8 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
         │   ├── shogiboardq-peer        ← P2P對局的通訊程序
         │   ├── Shidare/
         │   │   ├── shidare             ← 內建的 USI 引擎
-        │   │   └── book/shidare_book.db   ← Shidare 的定跡
+        │   │   ├── book/shidare_book.db   ← Shidare 的定跡
+        │   │   └── eval/shidare.nnue      ← Shidare 的評價函數（NNUE）
         │   ├── qt.conf                 ← Qt 外掛程式的位置
         │   └── ShogiBoardQ_{ja_JP,en,zh_CN,zh_TW}.qm   ← 應用程式翻譯（4 種語言）
         ├── lib/                        ← Qt 及其相依程式庫
@@ -289,7 +290,7 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
                 └── THIRD-PARTY-NOTICES.md, third-party/   ← Qt 以外隨附程式庫的文件</code></pre>
 <ul>
 <li>P2P對局的通訊程序 <code>shogiboardq-peer</code> 放在 <code>usr/bin/</code> 中（應用程式從執行檔所在的資料夾啟動它）。應用程式連結的 libsodium 和 QtKeychain 作為相依程式庫放入 <code>usr/lib/</code>（QtKeychain 使用的 libsecret 在執行時讀取系統中的程式庫）。通訊程序所包含的 Rust 程式庫（約 250 個 crate）的清單及授權原文在 <code>RUST-NOTICES.md</code> 中，應用程式中也內建了該文件（「版本資訊」的「P2P對局所用程式庫的授權」）。該文件由 <code>scripts/rust_licenses.py</code> 依據 <code>Cargo.lock</code> 產生並儲存在儲存庫中，如果不一致，<code>build-linux.sh</code> 會停止。</li>
-<li>內建的 USI 引擎 Shidare 及其定跡放在 <code>usr/bin/Shidare/</code> 中（若有 NNUE 模型 <code>build/Shidare/eval/shidare.nnue</code>，也放入 <code>eval/</code>）。應用程式從執行檔所在資料夾的 <code>Shidare/</code> 啟動它，因此不必登錄引擎即可用於對局、研究和棋譜分析。詰棋的搜尋（Shidare 的 <code>shidare_tsume</code>）已內建於應用程式中。</li>
+<li>內建的 USI 引擎 Shidare 及其定跡（<code>book/</code>）和評價函數（<code>eval/</code>，NNUE 模型）放在 <code>usr/bin/Shidare/</code> 中。該模型單一檔案超過 100 MB，無法放入 Git，因此在設定（<code>-DFETCH_SHIDARE_NNUE=ON</code>）時從 Shidare 的模型發行頁下載，並以 <code>Shidare/tools/nnue_models.json</code> 中的 SHA-256 驗證。無法下載或引擎沒有讀取該模型時，指令碼會停止。應用程式從執行檔所在資料夾的 <code>Shidare/</code> 啟動它，因此不必登錄引擎即可用於對局、研究和棋譜分析。詰棋的搜尋（Shidare 的 <code>shidare_tsume</code>）已內建於應用程式中。</li>
 <li>不收錄題集、說明文件和題集的驗證紀錄（<code>validation_*.json</code>）。應用程式不會從 AppImage 內部讀取它們，使用者也無法在其中選擇檔案，因此只作為 ZIP 中 AppImage 之外的檔案發行。</li>
 <li>刪除 linuxdeploy 放入的 Qt 標準翻譯（<code>usr/translations/</code>）。標準對話方塊的日文與中文翻譯已內建於執行檔，應用程式的翻譯從 <code>usr/bin/</code> 讀取。</li>
 <li>不收錄用不到的外掛程式：OpenGL 整合（<code>xcbglintegrations</code>）和 GIF 圖片。沒有使用 OpenGL 的介面元件。</li>
@@ -312,6 +313,7 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
 <tr><td><code>LICENSE</code></td><td><code>ShogiBoardQ-linux/LICENSE</code></td></tr>
 <tr><td><code>build/Shidare/shidare</code></td><td><code>ShogiBoardQ-linux/Shidare/shidare</code></td></tr>
 <tr><td><code>build/Shidare/book/shidare_book.db</code></td><td><code>ShogiBoardQ-linux/Shidare/book/shidare_book.db</code></td></tr>
+<tr><td><code>build/Shidare/eval/shidare.nnue</code></td><td><code>ShogiBoardQ-linux/Shidare/eval/shidare.nnue</code></td></tr>
 <tr><td><code>Shidare/README.md</code></td><td><code>ShogiBoardQ-linux/Shidare/README.md</code></td></tr>
 <tr><td><code>data/tsumeshogi/tsume_{3,5,7,…,67,69}ply_*.txt</code>, <code>data/tsumeshogi/README.md</code></td><td><code>ShogiBoardQ-linux/data/tsumeshogi/</code></td></tr>
 </tbody>
@@ -325,6 +327,7 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
     ├── Shidare/
     │   ├── shidare
     │   ├── book/shidare_book.db   ← Shidare 的定跡
+    │   ├── eval/shidare.nnue      ← Shidare 的評價函數（NNUE）
     │   └── README.md
     └── data/tsumeshogi/
         ├── tsume_{3,5,7,…,67,69}ply_1000_*.txt   ← 34 個檔案（各 1,000 題）
@@ -332,7 +335,7 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
 <ul>
 <li>題集原樣複製。其雜湊值與應用程式內建的稽核紀錄一致，因此讀取時可以沿用已驗證的手數和手順。</li>
 <li><code>data/tsumeshogi/</code> 中每種手數只放 1 個題集檔案（儲存庫追蹤 3～13 手詰的 20261001 版、15～31 手詰的 20261127 版、33～41 手詰的 20261203 版、43～51 手詰的 20261204 版、53～61 手詰的 20261206 版與 63～69 手詰的 20261209 版；發行 ZIP 附帶全部 34 個檔案）。同一手數有多個檔案時，指令碼會報錯並停止。</li>
-<li>Shidare 經 <code>strip</code> 後放入。定跡檔案 <code>shidare_book.db</code> 由建置複製到 <code>build/Shidare/book/</code>，放入 <code>Shidare/book/</code>（若有 NNUE 模型，也放入 <code>Shidare/eval/</code>）；Shidare 從執行檔旁邊的 <code>book/</code> 讀取定跡。ZIP 中 AppImage 之外不放 <code>docs/</code>、<code>validation_*.json</code> 和 <code>licenses/</code>，授權文件位於 AppImage 內。</li>
+<li>Shidare 經 <code>strip</code> 後放入。定跡檔案 <code>shidare_book.db</code> 由建置複製到 <code>build/Shidare/book/</code>，放入 <code>Shidare/book/</code>，評價函數 <code>shidare.nnue</code> 放入 <code>Shidare/eval/</code>；Shidare 從執行檔旁邊的 <code>book/</code> 和 <code>eval/</code> 讀取它們。ZIP 中 AppImage 之外不放 <code>docs/</code>、<code>validation_*.json</code> 和 <code>licenses/</code>，授權文件位於 AppImage 內。</li>
 </ul>
 <p>使用者依以下方式啟動。在練習詰棋中，以手數按鈕開啟 <code>data/tsumeshogi/</code> 中的題集。內建的 Shidare 不必登錄即可使用；作為外部引擎登錄時選擇 <code>Shidare/shidare</code>。</p>
 <pre><code>unzip ShogiBoardQ-linux.zip
@@ -351,7 +354,7 @@ ls squashfs-root/usr/bin/ squashfs-root/usr/plugins/*/
 ls squashfs-root/usr/share/licenses/ShogiBoardQ/THIRD-PARTY-NOTICES.md
 squashfs-root/usr/bin/shogiboardq-peer --version
 squashfs-root/usr/bin/Shidare/shidare --version
-test -f squashfs-root/usr/bin/Shidare/book/shidare_book.db &amp;&amp; test ! -e squashfs-root/usr/translations &amp;&amp; echo OK
+test -f squashfs-root/usr/bin/Shidare/book/shidare_book.db &amp;&amp; test -f squashfs-root/usr/bin/Shidare/eval/shidare.nnue &amp;&amp; test ! -e squashfs-root/usr/translations &amp;&amp; echo OK
 
 # 所需的 glibc 版本
 find squashfs-root/usr -type f \( -name '*.so*' -o -name ShogiBoardQ -o -name shogiboardq-peer -o -name shidare \) \
@@ -362,7 +365,7 @@ find squashfs-root/usr -type f \( -name '*.so*' -o -name ShogiBoardQ -o -name sh
 unzip -o -q ShogiBoardQ-linux.zip -d /tmp/zipcheck
 printf 'usi\nisready\nquit\n' | /tmp/zipcheck/ShogiBoardQ-linux/Shidare/shidare
 
-# ZIP 由預期的 41 個檔案（放入 NNUE 模型時為 42 個）組成且沒有損毀
+# ZIP 由預期的 42 個檔案組成且沒有損毀
 python3 -m zipfile -l ShogiBoardQ-linux.zip
 python3 -m zipfile -t ShogiBoardQ-linux.zip</code></pre>
 <p>在容器中建置時，所需的 glibc 版本應為 <code>GLIBC_2.38</code> 以下。AppImage 使用系統中的 OpenGL（libEGL、libOpenGL）、fontconfig、HarfBuzz 和 wayland-client（一般桌面環境中已安裝）。</p>

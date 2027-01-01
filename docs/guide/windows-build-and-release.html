@@ -333,7 +333,7 @@ cargo test --locked --workspace</code></pre>
 <section id="41-deploy-ディレクトリの作成" class="level3">
 <h3>4.1 deploy ディレクトリの作成</h3>
 <p>exe、翻訳ファイル、詰将棋問題集、Shidare とその定跡、LICENSE を配布用ディレクトリにコピー：</p>
-<pre class="powershell"><code>mkdir deploy, deploy\Shidare\book, deploy\data\tsumeshogi
+<pre class="powershell"><code>mkdir deploy, deploy\Shidare\book, deploy\Shidare\eval, deploy\data\tsumeshogi
 copy build\ShogiBoardQ.exe deploy\
 copy build\shogiboardq-cli.exe deploy\
 copy build\shogiboardq-peer.exe deploy\
@@ -341,9 +341,10 @@ copy build\libsodium.dll deploy\
 copy build\*.qm deploy\
 copy build\Shidare\shidare.exe deploy\Shidare\
 copy build\Shidare\book\shidare_book.db deploy\Shidare\book\
+copy build\Shidare\eval\shidare.nnue deploy\Shidare\eval\
 foreach ($ply in 3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61,63,65,67,69) { copy "data\tsumeshogi\tsume_${ply}ply_*.txt" deploy\data\tsumeshogi\ }
 copy LICENSE deploy\</code></pre>
-<p>詰将棋問題集は 3〜69手詰（3・5・7・…・67・69手詰）を1ファイルずつ、合計34ファイル収録する（<code>data/tsumeshogi/</code> に同じ手数の旧版が残っていないこと。スクリプトは複数あると停止する）。README（ルート・<code>Shidare/</code>・<code>data/tsumeshogi/</code>）は収録しない。Shidare の定跡 <code>shidare_book.db</code> は、ビルドで <code>build/Shidare/book/</code> にコピーされたものを <code>Shidare/book/</code> に置く（NNUE のモデル <code>build/Shidare/eval/shidare.nnue</code> があれば、スクリプトは <code>Shidare/eval/</code> にも置く）。Shidare は実行ファイルの横の <code>book/</code> から定跡を読むので、ZIP を展開したまま定跡が使われる。ShogiBoardQ は <code>ShogiBoardQ.exe</code> の隣の <code>Shidare\shidare.exe</code> を内蔵エンジンとして、登録なしで使う。 ソースツリーやビルドフォルダを丸ごとコピーせず、<code>Shidare/source/</code> と <code>licenses/</code> が ZIP に含まれていないことを公開前に確認してください。通常ビルドが生成する <code>build/licenses/</code> も Windows ZIP にはコピーしません。</p>
+<p>詰将棋問題集は 3〜69手詰（3・5・7・…・67・69手詰）を1ファイルずつ、合計34ファイル収録する（<code>data/tsumeshogi/</code> に同じ手数の旧版が残っていないこと。スクリプトは複数あると停止する）。README（ルート・<code>Shidare/</code>・<code>data/tsumeshogi/</code>）は収録しない。Shidare の定跡 <code>shidare_book.db</code> は、ビルドで <code>build/Shidare/book/</code> にコピーされたものを <code>Shidare/book/</code> に置く。評価関数 <code>shidare.nnue</code>（NNUE のモデル。約 105 MB）は <code>Shidare/eval/</code> に置く。Git に入らない大きさなので、構成のときに <code>-DFETCH_SHIDARE_NNUE=ON</code> を付けると、Shidare のモデル用リリースから取得して SHA-256 を確かめ、ビルドで <code>build/Shidare/eval/</code> にコピーする（スクリプトは付けて構成する。手作業のときも付ける。付けないと、手作りの評価関数で動く配布物になる）。Shidare は実行ファイルの横の <code>book/</code> と <code>eval/</code> から読むので、ZIP を展開したまま使われる。ShogiBoardQ は <code>ShogiBoardQ.exe</code> の隣の <code>Shidare\shidare.exe</code> を内蔵エンジンとして、登録なしで使う。 ソースツリーやビルドフォルダを丸ごとコピーせず、<code>Shidare/source/</code> と <code>licenses/</code> が ZIP に含まれていないことを公開前に確認してください。通常ビルドが生成する <code>build/licenses/</code> も Windows ZIP にはコピーしません。</p>
 </section>
 <section id="42-windeployqt-で-qt-dll-をデプロイ" class="level3">
 <h3>4.2 windeployqt で Qt DLL をデプロイ</h3>
@@ -431,6 +432,7 @@ dir deploy\libsodium.dll
 # Shidare・定跡と問題集（34ファイル）
 dir deploy\Shidare
 dir deploy\Shidare\book\shidare_book.db
+dir deploy\Shidare\eval\shidare.nnue
 dir deploy\data\tsumeshogi</code></pre>
 <p>デプロイ後のディレクトリ構造：</p>
 <pre><code>deploy/
@@ -460,7 +462,8 @@ dir deploy\data\tsumeshogi</code></pre>
 │   ├── vcruntime140.dll           ← Shidare 用 MSVC ランタイム（この3個のみ）
 │   ├── vcruntime140_1.dll
 │   ├── msvcp140.dll
-│   └── book/shidare_book.db       ← Shidare の定跡
+│   ├── book/shidare_book.db       ← Shidare の定跡
+│   └── eval/shidare.nnue          ← Shidare の評価関数（NNUE）
 ├── data/tsumeshogi/
 │   ├── tsume_3ply_1000_*.txt      ← 詰将棋問題集（3〜69手詰、各1,000題）
 │   ├── ...

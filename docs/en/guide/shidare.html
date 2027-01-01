@@ -131,7 +131,7 @@
         </div>
         <div class="guide-step">
             <div class="guide-step-header"><span class="guide-step-number">4</span><h3 class="guide-step-title">Use It in Other Shogi GUIs</h3></div>
-            <p class="guide-step-text">In another USI-compatible GUI, register <code>Shidare/shidare</code> (<code>Shidare\shidare.exe</code> on Windows) from the folder where you extracted the release ZIP. The opening book <code>Shidare/book/shidare_book.db</code> is included too, so keep the executable and the <code>book</code> folder together. ShogiBoardQ itself uses the Shidare installed with the app (inside the AppImage on Linux, inside <code>ShogiBoardQ.app</code> on macOS, and this <code>Shidare</code> folder on Windows).</p>
+            <p class="guide-step-text">In another USI-compatible GUI, register <code>Shidare/shidare</code> (<code>Shidare\shidare.exe</code> on Windows) from the folder where you extracted the release ZIP. The opening book <code>Shidare/book/shidare_book.db</code> and the evaluation function <code>Shidare/eval/shidare.nnue</code> are included too, so keep the executable and the <code>book</code> and <code>eval</code> folders together. ShogiBoardQ itself uses the Shidare installed with the app (inside the AppImage on Linux, inside <code>ShogiBoardQ.app</code> on macOS, and this <code>Shidare</code> folder on Windows).</p>
         </div>
     </div>
 </section>
@@ -153,7 +153,8 @@
                 <tr><td><code>USI_Ponder</code></td><td>Thinking on the opponent's turn. Off by default. Switch it with Think during the opponent's turn under Pondering in Engine Settings.</td></tr>
                 <tr><td><code>USI_LimitStrength</code><br><code>USI_Strength</code></td><td>When strength limiting is on, a value from -15 to 6 limits the search. Negative values approximate kyu ranks, positive values dan ranks, and 0 is treated as 1-kyu. Strength limiting is off by default.</td></tr>
                 <tr><td><code>USI_AnalyseMode</code></td><td>Analysis mode. Disables strength limiting, instant book moves, automatic resignation, and pondering.</td></tr>
-                <tr><td><code>EvalFile</code></td><td>Evaluation function. The default (<code>&lt;empty&gt;</code>) is the handcrafted evaluation (HCE). Specify an NNUE evaluation file to use it instead (when <code>eval/shidare.nnue</code> is next to the executable, it is loaded without being specified).</td></tr>
+                <tr><td><code>EvalFile</code></td><td>Evaluation function. The default is the NNUE evaluation function <code>eval/shidare.nnue</code> that comes with Shidare (for the built-in Shidare on macOS, <code>Contents/Resources/Shidare/eval</code> in <code>ShogiBoardQ.app</code>). Set it to <code>&lt;empty&gt;</code> to use the handcrafted evaluation (HCE), or specify another NNUE evaluation file. When you build from source without the NNUE file, the default is <code>&lt;empty&gt;</code>.</td></tr>
+                <tr><td><code>EvalWeights</code></td><td>A file that replaces the weights of the handcrafted evaluation (HCE). It does not matter while an NNUE evaluation function is used, so leave it at the default <code>&lt;empty&gt;</code>.</td></tr>
                 <tr><td><code>USI_OwnBook</code><br><code>BookDir</code> / <code>BookFile</code></td><td>Whether to use an opening book and which file to read. On by default, reading <code>book/shidare_book.db</code> next to the executable (for the built-in Shidare on macOS, <code>Contents/Resources/Shidare/book</code> in <code>ShogiBoardQ.app</code>). Turn off <code>USI_OwnBook</code> to play without the book.</td></tr>
                 <tr><td><code>EnteringKingRule</code></td><td>When the engine itself declares an entering king win. Choose the 24-point, 27-point, or try rule and others; the default is <code>CSARule24</code>. ShogiBoardQ judges the declaration under the Jishogi rule chosen in the game dialog.</td></tr>
             </tbody>
@@ -191,6 +192,7 @@
 cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release</code></pre></div>
             <p class="guide-step-text">For Qt and other prerequisites, see each OS under <a href="../index.html#build">Build from Source</a>. With a standard Linux setup, <code>build/Shidare/shidare</code> and the opening book <code>build/Shidare/book/shidare_book.db</code> are created, and the app uses them as the built-in Shidare. On Windows they go into the <code>Shidare</code> folder next to <code>ShogiBoardQ.exe</code>, and on macOS into <code>ShogiBoardQ.app</code> (<code>Contents/MacOS/shidare</code> and <code>Contents/Resources/Shidare/book</code>).</p>
+                <p class="guide-step-text">The NNUE evaluation function is about 105 MB and is not in the repository. To use the same evaluation function as the released packages, add <code>-DFETCH_SHIDARE_NNUE=ON</code> to the configure command (it downloads the file, checks its SHA-256, and places it in <code>eval</code> next to Shidare; CMake 3.19 or later). Without it, Shidare uses the handcrafted evaluation.</p>
         </div>
         <div class="guide-step">
             <h3 class="guide-step-title">Build Shidare Alone</h3>

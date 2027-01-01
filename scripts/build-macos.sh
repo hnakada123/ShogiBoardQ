@@ -3,7 +3,7 @@
 # macOS ビルドスクリプト for ShogiBoardQ
 #
 # Release ビルド → macdeployqt → コード署名 → DMG 作成（→ 公証）→ 配布 ZIP 作成を一括実行する。
-# ZIP（ShogiBoardQ-macos.zip）には DMG・通常対局用 Shidare（定跡を含む）・詰将棋問題集を入れる。
+# ZIP（ShogiBoardQ-macos.zip）には DMG・通常対局用 Shidare（定跡と評価関数を含む）・詰将棋問題集を入れる。
 # 問題集と外部利用向け Shidare は DMG の外に配置し、内蔵 Shidare は .app バンドル内へ同梱する。
 # P2P対局のプレイヤー鍵をキーチェーンに置くための QtKeychain は、scripts/build-qtkeychain-macos.sh が
 # アプリと同じ Qt でソースからビルドし、アプリに静的に取り込む（build-qtkeychain-release/ に残して使い回す）。
@@ -35,13 +35,14 @@ DMG_NAME="${APP_NAME}.dmg"
 PACKAGE_DIR="${BUILD_DIR}/${APP_NAME}-macos"
 ZIP_NAME="${APP_NAME}-macos.zip"
 SHIDARE_EXE="${BUILD_DIR}/Shidare/shidare"
-# Shidare の定跡（ビルド時に shidare の横の book/ にコピーされる）と任意の NNUE モデル
+# Shidare の定跡と評価関数（NNUE のモデル。構成のときに取得する）。ビルド時に shidare の横の book/・eval/ にコピーされる
 SHIDARE_BOOK="${BUILD_DIR}/Shidare/book/shidare_book.db"
 SHIDARE_EVAL="${BUILD_DIR}/Shidare/eval/shidare.nnue"
 APP_BUNDLE="${BUILD_DIR}/${APP_NAME}.app"
-# 内蔵 USI エンジン Shidare（CMake がバンドルの Contents/MacOS と Contents/Resources/Shidare/book に置く）
+# 内蔵 USI エンジン Shidare（CMake がバンドルの Contents/MacOS と Contents/Resources/Shidare の book・eval に置く）
 BUNDLED_SHIDARE_EXE="${APP_BUNDLE}/Contents/MacOS/shidare"
 BUNDLED_SHIDARE_BOOK="${APP_BUNDLE}/Contents/Resources/Shidare/book/shidare_book.db"
+BUNDLED_SHIDARE_EVAL="${APP_BUNDLE}/Contents/Resources/Shidare/eval/shidare.nnue"
 # P2P対局の通信プロセス（Rust。CMake が cargo でビルドしてバンドルの Contents/MacOS に置く）
 PEER_NAME="shogiboardq-peer"
 PEER_EXE="${APP_BUNDLE}/Contents/MacOS/${PEER_NAME}"
@@ -277,6 +278,7 @@ CMAKE_ARGS=(
     "-DCMAKE_OSX_DEPLOYMENT_TARGET=${OPT_DEPLOYMENT_TARGET}"
     -DENABLE_P2P_DOCS_AUTOMATION=OFF
     -DENABLE_P2P_PEER_OVERRIDE=OFF
+    -DFETCH_SHIDARE_NNUE=ON
 )
 
 if [[ "$OPT_UNIVERSAL" = true ]]; then
@@ -333,9 +335,10 @@ if [[ -z "$BINARY_MINOS" \
 fi
 info "最小 macOS: ${BINARY_MINOS}"
 
-# 内蔵 USI エンジン Shidare（アプリが Contents/MacOS から起動し、定跡は Contents/Resources/Shidare/book から読む）
+# 内蔵 USI エンジン Shidare（アプリが Contents/MacOS から起動し、定跡と評価関数は Contents/Resources/Shidare の book・eval から読む）
 [[ -x "$BUNDLED_SHIDARE_EXE" ]] || die "バンドル内の Shidare が見つかりません: $BUNDLED_SHIDARE_EXE"
 [[ -f "$BUNDLED_SHIDARE_BOOK" ]] || die "バンドル内の Shidare 定跡が見つかりません: $BUNDLED_SHIDARE_BOOK"
+[[ -f "$BUNDLED_SHIDARE_EVAL" ]] || die "バンドル内の Shidare 評価関数（NNUE）が見つかりません: $BUNDLED_SHIDARE_EVAL"
 BUNDLED_SHIDARE_MINOS=$(vtool -show-build "$BUNDLED_SHIDARE_EXE" 2>/dev/null | awk '/minos/ { print $2; exit }')
 if [[ "$(normalize_version "${BUNDLED_SHIDARE_MINOS:-0}")" != "$(normalize_version "$OPT_DEPLOYMENT_TARGET")" ]]; then
     die "バンドル内 Shidare の最小 macOS が ${BUNDLED_SHIDARE_MINOS:-不明} です（期待値: ${OPT_DEPLOYMENT_TARGET}）。"
@@ -555,6 +558,9 @@ codesign --verify --deep --strict --verbose=2 "$APP_BUNDLE" \
     || die "コード署名の検証に失敗しました。"
 codesign --verify --strict "$BUNDLED_SHIDARE_EXE" || die "内蔵 Shidare のコード署名の検証に失敗しました。"
 "$BUNDLED_SHIDARE_EXE" --version >/dev/null || die "署名した内蔵 Shidare を起動できません。"
+# 評価関数（NNUE）は無くても起動し、黙って手作りの評価関数で動くので、読み込んだことを応答で確かめる
+SHIDARE_READY=$(printf 'usi\nisready\nquit\n' | "$BUNDLED_SHIDARE_EXE")
+[[ "$SHIDARE_READY" == *"info string evaluation NNUE "* ]] || die "内蔵 Shidare が評価関数（NNUE）を読み込みません。"
 if [[ "$ENABLE_P2P" = true ]]; then
     codesign --verify --strict "$PEER_EXE" || die "通信プロセスのコード署名の検証に失敗しました。"
     "$PEER_EXE" --version >/dev/null || die "署名した通信プロセスを起動できません。"
@@ -642,12 +648,13 @@ fi
 info "DMG・問題集・Shidare を含む ZIP を作成中..."
 [[ -x "$SHIDARE_EXE" ]] || die "Shidare が見つかりません: $SHIDARE_EXE"
 [[ -f "$SHIDARE_BOOK" ]] || die "Shidare の定跡が見つかりません: $SHIDARE_BOOK"
+[[ -f "$SHIDARE_EVAL" ]] || die "Shidare の評価関数（NNUE）が見つかりません: $SHIDARE_EVAL"
 SHIDARE_MINOS=$(vtool -show-build "$SHIDARE_EXE" 2>/dev/null | awk '/minos/ { print $2; exit }')
 if [[ "$(normalize_version "${SHIDARE_MINOS:-0}")" != "$(normalize_version "$OPT_DEPLOYMENT_TARGET")" ]]; then
     die "Shidare の最小 macOS が ${SHIDARE_MINOS:-不明} です（期待値: ${OPT_DEPLOYMENT_TARGET}）。"
 fi
 rm -rf "$PACKAGE_DIR" "$ZIP_NAME"
-mkdir -p "$PACKAGE_DIR/data/tsumeshogi" "$PACKAGE_DIR/Shidare/book"
+mkdir -p "$PACKAGE_DIR/data/tsumeshogi" "$PACKAGE_DIR/Shidare/book" "$PACKAGE_DIR/Shidare/eval"
 cp "$DMG_NAME" "$PACKAGE_DIR/"
 cp "${TSUME_FILES[@]}" data/tsumeshogi/README.md "$PACKAGE_DIR/data/tsumeshogi/"
 cp Shidare/README.md "$PACKAGE_DIR/Shidare/"
@@ -661,12 +668,9 @@ fi
 codesign "${SHIDARE_SIGN_ARGS[@]}" "$PACKAGE_DIR/Shidare/shidare"
 codesign --verify --strict "$PACKAGE_DIR/Shidare/shidare" \
     || die "Shidare のコード署名の検証に失敗しました。"
-# Shidare は実行ファイルの横の book/shidare_book.db を定跡として読む。
+# Shidare は実行ファイルの横の book/shidare_book.db を定跡、eval/shidare.nnue を評価関数として読む。
 cp "$SHIDARE_BOOK" "$PACKAGE_DIR/Shidare/book/"
-if [[ -f "$SHIDARE_EVAL" ]]; then
-    mkdir -p "$PACKAGE_DIR/Shidare/eval"
-    cp "$SHIDARE_EVAL" "$PACKAGE_DIR/Shidare/eval/"
-fi
+cp "$SHIDARE_EVAL" "$PACKAGE_DIR/Shidare/eval/"
 cp resources/platform/README-macos.md "$PACKAGE_DIR/README.md"
 cp LICENSE "$PACKAGE_DIR/"
 # 拡張属性や ._ ファイルを入れない（-X）。

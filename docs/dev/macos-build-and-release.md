@@ -6,7 +6,7 @@ ShogiBoardQ を macOS でビルドし、DMG ファイルとしてリリースす
 アプリ内のライセンス文書を準備してください。配布スクリプトには Python 3 も必要です。
 Release の添付は配布 ZIP（`ShogiBoardQ-macos.zip`）のみとし、Qt ソースや関連文書を別添付しません。
 
-DMG には ShogiBoardQ の実行に必要なファイルだけを入れる（最小構成。内蔵の USI エンジン Shidare とその定跡は .app バンドルの中に入る）。
+DMG には ShogiBoardQ の実行に必要なファイルだけを入れる（最小構成。内蔵の USI エンジン Shidare とその定跡・評価関数は .app バンドルの中に入る）。
 Linux 版と同様に、詰将棋問題集と外部利用向けの Shidare は DMG の外に置き、DMG と一緒に配布 ZIP に入れる（[5.2](#52-配布-zip)）。
 UI 言語は日本語・英語・中国語（簡体字・繁体字）の 4 言語で、翻訳ファイル 4 個を同梱する。
 
@@ -213,7 +213,8 @@ ShogiBoardQ.app/
 │   │   └── licenses/                ← ライセンス文書（簡易版）
 │   └── Resources/
 │       ├── shogiboardq.icns          ← アプリアイコン
-│       └── Shidare/book/shidare_book.db   ← Shidare の定跡
+│       ├── Shidare/book/shidare_book.db   ← Shidare の定跡
+│       └── Shidare/eval/shidare.nnue      ← Shidare の評価関数（NNUE）
 ```
 
 ### 3.3 動作確認
@@ -454,6 +455,7 @@ ShogiBoardQ-macos/
 ├── Shidare/
 │   ├── shidare                    ← 外部利用向けの USI エンジン（arm64、最小 macOS はアプリと同じ）
 │   ├── book/shidare_book.db       ← Shidare の定跡
+│   ├── eval/shidare.nnue          ← Shidare の評価関数（NNUE）
 │   └── README.md
 └── data/tsumeshogi/
     ├── tsume_{3,5,7,…,67,69}ply_1000_YYYYMMDD.txt   ← 34ファイル（各1,000題）
@@ -462,7 +464,7 @@ ShogiBoardQ-macos/
 
 - 問題集は各手数1ファイルに限る。旧版などが残っているとスクリプトは停止する。
 - `shidare` は `build/Shidare/shidare` を `strip -x` し、アプリと同じ ID（既定はアドホック）で署名し直す。アプリが使う内蔵の Shidare は、これとは別に .app の中にある（[3.2](#32-ビルド成果物の確認)）。
-- 定跡 `shidare_book.db` は、ビルドで `build/Shidare/book/` にコピーされたものを `Shidare/book/` に置く（NNUE のモデル `build/Shidare/eval/shidare.nnue` があれば `Shidare/eval/` にも置く）。Shidare は実行ファイルの横の `book/` から定跡を読むので、展開したまま定跡が使われる。
+- 定跡 `shidare_book.db` は、ビルドで `build/Shidare/book/` にコピーされたものを `Shidare/book/` に置く。評価関数 `shidare.nnue`（NNUE のモデル。約 105 MB）は `Shidare/eval/` に置く。Git に入らない大きさなので、スクリプトが構成（`-DFETCH_SHIDARE_NNUE=ON`）のときに Shidare のモデル用リリースから取得して SHA-256 を確かめ、取得できなければ止まる。Shidare は実行ファイルの横の `book/` と `eval/` から読むので、展開したまま使われる。
 - ダウンロードした `shidare` には隔離属性が付くため、README で `xattr -d com.apple.quarantine Shidare/shidare` を案内している。
 
 ```bash
