@@ -55,6 +55,11 @@ void CoachController::startGame(Turn human)
     // 本体だけを最小化していると、本体を親にする対局開始のダイアログが、見えないまま操作を待つ
     restoreMinimized(m_deps.window);
     m_deps.local->startGameFromCurrentPositionWithShidare(human);
+    if (!m_deps.activity->is(Activity::DuringGame)) return;
+    // 対局は本体の盤で指す。Wayland は最小化をアプリに知らせない（isMinimized が false のまま）ので、
+    // 始まったら調べずに手前に出す
+    m_deps.window->raise();
+    m_deps.window->activateWindow();
 }
 
 void CoachController::open()

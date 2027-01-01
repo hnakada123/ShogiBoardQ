@@ -203,6 +203,31 @@ private slots:
         QVERIFY(dialog->isVisible());
     }
 
+    // 対局が始まったら、本体を手前に出す（Wayland は最小化を知らせないので、最小化かどうかによらない）。
+    // 取りやめたら出さない
+    void startedGameBringsTheMainWindowForward()
+    {
+        MainWindow window;
+        window.show();
+        window.findChild<QAction*>(QStringLiteral("actionCoach"))->trigger();
+        auto* dialog = window.findChild<CoachDialog*>();
+        QVERIFY(dialog);
+        QTRY_COMPARE(QApplication::activeWindow(), dialog);
+        const auto& activity = window.composer().core().activity();
+        for (const bool accept : {false, true}) {
+            QTimer::singleShot(0, &window, [accept] {
+                auto* start = qobject_cast<StartGameDialog*>(QApplication::activeModalWidget());
+                if (!start) return;
+                if (accept) start->accept();
+                else start->reject();
+            });
+            dialog->findChild<QPushButton*>(QStringLiteral("coachStart"))->click();
+            QCOMPARE(activity.is(AppActivityState::Activity::DuringGame), accept);
+            QTest::qWait(50); // 前に出す要求は、イベントループで届く
+            QCOMPARE(QApplication::activeWindow() == &window, accept);
+        }
+    }
+
     void explanationFromResultsAndConsideration()
     {
         MainWindow window;
