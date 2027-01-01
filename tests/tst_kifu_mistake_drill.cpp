@@ -391,7 +391,7 @@ private slots:
         {
             AnalysisResultsPanel panel;
             panel.setModel(&model);
-            panel.beginAnalysis(8, QStringLiteral("Shidare 1.0.9"));
+            panel.beginAnalysis(8, QStringLiteral("Shidare 1.0.10"));
             panel.finishAnalysis(true);
             panel.resize(1160, 560);
             panel.show();

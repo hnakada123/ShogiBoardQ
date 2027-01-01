@@ -89,6 +89,10 @@ if(ENABLE_HARDENING OR ENABLE_SANITIZERS)
 endif()
 include(cmake/ShidareNnue.cmake)
 add_subdirectory(Shidare)
+# Shidare の版（画面に出す内蔵エンジンの版）は構成のときに version.h から読む。サブモジュールを更新したら
+# 構成からやり直さないと、差分ビルドのアプリに前の版が残る
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/Shidare/src/version.h")
 
 # 詰み探索は Debug でも最適化する。最適化しないと数十倍遅く、判定時間を決めた探索（詰将棋の応手の判定・逆算生成）が
 # 時間内に終わらない。アプリ本体の側は最適化せずにデバッグできる

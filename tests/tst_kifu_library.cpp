@@ -382,7 +382,7 @@ private slots:
         QVERIFY(kifuDir.isValid() && dbDir.isValid());
         for (int i = 0; i < 2; ++i) {
             QVERIFY(writeUtf8File(kifuDir.filePath(QStringLiteral("g%1.kifu").arg(i)), QStringLiteral(
-                "手合割：平手\n先手：あなた\n後手：Shidare 1.0.9（5級）\n手数----指手---------消費時間--\n"
+                "手合割：平手\n先手：あなた\n後手：Shidare 1.0.10（5級）\n手数----指手---------消費時間--\n"
                 "   1 %1歩(%2)\n   2 投了\n").arg(i == 0 ? QStringLiteral("７六") : QStringLiteral("２六"))
                     .arg(i == 0 ? 77 : 27)));
         }
