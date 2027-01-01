@@ -15,7 +15,7 @@
 #   /usr/share/shogiboardq/tsumeshogi/  詰将棋問題集（3〜69手詰、各1,000題）
 #   /usr/share/licenses/shogiboardq/    「バージョン情報」で表示するライセンス文書
 
-%global shidare_version 1.0.6
+%global shidare_version 1.0.9
 %global appdir %{_libdir}/%{name}
 # デバッグ情報のパッケージ（数百 MB）は作らない。/usr/lib/.build-id のリンクも入れない
 %global debug_package %{nil}
