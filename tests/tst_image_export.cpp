@@ -8,7 +8,10 @@
 #include <QPixmap>
 #include <QWidget>
 
+#include "boardresizegrip.h"
 #include "imageexportcontroller.h"
+#include "shogiboard.h"
+#include "shogiview.h"
 
 class TestImageExport : public QObject
 {
@@ -20,6 +23,7 @@ private slots:
     void grabWidget_toImage_isValid();
     void copyToClipboard_widgetExists_clipboardHasImage();
     void copyToClipboard_nullWidget_noCrash();
+    void boardImageLeavesOutResizeGrip();
 };
 
 void TestImageExport::grabWidget_returnsNonNullPixmap()
@@ -82,6 +86,24 @@ void TestImageExport::copyToClipboard_widgetExists_clipboardHasImage()
     const QClipboard *clipboard = QApplication::clipboard();
     const QPixmap clipPixmap = clipboard->pixmap();
     QVERIFY(!clipPixmap.isNull());
+}
+
+// 盤の右下の角の、大きさを変えるつまみは画像に写らず、画面には残る
+void TestImageExport::boardImageLeavesOutResizeGrip()
+{
+    ShogiBoard board;
+    ShogiView view;
+    view.setBoard(&board);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+    const QImage plain = view.grab().toImage();
+
+    BoardResizeGrip grip(&view);
+    QVERIFY(view.grab().toImage() != plain);
+    ImageExportController::copyToClipboard(&view);
+    QCOMPARE(QApplication::clipboard()->pixmap().toImage().convertToFormat(QImage::Format_RGB32),
+             plain.convertToFormat(QImage::Format_RGB32));
+    QVERIFY(grip.isVisible());
 }
 
 void TestImageExport::copyToClipboard_nullWidget_noCrash()

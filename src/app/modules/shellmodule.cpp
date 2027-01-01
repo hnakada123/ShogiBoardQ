@@ -200,8 +200,6 @@ void ShellModule::wireMenuActions(Ui::MainWindow& ui)
 
     // 表示メニュー・ドック配置・ツールバー
     connect(ui.actionFlipBoard, &QAction::triggered, app, &MainWindowAppearanceController::flipBoard);
-    connect(ui.actionEnlargeBoard, &QAction::triggered, app, &MainWindowAppearanceController::onActionEnlargeBoardTriggered);
-    connect(ui.actionShrinkBoard, &QAction::triggered, app, &MainWindowAppearanceController::onActionShrinkBoardTriggered);
     connect(ui.actionBoardAppearance, &QAction::triggered, dialogs, &DialogLauncher::displayBoardAppearanceDialog);
     connect(ui.actionFontSettings, &QAction::triggered, dialogs, &DialogLauncher::displayFontSettingsDialog);
     bindCheck(ui.actionToolBar, app->isToolBarVisible(), app, &MainWindowAppearanceController::onToolBarVisibilityToggled);
@@ -236,7 +234,7 @@ void ShellModule::finalizeUi()
     appearance->openAt(startup);
     if (startup.compactDocks) m_dockRegistry->applyDefaultSizes();
     m_dockLayoutManager->restoreStartupLayoutIfSet();
-    appearance->fitBoardToWindow();
+    appearance->fitBoardToScreen();
     appearance->installAppToolTips();
 }
 

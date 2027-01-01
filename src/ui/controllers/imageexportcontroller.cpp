@@ -3,6 +3,7 @@
 
 #include "imageexportcontroller.h"
 
+#include "boardresizegrip.h"
 #include "evaluationchartwidget.h"
 #include "imagefilewriter.h"
 #include "notificationpresenter.h"
@@ -17,6 +18,19 @@
 #include <QImage>
 #include <QPixmap>
 #include <QStandardPaths>
+
+namespace {
+/// 部品の画像。盤の右下の角のつまみは画面で操作するためのものなので、画像には入れない
+QPixmap imageOf(QWidget* widget)
+{
+    auto* grip = widget->findChild<BoardResizeGrip*>();
+    if (!grip || grip->isHidden()) return widget->grab();
+    grip->hide();
+    const QPixmap image = widget->grab();
+    grip->show();
+    return image;
+}
+} // namespace
 
 ImageExportController::ImageExportController(const Deps& deps, QObject* parent)
     : QObject(parent)
@@ -52,7 +66,7 @@ void ImageExportController::saveEvalGraphImage()
 
 void ImageExportController::copyToClipboard(QWidget* boardWidget) {
     if (!boardWidget) return;
-    QApplication::clipboard()->setPixmap(boardWidget->grab());
+    QApplication::clipboard()->setPixmap(imageOf(boardWidget));
 }
 
 void ImageExportController::saveImage(QWidget* parent, QWidget* boardWidget, const QString& baseName) {
@@ -116,7 +130,7 @@ void ImageExportController::saveImage(QWidget* parent, QWidget* boardWidget, con
         }
     }
 
-    const QImage img = boardWidget->grab().toImage();
+    const QImage img = imageOf(boardWidget).toImage();
     QString writeError;
     if (!ImageFileWriter::write(img, path, fmt, &writeError)) {
         NotificationPresenter::critical(parent, tr("Error"),

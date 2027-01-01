@@ -94,8 +94,6 @@
      <addaction name="actionSavedLayoutsPlaceholder"/>
     </widget>
     <addaction name="actionFlipBoard"/>
-    <addaction name="actionEnlargeBoard"/>
-    <addaction name="actionShrinkBoard"/>
     <addaction name="actionBoardAppearance"/>
     <addaction name="actionLegalMoves"/>
     <addaction name="actionShowJosekiArrows"/>
@@ -225,8 +223,6 @@
    <addaction name="actionTsumePlay"/>
    <addaction name="separator"/>
    <addaction name="actionFlipBoard"/>
-   <addaction name="actionEnlargeBoard"/>
-   <addaction name="actionShrinkBoard"/>
    <addaction name="separator"/>
    <addaction name="actionCSA"/>
   </widget>
@@ -569,30 +565,6 @@
    </property>
    <property name="text">
     <string>すぐ指させる</string>
-   </property>
-  </action>
-  <action name="actionEnlargeBoard">
-   <property name="icon">
-    <iconset>
-     <normaloff>:/images/actions/actionEnlargeBoard.svg</normaloff>:/images/actions/actionEnlargeBoard.svg</iconset>
-   </property>
-   <property name="text">
-    <string>将棋盤の拡大</string>
-   </property>
-   <property name="shortcut">
-    <string>Ctrl++</string>
-   </property>
-  </action>
-  <action name="actionShrinkBoard">
-   <property name="icon">
-    <iconset>
-     <normaloff>:/images/actions/actionShrinkBoard.svg</normaloff>:/images/actions/actionShrinkBoard.svg</iconset>
-   </property>
-   <property name="text">
-    <string>将棋盤の縮小</string>
-   </property>
-   <property name="shortcut">
-    <string>Ctrl+-</string>
    </property>
   </action>
   <action name="actionEndEditPosition">

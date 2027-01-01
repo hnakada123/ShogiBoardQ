@@ -15,6 +15,7 @@ class QWidget;
  * @brief メニューの「盤面の画像」「評価値グラフの画像」のコピー・保存を行う
  *
  * 部品を grab() した画像をクリップボードへコピーし、形式を選んでファイルに保存する。
+ * 盤の大きさを変えるつまみ（BoardResizeGrip）は画像に入れない。
  * 決まった場所へ PNG で保存するのは ScreenshotService。
  */
 class ImageExportController : public QObject

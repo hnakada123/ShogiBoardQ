@@ -224,7 +224,7 @@ m_form.load();
 
 ### 盤のマスの大きさ
 
-盤のマスの大きさの範囲（20〜150、既定 50）は core の `BoardSquareSize` だけで決め、`AppSettings::squareSize`・`GameSettings::sfenCollectionSquareSize` は `BoundedSetting`、詰将棋を解く画面の `TsumeshogiSettings::PlayPreferences::squareSize` は整える関数（`normalizedOf`）でその範囲に収める。CLI の `render-board` の `square_size` も同じ範囲を使う。`ShogiView` は設定を読まず、本体の盤の大きさは `MainWindowAppearanceController` が読み書きする（拡大・縮小のたびに保存する）。
+盤のマスの大きさの範囲（20〜150、既定 50）は core の `BoardSquareSize` だけで決め、`AppSettings::squareSize`・`GameSettings::sfenCollectionSquareSize` は `BoundedSetting`、詰将棋を解く画面の `TsumeshogiSettings::PlayPreferences::squareSize` は整える関数（`normalizedOf`）でその範囲に収める。CLI の `render-board` の `square_size` も同じ範囲を使う。`ShogiView` は設定を読まず、本体の盤の大きさは `MainWindowAppearanceController` が読み書きする（拡大・縮小のたびに保存する。盤の右下の角のドラッグでは、離したときに1回だけ保存する）。
 
 ---
 

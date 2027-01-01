@@ -1158,6 +1158,19 @@
     </message>
 </context>
 <context>
+    <name>BoardResizeGrip</name>
+    <message>
+        <location filename="../../src/views/boardresizegrip.cpp" line="24"/>
+        <source>ドラッグすると盤を拡大・縮小します</source>
+        <translation>拖动可放大或缩小棋盘</translation>
+    </message>
+    <message>
+        <location filename="../../src/views/boardresizegrip.cpp" line="25"/>
+        <source>盤の大きさの変更</source>
+        <translation>调整棋盘大小</translation>
+    </message>
+</context>
+<context>
     <name>BoardViewerWidget</name>
     <message>
         <location filename="../../src/views/boardviewerwidget.cpp" line="41"/>
@@ -1645,7 +1658,7 @@
 <context>
     <name>CoachController</name>
     <message>
-        <location filename="../../src/ui/controllers/coachcontroller.cpp" line="111"/>
+        <location filename="../../src/ui/controllers/coachcontroller.cpp" line="117"/>
         <source>この手の意味を盤で見る…</source>
         <translation>在棋盘上解说这步棋…</translation>
     </message>
@@ -1677,27 +1690,27 @@
         <translation type="vanished">播放手顺</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="35"/>
+        <location filename="../../src/dialogs/match/coachdialog.cpp" line="36"/>
         <source>この局面から対局…</source>
         <translation>从此局面开始对局…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="38"/>
+        <location filename="../../src/dialogs/match/coachdialog.cpp" line="39"/>
         <source>指導対局・この手の意味</source>
         <translation>指导对局与着法解说</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="41"/>
+        <location filename="../../src/dialogs/match/coachdialog.cpp" line="42"/>
         <source>解説</source>
         <translation>解说</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="42"/>
+        <location filename="../../src/dialogs/match/coachdialog.cpp" line="43"/>
         <source>AI に質問</source>
         <translation>向 AI 提问</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="49"/>
+        <location filename="../../src/dialogs/match/coachdialog.cpp" line="50"/>
         <source>閉じる</source>
         <translation>关闭</translation>
     </message>
@@ -5882,31 +5895,31 @@ ABC abc 0123456789</translation>
 <context>
     <name>ImageExportController</name>
     <message>
-        <location filename="../../src/ui/controllers/imageexportcontroller.cpp" line="68"/>
-        <location filename="../../src/ui/controllers/imageexportcontroller.cpp" line="89"/>
-        <location filename="../../src/ui/controllers/imageexportcontroller.cpp" line="113"/>
-        <location filename="../../src/ui/controllers/imageexportcontroller.cpp" line="122"/>
+        <location filename="../../src/ui/controllers/imageexportcontroller.cpp" line="82"/>
+        <location filename="../../src/ui/controllers/imageexportcontroller.cpp" line="103"/>
+        <location filename="../../src/ui/controllers/imageexportcontroller.cpp" line="127"/>
+        <location filename="../../src/ui/controllers/imageexportcontroller.cpp" line="136"/>
         <source>Error</source>
         <translation>错误</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/imageexportcontroller.cpp" line="69"/>
-        <location filename="../../src/ui/controllers/imageexportcontroller.cpp" line="90"/>
+        <location filename="../../src/ui/controllers/imageexportcontroller.cpp" line="83"/>
+        <location filename="../../src/ui/controllers/imageexportcontroller.cpp" line="104"/>
         <source>No writable image formats are available.</source>
         <translation>没有可写入的图片格式。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/imageexportcontroller.cpp" line="101"/>
+        <location filename="../../src/ui/controllers/imageexportcontroller.cpp" line="115"/>
         <source>Output the image</source>
         <translation>保存图片</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/imageexportcontroller.cpp" line="114"/>
+        <location filename="../../src/ui/controllers/imageexportcontroller.cpp" line="128"/>
         <source>This image format is not available: %1</source>
         <translation>此图片格式不可用：%1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/imageexportcontroller.cpp" line="123"/>
+        <location filename="../../src/ui/controllers/imageexportcontroller.cpp" line="137"/>
         <source>Failed to save the image: %1</source>
         <translation>保存图片失败：%1</translation>
     </message>
@@ -14317,22 +14330,22 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>LocalGameUiController</name>
     <message>
-        <location filename="../../src/ui/controllers/localgameuicontroller.cpp" line="110"/>
+        <location filename="../../src/ui/controllers/localgameuicontroller.cpp" line="114"/>
         <source>対局開始</source>
         <translation>开始对局</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/localgameuicontroller.cpp" line="152"/>
+        <location filename="../../src/ui/controllers/localgameuicontroller.cpp" line="156"/>
         <source>保存していない定跡</source>
         <translation>未保存的定跡</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/localgameuicontroller.cpp" line="231"/>
+        <location filename="../../src/ui/controllers/localgameuicontroller.cpp" line="235"/>
         <source>%1と指す</source>
         <translation>与%1对局</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/localgameuicontroller.cpp" line="235"/>
+        <location filename="../../src/ui/controllers/localgameuicontroller.cpp" line="239"/>
         <source>対局終了</source>
         <translation>对局结束</translation>
     </message>
@@ -14428,12 +14441,12 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">设置(&amp;S)</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="146"/>
+        <location filename="../../src/app/mainwindow.ui" line="144"/>
         <source>言語設定</source>
         <translation>语言</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="163"/>
+        <location filename="../../src/app/mainwindow.ui" line="161"/>
         <source>棋譜と盤の座標表記</source>
         <translation>棋谱与棋盘坐标表示</translation>
     </message>
@@ -14442,17 +14455,17 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">帮助(&amp;H)</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="204"/>
+        <location filename="../../src/app/mainwindow.ui" line="202"/>
         <source>toolBar</source>
         <translation>工具栏</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="239"/>
+        <location filename="../../src/app/mainwindow.ui" line="235"/>
         <source>上書き保存</source>
         <translation>保存</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="242"/>
+        <location filename="../../src/app/mainwindow.ui" line="238"/>
         <source>Ctrl+S</source>
         <translation>Ctrl+S</translation>
     </message>
@@ -14621,247 +14634,247 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">墨（墨色）</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="263"/>
+        <location filename="../../src/app/mainwindow.ui" line="259"/>
         <source>将棋盤の画像をファイルに保存…</source>
         <translation>保存棋盘图片…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="272"/>
+        <location filename="../../src/app/mainwindow.ui" line="268"/>
         <source>棋譜貼り付け…</source>
         <translation>粘贴棋谱…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="293"/>
+        <location filename="../../src/app/mainwindow.ui" line="289"/>
         <source>評価値グラフ画像コピー</source>
         <translation>复制评价值图表图片</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="314"/>
+        <location filename="../../src/app/mainwindow.ui" line="310"/>
         <source>対局…</source>
         <translation>对局…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="328"/>
+        <location filename="../../src/app/mainwindow.ui" line="324"/>
         <source>指導対局・この手の意味…</source>
         <translation>指导对局与着法解说…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="329"/>
+        <location filename="../../src/app/mainwindow.ui" line="325"/>
         <source>指導盤で手を試します。対局中は人間対エンジンで、形勢と読みを隠さないときに使えます。</source>
         <translation>在指导棋盘上试走。对局时仅限人与引擎对弈，且不能隐藏形势和思考手顺。</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="367"/>
+        <location filename="../../src/app/mainwindow.ui" line="363"/>
         <source>棋譜解析…</source>
         <translation>分析棋谱…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="421"/>
+        <location filename="../../src/app/mainwindow.ui" line="417"/>
         <source>エンジン設定…</source>
         <translation>引擎设置…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="550"/>
+        <location filename="../../src/app/mainwindow.ui" line="546"/>
         <source>開く…</source>
         <translation>打开…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="613"/>
+        <location filename="../../src/app/mainwindow.ui" line="585"/>
         <source>詰み探索…</source>
         <translation>将死搜索…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="622"/>
+        <location filename="../../src/app/mainwindow.ui" line="594"/>
         <source>詰み探索中止</source>
         <translation>取消将死搜索</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="676"/>
+        <location filename="../../src/app/mainwindow.ui" line="648"/>
         <source>通信対局（CSA）…</source>
         <translation>网络对局 (CSA)…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="685"/>
+        <location filename="../../src/app/mainwindow.ui" line="657"/>
         <source>P2P対局…</source>
         <translation>P2P对局…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="712"/>
+        <location filename="../../src/app/mainwindow.ui" line="684"/>
         <source>GUI全体のフォント…</source>
         <translation>应用程序字体…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="715"/>
+        <location filename="../../src/app/mainwindow.ui" line="687"/>
         <source>GUI全体で使用する書体を選択します</source>
         <translation>选择整个应用程序使用的字体</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="724"/>
+        <location filename="../../src/app/mainwindow.ui" line="696"/>
         <source>設定を初期値に戻す…</source>
         <translation>恢复默认设置…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="736"/>
+        <location filename="../../src/app/mainwindow.ui" line="708"/>
         <source>简体中文</source>
         <translation>简体中文</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="744"/>
+        <location filename="../../src/app/mainwindow.ui" line="716"/>
         <source>繁體中文</source>
         <translation>繁體中文</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="752"/>
+        <location filename="../../src/app/mainwindow.ui" line="724"/>
         <source>言語に合わせる</source>
         <translation>跟随界面语言</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="760"/>
+        <location filename="../../src/app/mainwindow.ui" line="732"/>
         <source>日本語表記（▲７六歩、段は一〜九）</source>
         <translation>日文记法（▲７六歩；段为一至九）</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="768"/>
+        <location filename="../../src/app/mainwindow.ui" line="740"/>
         <source>英語表記（▲P-7f、段はa〜i）</source>
         <translation>西文记法（▲P-7f；段为 a 至 i）</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="776"/>
+        <location filename="../../src/app/mainwindow.ui" line="748"/>
         <source>英語表記で移動元を常に表示</source>
         <translation>西文记法始终显示起点</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="830"/>
+        <location filename="../../src/app/mainwindow.ui" line="802"/>
         <source>OSの配色に合わせる</source>
         <translation>配色跟随系统</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="842"/>
+        <location filename="../../src/app/mainwindow.ui" line="814"/>
         <source>明るい配色</source>
         <translation>浅色配色</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="854"/>
+        <location filename="../../src/app/mainwindow.ui" line="826"/>
         <source>暗い配色</source>
         <translation>深色配色</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="878"/>
+        <location filename="../../src/app/mainwindow.ui" line="850"/>
         <source>局面集ビューア</source>
         <translation>SFEN 局面集查看器</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="887"/>
+        <location filename="../../src/app/mainwindow.ui" line="859"/>
         <source>棋譜ライブラリ・戦績…</source>
         <translation>棋谱库与战绩…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="890"/>
+        <location filename="../../src/app/mainwindow.ui" line="862"/>
         <source>棋譜フォルダの検索・戦型判定・同一局面検索・個人戦績を表示します</source>
         <translation>搜索棋谱文件夹、判定战型、检索相同局面并查看个人战绩</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="908"/>
+        <location filename="../../src/app/mainwindow.ui" line="880"/>
         <source>ドックレイアウトを保存…</source>
         <translation>保存面板布局…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="935"/>
+        <location filename="../../src/app/mainwindow.ui" line="907"/>
         <source>駒音</source>
         <translation>走子音效</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="938"/>
+        <location filename="../../src/app/mainwindow.ui" line="910"/>
         <source>駒を指したときに駒音を鳴らす</source>
         <translation>移动棋子时播放声音</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="947"/>
+        <location filename="../../src/app/mainwindow.ui" line="919"/>
         <source>駒音の設定…</source>
         <translation>走子音效设置…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="965"/>
+        <location filename="../../src/app/mainwindow.ui" line="937"/>
         <source>秒読み音声</source>
         <translation>读秒语音</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="968"/>
+        <location filename="../../src/app/mainwindow.ui" line="940"/>
         <source>対局中の秒読みや残り時間のカウントダウン音声を鳴らす</source>
         <translation>在对局读秒或剩余时间不足时播放倒计时提示音</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="977"/>
+        <location filename="../../src/app/mainwindow.ui" line="949"/>
         <source>秒読み音声の設定…</source>
         <translation>读秒语音设置…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="980"/>
+        <location filename="../../src/app/mainwindow.ui" line="952"/>
         <source>秒読み音声の音量やカスタム音声フォルダを設定する</source>
         <translation>设置读秒语音的音量和自定义语音文件夹</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="1015"/>
+        <location filename="../../src/app/mainwindow.ui" line="987"/>
         <source>定跡学習…</source>
         <translation>定式学习…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="1018"/>
+        <location filename="../../src/app/mainwindow.ui" line="990"/>
         <source>有名な定跡や囲いを解説とドリルで学ぶ</source>
         <translation>通过讲解与练习学习经典定式与围玉</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="1027"/>
+        <location filename="../../src/app/mainwindow.ui" line="999"/>
         <source>過去の悪手の復習…</source>
         <translation>复习过去的恶手…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="1030"/>
+        <location filename="../../src/app/mainwindow.ui" line="1002"/>
         <source>棋譜解析で見つかった自分の悪手を、日をあけて解き直す</source>
         <translation>隔日重新解答棋谱分析中发现的自己的恶手</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="1048"/>
+        <location filename="../../src/app/mainwindow.ui" line="1020"/>
         <source>指せるマスを表示</source>
         <translation>显示合法落点</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="1049"/>
+        <location filename="../../src/app/mainwindow.ui" line="1021"/>
         <source>選択した駒を指せるマスに色を付けます</source>
         <translation>高亮显示所选棋子可以移动到的格子</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="1057"/>
+        <location filename="../../src/app/mainwindow.ui" line="1029"/>
         <source>盤に定跡手を表示</source>
         <translation>在棋盘上显示定跡着法</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="1058"/>
+        <location filename="../../src/app/mainwindow.ui" line="1030"/>
         <source>定跡ウィンドウで開いている定跡の、表示中の局面の定跡手を盤に矢印で表示します（定跡ウィンドウで定跡ファイルを開くと表示します）</source>
         <translation>用箭头在棋盘上显示定跡窗口中打开的定跡里当前局面的定跡着法（在定跡窗口中打开定跡文件后显示）</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="1066"/>
+        <location filename="../../src/app/mainwindow.ui" line="1038"/>
         <source>対局画面の外観…</source>
         <translation>对局外观…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="631"/>
+        <location filename="../../src/app/mainwindow.ui" line="603"/>
         <source>持将棋点数</source>
         <translation>持将棋点数</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="703"/>
+        <location filename="../../src/app/mainwindow.ui" line="675"/>
         <source>メニュー</source>
         <translation>菜单</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="869"/>
+        <location filename="../../src/app/mainwindow.ui" line="841"/>
         <source>ツールバー</source>
         <translation>工具栏</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="284"/>
+        <location filename="../../src/app/mainwindow.ui" line="280"/>
         <source>将棋盤画像コピー</source>
         <translation>复制棋盘图片</translation>
     </message>
@@ -14890,197 +14903,193 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>视图(&amp;V)</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="114"/>
+        <location filename="../../src/app/mainwindow.ui" line="112"/>
         <source>対局(&amp;G)</source>
         <translation>对局(&amp;G)</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="142"/>
+        <location filename="../../src/app/mainwindow.ui" line="140"/>
         <source>設定(&amp;S)</source>
         <translation>设置(&amp;S)</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="156"/>
+        <location filename="../../src/app/mainwindow.ui" line="154"/>
         <source>画面の配色</source>
         <translation>界面配色</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="184"/>
+        <location filename="../../src/app/mainwindow.ui" line="182"/>
         <source>ヘルプ(&amp;H)</source>
         <translation>帮助(&amp;H)</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="302"/>
+        <location filename="../../src/app/mainwindow.ui" line="298"/>
         <source>盤面の回転</source>
         <translation>翻转棋盘</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="323"/>
+        <location filename="../../src/app/mainwindow.ui" line="319"/>
         <source>投了</source>
         <translation>认输</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="334"/>
+        <location filename="../../src/app/mainwindow.ui" line="330"/>
         <source>再開</source>
         <translation>继续</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="335"/>
+        <location filename="../../src/app/mainwindow.ui" line="331"/>
         <source>中断した対局を局面・残り時間を引き継いで再開</source>
         <translation>从中断时的局面和剩余时间继续对局</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="343"/>
+        <location filename="../../src/app/mainwindow.ui" line="339"/>
         <source>中断</source>
         <translation>中断</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="358"/>
+        <location filename="../../src/app/mainwindow.ui" line="354"/>
         <source>終了</source>
         <translation>退出</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="376"/>
+        <location filename="../../src/app/mainwindow.ui" line="372"/>
         <source>局面編集開始</source>
         <translation>开始编辑局面</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="385"/>
+        <location filename="../../src/app/mainwindow.ui" line="381"/>
         <source>平手初期配置</source>
         <translation>平手布局</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="394"/>
+        <location filename="../../src/app/mainwindow.ui" line="390"/>
         <source>詰将棋初期配置</source>
         <translation>诘棋布局</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="403"/>
+        <location filename="../../src/app/mainwindow.ui" line="399"/>
         <source>全ての駒を駒箱へ</source>
         <translation>将所有棋子放入棋子盒</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="412"/>
+        <location filename="../../src/app/mainwindow.ui" line="408"/>
         <source>手番変更</source>
         <translation>切换行棋方</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="430"/>
+        <location filename="../../src/app/mainwindow.ui" line="426"/>
         <source>使い方のガイド（Web）</source>
         <translation>使用指南（网页）</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="442"/>
+        <location filename="../../src/app/mainwindow.ui" line="438"/>
         <source>キーボードショートカット一覧…</source>
         <translation>键盘快捷键一览…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="454"/>
+        <location filename="../../src/app/mainwindow.ui" line="450"/>
         <source>ホームページ</source>
         <translation>官方网站</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="463"/>
+        <location filename="../../src/app/mainwindow.ui" line="459"/>
         <source>バージョン情報</source>
         <translation>版本信息</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="472"/>
+        <location filename="../../src/app/mainwindow.ui" line="468"/>
         <source>Qtについて</source>
         <translation>关于 Qt</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="484"/>
+        <location filename="../../src/app/mainwindow.ui" line="480"/>
         <source>KIF形式</source>
         <translation>KIF 格式</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="493"/>
+        <location filename="../../src/app/mainwindow.ui" line="489"/>
         <source>KI2形式</source>
         <translation>KI2 格式</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="502"/>
+        <location filename="../../src/app/mainwindow.ui" line="498"/>
         <source>CSA形式</source>
         <translation>CSA 格式</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="511"/>
+        <location filename="../../src/app/mainwindow.ui" line="507"/>
         <source>USI形式（現在の指し手まで）</source>
         <translation>USI 格式（截至当前着法）</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="520"/>
+        <location filename="../../src/app/mainwindow.ui" line="516"/>
         <source>SFEN形式</source>
         <translation>SFEN 格式</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="529"/>
+        <location filename="../../src/app/mainwindow.ui" line="525"/>
         <source>BOD形式</source>
         <translation>BOD 格式</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="538"/>
+        <location filename="../../src/app/mainwindow.ui" line="534"/>
         <source>新規</source>
         <translation>新建</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="553"/>
+        <location filename="../../src/app/mainwindow.ui" line="549"/>
         <source>Ctrl+O</source>
         <translation>Ctrl+O</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="562"/>
+        <location filename="../../src/app/mainwindow.ui" line="558"/>
         <source>待った</source>
         <translation>悔棋</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="571"/>
+        <location filename="../../src/app/mainwindow.ui" line="567"/>
         <source>すぐ指させる</source>
         <translation>立即落子</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="580"/>
         <source>将棋盤の拡大</source>
-        <translation>放大棋盘</translation>
+        <translation type="vanished">放大棋盘</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="583"/>
         <source>Ctrl++</source>
-        <translation>Ctrl++</translation>
+        <translation type="vanished">Ctrl++</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="592"/>
         <source>将棋盤の縮小</source>
-        <translation>缩小棋盘</translation>
+        <translation type="vanished">缩小棋盘</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="595"/>
         <source>Ctrl+-</source>
-        <translation>Ctrl+-</translation>
+        <translation type="vanished">Ctrl+-</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="604"/>
+        <location filename="../../src/app/mainwindow.ui" line="576"/>
         <source>局面編集終了</source>
         <translation>结束编辑局面</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="640"/>
+        <location filename="../../src/app/mainwindow.ui" line="612"/>
         <source>入玉宣言</source>
         <translation>入玉宣言</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="649"/>
+        <location filename="../../src/app/mainwindow.ui" line="621"/>
         <source>USI形式（全て）</source>
         <translation>USI 格式（全部）</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="658"/>
+        <location filename="../../src/app/mainwindow.ui" line="630"/>
         <source>JSON棋譜フォーマット</source>
         <translation>JSON 棋谱格式</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="667"/>
+        <location filename="../../src/app/mainwindow.ui" line="639"/>
         <source>USEN</source>
         <translation>USEN</translation>
     </message>
@@ -15089,27 +15098,27 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">P2P对局（实验版）…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="694"/>
+        <location filename="../../src/app/mainwindow.ui" line="666"/>
         <source>棋譜解析中止</source>
         <translation>取消分析</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="783"/>
+        <location filename="../../src/app/mainwindow.ui" line="755"/>
         <source>棋譜表記の読み方…</source>
         <translation>棋谱记法说明…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="794"/>
+        <location filename="../../src/app/mainwindow.ui" line="766"/>
         <source>システム設定に従う</source>
         <translation>跟随系统设置</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="806"/>
+        <location filename="../../src/app/mainwindow.ui" line="778"/>
         <source>日本語</source>
         <translation>日本語</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="818"/>
+        <location filename="../../src/app/mainwindow.ui" line="790"/>
         <source>English</source>
         <translation>English</translation>
     </message>
@@ -15122,7 +15131,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">没有棋盘数据。</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="899"/>
+        <location filename="../../src/app/mainwindow.ui" line="871"/>
         <source>ドックレイアウトをリセット</source>
         <translation>重置面板布局</translation>
     </message>
@@ -15132,17 +15141,17 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>已保存的布局</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="920"/>
+        <location filename="../../src/app/mainwindow.ui" line="892"/>
         <source>ドックを固定</source>
         <translation>锁定面板</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="988"/>
+        <location filename="../../src/app/mainwindow.ui" line="960"/>
         <source>（保存済みレイアウトなし）</source>
         <translation>（无已保存的布局）</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="251"/>
+        <location filename="../../src/app/mainwindow.ui" line="247"/>
         <source>名前を付けて保存…</source>
         <translation>另存为…</translation>
     </message>
@@ -15151,22 +15160,22 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">标准棋子</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="950"/>
+        <location filename="../../src/app/mainwindow.ui" line="922"/>
         <source>駒音の音量・音の高さ・音質を調整する</source>
         <translation>调整走子音效的音量、音高和音色</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="997"/>
+        <location filename="../../src/app/mainwindow.ui" line="969"/>
         <source>評価値グラフの画像をファイルに保存…</source>
         <translation>保存评价值图表图片…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="1006"/>
+        <location filename="../../src/app/mainwindow.ui" line="978"/>
         <source>詰将棋対局…</source>
         <translation>练习诘棋…</translation>
     </message>
     <message>
-        <location filename="../../src/app/mainwindow.ui" line="1039"/>
+        <location filename="../../src/app/mainwindow.ui" line="1011"/>
         <source>詰将棋局面生成…</source>
         <translation>诘棋局面生成器…</translation>
     </message>
@@ -15174,9 +15183,13 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>MainWindowAppearanceController</name>
     <message>
-        <location filename="../../src/ui/controllers/mainwindowappearancecontroller.cpp" line="273"/>
         <source>盤はこれ以上大きくできません。ウィンドウを広げるか、ドックを閉じると大きくできます。</source>
-        <translation>棋盘无法再放大。请拉大窗口或关闭面板后再放大。</translation>
+        <translation type="vanished">棋盘无法再放大。请拉大窗口或关闭面板后再放大。</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/mainwindowappearancecontroller.cpp" line="311"/>
+        <source>画面に入らないので、盤はこれ以上大きくできません。ドックを閉じると大きくできます。</source>
+        <translation>窗口已无法容纳于屏幕，棋盘无法再放大。关闭面板后可以继续放大。</translation>
     </message>
 </context>
 <context>

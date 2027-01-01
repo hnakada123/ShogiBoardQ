@@ -80,6 +80,8 @@ public:
     // ───────────────────────────── 操作/状態切替 ────────────────────────────
     int squareSize() const { return m_geometry.squareSize(); }
     void setSquareSize(int size);
+    /// 利用者の操作でマスの幅を変える（つまんでいる駒を放し、変わったら fieldSizeChanged で知らせる。範囲の外の幅にはしない）
+    void zoomTo(int squareSize);
     void setPositionEditMode(bool positionEditMode);
     bool positionEditMode() const { return m_positionEditMode; }
 
@@ -134,7 +136,6 @@ private:
     void relayoutPieceBoxSideSelector();
     void rebuildGeometry(int squareSize, bool flipped);
     void applyBoardScaleChange(int squareSize);
-    void zoomTo(int squareSize);
     void refreshPieceImages();
     void refreshBoardColors();
     void refreshBoardVisuals();

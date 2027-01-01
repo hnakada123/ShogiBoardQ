@@ -247,6 +247,7 @@
 | 2026-12-31 | 画面の使い勝手の見直しに合わせて第1章・§6.4・§6.5・§9.8・§10.5・§11・§13.6・第18章・付録を更新（終局の結果をダイアログでなく棋譜欄の上の帯 `GameResultPanel` に出す（`GameResultPresenter`・`LocalGameResultText`）、強さの提案 `StrengthAdvisor`、エンジンが指すまでの間 `EngineMoveDelay`、対局中に形勢と読みを隠す `ThinkingConcealPresenter`、内蔵エンジンの最初の設定 `BuiltinEngineDefaults`、棋譜解析の判定を指した側の勝率の下がり幅にする（`UsiScore::winRatePercent()`）・グラフの判定の印 `EvaluationSeries::MoveMark`・解析中も棋譜を移れる、低い画面の配置 `DockRegistry::Arrangement::Compact` とウィンドウに収まる盤の大きさ、過去の悪手の復習帳 `MistakeDeck`・`MistakeReviewController`、詰将棋の問題一覧の部品（`TsumeCollectionHomeBar` など。[tsume-play.md](tsume-play.md)）、「最近開いた棋譜」`RecentKifuController`、ショートカットの一覧 `ShortcutListDialog`、画面の配色 `AppTheme::shade()`・`AppTheme::icon()`） |
 | 2026-12-31 | 責務の分け方の監査に合わせて §6・§14・第18章を更新（対局の棋譜を始める・続ける・やめるのは `MatchRecordSession` の `beginRecordFrom()`・`resumeRecord()`・`abandonRecord()` だけにし、`LocalGameUiController` はライブ対局のセッションに触れない。P2P対局のエンジンは `P2pGameCoordinator` が `NetworkEnginePlayer` を直接持つ） |
 | 2027-01-01 | 責務の分け方の監査（棋譜・設定・対局が失われる経路）に合わせて §1.5・§3.4・§8.8・§8.9・第18章を更新（保存は始めたときの写し `KifuRecordSnapshot` から書く、別の棋譜に替わったかの `KifuDocument::generation()`、通信対局の局と局の間はコメント・しおりを書けない `AppCapabilities::canAnnotateRecord`、形式で失うものに対局情報を足した `KifuExport::Loss::gameInfo`） |
+| 2027-01-01 | 主画面の盤の大きさを、盤の右下の角のドラッグで変えるようにしたのに合わせて第1章・§10.5・§11.1・第18章を更新（つまみ `BoardResizeGrip` を足し、メニューとツールバーの「将棋盤の拡大」「将棋盤の縮小」と Ctrl++・Ctrl+- を廃止。主画面の大きさを変えても盤の大きさは変わらず、画面に入らないときだけ小さくする `fitBoardToScreen()`） |
 
 <!-- chapter-0-end -->
 
@@ -699,6 +700,7 @@ src/
 │   │   └── piecepainter.cpp/.h         # 駒の描画（倍率と影、持駒の重ね描き）
 │   ├── shogiview.cpp/.h            #   将棋盤描画ビュー（状態・入力・描画・クリック位置からマスへの変換）
 │   ├── boardchromewidget.cpp/.h    #   盤に重ねる対局者カード（先手・後手の PlayerCard）・編集終了ボタン・駒箱の先後切り替え
+│   ├── boardresizegrip.cpp/.h      #   主画面の盤の右下の角に置く、大きさを変えるつまみ
 │   ├── playercard.cpp/.h           #   対局者1人のカード（手番の札・名前・時計を子に持ち、place() で並べる）
 │   ├── shogiviewhighlighting.cpp/.h #  ハイライト・矢印
 │   └── boardviewerwidget.cpp/.h    #   盤と縮小・拡大・回転・局面送り（読み筋・局面集・詰将棋・外観の見本で共通）
@@ -6379,6 +6381,10 @@ KifuFileController::chooseAndLoadKifuFile() など（画面からの読み込み
 主画面の大きさは固定せず、ドックのドラッグ・ドッキング・境目の移動は Qt 標準の動作に任せる。盤を置く中央の部品だけを次のようにする。
 
 - 最小の大きさを盤の大きさに合わせ（`fitCentralToBoard()`）、ウィンドウを小さくしても盤が欠けないようにする。盤を拡大・縮小したら合わせ直し、マスの大きさを `AppSettings::squareSize` に保存する
+- 盤の大きさは利用者だけが決める。盤の右下の角のつまみ（`BoardResizeGrip`）をドラッグするか、盤の上で Ctrl+ホイールを使う。主画面の大きさを変えても盤の大きさは変わらない（変わるのはドックだけ）
+- つまみのドラッグ（`onBoardCornerDragged()`）では、角がポインタにいちばん近づくマスの幅を `squareForCorner()` で選ぶ。盤は中央の領域の真ん中に置くので、余白のある向きでは広げた分の半分だけ角が動く。設定への保存は離したとき（`onBoardCornerReleased()`）に1回だけ行う。広げて要る大きさが画面を超えるときはそこで止め、ステータスバーで知らせる
+- 盤とドックの最小の大きさが画面に入らないときだけ、画面に入る大きさまで盤を小さくして出す（`fitBoardToScreen()`）。ドックを閉じるなどして入るようになれば戻り、保存した大きさは変えない
+- つまみは盤の子の部品なので、盤の画像のコピー・保存（`ImageExportController`）では隠してから `grab()` し、画像に入れない
 - 縦方向のサイズポリシーを `QSizePolicy::Fixed` にし、主画面を縦に広げた分は盤の上下の余白ではなく下段のドック（思考など）が使うようにする
 
 Qt は、入れた配置が今の主画面に収まる所だけをドッキングのドロップ先にする。縦に長いドック（棋譜）を下段に重ねるには、主画面にその高さの余地が要る。テストは `tst_dock_drag`。
@@ -6470,7 +6476,7 @@ ShogiView は QWidget を直接継承した **カスタムペイントウィジ�
 | 矢印 | Arrow 構造体によるエンジン最善手の可視化 |
 | ドラッグ&ドロップ | 駒のつまみ上げ・移動先判定 |
 | 対局者カードの配置 | 盤の位置（`BoardGeometry`）を `BoardChromeWidget::setBoardGeometry()` に渡す（`relayoutChrome()`） |
-| リサイズ | `resizeEvent()` で対局者カードの層を置き直す（`relayoutChrome()`）。マスの大きさは拡大・縮小（`enlargeBoard()`・Ctrl+ホイールなど）で変え、そのたびに `rebuildGeometry()` で `BoardGeometry` を作り直す |
+| リサイズ | `resizeEvent()` で対局者カードの層を置き直す（`relayoutChrome()`）。マスの大きさは拡大・縮小（`zoomTo()`・`enlargeBoard()`・Ctrl+ホイールなど）で変え、そのたびに `rebuildGeometry()` で `BoardGeometry` を作り直す |
 
 #### 11.1.2 レンダリングレイヤー順序
 
@@ -6542,7 +6548,7 @@ ShogiView は設定を読まず、既定の大きさ（`BoardSquareSize::kDefaul
 | `chrome()` | 対局者カード・時計・手番の札（`BoardChromeWidget`）。名前・時計は `view->chrome()->card(Turn::Black)->setName()`・`setClockText()`、手番・時計の警告は `view->chrome()->setActiveSide(Turn)`・`setUrgency()` を直接呼ぶ |
 | `locationAt(QPoint)` | ウィジェット座標から位置 `BoardLocation`（盤・駒台・駒箱）を求める |
 | `boardGeometry()` | 盤・駒台・座標の文字の位置（`BoardGeometry`。11.1.3） |
-| `enlargeBoard() / reduceBoard()` | 盤の拡大/縮小（±1px。メニュー・ボタン・Ctrl+ホイール（`wheelEvent()`）の操作はすべてここを通る。つまんでいる駒を放してから変え、変わると `fieldSizeChanged` で知らせる。主画面は `MainWindowAppearanceController`、読み筋盤などは `BoardViewerWidget` がこの知らせでウィンドウを合わせる） |
+| `enlargeBoard() / reduceBoard()` | 盤の拡大/縮小（±1px。ボタン・Ctrl+ホイール（`wheelEvent()`）の操作はここを通り、主画面の盤の右下の角のドラッグは、マスの幅を渡す `zoomTo()` を使う。つまんでいる駒を放してから変え、変わると `fieldSizeChanged` で知らせる。主画面は `MainWindowAppearanceController`、読み筋盤などは `BoardViewerWidget` がこの知らせでウィンドウを合わせる） |
 | `toImage(qreal)` | 現在の盤面を QImage として出力 |
 
 #### 11.1.5 ハイライトと矢印
@@ -9698,6 +9704,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | BoardInteractionController | C | board | 盤のクリックを移動元・移動先にして行き先へ渡す操作、クリックを手番の側の手にする処理（成り・不成の尋ね方を含む。`moveFromClick()`）と、ハイライト制御 | 第13章 |
 | BoardArrowActions | C | ui/presenters | 盤の矢印を出すかの4つの切り替え（手番側・先読み側・検討・定跡手）の `QAction` と、その保存 | 第9章, 第10章 |
 | BoardMoveController | C | ui/controllers | 主画面の `BoardInputRoute`。盤で指した手を、動作状態に合わせて処理する（局面編集・棋譜の変化の記録・通信対局・対局） | 第10章, 第15章 |
+| BoardResizeGrip | C | views | 主画面の盤の右下の角に置く、大きさを変えるつまみ（ドラッグした角の位置を知らせるだけ） | 第10章, 第11章 |
 | BoardSquare | S | core | 盤のマス（筋・段）の値型 | 第5章 |
 | BoardStaticLayer | C | views | 盤面のうち局面によらない部分（盤・マス・罫線・駒台の木肌など）の画像と、筋・段の文字の描き方（`drawCoordinates`。盤と詰将棋問題一覧のプレビューで共通） | 第11章 |
 | BoardViewerWidget | C | views | 盤と縮小・拡大・回転・局面送り（読み筋盤・局面集ビューア・詰将棋を解く画面・外観の見本で共通） | 第11章 |

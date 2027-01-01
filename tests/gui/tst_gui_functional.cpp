@@ -116,7 +116,7 @@
 #include "kifupresentation.h"
 #include "../test_replay.h"
 
-constexpr int kLargestSquare = 0; ///< boardEditingPieceBoxLayout: 拡大できる最大の大きさ（ウィンドウで決まる）
+constexpr int kLargestSquare = 0; ///< boardEditingPieceBoxLayout: 拡大できる最大の大きさ（画面で決まる）
 
 class GuiAudit : public QObject
 {
@@ -965,11 +965,12 @@ private slots:
         QVERIFY(window->windowState().testFlag(state));
         const QRect geometry = window->geometry();
 
-        // 拡大・縮小を交互にメニューから実行し、盤だけが変化することを確認する。
+        // 拡大・縮小を交互に行い、盤だけが変化することを確認する。
         for (int i = 0; i < 3; ++i) {
             const bool enlarge = (i % 2 == 0) == enlargeFirst;
             const int fieldWidth = board()->fieldSize().width();
-            click(enlarge ? "actionEnlargeBoard" : "actionShrinkBoard");
+            if (enlarge) board()->enlargeBoard();
+            else board()->reduceBoard();
             QTRY_COMPARE(board()->fieldSize().width(), fieldWidth + (enlarge ? 1 : -1));
             QTest::qWait(100);
             QVERIFY(window->windowState().testFlag(state));
@@ -986,7 +987,8 @@ private slots:
         QTRY_COMPARE(window->centralWidget()->minimumSizeHint(), changedBoard);
         QTRY_VERIFY(window->centralWidget()->width() >= changedBoard.width());
         QVERIFY(window->centralWidget()->height() >= changedBoard.height());
-        click(enlargeFirst ? "actionShrinkBoard" : "actionEnlargeBoard");
+        if (enlargeFirst) board()->reduceBoard();
+        else board()->enlargeBoard();
         QTRY_COMPARE(board()->sizeHint(), normalBoard);
         QTRY_COMPARE(window->centralWidget()->minimumSizeHint(), normalBoard);
         window->resize(normalSize);
@@ -1406,8 +1408,14 @@ private slots:
         const QStringList whiteInfo = {"whitePlayerCard", "whiteNameLabel", "whiteClockLabel", "turnLabelWhite"};
         for (const int size : {30, 53, 100}) {
             board()->setSquareSize(size - 1);
-            click("actionEnlargeBoard");
-            QTest::qWait(50);
+            board()->enlargeBoard();
+            // 棋譜欄のボタンの並びが変わると、少し遅れて配置し直される。落ち着くまで待つ
+            QRect settled;
+            do {
+                settled = QRect(board()->mapToGlobal(QPoint()), board()->size());
+                QTest::qWait(50);
+                QCoreApplication::processEvents();
+            } while (QRect(board()->mapToGlobal(QPoint()), board()->size()) != settled);
             QVERIFY(!board()->flipMode());
             const QRect windowRect = window->geometry();
             const QRect viewRect(board()->mapToGlobal(QPoint()), board()->size());
@@ -1589,7 +1597,12 @@ private slots:
         }
         QCOMPARE(image.pixelColor(squarePoint(5, 5)), custom.board);
         click("actionCopyBoardToClipboard");
+        // 大きさを変えるつまみは画面にだけ出て、画像には写らない
+        auto* grip = board()->findChild<QWidget*>("boardResizeGrip");
+        QVERIFY(grip && grip->isVisible());
+        grip->hide();
         QCOMPARE(QApplication::clipboard()->image(), board()->grab().toImage());
+        grip->show();
         snapshot("board-colors-custom");
         click("actionFlipBoard");
         QVERIFY(board()->boardColors() == custom);
@@ -1846,8 +1859,11 @@ private slots:
         click("actionFlipBoard"); QCOMPARE(board()->flipMode(), !flipped);
         QCOMPARE(boardSfen(), initial);
         click("actionFlipBoard"); QCOMPARE(board()->flipMode(), flipped);
-        click("actionEnlargeBoard"); QVERIFY(board()->squareSize() > size);
-        click("actionShrinkBoard"); QCOMPARE(board()->squareSize(), size);
+        // 拡大・縮小は盤の右下の角のドラッグと Ctrl+ホイールだけ（メニューとツールバーには置かない）
+        QVERIFY(!action("actionEnlargeBoard") && !action("actionShrinkBoard"));
+        QVERIFY(board()->findChild<QWidget*>("boardResizeGrip"));
+        board()->enlargeBoard(); QVERIFY(board()->squareSize() > size);
+        board()->reduceBoard(); QCOMPARE(board()->squareSize(), size);
         auto* tb = window->findChild<QToolBar*>(); QVERIFY(tb);
         const bool shown = tb->isVisible();
         click("actionToolBar"); QCOMPARE(tb->isVisible(), !shown);
@@ -2272,15 +2288,15 @@ private slots:
         startPositionEdit();
         if (flipped) click("actionFlipBoard");
         if (size == kLargestSquare) {
-            // 拡大は盤がウィンドウに収まる大きさで止まる。そこまで大きくする
+            // 拡大は、ウィンドウが画面に収まる大きさで止まる。そこまで大きくする
             for (int before = 0; before != board()->squareSize();) {
                 before = board()->squareSize();
-                click("actionEnlargeBoard");
+                board()->enlargeBoard();
             }
             QVERIFY(board()->squareSize() > 50);
         } else {
             board()->setSquareSize(size - 1);
-            click("actionEnlargeBoard");
+            board()->enlargeBoard();
             QCOMPARE(board()->squareSize(), size);
         }
         click("actionReturnAllPiecesToStand");

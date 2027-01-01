@@ -75,7 +75,6 @@
         <file>images/actions/actionEndEditPosition.svg</file>
         <file>images/actions/actionEngineSettings.svg</file>
         <file>images/actions/actionFontSettings.svg</file>
-        <file>images/actions/actionEnlargeBoard.svg</file>
         <file>images/actions/actionFlipBoard.svg</file>
         <file>images/actions/actionPieceSound.svg</file>
         <file>images/actions/actionBoardColors.svg</file>
@@ -101,7 +100,6 @@
         <file>images/actions/actionSaveBoardImage.svg</file>
         <file>images/actions/actionSetHiratePosition.svg</file>
         <file>images/actions/actionSetTsumePosition.svg</file>
-        <file>images/actions/actionShrinkBoard.svg</file>
         <file>images/actions/actionStartEditPosition.svg</file>
         <file>images/actions/actionStartGame.svg</file>
         <file>images/actions/actionCoach.svg</file>

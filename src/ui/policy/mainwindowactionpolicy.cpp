@@ -62,8 +62,6 @@ constexpr QAction* Ui::MainWindow::* kAllowedActions[] = {
     &Ui::MainWindow::actionFlipBoard,
     &Ui::MainWindow::actionShowJosekiArrows,
     &Ui::MainWindow::actionLegalMoves,
-    &Ui::MainWindow::actionEnlargeBoard,
-    &Ui::MainWindow::actionShrinkBoard,
     &Ui::MainWindow::actionToolBar,
     &Ui::MainWindow::actionLockDocks,
     &Ui::MainWindow::actionResetDockLayout,

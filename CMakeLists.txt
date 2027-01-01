@@ -1220,6 +1220,8 @@ set(SRC_BOARD_RENDER
 set(SRC_VIEWS
     src/views/boardchromewidget.cpp
     src/views/boardchromewidget.h
+    src/views/boardresizegrip.cpp
+    src/views/boardresizegrip.h
     src/views/boardviewerwidget.cpp
     src/views/boardviewerwidget.h
     src/views/playercard.cpp

@@ -254,7 +254,7 @@ private slots:
             }
         }
         QVERIFY(!xml.hasError());
-        QCOMPARE(uiActions.size(), 83);
+        QCOMPARE(uiActions.size(), 81);
 
         const QSet<QString> deniedActions = {
             QStringLiteral("actionAboutQt"),
@@ -311,7 +311,7 @@ private slots:
             QVERIFY2(!AutomationActionPolicy::isAllowed(actionByName.value(name)), qPrintable(name));
         }
         QCOMPARE(allowedInUi | deniedActions, uiActions);
-        QCOMPARE(allowedInUi.size(), 75);
+        QCOMPARE(allowedInUi.size(), 73);
 
         // action.list / action.trigger も QAction メタデータと一致すること
         AutomationContext ctx;
@@ -319,7 +319,7 @@ private slots:
         AutomationDispatcher disp;
         AutomationCommands::registerActionCommands(disp, ctx);
         const QJsonObject listRes = call(disp, QStringLiteral("action.list"), {});
-        QCOMPARE(listRes[QStringLiteral("result")].toObject()[QStringLiteral("actions")].toArray().size(), 75);
+        QCOMPARE(listRes[QStringLiteral("result")].toObject()[QStringLiteral("actions")].toArray().size(), 73);
         const QJsonObject quitRes = call(disp, QStringLiteral("action.trigger"),
                                          {{QStringLiteral("name"), QStringLiteral("actionQuit")}});
         QCOMPARE(quitRes[QStringLiteral("error")].toObject()[QStringLiteral("code")].toInt(),

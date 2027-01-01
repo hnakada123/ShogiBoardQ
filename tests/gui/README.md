@@ -84,7 +84,7 @@ xvfb-run -a -s '-screen 0 1600x1200x24 -extension RANDR' python3 tests/gui/run.p
 `branchPanelCollapse` は分岐候補の開閉、幅の追従、開閉状態の復元、折りたたみ中の棋譜移動を確認し、長い対局者名を含む `branch-panel-collapsed.png` を保存します。
 `engineInfoLayout` はエンジン情報帯の幅、狭い画面での横スクロール、フォント拡大、手動列幅の保持と全文ツールチップを確認します。
 `engineConsiderationLayout` は検討操作部の折り返し、時間設定の切替、読み筋の表示幅と全文ツールチップ、盤面表示操作、文字拡大、列幅の保存・復元を確認し、`consideration-layout.png` と `consideration-narrow.png` を保存します。
-`boardZoomPreservesWindowState` は全画面表示・最大化それぞれで「将棋盤の拡大」「将棋盤の縮小」を繰り返しクリックし、ウィンドウの表示状態と位置・大きさの維持と、通常表示に戻した後に盤の領域の最小の大きさが変更後の盤に合うことを検証します。
+`boardZoomPreservesWindowState` は全画面表示・最大化それぞれで盤の拡大・縮小を繰り返し、ウィンドウの表示状態と位置・大きさの維持と、通常表示に戻した後に盤の領域の最小の大きさが変更後の盤に合うことを検証します。
 
 `engineAnalysisSettings` は局面数・所要時間の更新、範囲指定、開始局面のみの設定復元、文字拡大とエンジン未登録時の表示を確認します。
 `engineAnalysisLayout` は進捗・完了表示、列幅の保存、横スクロール、読み筋の全文ツールチップ、Enterによる盤面表示要求を検証します。
