@@ -1020,6 +1020,10 @@ target_link_libraries(tst_coach PRIVATE sbq_gui)
 target_compile_definitions(tst_coach PRIVATE SHIDARE_EXECUTABLE="$<TARGET_FILE:shidare>")
 add_dependencies(tst_coach shidare)
 
+add_shogi_test(tst_coach_session tst_coach_session.cpp)
+target_link_libraries(tst_coach_session PRIVATE sbq_analysis)
+add_dependencies(tst_coach_session mock_usi_match)
+
 add_shogi_test(tst_joseki_deviation_analyzer tst_joseki_deviation_analyzer.cpp)
 target_link_libraries(tst_joseki_deviation_analyzer PRIVATE sbq_analysis)
 target_compile_definitions(tst_joseki_deviation_analyzer PRIVATE SHIDARE_EXECUTABLE="$<TARGET_FILE:shidare>")

@@ -5,6 +5,7 @@
 #include "boardinteractioncontroller.h"
 #include "boardoverlays.h"
 #include "coachsettings.h"
+#include "coachsnapshot.h"
 #include "kifupresentation.h"
 #include "promotedialog.h"
 #include "pvtext.h"
@@ -12,9 +13,13 @@
 #include "shogiview.h"
 #include "shogiviewhighlighting.h"
 
+#include <QTimer>
 #include <functional>
 
 namespace {
+/// 手順を自動で進める間隔
+constexpr int kReplayIntervalMs = 1200;
+
 BoardArrow arrowFor(const UsiMove& move, Turn side, QColor color)
 {
     BoardArrow a;
@@ -34,7 +39,10 @@ BoardArrow arrowFor(const UsiMove& move, Turn side, QColor color)
 CoachBoard::CoachBoard(QWidget* parent)
     : BoardViewerWidget(ZoomToolbar | Navigation | ScrollArea, ButtonLabels::Symbols, nullptr, parent)
     , m_input(new BoardInteractionController(view(), board(), std::bind(&PromoteDialog::ask, this), this))
+    , m_replay(new QTimer(this))
 {
+    m_replay->setInterval(kReplayIntervalMs);
+    connect(m_replay, &QTimer::timeout, this, &CoachBoard::advance);
     view()->setObjectName(QStringLiteral("coachBoard"));
     view()->setSquareSize(CoachSettings::square());
     fitToBoard();
@@ -73,9 +81,37 @@ void CoachBoard::submit(const BoardLocation& from, const BoardLocation& to)
 
 void CoachBoard::present(const QString& sfen, const MoveLesson* lesson, int level)
 {
+    stopReplay();
     m_level = level;
     m_lesson = lesson ? std::optional<MoveLesson>(*lesson) : std::nullopt;
-    setSfenList(lesson && level >= 4 ? lesson->sfens : QStringList{sfen});
+    setSfenList(lesson && level >= CoachSnapshot::kAnswerLevel ? lesson->sfens : QStringList{sfen});
+}
+
+void CoachBoard::startReplay()
+{
+    if (currentIndex() + 1 >= count()) goFirst();
+    m_replay->start();
+    emit replayingChanged(true);
+    advance();
+}
+
+void CoachBoard::stopReplay()
+{
+    if (!m_replay->isActive()) return;
+    m_replay->stop();
+    emit replayingChanged(false);
+}
+
+void CoachBoard::toggleReplay()
+{
+    if (m_replay->isActive()) stopReplay();
+    else startReplay();
+}
+
+void CoachBoard::advance()
+{
+    goForward();
+    if (currentIndex() + 1 >= count()) stopReplay();
 }
 
 void CoachBoard::annotate()
@@ -90,7 +126,7 @@ void CoachBoard::annotate()
     QString caption = turn == Turn::Black ? tr("▲ 先手番") : tr("△ 後手番");
     if (m_lesson && ply == 0) {
         const auto& move = m_lesson->effect.move;
-        if (m_level == 1 || m_level == 4) {
+        if (m_level == 1 || m_level == CoachSnapshot::kAnswerLevel) {
             for (const auto sq : std::as_const(m_lesson->focus)) marks << BoardLocation::board(sq);
         }
         if (m_level == 2)

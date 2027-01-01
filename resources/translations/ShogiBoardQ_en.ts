@@ -1671,12 +1671,12 @@ Author: %1</translation>
 <context>
     <name>CoachBoard</name>
     <message>
-        <location filename="../../src/dialogs/match/coachboard.cpp" line="90"/>
+        <location filename="../../src/dialogs/match/coachboard.cpp" line="126"/>
         <source>▲ 先手番</source>
         <translation>▲ Black to move</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachboard.cpp" line="90"/>
+        <location filename="../../src/dialogs/match/coachboard.cpp" line="126"/>
         <source>△ 後手番</source>
         <translation>△ White to move</translation>
     </message>
@@ -1761,131 +1761,237 @@ Author: %1</translation>
 <context>
     <name>CoachDialog</name>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="46"/>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="260"/>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="296"/>
         <source>ヒント</source>
-        <translation>Hint</translation>
+        <translation type="vanished">Hint</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="47"/>
         <source>この手の意味</source>
-        <translation>Explain move</translation>
+        <translation type="vanished">Explain move</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="48"/>
         <source>候補手</source>
-        <translation>Candidate</translation>
+        <translation type="vanished">Candidate</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="49"/>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="175"/>
         <source>試した手</source>
-        <translation>Your try</translation>
+        <translation type="vanished">Your try</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="50"/>
         <source>受けの例</source>
-        <translation>Defense example</translation>
+        <translation type="vanished">Defense example</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="51"/>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="390"/>
         <source>手順を再生</source>
-        <translation>Play line</translation>
+        <translation type="vanished">Play line</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="52"/>
+        <location filename="../../src/dialogs/match/coachdialog.cpp" line="35"/>
         <source>この局面から対局…</source>
         <translation>Play from this position…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="55"/>
+        <location filename="../../src/dialogs/match/coachdialog.cpp" line="38"/>
         <source>指導対局・この手の意味</source>
         <translation>Coaching and move explanations</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="94"/>
+        <location filename="../../src/dialogs/match/coachdialog.cpp" line="41"/>
         <source>解説</source>
         <translation>Explanation</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="95"/>
+        <location filename="../../src/dialogs/match/coachdialog.cpp" line="42"/>
         <source>AI に質問</source>
         <translation>Ask AI</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="99"/>
+        <location filename="../../src/dialogs/match/coachdialog.cpp" line="49"/>
         <source>閉じる</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="177"/>
         <source>本番の手はメインの盤で指します。指導中も時計は進みます。</source>
-        <translation>Play your actual move on the main board. The clock keeps running while you use the coach.</translation>
+        <translation type="vanished">Play your actual move on the main board. The clock keeps running while you use the coach.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="178"/>
         <source>ここで試した手は棋譜に残りません。</source>
-        <translation>Moves tried here do not change the game record.</translation>
+        <translation type="vanished">Moves tried here do not change the game record.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="193"/>
+        <source>選んだ手の解説です。矢印は次の手、色の付いたマスは注目点です。</source>
+        <translation type="vanished">The arrow shows the next move. Highlighted squares are worth watching.</translation>
+    </message>
+    <message>
+        <source>実戦の手</source>
+        <translation type="vanished">Game move</translation>
+    </message>
+    <message>
+        <source>Shidare で調べています…</source>
+        <translation type="vanished">Analyzing with Shidare…</translation>
+    </message>
+    <message>
+        <source>解析を完了できませんでした</source>
+        <translation type="vanished">Analysis failed</translation>
+    </message>
+    <message>
+        <source>この局面では候補手を取得できません。</source>
+        <translation type="vanished">No candidate move is available for this position.</translation>
+    </message>
+    <message>
+        <source>試した手は Shidare の候補手と一致しました。</source>
+        <translation type="vanished">Your move matches Shidare’s choice.</translation>
+    </message>
+    <message>
+        <source>指した側の評価値（目安）&#x3000;候補手 %1 ／ 試した手 %2</source>
+        <translation type="vanished">Estimated score for the moving side   Candidate %1 / Your try %2</translation>
+    </message>
+    <message>
+        <source>次のヒント</source>
+        <translation type="vanished">Next hint</translation>
+    </message>
+    <message>
+        <source>答えを隠す</source>
+        <translation type="vanished">Hide answer</translation>
+    </message>
+    <message>
+        <source>相手の手を待っています</source>
+        <translation type="vanished">Waiting for the opponent</translation>
+    </message>
+    <message>
+        <source>どの手を指しますか？</source>
+        <translation type="vanished">What would you play?</translation>
+    </message>
+    <message>
+        <source>この盤で一手試すと、Shidare の候補手と比べられます。
+
+「ヒント」は注目点、動かす駒、行き先の順に表示します。「この手の意味」で手順と解説を確認できます。</source>
+        <translation type="vanished">Try a move on this board to compare it with Shidare’s choice.
+
+Hints reveal what to look for, the piece and then its destination. “Explain move” shows the line and the reasoning.</translation>
+    </message>
+    <message>
+        <source>ヒント %1 / 3</source>
+        <translation type="vanished">Hint %1 / 3</translation>
+    </message>
+    <message>
+        <source>青い矢印の手を考えてみましょう。</source>
+        <translation type="vanished">Consider the move shown by the blue arrow.</translation>
+    </message>
+    <message>
+        <source>想定手順
+%1</source>
+        <translation type="vanished">Example line
+%1</translation>
+    </message>
+    <message>
+        <source>最初の局面に戻すと、別の手を試せます。</source>
+        <translation type="vanished">Return to the first position to try another move.</translation>
+    </message>
+    <message>
+        <source>比較する手</source>
+        <translation type="vanished">Move for comparison</translation>
+    </message>
+    <message>
+        <source>停止</source>
+        <translation type="vanished">Stop</translation>
+    </message>
+</context>
+<context>
+    <name>CoachLessonPanel</name>
+    <message>
+        <location filename="../../src/dialogs/match/coachlessonpanel.cpp" line="34"/>
+        <source>ヒント</source>
+        <translation>Hint</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/match/coachlessonpanel.cpp" line="35"/>
+        <source>この手の意味</source>
+        <translation>Explain move</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/match/coachlessonpanel.cpp" line="36"/>
+        <source>候補手</source>
+        <translation>Candidate</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/match/coachlessonpanel.cpp" line="37"/>
+        <source>試した手</source>
+        <translation>Your try</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/match/coachlessonpanel.cpp" line="38"/>
+        <source>受けの例</source>
+        <translation>Defense example</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/match/coachlessonpanel.cpp" line="39"/>
+        <location filename="../../src/dialogs/match/coachlessonpanel.cpp" line="85"/>
+        <source>手順を再生</source>
+        <translation>Play line</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/match/coachlessonpanel.cpp" line="85"/>
+        <source>停止</source>
+        <translation>Stop</translation>
+    </message>
+</context>
+<context>
+    <name>CoachSession</name>
+    <message>
+        <location filename="../../src/analysis/coachsession.cpp" line="113"/>
+        <source>この局面では候補手を取得できません。</source>
+        <translation>No candidate move is available for this position.</translation>
+    </message>
+</context>
+<context>
+    <name>CoachStatusPresenter</name>
+    <message>
+        <location filename="../../src/dialogs/match/coachstatuspresenter.cpp" line="13"/>
         <source>選んだ手の解説です。矢印は次の手、色の付いたマスは注目点です。</source>
         <translation>The arrow shows the next move. Highlighted squares are worth watching.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="197"/>
-        <source>実戦の手</source>
-        <translation>Game move</translation>
+        <location filename="../../src/dialogs/match/coachstatuspresenter.cpp" line="14"/>
+        <source>本番の手はメインの盤で指します。指導中も時計は進みます。</source>
+        <translation>Play your actual move on the main board. The clock keeps running while you use the coach.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="246"/>
+        <location filename="../../src/dialogs/match/coachstatuspresenter.cpp" line="15"/>
+        <source>ここで試した手は棋譜に残りません。</source>
+        <translation>Moves tried here do not change the game record.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/match/coachstatuspresenter.cpp" line="20"/>
         <source>Shidare で調べています…</source>
         <translation>Analyzing with Shidare…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="261"/>
+        <location filename="../../src/dialogs/match/coachstatuspresenter.cpp" line="21"/>
         <source>解析を完了できませんでした</source>
         <translation>Analysis failed</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="270"/>
-        <source>この局面では候補手を取得できません。</source>
-        <translation>No candidate move is available for this position.</translation>
+        <location filename="../../src/dialogs/match/coachstatuspresenter.cpp" line="23"/>
+        <source>ヒント %1 / 3</source>
+        <translation>Hint %1 / 3</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="275"/>
-        <source>試した手は Shidare の候補手と一致しました。</source>
-        <translation>Your move matches Shidare’s choice.</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="280"/>
-        <source>指した側の評価値（目安）&#x3000;候補手 %1 ／ 試した手 %2</source>
-        <translation>Estimated score for the moving side   Candidate %1 / Your try %2</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="296"/>
-        <source>次のヒント</source>
-        <translation>Next hint</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="296"/>
-        <source>答えを隠す</source>
-        <translation>Hide answer</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="303"/>
+        <location filename="../../src/dialogs/match/coachstatuspresenter.cpp" line="24"/>
         <source>相手の手を待っています</source>
         <translation>Waiting for the opponent</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="303"/>
+        <location filename="../../src/dialogs/match/coachstatuspresenter.cpp" line="24"/>
         <source>どの手を指しますか？</source>
         <translation>What would you play?</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="305"/>
+        <location filename="../../src/dialogs/match/coachstatuspresenter.cpp" line="35"/>
+        <source>青い矢印の手を考えてみましょう。</source>
+        <translation>Consider the move shown by the blue arrow.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/match/coachstatuspresenter.cpp" line="37"/>
         <source>この盤で一手試すと、Shidare の候補手と比べられます。
 
 「ヒント」は注目点、動かす駒、行き先の順に表示します。「この手の意味」で手順と解説を確認できます。</source>
@@ -1894,36 +2000,56 @@ Author: %1</translation>
 Hints reveal what to look for, the piece and then its destination. “Explain move” shows the line and the reasoning.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="307"/>
-        <source>ヒント %1 / 3</source>
-        <translation>Hint %1 / 3</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="309"/>
-        <source>青い矢印の手を考えてみましょう。</source>
-        <translation>Consider the move shown by the blue arrow.</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="340"/>
+        <location filename="../../src/dialogs/match/coachstatuspresenter.cpp" line="51"/>
         <source>想定手順
 %1</source>
         <translation>Example line
 %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="342"/>
+        <location filename="../../src/dialogs/match/coachstatuspresenter.cpp" line="54"/>
         <source>最初の局面に戻すと、別の手を試せます。</source>
         <translation>Return to the first position to try another move.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="348"/>
-        <source>比較する手</source>
-        <translation>Move for comparison</translation>
+        <location filename="../../src/dialogs/match/coachstatuspresenter.cpp" line="60"/>
+        <source>答えを隠す</source>
+        <translation>Hide answer</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/coachdialog.cpp" line="375"/>
-        <source>停止</source>
-        <translation>Stop</translation>
+        <location filename="../../src/dialogs/match/coachstatuspresenter.cpp" line="61"/>
+        <source>次のヒント</source>
+        <translation>Next hint</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/match/coachstatuspresenter.cpp" line="61"/>
+        <source>ヒント</source>
+        <translation>Hint</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/match/coachstatuspresenter.cpp" line="66"/>
+        <source>実戦の手</source>
+        <translation>Game move</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/match/coachstatuspresenter.cpp" line="66"/>
+        <source>試した手</source>
+        <translation>Your try</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/match/coachstatuspresenter.cpp" line="71"/>
+        <source>試した手は Shidare の候補手と一致しました。</source>
+        <translation>Your move matches Shidare’s choice.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/match/coachstatuspresenter.cpp" line="74"/>
+        <source>指した側の評価値（目安）&#x3000;候補手 %1 ／ 試した手 %2</source>
+        <translation>Estimated score for the moving side   Candidate %1 / Your try %2</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/match/coachstatuspresenter.cpp" line="85"/>
+        <source>比較する手</source>
+        <translation>Move for comparison</translation>
     </message>
 </context>
 <context>

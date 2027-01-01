@@ -9,6 +9,7 @@
 #include <QStringList>
 
 #include "moveeffects.h"
+#include "coachsnapshot.h"
 #include "movelesson.h"
 #include "shogiposition.h"
 #include "usiscore.h"

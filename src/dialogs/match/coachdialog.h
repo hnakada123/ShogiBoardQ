@@ -2,21 +2,28 @@
 #define COACHDIALOG_H
 
 /// @file coachdialog.h
-/// @brief 指導盤での試し手・段階ヒントと、解析済みの手の解説
+/// @brief 指導盤での試し手・段階ヒントと、解析済みの手の解説のウィンドウ
 
-#include "josekideviationanalyzer.h"
+#include "coachsnapshot.h"
 #include "movelesson.h"
+#include "shogitypes.h"
 
 #include <QDialog>
+#include <optional>
 
 class CoachBoard;
 class CoachChatPanel;
-class QTabWidget;
-class QLabel;
+class CoachLessonPanel;
+class CoachSession;
 class QPushButton;
-class QTimer;
-class QTextBrowser;
+class QTabWidget;
 
+/**
+ * @brief 指導盤のウィンドウ
+ *
+ * 部品（盤 CoachBoard・「解説」CoachLessonPanel・「AI に質問」CoachChatPanel）を並べ、進行 CoachSession に
+ * つなぐだけ。ヒントの段階・候補手・解析の状態は CoachSession、画面に出す文は CoachStatusPresenter が持つ。
+ */
 class CoachDialog : public QDialog
 {
     Q_OBJECT
@@ -29,9 +36,8 @@ public:
     /// 「この局面から対局…」を出すか
     void setCanStart(bool canStart);
     void explain(const MoveLesson& candidate, const std::optional<MoveLesson>& other = {});
-    void reset();
-    QString position() const { return m_sfen; }
-    /// 開いている指導盤の現在状態を値型スナップショットで返す（ヒント段階では未開示の答えを含めない）
+    QString position() const;
+    /// 開いている指導盤の現在状態（ヒント段階では未開示の答えの文を含めない）
     CoachSnapshot snapshot() const;
 
 signals:
@@ -41,47 +47,18 @@ protected:
     void hideEvent(QHideEvent* event) override;
 
 private:
+    void connectParts();
     void startGame();
-    void nextHint();
-    void showAnswer();
-    void tryMove(const QString& move);
-    void search();
-    void onResult(const JosekiDeviationAnalyzer::Result& result);
-    void onFailure(const QString& message);
-    void selectCandidate();
-    void selectTrial();
     void showExample();
-    void toggleReplay();
-    void advance();
-    void stopReplay();
-    void updatePage();
-    void present(const MoveLesson& lesson);
-    void setBusy(bool busy);
+    void onRestarted();
+    void refresh();
 
+    CoachSession* m_session;
     CoachBoard* m_board;
     QTabWidget* m_tabs;
     CoachChatPanel* m_chat;
-    JosekiDeviationAnalyzer* m_analyzer;
-    QTimer* m_timer;
-    QLabel* m_status;
-    QLabel* m_title;
-    QTextBrowser* m_notes;
-    QPushButton* m_hint;
-    QPushButton* m_answer;
-    QPushButton* m_best;
-    QPushButton* m_other;
-    QPushButton* m_example;
-    QPushButton* m_play;
+    CoachLessonPanel* m_lesson;
     QPushButton* m_start;
-    QString m_sfen;
-    QString m_trial;
-    QString m_score;
-    int m_level = 0;
-    bool m_waiting = false;
-    bool m_review = false;
-    bool m_playing = false;
-    std::optional<MoveLesson> m_candidate;
-    std::optional<MoveLesson> m_alternative;
 };
 
 #endif // COACHDIALOG_H

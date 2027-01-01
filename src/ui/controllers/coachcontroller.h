@@ -6,6 +6,7 @@
 
 #include <QObject>
 #include <QPointer>
+#include "coachsnapshot.h"
 #include "movelesson.h"
 
 class AppActivityState;

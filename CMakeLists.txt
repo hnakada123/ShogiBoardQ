@@ -616,6 +616,7 @@ set(SRC_KIFU
     src/kifu/kifunavigationstate.h
     src/kifu/kifupresentation.cpp
     src/kifu/kifupresentation.h
+    src/kifu/coachsnapshot.h
     src/kifu/movelesson.cpp
     src/kifu/movelesson.h
     src/kifu/kifusavefile.cpp
@@ -708,6 +709,8 @@ set(SRC_ANALYSIS
     src/analysis/analysisoptions.h
     src/analysis/analysissession.cpp
     src/analysis/analysissession.h
+    src/analysis/coachsession.cpp
+    src/analysis/coachsession.h
     src/analysis/engineanalysisrunner.cpp
     src/analysis/engineanalysisrunner.h
     src/analysis/josekideviationanalyzer.cpp
@@ -1247,6 +1250,10 @@ set(SRC_DIALOGS
     src/dialogs/match/coachchatpanel.h
     src/dialogs/match/coachdialog.cpp
     src/dialogs/match/coachdialog.h
+    src/dialogs/match/coachlessonpanel.cpp
+    src/dialogs/match/coachlessonpanel.h
+    src/dialogs/match/coachstatuspresenter.cpp
+    src/dialogs/match/coachstatuspresenter.h
     src/dialogs/promotedialog.cpp
     src/dialogs/promotedialog.h
     src/dialogs/versiondialog.cpp

@@ -11,7 +11,7 @@
 #include <optional>
 
 #include "appactivitystate.h"
-#include "movelesson.h"
+#include "coachsnapshot.h"
 
 class QMainWindow;
 class ShogiBoard;

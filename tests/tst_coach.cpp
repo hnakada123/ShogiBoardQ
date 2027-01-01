@@ -25,6 +25,7 @@
 #include "coachsettings.h"
 #include "considerationpanel.h"
 #include "enginemovevalidator.h"
+#include "josekideviationanalyzer.h"
 #include "kifuanalysislistmodel.h"
 #include "kifuanalysisrow.h"
 #include "kifupresentation.h"
