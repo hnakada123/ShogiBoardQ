@@ -11,6 +11,7 @@
 #include <QAbstractButton>
 #include <QTimer>
 #include <QLabel>
+#include <QLineEdit>
 
 #include "dialogutils.h"
 #include "unsavedchangesprompt.h"
@@ -45,7 +46,8 @@ public slots:
         if (auto* file = qobject_cast<QFileDialog*>(QApplication::activeModalWidget())) {
             if (cancelFile) file->reject();
             else {
-                file->selectFile(filePath);
+                // selectFile() は、名前の欄にフォーカスが移った後では欄の文字を変えないので、欄に直接入れる
+                file->findChild<QLineEdit*>(QStringLiteral("fileNameEdit"))->setText(filePath);
                 QMetaObject::invokeMethod(file, "accept");
             }
         } else if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
