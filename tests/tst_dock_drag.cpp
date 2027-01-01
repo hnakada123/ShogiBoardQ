@@ -1,6 +1,7 @@
 /// @file tst_dock_drag.cpp
 /// @brief 通常リサイズ可能な MainWindow 下でのドック着脱・盤面最小サイズ保護・統一通知キャプチャの回帰テスト
 
+#include <QStyle>
 #include <QtTest>
 #include <QDockWidget>
 #include <QLayout>
@@ -317,8 +318,10 @@ private slots:
         const int largest = s.view->squareSize();
         QVERIFY(largest > kSquare);
         QVERIFY(s.window.width() <= screen.width() && s.window.height() <= screen.height());
+        // もう1段大きくすると、題名の分（offscreen の枠は 0 なので、アプリは題名の高さを見込む）を足して画面に入らない
+        const int title = s.window.style()->pixelMetric(QStyle::PM_TitleBarHeight);
         const QSize next = s.appearance->minimumWindowSizeFor(largest + 1);
-        QVERIFY(next.width() > screen.width() || next.height() > screen.height());
+        QVERIFY(next.width() > screen.width() || next.height() + title > screen.height());
         QCOMPARE(AppSettings::squareSize(), largest);
         AppSettings::squareSize.set(50);
     }
