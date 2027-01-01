@@ -25,7 +25,7 @@
 %global source_date_epoch_from_changelog 0
 
 Name:           shogiboardq
-Version:        2027.01.01
+Version:        2027.01.01.1
 Release:        1%{?dist}
 Summary:        Shogi board GUI for playing, kifu management and analysis
 License:        GPL-3.0-only
@@ -136,6 +136,10 @@ if objdump -T %{buildroot}%{appdir}/ShogiBoardQ %{buildroot}%{appdir}/shogiboard
 %license %{_datadir}/licenses/%{name}/
 
 %changelog
+* Fri Jan 01 2027 hnakada123 <hnakada123@gmail.com> - 2027.01.01.1-1
+- Built from the release tag 2027.01.01.1
+- Update the bundled Shidare to 1.0.10: the NNUE evaluation runs at full speed again
+
 * Fri Jan 01 2027 hnakada123 <hnakada123@gmail.com> - 2027.01.01-1
 - Built from the release tag 2027.01.01
 

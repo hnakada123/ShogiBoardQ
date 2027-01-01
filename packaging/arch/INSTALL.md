@@ -95,6 +95,6 @@ makepkg -sif
 
 ## ソースコードとライセンス
 
-ShogiBoardQ は GPL-3.0 で配布しています（`LICENSE`）。このパッケージはリリースタグ `2027.01.01` のソースからビルドしました。
+ShogiBoardQ は GPL-3.0 で配布しています（`LICENSE`）。このパッケージはリリースタグ `2027.01.01.1` のソースからビルドしました。
 
-<https://github.com/hnakada123/ShogiBoardQ/tree/2027.01.01>
+<https://github.com/hnakada123/ShogiBoardQ/tree/2027.01.01.1>
