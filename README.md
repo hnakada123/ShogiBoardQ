@@ -47,8 +47,9 @@ ShogiBoardQ は、USI エンジンとの対局・検討・棋譜解析、34,000�
 ### 対局
 
 - **[対局機能](https://hnakada123.github.io/ShogiBoardQ/guide/game-play.html)** - 人間対エンジン・エンジン同士・人間同士で対局できます。駒を選ぶと移動できるマスを表示し、中断した対局は局面と残り時間を保ったまま再開できます。
-- **[指導対局・この手の意味](https://hnakada123.github.io/ShogiBoardQ/guide/coach.html)** - 3段階のヒントを見ながら、自分の一手とShidareの候補手を比較できます。駒の利きや相手の応手を指導盤で確認できます。
-- **[将棋エンジン Shidare](https://hnakada123.github.io/ShogiBoardQ/guide/shidare.html)** - ShogiBoardQ に内蔵している USI エンジンです（[リポジトリ](https://github.com/hnakada123/Shidare)）。登録不要で対局・検討・解析に使え、詰将棋対局の判定・玉方と、詰将棋局面生成の内蔵の詰み探索も担当します。
+- **[指導対局・この手の意味](https://hnakada123.github.io/ShogiBoardQ/guide/coach.html)** - 3段階のヒントを見ながら、自分の一手と Shidare の候補手を比較できます。駒の利きや相手の応手を指導盤で確認できます。
+- **[段級位の強さ](https://hnakada123.github.io/ShogiBoardQ/guide/strength-preset.html)** - 対局を始めるときに、内蔵エンジンの強さを15級〜六段・全力から1対局ごとに選べます。勝敗に合わせて、次の強さも勧めます。
+- **[将棋エンジン Shidare](https://hnakada123.github.io/ShogiBoardQ/guide/shidare.html)** - ShogiBoardQ に内蔵している USI エンジンです（[リポジトリ](https://github.com/hnakada123/Shidare)）。登録不要で対局・検討・解析に使えます。配布版には評価関数（NNUE）と定跡が入っています。詰将棋対局の判定・玉方と、詰将棋局面生成の内蔵の詰み探索も担当します。
 - **[持ち時間と時計](https://hnakada123.github.io/ShogiBoardQ/guide/time-control.html)** - 持ち時間・秒読み・1手ごとの加算を設定できます。時間が少なくなると時計の色が変わります。
 - **[CSA通信対局](https://hnakada123.github.io/ShogiBoardQ/guide/csa-game.html)** - floodgate など CSA プロトコルに対応したサーバーに接続し、人間またはエンジンで通信対局できます。
 - **[P2P対局](https://hnakada123.github.io/ShogiBoardQ/guide/p2p-game.html)** - 対局サーバーを使わずに、知り合いと招待でつないで指し、開始と結果を双方で確定した対局記録を残します。
@@ -58,8 +59,10 @@ ShogiBoardQ は、USI エンジンとの対局・検討・棋譜解析、34,000�
 
 - **[検討モード](https://hnakada123.github.io/ShogiBoardQ/guide/consideration.html)** - 任意の局面でエンジンに候補手を考えさせ、複数の読み筋を盤上の矢印で比較します。持駒を打つ手は駒台から矢印が伸びます。
 - **[棋譜解析](https://hnakada123.github.io/ShogiBoardQ/guide/kifu-analysis.html)** - 棋譜全体をエンジンで解析し、各手の損失と悪手・疑問手・緩手の判定、先後別の一致率と平均損失を表示します。評価値・勝率（%）のグラフで形勢の推移を確認できます。結果は棋譜のコメントに書き込んで保存でき、次に開いたときは解析し直さずに見返せます。
+- **[悪手の解き直し](https://hnakada123.github.io/ShogiBoardQ/guide/mistake-drill.html)** - 棋譜解析で見つかった悪手・疑問手・緩手の局面を、盤の上で1問ずつ解き直せます。自分の悪手は復習帳にたまり、日をあけて復習できます。
 - **[定跡機能](https://hnakada123.github.io/ShogiBoardQ/guide/joseki.html)** - やねうら王形式などの定跡ファイルを読み込み、局面に合う定跡手の表示・着手・編集・追加・削除ができます。盤の手・エンジンの読み筋・複数の棋譜から定跡を作り、対局でエンジンに使わせることもできます。
 - **[定跡ツリー](https://hnakada123.github.io/ShogiBoardQ/guide/joseki-tree.html)** - 定跡手を起点の局面から木の形に並べ、出現比率・評価値・合流を見ながら、棋譜を動かさずに読み進められます。
+- **[定跡学習](https://hnakada123.github.io/ShogiBoardQ/guide/joseki-study.html)** - 囲い・居飛車・振り飛車の同梱21コースを、解説とドリルで学べます。手持ちの定跡ファイルからの暗記練習や、自作のコースにも対応しています。
 - **[局面集ビューア](https://hnakada123.github.io/ShogiBoardQ/guide/kyokumenshu-viewer.html)** - SFEN 形式の局面集を盤面で閲覧し、選んだ局面をメイン画面に取り込んで検討・解析できます。
 
 ### 棋譜・局面の操作
@@ -67,19 +70,20 @@ ShogiBoardQ は、USI エンジンとの対局・検討・棋譜解析、34,000�
 - **[棋譜表示](https://hnakada123.github.io/ShogiBoardQ/guide/kifu-display.html)** - 指し手・消費時間・しおり・コメント・分岐を表示します。分岐ツリーやナビゲーションボタンで棋譜を自在に閲覧できます。
 - **[分岐ツリー](https://hnakada123.github.io/ShogiBoardQ/guide/branch-tree.html)** - 本譜と変化の手順を一覧します。右クリックで本譜の入れ替え・並べ替え・削除ができ、盤上で指した手やエンジンの読み筋も変化として記録できます。
 - **[棋譜管理](https://hnakada123.github.io/ShogiBoardQ/guide/kifu-management.html)** - KIF・KI2・CSA・JKF・USI・SFEN・USEN の読み込み、SFEN を除く各形式での保存、クリップボード経由のコピー・貼り付けに対応しています。分岐棋譜も扱えます。
+- **[棋譜ライブラリ・個人戦績](https://hnakada123.github.io/ShogiBoardQ/guide/kifu-library.html)** - 指定したフォルダの棋譜を、戦型・囲い・同じ局面などで探せます。先後別・戦型別の勝率も集計します。
 - **[盤面編集](https://hnakada123.github.io/ShogiBoardQ/guide/board-edit.html)** - 駒箱を使って自由に駒を配置し、作った局面から対局や検討を始められます。
 - **[画像エクスポート](https://hnakada123.github.io/ShogiBoardQ/guide/image-export.html)** - 盤面や評価値グラフを画像として保存・コピーできます。
 
 ### 詰将棋
 
-- **[詰将棋対局](https://hnakada123.github.io/ShogiBoardQ/guide/tsume-play.html)** - 3〜69手詰（34種類）を各1,000題収録した問題集から選び、Shidare が務める玉方を相手に盤上で解きます。成立する別解も正解として判定し、挑戦・正答の履歴と正解手順の再生で振り返れます。長手数の問題の詰み判定には、komori-n 氏が開発する [KomoringHeights](https://github.com/komori-n/KomoringHeights) を利用できます。
+- **[詰将棋対局](https://hnakada123.github.io/ShogiBoardQ/guide/tsume-play.html)** - 3〜69手詰（34種類）を各1,000題収録した問題集から選び、Shidare が務める玉方を相手に盤上で解きます。「続きから解く」「ランダムに1題」「今日の詰将棋」ですぐに始められます。成立する別解も正解として判定し、挑戦・正答の履歴と正解手順の再生で振り返れます。長手数の問題の詰み判定には、komori-n 氏が開発する [KomoringHeights](https://github.com/komori-n/KomoringHeights) を利用できます。
 - **[詰み探索](https://hnakada123.github.io/ShogiBoardQ/guide/tsumi-search.html)** - USI エンジンで詰みを探し、詰み手順を表示します。
 - **[詰将棋局面生成](https://hnakada123.github.io/ShogiBoardQ/guide/tsumeshogi-generator.html)** - 条件に合う詰将棋を GUI や CLI で自動生成し、余詰を検査して保存します。短手数向けのランダム配置のほか、長手数向けに逆算・編集と手順接合の方式があります。詰み探索はアプリに内蔵したものだけで動き、KomoringHeights などの詰将棋エンジンも利用できます。
 
 ### 導入・画面設定
 
-- **[駒の種類](https://hnakada123.github.io/ShogiBoardQ/guide/piece-style.html)** - 標準の駒に加え、虎斑・木肌・淡色・深色・2文字駒・簡体字・繁体字・戦国文字・絵の駒・チェス風・アルファベットなど全123種類から選べます。
-- **[対局画面の外観](https://hnakada123.github.io/ShogiBoardQ/guide/board-colors.html)** - 「表示」→「対局画面の外観…」で、駒・将棋盤・背景・駒台・対局者情報を見本から自由に組み合わせます。選んだ外観は読み筋盤・詰将棋・画像出力にも反映されます。
+- **[駒の種類](https://hnakada123.github.io/ShogiBoardQ/guide/piece-style.html)** - 標準の駒に加え、虎斑・木肌・淡色・深色・2文字駒・簡体字・繁体字・戦国文字・絵の駒・チェス風・アルファベットなど全123種類から選べます。アプリの中で[オリジナルの駒を作る](https://hnakada123.github.io/ShogiBoardQ/guide/custom-pieces.html)こともできます。
+- **[対局画面の外観](https://hnakada123.github.io/ShogiBoardQ/guide/board-colors.html)** - 「表示」→「対局画面の外観…」で、駒・将棋盤・背景・駒台・対局者情報を見本から自由に組み合わせます。選んだ外観は読み筋盤・詰将棋・画像出力にも反映されます。画面全体の配色は、「設定」→「[画面の配色](https://hnakada123.github.io/ShogiBoardQ/guide/board-colors.html#color-scheme)」で明るい配色と暗い配色から選べます。
 - **[GUI全体のフォント](https://hnakada123.github.io/ShogiBoardQ/guide/gui-font.html)** - 「表示」→「GUI全体のフォント…」で、メニュー・棋譜・ログ・各ダイアログの書体をまとめて変更できます。見本で確かめてから選べます。
 - **[ドック機能](https://hnakada123.github.io/ShogiBoardQ/guide/dock.html)** - 棋譜・思考・評価値グラフなどのパネルをドッキング・フローティング・タブ化して自由に配置し、レイアウトを保存できます。
 - **[メニュー機能](https://hnakada123.github.io/ShogiBoardQ/guide/menu.html)** - アイコン付きのメニューパネルから各操作へすばやくアクセスできます。お気に入りも登録できます。
@@ -101,7 +105,7 @@ ShogiBoardQ は、USI エンジンとの対局・検討・棋譜解析、34,000�
 |----|----------|----------|----------|
 | Windows | `ShogiBoardQ-windows.zip` | Windows 10 / 11（64ビット） | ZIP をすべて展開し、`ShogiBoardQ.exe` を起動 |
 | Windows（インストーラ） | `ShogiBoardQ-windows-setup.exe` | Windows 10 / 11（64ビット） | インストーラを実行し、スタートメニューから起動。「Windows によって PC が保護されました」と表示されたら「詳細情報」→「実行」 |
-| macOS | `ShogiBoardQ-macos.zip` | Apple Silicon 搭載の Mac | ZIP を展開して DMG を開き、`ShogiBoardQ.app` をアプリケーションフォルダへ。初回起動が止められたら「システム設定」→「プライバシーとセキュリティ」で許可 |
+| macOS | `ShogiBoardQ-macos.zip` | Apple Silicon 搭載の Mac、macOS 26.0 以降 | ZIP を展開して DMG を開き、`ShogiBoardQ.app` をアプリケーションフォルダへ。初回起動が止められたら「システム設定」→「プライバシーとセキュリティ」で許可 |
 | Linux | `ShogiBoardQ-linux.zip` | x86_64、glibc 2.38 以降・GCC 14 以降の libstdc++（Ubuntu 24.04 以降、Debian 13、Fedora 40 以降など） | ZIP を展開し、AppImage に実行権限を付けて起動（下記） |
 | Arch Linux | `ShogiBoardQ-arch-linux.zip` | x86_64 | ZIP を展開し、`sudo pacman -Syu` でシステムを更新してから、展開したフォルダで `sudo pacman -U ./shogiboardq-*.pkg.tar.zst` |
 | Ubuntu | `ShogiBoardQ-ubuntu.zip` | Ubuntu Desktop 26.04.1 LTS・26.10（x86_64） | ZIP を展開し、`sudo apt update` の後に、展開したフォルダで `sudo apt install ./shogiboardq_*.deb` |
